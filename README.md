@@ -129,3 +129,10 @@ AI 會把學生念的內容和課文逐字比對，規則刻意比較寬鬆：
 | `matcher.js` | 朗讀比對規則（一般不用改） |
 | `style.css` | 畫面樣式（黑板綠＋粉筆黃） |
 | `audio/` | 放示範 MP3 |
+| `docs/project-instructions.md` | 貼到 claude.ai「專案」的指示，用來選句、做講義、寫入試算表 |
+| `CLAUDE.md` | 給 Claude Code 看的專案背景，改網站功能時會自動讀取 |
+
+## 建議的工作分工
+
+- **新增句子、做講義**：在 claude.ai 的專案裡進行（指示內容見 `docs/project-instructions.md`）。只要改試算表，網站就會自動更新。
+- **改網站功能或外觀**：在 Claude Code 裡進行。
