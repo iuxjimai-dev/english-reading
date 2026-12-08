@@ -3,9 +3,9 @@
  * ============================================================ */
 var CONFIG = {
   // Google 試算表的 ID：試算表網址中 /d/ 和 /edit 中間那一長串
-  SHEET_ID: '1wgWsproQD0CTnb1sTg7tCE4pbH-0aYcNAXpU6_AEqa8',
+  SHEET_ID: '1BFH_UDhkpYkuMEqFUBIeBNCQq5MccfkbcEyFREYWR68',
 
-  // 分頁名稱：試算表下方分頁標籤上的名字
+  // 分頁名稱：試算表下方分頁標籤上的名字（找不到這個分頁時，會改讀第一個分頁）
   SHEET_NAME: '句子',
 
   // 通過門檻（百分比）：念對的字達到這個比例就算通過，例如 60 代表 60%
@@ -176,9 +176,9 @@ var SAMPLE_DATA = [
     return out;
   }
 
-  function loadData() {
+  function fetchSheet(sheetName) {
     var url = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CONFIG.SHEET_ID) +
-      '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent(CONFIG.SHEET_NAME);
+      '/gviz/tq?tqx=out:csv' + (sheetName ? '&sheet=' + encodeURIComponent(sheetName) : '');
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, CONFIG.FETCH_TIMEOUT_SECONDS * 1000);
     return fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
@@ -191,10 +191,20 @@ var SAMPLE_DATA = [
         if (/^\s*</.test(text)) throw new Error('回傳的不是 CSV（試算表可能沒有公開）');
         var data = tableToData(parseCSV(text));
         if (!data.length) throw new Error('試算表裡沒有句子');
-        return { data: data, ok: true };
-      })
+        return data;
+      }, function (err) { clearTimeout(timer); throw err; });
+  }
+
+  function loadData() {
+    // 先讀設定的分頁；讀不到再改讀第一個分頁
+    return fetchSheet(CONFIG.SHEET_NAME)
       .catch(function (err) {
-        clearTimeout(timer);
+        console.warn('讀取分頁「' + CONFIG.SHEET_NAME + '」失敗，改讀第一個分頁：', err);
+        if (navigator.onLine === false) throw err;
+        return fetchSheet('');
+      })
+      .then(function (data) { return { data: data, ok: true }; })
+      .catch(function (err) {
         console.warn('讀取試算表失敗：', err);
         return { data: SAMPLE_DATA.slice(), ok: false };
       });

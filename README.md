@@ -14,6 +14,8 @@
 
 ## 一、新增課次、句子（改 Google 試算表）
 
+目前使用的試算表：<https://docs.google.com/spreadsheets/d/1BFH_UDhkpYkuMEqFUBIeBNCQq5MccfkbcEyFREYWR68/edit>
+
 試算表的「句子」分頁，第一列是欄位名稱，**請不要改欄位名稱**：
 
 | 課次 | 編號 | 分類 | 英文句子 | 中文翻譯 | 小提醒 |
@@ -66,7 +68,7 @@
 
 ```js
 var CONFIG = {
-  SHEET_ID: '1wgWsproQD0CTnb1sTg7tCE4pbH-0aYcNAXpU6_AEqa8',  // 試算表 ID
+  SHEET_ID: '1BFH_UDhkpYkuMEqFUBIeBNCQq5MccfkbcEyFREYWR68',  // 試算表 ID
   SHEET_NAME: '句子',                                          // 分頁名稱
   PASS_THRESHOLD: 60,                                          // 通過門檻（%）
   ...
@@ -78,7 +80,7 @@ var CONFIG = {
 | 設定 | 說明 |
 |------|------|
 | `SHEET_ID` | 換一份試算表時修改。ID 是試算表網址 `/d/` 和 `/edit` 中間那一長串 |
-| `SHEET_NAME` | 分頁名稱，要和試算表下方的分頁標籤一模一樣 |
+| `SHEET_NAME` | 分頁名稱，要和試算表下方的分頁標籤一模一樣（找不到這個分頁時，網站會改讀第一個分頁） |
 | `PASS_THRESHOLD` | 通過門檻，`60` 代表念對 60% 的字就算通過。想嚴格一點可改成 `70` 或 `80` |
 | `SLOW_RATE` / `NORMAL_RATE` | 電腦語音的慢速／正常語速 |
 | `AUDIO_SLOW_RATE` | MP3 慢速播放的倍率 |
