@@ -1,0 +1,814 @@
+/* ============================================================
+ *  ⚙️ 設定區（老師可以直接修改這裡）
+ * ============================================================ */
+var CONFIG = {
+  // Google 試算表的 ID：試算表網址中 /d/ 和 /edit 中間那一長串
+  SHEET_ID: '1wgWsproQD0CTnb1sTg7tCE4pbH-0aYcNAXpU6_AEqa8',
+
+  // 分頁名稱：試算表下方分頁標籤上的名字
+  SHEET_NAME: '句子',
+
+  // 通過門檻（百分比）：念對的字達到這個比例就算通過，例如 60 代表 60%
+  PASS_THRESHOLD: 60,
+
+  // 示範音檔的資料夾，檔名是「課次_編號.mp3」，例如 audio/L5_1.mp3
+  AUDIO_FOLDER: 'audio/',
+
+  // 電腦語音（沒有 MP3 時使用）的語速：慢速、正常（1 是原速）
+  SLOW_RATE: 0.7,
+  NORMAL_RATE: 0.95,
+
+  // MP3 示範音檔慢速播放的倍率
+  AUDIO_SLOW_RATE: 0.75,
+
+  // 「錄音自己聽」最長錄幾秒
+  MAX_RECORD_SECONDS: 30,
+
+  // 「我來念」最長聽幾秒
+  MAX_LISTEN_SECONDS: 20,
+
+  // 讀取試算表最多等幾秒，超過就改用內建範例
+  FETCH_TIMEOUT_SECONDS: 10
+};
+
+// 讀不到試算表時使用的內建範例資料
+var SAMPLE_DATA = [
+  { lesson: 'L5', id: '1', cat: 'Dialogue', en: 'Wake up, Nick. Time for school. What are you doing?', zh: '醒來，Nick。該上學了。你正在做什麼？', tip: 'Time for + 名詞＝該做某事了；問「正在做什麼」用 What are you doing?' },
+  { lesson: 'L5', id: '3', cat: 'Dialogue', en: "It's seven twenty. Hurry up.", zh: '七點二十分。快一點。', tip: '回答現在幾點：It\'s + 時間，不加 at' },
+  { lesson: 'L5', id: '5', cat: 'Dialogue', en: "What time is the meeting? It's at 9 p.m.", zh: '會議是在幾點？在晚上九點。', tip: '活動「在幾點」舉行，時間前面要加 at' }
+];
+
+/* ============================================================
+ *  以下是程式本體，一般不需要修改
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var HAS_TTS = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+  var STORE_KEY = 'enReadingPractice.v1';
+  var SET_KEY = 'enReadingPractice.settings.v1';
+  var CAT_LABEL = { dialogue: '對話', reading: '閱讀', vocabulary: '單字', grammar: '文法', sentence: '句型', song: '歌曲' };
+
+  function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v || d; } catch (e) { return d; } }
+  function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 私密模式等情況存不了就算了 */ } }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function $(sel, el) { return (el || document).querySelector(sel); }
+  function $all(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
+
+  var state = {
+    rows: [],
+    lessons: [],
+    current: null,
+    cards: [],
+    names: {},
+    store: loadJSON(STORE_KEY, { best: {} }),
+    settings: Object.assign({ hideZh: false, speed: 'normal', voiceURI: '' }, loadJSON(SET_KEY, {})),
+    active: null,          // 目前正在進行的動作（播放、辨識、錄音）
+    audioExists: {}        // 各句 MP3 是否存在：true / false / null(還不知道)
+  };
+  if (!state.store.best) state.store.best = {};
+
+  function keyOf(r) { return r.lesson + '_' + r.id; }
+  function audioUrl(r) { return CONFIG.AUDIO_FOLDER + encodeURIComponent(keyOf(r)) + '.mp3'; }
+  function lessonLabel(l) { var m = /^L(\d+)$/i.exec(l); return m ? '第 ' + m[1] + ' 課' : l; }
+  function lessonRows(l) { return state.rows.filter(function (r) { return r.lesson === (l || state.current); }); }
+  function bestOf(r) { var v = state.store.best[keyOf(r)]; return typeof v === 'number' ? v : null; }
+  function isPassed(r) { var b = bestOf(r); return b !== null && b >= CONFIG.PASS_THRESHOLD; }
+
+  /* ---------------- 提示訊息 ---------------- */
+  var MSG = {
+    unsupported: '😢 這個瀏覽器不支援語音辨識，「我來念」沒辦法使用。\n請改用 Chrome（Android）或 Safari（iPhone）開啟。',
+    offline: '📶 目前沒有網路。「我來念」的語音辨識需要網路，請連上 Wi-Fi 或行動網路後再試一次。',
+    micDenied: '🎤 沒有麥克風權限，請先允許網站使用麥克風：\n・Android（Chrome）：點網址列左邊的圖示 →「權限」→ 麥克風 → 允許，再重新整理。\n・iPhone（Safari）：點網址列左邊的「大小」(aA) 圖示 →「網站設定」→ 麥克風 → 允許，再重新整理。\n・也可以到手機「設定」裡，確認瀏覽器可以使用麥克風。',
+    serviceDenied: '🎤 語音辨識沒有開啟或沒有權限：\n・iPhone：請到「設定 → 一般 → 鍵盤」打開「啟用聽寫」，並允許 Safari 使用麥克風（點網址列「大小」(aA) →「網站設定」→ 麥克風 → 允許）。\n・Android：請允許 Chrome 使用麥克風後重新整理。',
+    noSpeech: '🤫 沒有聽到聲音。\n請把手機靠近嘴巴、大聲一點，按下「我來念」之後再開始念喔！',
+    noMic: '🎙️ 找不到麥克風，或麥克風正在被其他 App 使用（例如通話、錄音、視訊）。\n請關掉其他 App 後再試一次。',
+    network: '📶 網路連線有問題，語音辨識需要網路。\n請確認 Wi-Fi 或行動網路正常後再試一次。',
+    noRecorder: '😢 這個瀏覽器不支援錄音。\n請改用 Chrome（Android）或 Safari（iPhone）開啟。',
+    insecure: '🔒 這個網址不是 https，瀏覽器不允許使用麥克風。請用 GitHub Pages 的 https 網址開啟。',
+    noTTS: '😢 這個瀏覽器不支援朗讀功能，請改用 Chrome（Android）或 Safari（iPhone）開啟。'
+  };
+
+  function recErrorMsg(code) {
+    switch (code) {
+      case 'not-allowed': return MSG.micDenied;
+      case 'service-not-allowed': return MSG.serviceDenied;
+      case 'no-speech': return MSG.noSpeech;
+      case 'audio-capture': return MSG.noMic;
+      case 'network': return MSG.network;
+      case 'language-not-supported': return '😢 這個瀏覽器不支援英文語音辨識。\n請改用 Chrome（Android）或 Safari（iPhone）開啟。';
+      default: return '😵 語音辨識發生問題（' + code + '），請再按一次「我來念」試試看。';
+    }
+  }
+  function micErrorMsg(err) {
+    var n = err && err.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') return MSG.micDenied;
+    if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError') return MSG.noMic;
+    if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') return MSG.noMic;
+    return '😵 麥克風開啟失敗（' + (n || '未知原因') + '），請重新整理後再試一次。';
+  }
+
+  function notice(html, opts) {
+    opts = opts || {};
+    if (opts.id) { var old = document.getElementById('notice-' + opts.id); if (old) old.remove(); }
+    var div = document.createElement('div');
+    div.className = 'notice' + (opts.warn ? ' warn' : '');
+    if (opts.id) div.id = 'notice-' + opts.id;
+    div.innerHTML = html + '<button type="button" class="x" aria-label="關閉">✕</button>';
+    $('.x', div).addEventListener('click', function () { div.remove(); });
+    $('#notices').appendChild(div);
+    return div;
+  }
+  function removeNotice(id) { var n = document.getElementById('notice-' + id); if (n) n.remove(); }
+
+  function showMsg(card, text, info) {
+    var m = $('.msg', card.el);
+    m.textContent = text;
+    m.className = 'msg' + (info ? ' info' : '');
+    m.hidden = false;
+  }
+  function clearMsg(card) { $('.msg', card.el).hidden = true; }
+
+  /* ---------------- 讀取試算表 ---------------- */
+  function parseCSV(text) {
+    var rows = [], row = [], field = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+        else field += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = '';
+      } else field += c;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function tableToData(table) {
+    var COLS = { lesson: '課次', id: '編號', cat: '分類', en: '英文句子', zh: '中文翻譯', tip: '小提醒' };
+    var idx = { lesson: 0, id: 1, cat: 2, en: 3, zh: 4, tip: 5 };
+    var hi = -1;
+    for (var i = 0; i < table.length; i++) {
+      if (table[i].some(function (c) { return c.trim() === '英文句子'; })) { hi = i; break; }
+    }
+    if (hi >= 0) {
+      var head = table[hi].map(function (c) { return c.trim(); });
+      Object.keys(COLS).forEach(function (k) { var p = head.indexOf(COLS[k]); if (p >= 0) idx[k] = p; });
+    }
+    var out = [], counter = {};
+    table.slice(hi + 1).forEach(function (r) {
+      function g(k) { return String(r[idx[k]] || '').trim(); }
+      var lesson = g('lesson'), en = g('en');
+      if (!lesson || !en) return;
+      counter[lesson] = (counter[lesson] || 0) + 1;
+      var id = g('id').replace(/\.0+$/, '') || String(counter[lesson]);
+      out.push({ lesson: lesson, id: id, cat: g('cat'), en: en, zh: g('zh'), tip: g('tip') });
+    });
+    return out;
+  }
+
+  function loadData() {
+    var url = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CONFIG.SHEET_ID) +
+      '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent(CONFIG.SHEET_NAME);
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, CONFIG.FETCH_TIMEOUT_SECONDS * 1000);
+    return fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (text) {
+        clearTimeout(timer);
+        if (/^\s*</.test(text)) throw new Error('回傳的不是 CSV（試算表可能沒有公開）');
+        var data = tableToData(parseCSV(text));
+        if (!data.length) throw new Error('試算表裡沒有句子');
+        return { data: data, ok: true };
+      })
+      .catch(function (err) {
+        clearTimeout(timer);
+        console.warn('讀取試算表失敗：', err);
+        return { data: SAMPLE_DATA.slice(), ok: false };
+      });
+  }
+
+  /* ---------------- 電腦語音（speechSynthesis） ---------------- */
+  // 蘋果的搞笑聲音、音質較差的聲音，不列入選擇
+  var BAD_VOICES = /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Organ|Pipe Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Princess|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley)\b/i;
+  var GOOD_NAMES = /\b(Samantha|Ava|Allison|Susan|Zoe|Evan|Nathan|Tom|Karen|Daniel|Serena|Kate|Oliver|Moira|Tessa|Aria|Jenny|Guy|Sonia|Libby|Ryan|Emma|Andrew|Brian)\b/i;
+  var LANG_LABEL = { 'en-us': '美式', 'en-gb': '英式', 'en-au': '澳洲', 'en-ca': '加拿大', 'en-in': '印度', 'en-ie': '愛爾蘭', 'en-za': '南非', 'en-nz': '紐西蘭', 'en-sg': '新加坡' };
+  var voiceCache = [];
+
+  function voiceScore(v) {
+    var s = 0, name = v.name || '', lang = String(v.lang || '').replace('_', '-').toLowerCase();
+    if (/natural|neural/i.test(name)) s += 60;
+    if (/enhanced|premium|高品質|增強|優化/i.test(name)) s += 50;
+    if (/online/i.test(name)) s += 40;
+    if (/google/i.test(name)) s += 30;
+    if (/siri/i.test(name)) s += 25;
+    if (GOOD_NAMES.test(name)) s += 10;
+    if (lang === 'en-us') s += 20;
+    else if (lang === 'en-gb') s += 12;
+    else if (lang === 'en-au' || lang === 'en-ca') s += 6;
+    return s;
+  }
+
+  function englishVoices() {
+    if (!HAS_TTS) return [];
+    var seen = {};
+    return speechSynthesis.getVoices()
+      .filter(function (v) {
+        var lang = String(v.lang || '').replace('_', '-');
+        if (!/^en(-|$)/i.test(lang) || BAD_VOICES.test(v.name)) return false;
+        var id = v.voiceURI || v.name;
+        if (seen[id]) return false;
+        seen[id] = 1;
+        return true;
+      })
+      .sort(function (a, b) { return voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name); });
+  }
+
+  function currentVoice() {
+    if (!voiceCache.length) voiceCache = englishVoices();
+    if (state.settings.voiceURI) {
+      for (var i = 0; i < voiceCache.length; i++) {
+        if (voiceCache[i].voiceURI === state.settings.voiceURI) return voiceCache[i];
+      }
+    }
+    return voiceCache[0] || null;
+  }
+
+  function fillVoiceSelect() {
+    voiceCache = englishVoices();
+    var sel = $('#voiceSelect');
+    if (!HAS_TTS) { sel.innerHTML = '<option>不支援朗讀</option>'; sel.disabled = true; return; }
+    var best = voiceCache[0];
+    var html = '<option value="">⭐ 自動挑選' + (best ? '（' + esc(best.name) + '）' : '') + '</option>';
+    voiceCache.forEach(function (v) {
+      var lang = String(v.lang).replace('_', '-').toLowerCase();
+      html += '<option value="' + esc(v.voiceURI) + '">' + esc(v.name) + '（' + esc(LANG_LABEL[lang] || v.lang) + '）</option>';
+    });
+    sel.innerHTML = html;
+    var exists = voiceCache.some(function (v) { return v.voiceURI === state.settings.voiceURI; });
+    sel.value = exists ? state.settings.voiceURI : '';
+  }
+
+  function setupVoices() {
+    fillVoiceSelect();
+    if (!HAS_TTS) return;
+    if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', fillVoiceSelect);
+    else speechSynthesis.onvoiceschanged = fillVoiceSelect;
+    setTimeout(fillVoiceSelect, 600);
+    setTimeout(fillVoiceSelect, 2000);
+    $('#voiceSelect').addEventListener('change', function (e) {
+      state.settings.voiceURI = e.target.value;
+      saveJSON(SET_KEY, state.settings);
+      stopAll();
+      speak("Hello! Let's read together.", rateTTS());
+    });
+  }
+
+  function rateTTS() { return state.settings.speed === 'slow' ? CONFIG.SLOW_RATE : CONFIG.NORMAL_RATE; }
+
+  function speak(text, rate, onend) {
+    if (!HAS_TTS) { if (onend) onend(new Error('no tts')); return false; }
+    try { speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
+    var u = new SpeechSynthesisUtterance(text);
+    var v = currentVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'en-US'; }
+    u.rate = rate;
+    var called = false;
+    function end() { if (!called) { called = true; if (onend) onend(); } }
+    u.onend = end;
+    u.onerror = end;
+    speechSynthesis.speak(u);
+    // Chrome 有時會卡在暫停狀態
+    if (speechSynthesis.paused) speechSynthesis.resume();
+    return true;
+  }
+
+  // iPhone 要在第一次點擊時先「喚醒」語音，之後才能自動改用電腦語音
+  function unlockTTSOnce() {
+    if (!HAS_TTS) return;
+    var done = false;
+    function unlock() {
+      if (done) return;
+      done = true;
+      try {
+        if (!speechSynthesis.speaking) {
+          var u = new SpeechSynthesisUtterance(' ');
+          u.volume = 0;
+          speechSynthesis.speak(u);
+        }
+      } catch (e) { /* 忽略 */ }
+      document.removeEventListener('touchend', unlock, true);
+      document.removeEventListener('click', unlock, true);
+    }
+    document.addEventListener('touchend', unlock, true);
+    document.addEventListener('click', unlock, true);
+  }
+
+  /* ---------------- 共用：停止目前所有動作 ---------------- */
+  function stopAll() {
+    var a = state.active;
+    state.active = null;
+    if (a) { try { a.stop(); } catch (e) { console.warn(e); } }
+    if (HAS_TTS) { try { speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } }
+    $all('.w.speaking').forEach(function (w) { w.classList.remove('speaking'); });
+  }
+
+  function setBtn(btn, icon, label, on) {
+    btn.innerHTML = '<span class="ic" aria-hidden="true">' + icon + '</span><span>' + label + '</span>';
+    btn.classList.toggle('on', !!on);
+  }
+
+  /* ---------------- 1. 點單字念單字 ---------------- */
+  function speakWord(card, idx, span) {
+    if (!HAS_TTS) { showMsg(card, MSG.noTTS); return; }
+    var w = card.words[idx];
+    if (!w) return;
+    stopAll();
+    span.classList.add('speaking');
+    speak(w.speak, Math.min(rateTTS(), 0.85), function () { span.classList.remove('speaking'); });
+  }
+
+  /* ---------------- 2. 聽示範 ---------------- */
+  function playDemo(card) {
+    if (state.active && state.active.type === 'listen' && state.active.card === card) { stopAll(); return; }
+    stopAll();
+    clearMsg(card);
+    var r = card.row, k = keyOf(r), slow = state.settings.speed === 'slow';
+    var btn = $('.btn-listen', card.el);
+    var audio = null, fell = false;
+    var me = {
+      type: 'listen', card: card,
+      stop: function () {
+        if (audio) { try { audio.pause(); } catch (e) { /* 忽略 */ } audio = null; }
+        setBtn(btn, '🔊', '聽示範');
+      }
+    };
+    function done() {
+      if (state.active !== me) return;
+      state.active = null;
+      audio = null;
+      setBtn(btn, '🔊', '聽示範');
+    }
+    function useTTS() {
+      if (state.active !== me) return;
+      audio = null;
+      if (!speak(r.en, rateTTS(), done)) { done(); showMsg(card, MSG.noTTS); }
+    }
+    state.active = me;
+    setBtn(btn, '⏹️', '停止', true);
+
+    if (state.audioExists[k] === false) { useTTS(); return; }
+
+    audio = new Audio(audioUrl(r));
+    audio.preload = 'auto';
+    var rate = slow ? CONFIG.AUDIO_SLOW_RATE : 1;
+    try { audio.preservesPitch = true; audio.webkitPreservesPitch = true; audio.mozPreservesPitch = true; } catch (e) { /* 忽略 */ }
+    audio.playbackRate = rate;
+    function fallback() {
+      if (fell || state.active !== me) return;
+      fell = true;
+      state.audioExists[k] = false;
+      useTTS();
+    }
+    audio.addEventListener('playing', function () { if (audio) audio.playbackRate = rate; state.audioExists[k] = true; });
+    audio.addEventListener('loadedmetadata', function () { if (audio) audio.playbackRate = rate; });
+    audio.addEventListener('ended', done);
+    audio.addEventListener('error', fallback);
+    var p = audio.play();
+    if (p && p.catch) p.catch(function (err) { if (!err || err.name !== 'AbortError') fallback(); });
+  }
+
+  // 事先檢查每一句有沒有 MP3，點下去時就能直接用對的方式播放
+  function probeAudio(rows) {
+    if (location.protocol === 'file:' || !window.fetch) return;
+    rows.forEach(function (r) {
+      var k = keyOf(r);
+      if (k in state.audioExists) return;
+      state.audioExists[k] = null;
+      fetch(audioUrl(r), { method: 'HEAD', cache: 'no-cache' })
+        .then(function (res) {
+          var type = res.headers.get('content-type') || '';
+          state.audioExists[k] = res.ok && !/text\/html/i.test(type);
+        })
+        .catch(function () { state.audioExists[k] = null; });
+    });
+  }
+
+  /* ---------------- 3. 我來念（語音辨識） ---------------- */
+  function startSpeak(card) {
+    if (state.active && state.active.type === 'rec' && state.active.card === card) { state.active.finish(); return; }
+    stopAll();
+    clearMsg(card);
+    if (!SR) { showMsg(card, MSG.unsupported); return; }
+    if (!window.isSecureContext && location.hostname !== 'localhost') { showMsg(card, MSG.insecure); return; }
+    if (navigator.onLine === false) { showMsg(card, MSG.offline); return; }
+
+    var btn = $('.btn-speak', card.el);
+    var live = $('.live', card.el);
+    var rec;
+    try { rec = new SR(); } catch (e) { showMsg(card, MSG.unsupported); return; }
+    rec.lang = 'en-US';
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.maxAlternatives = 5;
+
+    var finals = [], interim = '', error = null, aborted = false, timer = null;
+    function reset() {
+      clearTimeout(timer);
+      setBtn(btn, '🎤', '我來念');
+      live.hidden = true;
+    }
+    var me = {
+      type: 'rec', card: card,
+      stop: function () { aborted = true; try { rec.abort(); } catch (e) { /* 忽略 */ } reset(); },
+      finish: function () { try { rec.stop(); } catch (e) { /* 忽略 */ } }
+    };
+
+    rec.onresult = function (e) {
+      finals = []; interim = '';
+      for (var i = 0; i < e.results.length; i++) {
+        var res = e.results[i];
+        if (res.isFinal) {
+          var alts = [];
+          for (var j = 0; j < res.length; j++) alts.push(res[j].transcript);
+          finals.push(alts);
+        } else {
+          interim += ' ' + res[0].transcript;
+        }
+      }
+      var shown = finals.map(function (a) { return a[0]; }).join(' ') + interim;
+      live.textContent = '👂 聽到：' + shown.trim();
+    };
+    rec.onerror = function (e) { error = e.error || 'unknown'; };
+    rec.onend = function () {
+      if (aborted) return;
+      if (state.active === me) state.active = null;
+      reset();
+      if (!finals.length && interim.trim()) finals = [[interim.trim()]];
+      if (!finals.length) {
+        if (error === 'aborted') return;
+        showMsg(card, recErrorMsg(error || 'no-speech'));
+        return;
+      }
+      evaluate(card, finals);
+    };
+
+    state.active = me;
+    setBtn(btn, '⏹️', '念完了', true);
+    live.hidden = false;
+    live.textContent = '👂 請開始念英文句子…念完按「念完了」';
+    $('.result', card.el).hidden = true;
+    clearWordMarks(card);
+    try {
+      rec.start();
+    } catch (err) {
+      state.active = null;
+      reset();
+      showMsg(card, '😵 語音辨識啟動失敗，請稍等一下再按一次「我來念」。');
+      return;
+    }
+    timer = setTimeout(function () { me.finish(); }, CONFIG.MAX_LISTEN_SECONDS * 1000);
+  }
+
+  // 把各段辨識結果組合成多個候選句子
+  function buildCandidates(finals) {
+    var maxAlt = 0;
+    finals.forEach(function (a) { maxAlt = Math.max(maxAlt, a.length); });
+    var list = [];
+    for (var j = 0; j < maxAlt; j++) {
+      list.push(finals.map(function (a) { return a[Math.min(j, a.length - 1)]; }).join(' ').replace(/\s+/g, ' ').trim());
+    }
+    return list;
+  }
+
+  function clearWordMarks(card) {
+    card.spans.forEach(function (s) { s.classList.remove('ok', 'bad', 'name', 'name-ok'); });
+  }
+
+  var CHEER_PASS = ['🎉 太棒了！念得很清楚！', '👏 好厲害！繼續保持！', '⭐ 很棒喔！發音越來越好了！', '💯 讚！下一句也一起加油！'];
+  var CHEER_GREAT = ['🏆 幾乎完美！你是朗讀高手！', '🌟 哇！念得超標準！'];
+  var CHEER_FAIL = ['💪 差一點點！再試一次，你可以的！', '🙂 先按「聽示範」，再跟著念一次看看～', '🔁 紅色的字多練幾次，下次一定更好！'];
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function evaluate(card, finals) {
+    var res = Matcher.bestResult(card.words, buildCandidates(finals));
+    if (!res) { showMsg(card, MSG.noSpeech); return; }
+    var hasName = false;
+    card.spans.forEach(function (s, i) {
+      s.classList.remove('ok', 'bad', 'name', 'name-ok');
+      var st = res.status[i];
+      if (st === 'ok' || st === 'bad' || st === 'name' || st === 'name-ok') s.classList.add(st);
+      if (st === 'name' || st === 'name-ok') hasName = true;
+    });
+    var pass = res.percent >= CONFIG.PASS_THRESHOLD;
+    var cheer = pass ? (res.percent >= 95 ? pick(CHEER_GREAT) : pick(CHEER_PASS)) : pick(CHEER_FAIL);
+    var out = $('.result', card.el);
+    out.innerHTML =
+      '<div class="score ' + (pass ? 'pass' : 'fail') + '">' +
+        '<div class="pct">' + res.percent + '%</div>' +
+        '<div>念對 <b>' + res.correct + '</b> 個字 / 共 <b>' + res.total + '</b> 個字<br>' +
+        (pass ? '✅ 通過！' : '通過標準：' + CONFIG.PASS_THRESHOLD + '%') + '</div>' +
+      '</div>' +
+      '<p class="cheer">' + cheer + '</p>' +
+      '<p class="heard">🤖 AI 聽到的是：<q lang="en">' + esc(res.heard) + '</q></p>' +
+      '<p class="legend"><span><i class="l-ok"></i>綠色＝念對</span><span><i class="l-bad"></i>紅色＝沒念到或念錯</span>' +
+      (hasName ? '<span><i class="l-name"></i>灰色虛線＝人名地名，不計分</span>' : '') + '</p>';
+    out.hidden = false;
+
+    var k = keyOf(card.row);
+    var prev = bestOf(card.row);
+    if (prev === null || res.percent > prev) {
+      state.store.best[k] = res.percent;
+      saveJSON(STORE_KEY, state.store);
+    }
+    updateBadge(card);
+    updateProgress();
+  }
+
+  /* ---------------- 4. 錄音自己聽 ---------------- */
+  function toggleRecord(card) {
+    if (state.active && state.active.type === 'record' && state.active.card === card) { state.active.finish(); return; }
+    stopAll();
+    clearMsg(card);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      showMsg(card, window.isSecureContext === false ? MSG.insecure : MSG.noRecorder);
+      return;
+    }
+    var btn = $('.btn-rec', card.el);
+    var pb = $('.playback', card.el);
+    var player = $('audio', pb);
+    var stream = null, recorder = null, tick = null, sec = 0, autoplay = true, chunks = [], mime = '';
+
+    function resetBtn() { clearInterval(tick); setBtn(btn, '⏺️', '錄音自己聽'); }
+    function stopStream() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); }
+    function finishRec() {
+      clearInterval(tick);
+      if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); } catch (e) { stopStream(); resetBtn(); } }
+      else { stopStream(); resetBtn(); }
+    }
+    var me = {
+      type: 'record', card: card,
+      stop: function () { autoplay = false; finishRec(); },
+      finish: finishRec
+    };
+    state.active = me;
+    setBtn(btn, '⏳', '開麥克風…', true);
+    try { player.pause(); } catch (e) { /* 忽略 */ }
+
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+      .then(function (s) {
+        stream = s;
+        if (state.active !== me) { stopStream(); resetBtn(); return; }
+        var types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'];
+        if (MediaRecorder.isTypeSupported) {
+          for (var i = 0; i < types.length; i++) { if (MediaRecorder.isTypeSupported(types[i])) { mime = types[i]; break; } }
+        }
+        try { recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+        catch (e) { recorder = new MediaRecorder(stream); }
+        recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        recorder.onstop = function () {
+          stopStream();
+          resetBtn();
+          if (state.active === me) state.active = null;
+          if (!chunks.length) { showMsg(card, '🤔 沒有錄到聲音，請再錄一次。'); return; }
+          var blob = new Blob(chunks, { type: recorder.mimeType || mime || 'audio/webm' });
+          if (card.recUrl) URL.revokeObjectURL(card.recUrl);
+          card.recUrl = URL.createObjectURL(blob);
+          player.src = card.recUrl;
+          pb.hidden = false;
+          if (autoplay) { var p = player.play(); if (p && p.catch) p.catch(function () { /* 讓學生自己按播放 */ }); }
+        };
+        recorder.start();
+        setBtn(btn, '⏹️', '停止錄音 0 秒', true);
+        tick = setInterval(function () {
+          sec++;
+          setBtn(btn, '⏹️', '停止錄音 ' + sec + ' 秒', true);
+          if (sec >= CONFIG.MAX_RECORD_SECONDS) finishRec();
+        }, 1000);
+      })
+      .catch(function (err) {
+        if (state.active === me) state.active = null;
+        resetBtn();
+        showMsg(card, micErrorMsg(err));
+      });
+  }
+
+  /* ---------------- 畫面 ---------------- */
+  function renderTabs() {
+    var tabs = $('#tabs');
+    tabs.innerHTML = state.lessons.map(function (l) {
+      var rows = lessonRows(l);
+      var allPassed = rows.length && rows.every(isPassed);
+      return '<button type="button" class="tab" role="tab" data-lesson="' + esc(l) + '" aria-selected="' + (l === state.current) + '">' +
+        esc(lessonLabel(l)) + (allPassed ? '<span class="star" aria-label="全部通過">⭐</span>' : '') + '</button>';
+    }).join('');
+    var on = $('.tab[aria-selected="true"]', tabs);
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+
+  function updateProgress() {
+    var rows = lessonRows();
+    var passed = rows.filter(isPassed).length;
+    var pct = rows.length ? Math.round(passed / rows.length * 100) : 0;
+    var all = rows.length > 0 && passed === rows.length;
+    $('#progressText').textContent = (all ? '🎉 全部通過！' : '已通過 ') + passed + ' / ' + rows.length;
+    $('#progressFill').style.width = pct + '%';
+    $('#progressBar').setAttribute('aria-valuenow', pct);
+    $('.progress').classList.toggle('done', all);
+    renderTabs();
+  }
+
+  function updateBadge(card) {
+    var b = $('.badge', card.el);
+    var best = bestOf(card.row);
+    var passed = isPassed(card.row);
+    b.className = 'badge' + (passed ? ' ok' : '');
+    b.textContent = passed ? '✅ 已通過（最佳 ' + best + '%）' : (best !== null ? '最佳 ' + best + '%' : '');
+    card.el.classList.toggle('passed', passed);
+  }
+
+  function renderList() {
+    var list = $('#list');
+    list.innerHTML = '';
+    state.cards = [];
+    var rows = lessonRows();
+    if (!rows.length) { list.innerHTML = '<p class="loading">這一課還沒有句子。</p>'; return; }
+    rows.forEach(function (r, n) {
+      var words = Matcher.buildWords(r.en, state.names);
+      var el = document.createElement('article');
+      el.className = 'card';
+      el.id = 's-' + keyOf(r);
+      var cat = r.cat ? (CAT_LABEL[r.cat.toLowerCase()] || r.cat) : '';
+      el.innerHTML =
+        '<div class="card-head"><span class="num">第 ' + esc(r.id || n + 1) + ' 句</span>' +
+          (cat ? '<span class="tag">' + esc(cat) + '</span>' : '') + '<span class="badge"></span></div>' +
+        '<p class="en" lang="en">' + words.map(function (w, i) {
+          return '<span class="w" role="button" tabindex="0" data-i="' + i + '" aria-label="念出 ' + esc(w.speak) + '">' + esc(w.raw) + '</span>';
+        }).join(' ') + '</p>' +
+        (r.zh ? '<p class="zh"><span class="zh-text">' + esc(r.zh) + '</span><button type="button" class="zh-peek">👀 點這裡看中文</button></p>' : '') +
+        (r.tip ? '<p class="tip">💡 ' + esc(r.tip) + '</p>' : '') +
+        '<div class="actions">' +
+          '<button type="button" class="btn btn-listen"></button>' +
+          '<button type="button" class="btn btn-speak"></button>' +
+          '<button type="button" class="btn btn-rec"></button>' +
+        '</div>' +
+        '<div class="live" hidden aria-live="polite"></div>' +
+        '<div class="result" hidden aria-live="polite"></div>' +
+        '<div class="msg" hidden role="alert"></div>' +
+        '<div class="playback" hidden><span>🎧 我的錄音（按播放鍵聽聽看）</span><audio controls playsinline preload="auto"></audio></div>';
+      setBtn($('.btn-listen', el), '🔊', '聽示範');
+      setBtn($('.btn-speak', el), '🎤', '我來念');
+      setBtn($('.btn-rec', el), '⏺️', '錄音自己聽');
+      var card = { row: r, words: words, el: el, spans: $all('.w', el), recUrl: null };
+      el._card = card;
+      state.cards.push(card);
+      list.appendChild(el);
+      updateBadge(card);
+    });
+    probeAudio(rows);
+  }
+
+  function selectLesson(lesson, updateUrl) {
+    stopAll();
+    state.cards.forEach(function (c) { if (c.recUrl) URL.revokeObjectURL(c.recUrl); });
+    state.current = lesson;
+    renderList();
+    updateProgress();
+    if (updateUrl) {
+      try {
+        var u = new URL(location.href);
+        u.searchParams.set('lesson', lesson);
+        history.replaceState(null, '', u.toString());
+      } catch (e) { /* 忽略 */ }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  /* ---------------- 工具列 ---------------- */
+  function applySettings() {
+    document.body.classList.toggle('hide-zh', !!state.settings.hideZh);
+    var t = $('#toggleZh');
+    t.textContent = state.settings.hideZh ? '👀 顯示中文' : '🙈 隱藏中文';
+    t.setAttribute('aria-pressed', String(!!state.settings.hideZh));
+    $all('.seg button').forEach(function (b) {
+      var on = b.getAttribute('data-speed') === state.settings.speed;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  function bindUI() {
+    $('#toggleZh').addEventListener('click', function () {
+      state.settings.hideZh = !state.settings.hideZh;
+      $all('.zh.peek').forEach(function (z) { z.classList.remove('peek'); });
+      saveJSON(SET_KEY, state.settings);
+      applySettings();
+    });
+    $all('.seg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.settings.speed = b.getAttribute('data-speed');
+        saveJSON(SET_KEY, state.settings);
+        applySettings();
+      });
+    });
+    $('#tabs').addEventListener('click', function (e) {
+      var t = e.target.closest('.tab');
+      if (t && t.getAttribute('data-lesson') !== state.current) selectLesson(t.getAttribute('data-lesson'), true);
+    });
+    var list = $('#list');
+    list.addEventListener('click', function (e) {
+      var cardEl = e.target.closest('.card');
+      if (!cardEl || !cardEl._card) return;
+      var card = cardEl._card;
+      var w = e.target.closest('.w');
+      if (w) { speakWord(card, +w.getAttribute('data-i'), w); return; }
+      if (e.target.closest('.zh-peek')) { e.target.closest('.zh').classList.add('peek'); return; }
+      if (e.target.closest('.btn-listen')) { playDemo(card); return; }
+      if (e.target.closest('.btn-speak')) { startSpeak(card); return; }
+      if (e.target.closest('.btn-rec')) { toggleRecord(card); return; }
+    });
+    list.addEventListener('keydown', function (e) {
+      var w = e.target.closest && e.target.closest('.w');
+      if (w && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); w.click(); }
+    });
+    // 播放自己的錄音時，停止其他聲音
+    list.addEventListener('play', function (e) {
+      if (e.target.closest && e.target.closest('.playback')) {
+        if (state.active && state.active.type !== 'record') stopAll();
+      }
+    }, true);
+
+    window.addEventListener('offline', function () {
+      notice('📶 目前沒有網路。「我來念」的語音辨識需要網路，請連上網路後再試。', { id: 'offline', warn: true });
+    });
+    window.addEventListener('online', function () { removeNotice('offline'); });
+    // 切到別的 App 時，停止錄音和辨識
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stopAll(); });
+  }
+
+  function checkEnvironment() {
+    var ua = navigator.userAgent || '';
+    if (/FBAN|FBAV|Instagram|Messenger|MicroMessenger/i.test(ua)) {
+      notice('⚠️ 你正在 App 的內建瀏覽器裡，麥克風可能不能用。<br>請點右上角選單，選「用瀏覽器開啟」，或改用 Chrome（Android）／Safari（iPhone）開啟。', { id: 'inapp', warn: true });
+    } else if (!SR) {
+      notice('⚠️ 這個瀏覽器不支援語音辨識，「我來念」沒辦法使用。<br><b>請改用 Chrome（Android）或 Safari（iPhone）開啟。</b>', { id: 'sr', warn: true });
+    }
+    if (navigator.onLine === false) {
+      notice('📶 目前沒有網路。「我來念」的語音辨識需要網路，請連上網路後再試。', { id: 'offline', warn: true });
+    }
+  }
+
+  function naturalSort(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
+
+  function start(result) {
+    state.rows = result.data;
+    var seen = {};
+    state.lessons = [];
+    state.rows.forEach(function (r) { if (!seen[r.lesson]) { seen[r.lesson] = 1; state.lessons.push(r.lesson); } });
+    state.lessons.sort(naturalSort);
+    state.names = Matcher.collectNames(state.rows.map(function (r) { return r.en; }));
+
+    if (!result.ok) {
+      var why = navigator.onLine === false
+        ? '📶 目前沒有網路，讀不到老師的句子。'
+        : '📄 讀不到 Google 試算表的句子（可能是網路不穩，或試算表沒有開放檢視）。';
+      var n = notice(why + '<br>先用內建的範例句子練習。<br><button type="button" class="act">🔄 重新讀取</button>', { id: 'sheet', warn: true });
+      $('.act', n).addEventListener('click', function () { location.reload(); });
+    } else {
+      removeNotice('sheet');
+    }
+
+    var want = new URLSearchParams(location.search).get('lesson');
+    var found = null;
+    if (want) {
+      want = want.trim().toLowerCase();
+      found = state.lessons.filter(function (l) { return l.toLowerCase() === want; })[0] || null;
+      if (!found) notice('🔍 找不到「' + esc(want) + '」這一課，先顯示最新的一課。', { id: 'lesson' });
+    }
+    selectLesson(found || state.lessons[state.lessons.length - 1], false);
+  }
+
+  function init() {
+    applySettings();
+    setupVoices();
+    unlockTTSOnce();
+    bindUI();
+    checkEnvironment();
+    loadData().then(start);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
