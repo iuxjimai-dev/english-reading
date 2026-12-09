@@ -16,59 +16,91 @@
 ## 帳號規則（重要）
 
 - 這個專案的 Google 檔案一律放在老師的 **AI 專用 Google 帳號**，**不要**放在私人主帳號。
-- 曾經發生過：Google Drive 連接器連的是 AI 帳號，Google 試算表連接器卻連到私人主帳號，結果讀得到舊檔、改不了新檔。
-- 如果 Google 試算表、文件工具回「Permission denied」或找不到檔案，先懷疑連接器連錯帳號。請老師到 https://claude.ai/customize/connectors 用 AI 帳號重新連接，再開新的工作階段。
+- 曾經發生過：Google Drive 連接器連的是 AI 帳號，Google 試算表連接器卻連到私人主帳號，結果讀得到舊檔、改不了新檔。如果工具回「Permission denied」或找不到檔案，先懷疑連接器連錯帳號，請老師到 https://claude.ai/customize/connectors 用 AI 帳號重新連接，再開新的工作階段。
+- 就算兩個連接器都是 AI 帳號，**Google 試算表連接器也只能讀取、不能編輯用 Drive 連接器建立的試算表**（寫入會回 Permission denied）。目前的主試算表就是用 Drive 連接器建立的，改分頁名稱這類動作要請老師自己做。
 
 ## 資料來源：Google 試算表
 
-- 試算表：https://docs.google.com/spreadsheets/d/1BFH_UDhkpYkuMEqFUBIeBNCQq5MccfkbcEyFREYWR68/edit
-  - 已設為「知道連結的任何人可檢視」。網站用 `gviz/tq?tqx=out:csv&sheet=分頁名稱` 讀取。
-- 欄位：`課次`、`編號`、`分類`、`英文句子`、`中文翻譯`、`小提醒`。程式依標題文字找欄位，**多出來的欄位（例如「考點」）會被忽略**。
+- 預設試算表：https://docs.google.com/spreadsheets/d/1BFH_UDhkpYkuMEqFUBIeBNCQq5MccfkbcEyFREYWR68/edit（已設為「知道連結的任何人可檢視」）
+- **一冊一個分頁**：七上、七下、八上、八下、九上、九下（`CONFIG.TABS`）。畫面只顯示有句子的分頁；不在清單裡但有句子的分頁照原名排在最後。
+- 欄位：`課次`、`編號`、`分類`、`英文句子`、`中文翻譯`、`小提醒`。依標題文字找欄位，前 5 列裡要有「英文句子」，否則整個分頁當成沒有句子。**多出來的欄位（例如「考點」）會被忽略**。
 - `編號` 請全部填數字。gviz 遇到同一欄數字和文字混在一起，可能會把少數類型的值讀成空白。
-- 目前只有一個分頁，名稱是自動產生的「Untitled」。`CONFIG.SHEET_NAME` 設為 `句子`，讀不到指定分頁時會改讀第一個分頁（`app.js` 的 `loadData`）。
-- 讀不到試算表時，改用 `app.js` 裡的 `SAMPLE_DATA`（3 句範例）並顯示提示。
-- **加句子、改句子只要改試算表，不用改程式。** 只有改功能才需要動程式碼。
+- **加句子、改句子只要改試算表，不用改程式。**
+
+### 讀取方式（`sheet.js`，學生頁面和老師專區共用）
+
+1. 讀 `https://docs.google.com/spreadsheets/d/{ID}/htmlview`：從 `<title>` 取得檔名（去掉「 - Google 雲端硬碟」之類的後綴），從 `items.push({name: "...", pageUrl: "...", gid: "..."})` 取得所有分頁的名稱和 gid。
+2. 用 `gviz/tq?tqx=out:csv&gid=...` 逐一讀取每個分頁。
+3. 如果 htmlview 的格式變了、找不到分頁清單，改用 `&sheet=名稱` 讀取 `CONFIG.TABS` 裡的名稱，並和「一定不存在的分頁」的內容比對，內容相同就當成不存在。
+
+已實測確認的 Google 行為（2026-12）：
+- **gviz 用 `sheet=` 指定不存在的分頁名稱、或不存在的 gid 時，不會報錯，而是回傳第一個分頁**。所以不能用 `sheet=` 判斷分頁是否存在。
+- docs.google.com 的 htmlview、gviz 都有 CORS（`access-control-allow-origin` 會照 Origin 回傳）。
+- 沒有公開的試算表：curl 會拿到 401，但**瀏覽器會被 302 轉到 accounts.google.com，跨網域讀取失敗**。所以 `fetch` 用 `redirect: 'manual'`，遇到轉址（`opaqueredirect`）就當成「沒有開放共用」。
+- 不存在的試算表 ID：404。
+
+## 網址參數（`index.html`）
+
+- `?sheet=`：試算表 ID 或完整網址；沒帶就用 `CONFIG.SHEET_ID`。看不懂的值顯示錯誤，不會改讀預設試算表。
+- `?tab=`：冊別。有帶時以網址為準；找不到這一冊（或沒有句子）就顯示錯誤提示框和可選的冊別，**不會改讀第一個分頁**。沒帶時依序用：學生上次選的冊別 → `CONFIG.DEFAULT_TAB` → 第一個有句子的冊別。
+- `?lesson=`：課次，只在第一次打開時使用；沒有就打開最後一課。
+- 切換冊別或課次時，用 `history.replaceState` 更新 `tab`、`lesson`，保留 `sheet`。
+- `openExternalBrowser=1`：LINE 內建瀏覽器的轉址（`index.html` 和 `teacher.html` 的 `<head>` 裡都有）。
+
+## 標題
+
+- 預設試算表：`CONFIG.SITE_TITLE｜七上 L5`。
+- 其他老師的試算表：`試算表檔名｜七上 L5`，副標題改成「英文朗讀練習・老師的句子」。
+
+## 學生資料（localStorage）
+
+- `enReadingPractice.v2`：`{ best: { "試算表ID|冊別|課次_編號": 最高分 } }`。
+- `enReadingPractice.v1`：舊版進度 `{ best: { "課次_編號": 最高分 } }`。第一次載入新版時（還沒有 v2），會把它複製成「`CONFIG.SHEET_ID` 的七上」（`app.js` 的 `LEGACY_TAB`），v1 保留不刪。
+- `enReadingPractice.settings.v1`：隱藏中文、語速、聲音，以及 `lastTab: { 試算表ID: 冊別 }`。
+- 改了 `CONFIG.SHEET_ID`，學生在舊試算表的進度不會帶過去。改 key 的格式前，要先寫好搬移舊資料的程式。
+
+## MP3
+
+- 路徑：`audio/冊別/課次_編號.mp3`（例如 `audio/七上/L5_1.mp3`），6 個冊別資料夾已經建好（裡面有 `.gitkeep`）。
+- **只有預設試算表會使用 MP3**（其他老師的句子不同）；讀不到試算表、改用範例時也不用。
+- 載入時先用 HEAD 檢查 MP3 是否存在，沒有就用 speechSynthesis。
 
 ## 檔案結構
 
 | 檔案 | 內容 |
 |------|------|
-| `index.html` | 主頁；`<head>` 裡有 LINE 內建瀏覽器改用外部瀏覽器開啟的轉址（`openExternalBrowser=1`） |
-| `app.js` | 最上方是給老師改的 `CONFIG` 設定區（中文註解），接著是 `SAMPLE_DATA`，然後是程式本體 |
+| `config.js` | 給老師改的 `CONFIG` 設定（中文註解）和 `SAMPLE_DATA`，兩個頁面共用 |
+| `index.html` / `app.js` | 學生頁面 |
+| `teacher.html` / `teacher.js` | 老師專區：讀取並檢查試算表、統計冊數課數句數、產生學生網址、複製網址、下載 QR Code（含檔名和冊別文字） |
+| `sheet.js` | 讀取試算表（`SheetLoader`）：`extractSheetId`、`copyUrl`、`load`、`usableTabs`、`errorMessage` |
 | `matcher.js` | 朗讀比對邏輯，可以用 Node 直接 `require` 測試 |
-| `style.css` | 黑板綠＋粉筆黃的教室風格，卡片做成作業紙，手機優先 |
-| `audio/` | 示範 MP3，檔名 `課次_編號.mp3`（例如 `L5_1.mp3`）。沒有檔案就改用 speechSynthesis |
+| `style.css` | 黑板綠＋粉筆黃的教室風格，兩個頁面共用 |
+| `vendor/qrcode.js` | qrcode-generator 2.0.4（MIT，Kazuhiko Arase），全域函式 `qrcode` |
+| `audio/` | 示範 MP3 |
 | `docs/project-instructions.md` | 給 claude.ai「專案」用的指示，負責選句、做講義、寫入試算表 |
+
+`CONFIG.TEMPLATE_SHEET`（範本試算表，給「建立範本副本」按鈕）目前是空的，老師說之後會自己填。
 
 ## 開發規則
 
-- 純 HTML/CSS/JavaScript，**不用框架、不用建置工具**。GitHub Pages 直接發布。
+- 純 HTML/CSS/JavaScript，**不用框架、不用建置工具**。GitHub Pages 直接發布。第三方程式放 `vendor/`，不要從 CDN 載入。
 - 手機優先，按鈕要大；介面文字用繁體中文、台灣用語。
-- 新增的設定放進 `app.js` 最上方的 `CONFIG`，並加中文註解，讓老師自己改得動。
+- 新增的設定放進 `config.js`，並加中文註解，讓老師自己改得動。
 - 改了老師會用到的設定或流程，要同步更新 `README.md`。
-- 學生進度存在 localStorage：`enReadingPractice.v1` 存每句的最高分，`enReadingPractice.settings.v1` 存隱藏中文、語速、聲音。改變 key 的格式會讓學生的進度歸零，要小心。
 
 ### 比對規則（matcher.js）
 
 - 忽略大小寫和標點；縮寫會展開（It's → it is，`its` 也當成 it is）；數字和時間會轉成英文字（7:20 → seven twenty；`720` 會另外產生一個 7:20 的候選）；p.m./PM/pm 一律當成 pm；o'clock 當成 oclock；同音字視為相同。
 - 用 LCS 對齊。長度 5 以上的字差 1 個字母也算對。人名地名不計分。
-- 人名地名的判斷：句中首字母大寫的字，加上句首但在其他句子中間出現過的大寫字。星期、月份、I 仍然計分。
+- 人名地名的判斷：句中首字母大寫的字，加上句首但在其他句子中間出現過的大寫字（範圍是整份試算表所有冊別的句子）。星期、月份、I 仍然計分。
 - 有多個辨識候選結果時，取分數最高的。
 
 ### 測試
 
+- 雲端環境請用名為 **english-reading** 的環境，它允許連到 docs.google.com，可以讀取真的試算表。預設環境連不到，只能用 `page.route('https://docs.google.com/**', ...)` 回傳假資料。
 - 比對邏輯：`node -e "const M=require('./matcher.js'); ..."`。
-- 畫面：用 Playwright 開手機尺寸（例如 `devices['Pixel 7']`），先用 `python3 -m http.server` 在本機開網站。
+- 畫面：先在本機用 `python3 -m http.server` 開網站，再用 Playwright 開手機尺寸（例如 `devices['Pixel 7']`）。
 - 模擬語音辨識時，`window.SpeechRecognition` 和 `window.webkitSpeechRecognition` **都要**換掉，因為新版 Chromium 有內建不加前綴的版本。
-- 雲端沙盒連不到 docs.google.com，要用 `page.route('https://docs.google.com/**', ...)` 回傳假的 CSV。
+- 測試舊進度搬移：用 `page.route('**/config.js', ...)` 把 `SHEET_ID` 換成有「七上」分頁的試算表，並在 `addInitScript` 裡寫入 `enReadingPractice.v1`。
+- 可以用 `npm i jsqr pngjs`（裝在暫存資料夾）解碼老師專區產生的 QR Code 圖片，確認內容。
 - 真正的麥克風、語音辨識、MP3、錄音在沙盒裡測不到。上線後要請老師用 Android Chrome 和 iPhone Safari 實際試。
-
-## 規劃中：支援多個年級（尚未實作）
-
-和老師討論過的做法，老師還沒說要開始做：
-1. 試算表**一個年級一個分頁**：「七年級」、「八年級」……
-2. `CONFIG` 加年級清單（年級代號 → 分頁名稱），以後新增年級只要加一行。
-3. 畫面最上方加年級切換按鈕，並記住學生上次選的年級；網址支援 `?grade=8&lesson=L3`。
-4. MP3 改成依年級分資料夾：`audio/7/L5_1.mp3`。
-5. localStorage 的進度 key 加上年級，避免七、八年級的同一個課次互相覆蓋。現有七年級的進度要能沿用（例如沒有年級的舊 key 當成七年級）。
-6. 拿掉「讀不到就改讀第一個分頁」的備援，以免把別的年級的句子顯示出來；改成顯示錯誤提示。分頁名稱必須由老師自己改好（這裡的工具不能改分頁名稱）。

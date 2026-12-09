@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f362d">
+  <title>老師專區｜英文朗讀練習</title>
+  <script>
+    // 從 LINE 內建瀏覽器開啟時，改用手機預設瀏覽器開啟
+    (function () {
+      try {
+        if (/\bLine\//i.test(navigator.userAgent || '')) {
+          var u = new URL(location.href);
+          if (!u.searchParams.has('openExternalBrowser')) {
+            u.searchParams.set('openExternalBrowser', '1');
+            location.replace(u.toString());
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="teacher-page">
+  <header class="board">
+    <h1>👩‍🏫 老師專區</h1>
+    <p class="sub">用你自己的 Google 試算表，讓學生練習你挑的句子</p>
+  </header>
+
+  <main class="teacher">
+    <section class="card step">
+      <h2><span class="step-no">1</span>建立試算表副本</h2>
+      <p>先複製一份範本到你自己的 Google 雲端硬碟，裡面已經有分頁和欄位名稱。</p>
+      <p id="copyBox"></p>
+    </section>
+
+    <section class="card step">
+      <h2><span class="step-no">2</span>開放共用</h2>
+      <ol>
+        <li>打開你的試算表，點右上角的「<b>共用</b>」。</li>
+        <li>在「一般存取權」把「限制」改成「<b>知道連結的任何人</b>」。</li>
+        <li>右邊的角色選「<b>檢視者</b>」，按「完成」。</li>
+      </ol>
+      <p class="hint">學生只能看，不能改你的試算表。</p>
+    </section>
+
+    <section class="card step">
+      <h2><span class="step-no">3</span>填句子</h2>
+      <p>一冊一個分頁，分頁名稱要是：<b id="tabNames"></b>。只填你有教的冊別就好，沒有句子的分頁學生看不到。</p>
+      <div class="table-wrap">
+        <table class="cols">
+          <thead><tr><th>課次</th><th>編號</th><th>分類</th><th>英文句子</th><th>中文翻譯</th><th>小提醒</th></tr></thead>
+          <tbody><tr><td>L5</td><td>1</td><td>Dialogue</td><td lang="en">It's seven twenty.</td><td>七點二十分。</td><td>It's + 時間</td></tr></tbody>
+        </table>
+      </div>
+      <ul>
+        <li>第一列是欄位名稱，<b>不要改</b>。</li>
+        <li>課次建議寫 <code>L1</code>、<code>L2</code>……，畫面會顯示成「第 1 課」。</li>
+        <li>編號請填數字（1、2、3……）。</li>
+        <li>分類寫 <code>Dialogue</code>（對話）或 <code>Reading</code>（閱讀），可以留白。</li>
+        <li>中文翻譯、小提醒可以留白。</li>
+        <li>句子中間大寫開頭的人名、地名，念不準不扣分。</li>
+      </ul>
+    </section>
+
+    <section class="card step">
+      <h2><span class="step-no">4</span>貼上試算表網址</h2>
+      <label class="field">
+        <span>試算表網址</span>
+        <input id="sheetInput" type="url" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/……/edit">
+      </label>
+      <button type="button" id="checkBtn" class="big-btn">🔍 讀取試算表</button>
+      <div id="checkResult" aria-live="polite"></div>
+    </section>
+
+    <section class="card step" id="linkSection" hidden>
+      <h2><span class="step-no">5</span>學生網址</h2>
+      <label class="field">
+        <span>預設冊別（學生打開時先看到這一冊，之後也能自己切換）</span>
+        <select id="tabSelect"></select>
+      </label>
+      <label class="field">
+        <span>學生網址</span>
+        <input id="studentUrl" type="text" readonly>
+      </label>
+      <div class="link-actions">
+        <button type="button" id="copyBtn" class="big-btn">📋 複製網址</button>
+        <a id="openLink" class="big-btn ghost" target="_blank" rel="noopener">👀 開啟學生頁面</a>
+      </div>
+      <p id="copyMsg" class="hint" aria-live="polite"></p>
+      <div class="qr-box">
+        <img id="qrImg" alt="學生網址的 QR Code">
+        <a id="qrDownload" class="big-btn" download="學生網址QRCode.png">⬇️ 下載 QR Code</a>
+        <p class="hint">iPhone 如果按了沒反應，請長按上面的 QR Code 圖片，選「加入照片」。</p>
+      </div>
+    </section>
+
+    <p class="back"><a href="./">← 回到學生練習頁面</a></p>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="sheet.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="teacher.js"></script>
+</body>
+</html>

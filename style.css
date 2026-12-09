@@ -284,3 +284,93 @@ footer p { margin: 4px 0; }
   .board h1 { font-size: 2rem; }
   .en { font-size: 1.6rem; }
 }
+
+/* ===== 標題：冊別與課次 ===== */
+.board h1 .where { color: var(--chalk-white); font-size: .8em; letter-spacing: .02em; }
+
+/* ===== 冊別切換 ===== */
+.books {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  max-width: 720px; margin: 12px auto 0;
+}
+.book {
+  min-height: 44px; min-width: 64px; padding: 6px 14px;
+  border-radius: 10px;
+  border: 2px solid rgba(243, 240, 230, .55);
+  background: rgba(0, 0, 0, .18);
+  color: var(--chalk-white);
+  font-weight: 800; font-size: 1.05rem;
+}
+.book[aria-pressed="true"] {
+  background: var(--chalk-white); color: var(--board-dark); border-color: var(--chalk-white);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .25);
+}
+
+/* ===== 錯誤提示框（找不到冊別、讀不到試算表） ===== */
+.panel {
+  margin: 22px 0 0; padding: 18px 16px;
+  border-radius: 10px;
+  background: var(--paper); color: var(--ink);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, .18);
+  line-height: 1.7;
+}
+.panel h2 { margin: 0 0 8px; font-size: 1.25rem; color: var(--bad); }
+.panel p { margin: 8px 0; }
+.panel .hint { color: var(--ink-soft); font-size: .92rem; }
+.panel-books { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.panel-books .book { background: var(--board); border-color: var(--board); color: var(--chalk); }
+.act {
+  min-height: 44px; padding: 6px 16px; border-radius: 10px;
+  border: 2px solid var(--board); background: #fff; color: var(--board); font-weight: 800;
+}
+footer a, .back a, .panel a { color: var(--chalk); font-weight: 700; }
+.panel a { color: var(--board); }
+
+/* ===== 老師專區 ===== */
+.teacher { max-width: 720px; margin: 0 auto; padding: 8px 12px 30px; }
+.teacher .card { padding: 18px 16px 18px 50px; line-height: 1.7; }
+.teacher .card::before { display: none; }
+.step h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 1.2rem; color: var(--board-dark); }
+.step-no {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--board); color: var(--chalk); font-size: 1rem; flex: 0 0 auto;
+}
+.step ol, .step ul { margin: 6px 0; padding-left: 1.3em; }
+.step li { margin: 4px 0; }
+.step code { background: #eef4f0; padding: 1px 6px; border-radius: 6px; font-family: var(--en); }
+.teacher .hint { color: var(--ink-soft); font-size: .92rem; display: block; margin-top: 6px; }
+.notice-inline { display: block; background: #fff6d6; color: #5c4600; padding: 10px 12px; border-radius: 10px; }
+.table-wrap { overflow-x: auto; margin: 8px 0; }
+table.cols, table.summary { border-collapse: collapse; font-size: .9rem; background: #fff; }
+table.cols th, table.cols td, table.summary th, table.summary td { border: 1px solid #c9d6cf; padding: 6px 8px; white-space: nowrap; }
+table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark); }
+.field { display: block; margin: 10px 0; }
+.field span { display: block; font-weight: 700; color: var(--board-dark); margin-bottom: 4px; }
+.field input, .field select {
+  width: 100%; min-height: 48px; padding: 8px 12px;
+  border: 2px solid #9fb2a8; border-radius: 10px; background: #fff; color: var(--ink);
+  font-size: 1rem;
+}
+.field input:focus, .field select:focus { outline: 3px solid var(--chalk); border-color: var(--board); }
+.big-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 52px; padding: 8px 20px; margin: 4px 0;
+  border-radius: 12px; border: 3px solid var(--board-dark);
+  background: var(--board); color: var(--chalk);
+  font-weight: 800; font-size: 1.05rem; text-decoration: none;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .2);
+}
+.big-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .2); }
+.big-btn:disabled { opacity: .6; }
+.big-btn.ghost { background: #fff; color: var(--board); }
+.link-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.result-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; }
+.result-box.ok { background: var(--ok-bg); color: #13592a; }
+.result-box.fail { background: var(--bad-bg); color: #7a1c16; }
+.result-box .big { font-size: 1.1rem; font-weight: 800; margin: 0 0 6px; }
+.result-box ul { margin: 6px 0; padding-left: 1.3em; }
+.result-box .hint { color: inherit; opacity: .85; }
+.qr-box { margin-top: 14px; text-align: center; }
+.qr-box img { display: block; width: 100%; max-width: 280px; margin: 0 auto 10px; border: 1px solid #ddd; border-radius: 8px; background: #fff; }
+.back { text-align: center; margin-top: 20px; }

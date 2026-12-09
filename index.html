@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1f362d">
   <meta name="description" content="國中七年級英文課文朗讀練習：聽示範、跟著念、AI 幫你檢查發音。">
-  <title>英文課文朗讀練習</title>
+  <title>英文朗讀練習</title>
   <script>
     // 從 LINE 內建瀏覽器開啟時，改用手機預設瀏覽器開啟（LINE 內建瀏覽器不能用麥克風）
     (function () {
@@ -27,8 +27,9 @@
 </head>
 <body>
   <header class="board">
-    <h1>英文課文朗讀練習</h1>
-    <p class="sub" lang="en">Read it aloud! 聽、念、錄，一句一句練</p>
+    <h1><span id="siteName">英文朗讀練習</span><span id="where" class="where"></span></h1>
+    <p class="sub" id="subTitle">Read it aloud! 聽、念、錄，一句一句練</p>
+    <div id="books" class="books" role="group" aria-label="冊別" hidden></div>
   </header>
 
   <nav class="sticky" aria-label="課次">
@@ -62,8 +63,11 @@
   <footer>
     <p>💡 點英文單字可以聽單字發音</p>
     <p>🎤「我來念」需要網路；建議用 Chrome（Android）或 Safari（iPhone）開啟</p>
+    <p><a href="teacher.html" id="teacherLink">👩‍🏫 老師專區：用自己的試算表</a></p>
   </footer>
 
+  <script src="config.js"></script>
+  <script src="sheet.js"></script>
   <script src="matcher.js"></script>
   <script src="app.js"></script>
 </body>

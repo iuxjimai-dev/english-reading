@@ -1,52 +1,15 @@
 /* ============================================================
- *  ⚙️ 設定區（老師可以直接修改這裡）
- * ============================================================ */
-var CONFIG = {
-  // Google 試算表的 ID：試算表網址中 /d/ 和 /edit 中間那一長串
-  SHEET_ID: '1BFH_UDhkpYkuMEqFUBIeBNCQq5MccfkbcEyFREYWR68',
-
-  // 分頁名稱：試算表下方分頁標籤上的名字（找不到這個分頁時，會改讀第一個分頁）
-  SHEET_NAME: '句子',
-
-  // 通過門檻（百分比）：念對的字達到這個比例就算通過，例如 60 代表 60%
-  PASS_THRESHOLD: 60,
-
-  // 示範音檔的資料夾，檔名是「課次_編號.mp3」，例如 audio/L5_1.mp3
-  AUDIO_FOLDER: 'audio/',
-
-  // 電腦語音（沒有 MP3 時使用）的語速：慢速、正常（1 是原速）
-  SLOW_RATE: 0.7,
-  NORMAL_RATE: 0.95,
-
-  // MP3 示範音檔慢速播放的倍率
-  AUDIO_SLOW_RATE: 0.75,
-
-  // 「錄音自己聽」最長錄幾秒
-  MAX_RECORD_SECONDS: 30,
-
-  // 「我來念」最長聽幾秒
-  MAX_LISTEN_SECONDS: 20,
-
-  // 讀取試算表最多等幾秒，超過就改用內建範例
-  FETCH_TIMEOUT_SECONDS: 10
-};
-
-// 讀不到試算表時使用的內建範例資料
-var SAMPLE_DATA = [
-  { lesson: 'L5', id: '1', cat: 'Dialogue', en: 'Wake up, Nick. Time for school. What are you doing?', zh: '醒來，Nick。該上學了。你正在做什麼？', tip: 'Time for + 名詞＝該做某事了；問「正在做什麼」用 What are you doing?' },
-  { lesson: 'L5', id: '3', cat: 'Dialogue', en: "It's seven twenty. Hurry up.", zh: '七點二十分。快一點。', tip: '回答現在幾點：It\'s + 時間，不加 at' },
-  { lesson: 'L5', id: '5', cat: 'Dialogue', en: "What time is the meeting? It's at 9 p.m.", zh: '會議是在幾點？在晚上九點。', tip: '活動「在幾點」舉行，時間前面要加 at' }
-];
-
-/* ============================================================
- *  以下是程式本體，一般不需要修改
+ *  學生頁面主程式（一般不需要修改）
+ *  設定請改 config.js
  * ============================================================ */
 (function () {
   'use strict';
 
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var HAS_TTS = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
-  var STORE_KEY = 'enReadingPractice.v1';
+  var STORE_KEY = 'enReadingPractice.v2';           // 進度：{ best: { "試算表ID|冊別|課次_編號": 最高分 } }
+  var OLD_STORE_KEY = 'enReadingPractice.v1';       // 舊版進度：{ best: { "課次_編號": 最高分 } }
+  var LEGACY_TAB = '七上';                           // 舊版進度一律當成「預設試算表的七上」
   var SET_KEY = 'enReadingPractice.settings.v1';
   var CAT_LABEL = { dialogue: '對話', reading: '閱讀', vocabulary: '單字', grammar: '文法', sentence: '句型', song: '歌曲' };
 
@@ -60,24 +23,53 @@ var SAMPLE_DATA = [
   function $(sel, el) { return (el || document).querySelector(sel); }
   function $all(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
 
+  // 讀取進度；第一次使用新版時，把舊版進度搬成「預設試算表的七上」
+  function loadStore() {
+    var store = loadJSON(STORE_KEY, null);
+    if (store && store.best) return store;
+    store = { best: {} };
+    var old = loadJSON(OLD_STORE_KEY, null);
+    if (old && old.best) {
+      Object.keys(old.best).forEach(function (k) {
+        store.best[CONFIG.SHEET_ID + '|' + LEGACY_TAB + '|' + k] = old.best[k];
+      });
+    }
+    saveJSON(STORE_KEY, store);
+    return store;
+  }
+
+  var params = new URLSearchParams(location.search);
+  var rawSheet = params.get('sheet');
+  var sheetId = rawSheet ? SheetLoader.extractSheetId(rawSheet) : CONFIG.SHEET_ID;
+
   var state = {
-    rows: [],
+    sheetId: sheetId,
+    isDefault: sheetId === CONFIG.SHEET_ID,
+    sheetTitle: '',
+    usingSample: false,
+    tabs: [],              // 有句子的冊別分頁
+    tab: null,             // 目前的冊別
+    rows: [],              // 目前冊別的句子
     lessons: [],
-    current: null,
+    current: null,         // 目前的課次
     cards: [],
     names: {},
-    store: loadJSON(STORE_KEY, { best: {} }),
-    settings: Object.assign({ hideZh: false, speed: 'normal', voiceURI: '' }, loadJSON(SET_KEY, {})),
+    store: loadStore(),
+    settings: Object.assign({ hideZh: false, speed: 'normal', voiceURI: '', lastTab: {} }, loadJSON(SET_KEY, {})),
     active: null,          // 目前正在進行的動作（播放、辨識、錄音）
     audioExists: {}        // 各句 MP3 是否存在：true / false / null(還不知道)
   };
-  if (!state.store.best) state.store.best = {};
+  if (!state.settings.lastTab || typeof state.settings.lastTab !== 'object') state.settings.lastTab = {};
 
-  function keyOf(r) { return r.lesson + '_' + r.id; }
-  function audioUrl(r) { return CONFIG.AUDIO_FOLDER + encodeURIComponent(keyOf(r)) + '.mp3'; }
+  function tabName() { return state.tab ? state.tab.name : ''; }
+  function progKey(r) { return state.sheetId + '|' + tabName() + '|' + r.lesson + '_' + r.id; }
+  function useAudioFiles() { return state.isDefault && !state.usingSample; }
+  function audioUrl(r) {
+    return CONFIG.AUDIO_FOLDER + encodeURIComponent(tabName()) + '/' + encodeURIComponent(r.lesson + '_' + r.id) + '.mp3';
+  }
   function lessonLabel(l) { var m = /^L(\d+)$/i.exec(l); return m ? '第 ' + m[1] + ' 課' : l; }
   function lessonRows(l) { return state.rows.filter(function (r) { return r.lesson === (l || state.current); }); }
-  function bestOf(r) { var v = state.store.best[keyOf(r)]; return typeof v === 'number' ? v : null; }
+  function bestOf(r) { var v = state.store.best[progKey(r)]; return typeof v === 'number' ? v : null; }
   function isPassed(r) { var b = bestOf(r); return b !== null && b >= CONFIG.PASS_THRESHOLD; }
 
   /* ---------------- 提示訊息 ---------------- */
@@ -133,82 +125,6 @@ var SAMPLE_DATA = [
     m.hidden = false;
   }
   function clearMsg(card) { $('.msg', card.el).hidden = true; }
-
-  /* ---------------- 讀取試算表 ---------------- */
-  function parseCSV(text) {
-    var rows = [], row = [], field = '', q = false;
-    for (var i = 0; i < text.length; i++) {
-      var c = text[i];
-      if (q) {
-        if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
-        else field += c;
-      } else if (c === '"') q = true;
-      else if (c === ',') { row.push(field); field = ''; }
-      else if (c === '\n' || c === '\r') {
-        if (c === '\r' && text[i + 1] === '\n') i++;
-        row.push(field); rows.push(row); row = []; field = '';
-      } else field += c;
-    }
-    if (field !== '' || row.length) { row.push(field); rows.push(row); }
-    return rows;
-  }
-
-  function tableToData(table) {
-    var COLS = { lesson: '課次', id: '編號', cat: '分類', en: '英文句子', zh: '中文翻譯', tip: '小提醒' };
-    var idx = { lesson: 0, id: 1, cat: 2, en: 3, zh: 4, tip: 5 };
-    var hi = -1;
-    for (var i = 0; i < table.length; i++) {
-      if (table[i].some(function (c) { return c.trim() === '英文句子'; })) { hi = i; break; }
-    }
-    if (hi >= 0) {
-      var head = table[hi].map(function (c) { return c.trim(); });
-      Object.keys(COLS).forEach(function (k) { var p = head.indexOf(COLS[k]); if (p >= 0) idx[k] = p; });
-    }
-    var out = [], counter = {};
-    table.slice(hi + 1).forEach(function (r) {
-      function g(k) { return String(r[idx[k]] || '').trim(); }
-      var lesson = g('lesson'), en = g('en');
-      if (!lesson || !en) return;
-      counter[lesson] = (counter[lesson] || 0) + 1;
-      var id = g('id').replace(/\.0+$/, '') || String(counter[lesson]);
-      out.push({ lesson: lesson, id: id, cat: g('cat'), en: en, zh: g('zh'), tip: g('tip') });
-    });
-    return out;
-  }
-
-  function fetchSheet(sheetName) {
-    var url = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CONFIG.SHEET_ID) +
-      '/gviz/tq?tqx=out:csv' + (sheetName ? '&sheet=' + encodeURIComponent(sheetName) : '');
-    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, CONFIG.FETCH_TIMEOUT_SECONDS * 1000);
-    return fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.text();
-      })
-      .then(function (text) {
-        clearTimeout(timer);
-        if (/^\s*</.test(text)) throw new Error('回傳的不是 CSV（試算表可能沒有公開）');
-        var data = tableToData(parseCSV(text));
-        if (!data.length) throw new Error('試算表裡沒有句子');
-        return data;
-      }, function (err) { clearTimeout(timer); throw err; });
-  }
-
-  function loadData() {
-    // 先讀設定的分頁；讀不到再改讀第一個分頁
-    return fetchSheet(CONFIG.SHEET_NAME)
-      .catch(function (err) {
-        console.warn('讀取分頁「' + CONFIG.SHEET_NAME + '」失敗，改讀第一個分頁：', err);
-        if (navigator.onLine === false) throw err;
-        return fetchSheet('');
-      })
-      .then(function (data) { return { data: data, ok: true }; })
-      .catch(function (err) {
-        console.warn('讀取試算表失敗：', err);
-        return { data: SAMPLE_DATA.slice(), ok: false };
-      });
-  }
 
   /* ---------------- 電腦語音（speechSynthesis） ---------------- */
   // 蘋果的搞笑聲音、音質較差的聲音，不列入選擇
@@ -280,12 +196,13 @@ var SAMPLE_DATA = [
     setTimeout(fillVoiceSelect, 2000);
     $('#voiceSelect').addEventListener('change', function (e) {
       state.settings.voiceURI = e.target.value;
-      saveJSON(SET_KEY, state.settings);
+      saveSettings();
       stopAll();
       speak("Hello! Let's read together.", rateTTS());
     });
   }
 
+  function saveSettings() { saveJSON(SET_KEY, state.settings); }
   function rateTTS() { return state.settings.speed === 'slow' ? CONFIG.SLOW_RATE : CONFIG.NORMAL_RATE; }
 
   function speak(text, rate, onend) {
@@ -355,7 +272,8 @@ var SAMPLE_DATA = [
     if (state.active && state.active.type === 'listen' && state.active.card === card) { stopAll(); return; }
     stopAll();
     clearMsg(card);
-    var r = card.row, k = keyOf(r), slow = state.settings.speed === 'slow';
+    var r = card.row, slow = state.settings.speed === 'slow';
+    var url = useAudioFiles() ? audioUrl(r) : null;
     var btn = $('.btn-listen', card.el);
     var audio = null, fell = false;
     var me = {
@@ -379,9 +297,9 @@ var SAMPLE_DATA = [
     state.active = me;
     setBtn(btn, '⏹️', '停止', true);
 
-    if (state.audioExists[k] === false) { useTTS(); return; }
+    if (!url || state.audioExists[url] === false) { useTTS(); return; }
 
-    audio = new Audio(audioUrl(r));
+    audio = new Audio(url);
     audio.preload = 'auto';
     var rate = slow ? CONFIG.AUDIO_SLOW_RATE : 1;
     try { audio.preservesPitch = true; audio.webkitPreservesPitch = true; audio.mozPreservesPitch = true; } catch (e) { /* 忽略 */ }
@@ -389,10 +307,10 @@ var SAMPLE_DATA = [
     function fallback() {
       if (fell || state.active !== me) return;
       fell = true;
-      state.audioExists[k] = false;
+      state.audioExists[url] = false;
       useTTS();
     }
-    audio.addEventListener('playing', function () { if (audio) audio.playbackRate = rate; state.audioExists[k] = true; });
+    audio.addEventListener('playing', function () { if (audio) audio.playbackRate = rate; state.audioExists[url] = true; });
     audio.addEventListener('loadedmetadata', function () { if (audio) audio.playbackRate = rate; });
     audio.addEventListener('ended', done);
     audio.addEventListener('error', fallback);
@@ -402,17 +320,17 @@ var SAMPLE_DATA = [
 
   // 事先檢查每一句有沒有 MP3，點下去時就能直接用對的方式播放
   function probeAudio(rows) {
-    if (location.protocol === 'file:' || !window.fetch) return;
+    if (!useAudioFiles() || location.protocol === 'file:' || !window.fetch) return;
     rows.forEach(function (r) {
-      var k = keyOf(r);
-      if (k in state.audioExists) return;
-      state.audioExists[k] = null;
-      fetch(audioUrl(r), { method: 'HEAD', cache: 'no-cache' })
+      var url = audioUrl(r);
+      if (url in state.audioExists) return;
+      state.audioExists[url] = null;
+      fetch(url, { method: 'HEAD', cache: 'no-cache' })
         .then(function (res) {
           var type = res.headers.get('content-type') || '';
-          state.audioExists[k] = res.ok && !/text\/html/i.test(type);
+          state.audioExists[url] = res.ok && !/text\/html/i.test(type);
         })
-        .catch(function () { state.audioExists[k] = null; });
+        .catch(function () { state.audioExists[url] = null; });
     });
   }
 
@@ -537,7 +455,7 @@ var SAMPLE_DATA = [
       (hasName ? '<span><i class="l-name"></i>灰色虛線＝人名地名，不計分</span>' : '') + '</p>';
     out.hidden = false;
 
-    var k = keyOf(card.row);
+    var k = progKey(card.row);
     var prev = bestOf(card.row);
     if (prev === null || res.percent > prev) {
       state.store.best[k] = res.percent;
@@ -615,7 +533,29 @@ var SAMPLE_DATA = [
       });
   }
 
-  /* ---------------- 畫面 ---------------- */
+  /* ---------------- 畫面：標題、冊別、課次、進度 ---------------- */
+  function siteName() {
+    return state.isDefault ? CONFIG.SITE_TITLE : (state.sheetTitle || CONFIG.SITE_TITLE);
+  }
+
+  function updateTitle(where) {
+    if (where === undefined) where = state.tab ? state.tab.name + (state.current ? ' ' + state.current : '') : '';
+    var name = siteName();
+    $('#siteName').textContent = name;
+    $('#where').textContent = where ? '｜' + where : '';
+    document.title = name + (where ? '｜' + where : '');
+  }
+
+  function renderBooks() {
+    var box = $('#books');
+    if (!state.tabs.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = state.tabs.map(function (t) {
+      var on = state.tab && state.tab.name === t.name;
+      return '<button type="button" class="book" data-book="' + esc(t.name) + '" aria-pressed="' + on + '">' + esc(t.name) + '</button>';
+    }).join('');
+  }
+
   function renderTabs() {
     var tabs = $('#tabs');
     tabs.innerHTML = state.lessons.map(function (l) {
@@ -659,7 +599,6 @@ var SAMPLE_DATA = [
       var words = Matcher.buildWords(r.en, state.names);
       var el = document.createElement('article');
       el.className = 'card';
-      el.id = 's-' + keyOf(r);
       var cat = r.cat ? (CAT_LABEL[r.cat.toLowerCase()] || r.cat) : '';
       el.innerHTML =
         '<div class="card-head"><span class="num">第 ' + esc(r.id || n + 1) + ' 句</span>' +
@@ -690,23 +629,100 @@ var SAMPLE_DATA = [
     probeAudio(rows);
   }
 
+  function setUrl(changes) {
+    try {
+      var u = new URL(location.href);
+      Object.keys(changes).forEach(function (k) {
+        if (changes[k] == null) u.searchParams.delete(k);
+        else u.searchParams.set(k, changes[k]);
+      });
+      history.replaceState(null, '', u.toString());
+    } catch (e) { /* 忽略 */ }
+  }
+
+  function releaseCards() {
+    state.cards.forEach(function (c) { if (c.recUrl) URL.revokeObjectURL(c.recUrl); });
+  }
+
   function selectLesson(lesson, updateUrl) {
     stopAll();
-    state.cards.forEach(function (c) { if (c.recUrl) URL.revokeObjectURL(c.recUrl); });
+    releaseCards();
     state.current = lesson;
     renderList();
     updateProgress();
+    updateTitle();
     if (updateUrl) {
-      try {
-        var u = new URL(location.href);
-        u.searchParams.set('lesson', lesson);
-        history.replaceState(null, '', u.toString());
-      } catch (e) { /* 忽略 */ }
+      setUrl({ tab: tabName(), lesson: lesson });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
-  /* ---------------- 工具列 ---------------- */
+  function naturalSort(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
+
+  // 切換冊別；wantLesson 是網址指定的課次（只在第一次打開時使用）
+  function selectTab(tab, updateUrl, wantLesson) {
+    stopAll();
+    state.tab = tab;
+    state.rows = tab.rows;
+    var seen = {};
+    state.lessons = [];
+    state.rows.forEach(function (r) { if (!seen[r.lesson]) { seen[r.lesson] = 1; state.lessons.push(r.lesson); } });
+    state.lessons.sort(naturalSort);
+    state.settings.lastTab[state.sheetId] = tab.name;
+    saveSettings();
+    $('.sticky').hidden = false;
+    $('.toolbar').hidden = false;
+
+    var lesson = null;
+    if (wantLesson) {
+      var w = String(wantLesson).trim().toLowerCase();
+      lesson = state.lessons.filter(function (l) { return l.toLowerCase() === w; })[0] || null;
+      if (!lesson) notice('🔍「' + esc(tab.name) + '」裡找不到「' + esc(wantLesson) + '」這一課，先顯示最新的一課。', { id: 'lesson' });
+    }
+    renderBooks();
+    selectLesson(lesson || state.lessons[state.lessons.length - 1], !!updateUrl);
+  }
+
+  function bookButtons() {
+    return state.tabs.map(function (t) {
+      return '<button type="button" class="book" data-book="' + esc(t.name) + '">' + esc(t.name) + '</button>';
+    }).join('');
+  }
+
+  // 網址指定的冊別不存在
+  function showTabMissing(name) {
+    state.tab = null;
+    renderBooks();
+    $('.sticky').hidden = true;
+    $('.toolbar').hidden = true;
+    updateTitle('找不到「' + name + '」');
+    $('#list').innerHTML =
+      '<section class="panel">' +
+        '<h2>📕 找不到「' + esc(name) + '」這一冊</h2>' +
+        '<p>這份試算表裡沒有名稱是「' + esc(name) + '」而且有句子的分頁。請選擇要練習的冊別：</p>' +
+        '<div class="panel-books">' + bookButtons() + '</div>' +
+        '<p class="hint">👩‍🏫 老師請檢查：試算表下方的分頁名稱要和網址裡的 tab= 完全一樣（包含上、下），而且分頁裡要有句子。</p>' +
+      '</section>';
+  }
+
+  // 整份試算表讀不到
+  function showFatal(title, message) {
+    state.tab = null;
+    state.tabs = [];
+    renderBooks();
+    $('.sticky').hidden = true;
+    $('.toolbar').hidden = true;
+    updateTitle('');
+    $('#list').innerHTML =
+      '<section class="panel">' +
+        '<h2>' + esc(title) + '</h2>' +
+        '<p>' + esc(message) + '</p>' +
+        '<p><button type="button" class="act reload">🔄 重新讀取</button></p>' +
+        '<p class="hint">👩‍🏫 老師可以到「<a href="teacher.html' + (rawSheet ? '?sheet=' + encodeURIComponent(state.sheetId || rawSheet) : '') + '">老師專區</a>」檢查試算表的設定。</p>' +
+      '</section>';
+  }
+
+  /* ---------------- 工具列與事件 ---------------- */
   function applySettings() {
     document.body.classList.toggle('hide-zh', !!state.settings.hideZh);
     var t = $('#toggleZh');
@@ -719,17 +735,21 @@ var SAMPLE_DATA = [
     });
   }
 
+  function findTab(name) {
+    return state.tabs.filter(function (t) { return t.name === name; })[0] || null;
+  }
+
   function bindUI() {
     $('#toggleZh').addEventListener('click', function () {
       state.settings.hideZh = !state.settings.hideZh;
       $all('.zh.peek').forEach(function (z) { z.classList.remove('peek'); });
-      saveJSON(SET_KEY, state.settings);
+      saveSettings();
       applySettings();
     });
     $all('.seg button').forEach(function (b) {
       b.addEventListener('click', function () {
         state.settings.speed = b.getAttribute('data-speed');
-        saveJSON(SET_KEY, state.settings);
+        saveSettings();
         applySettings();
       });
     });
@@ -737,8 +757,16 @@ var SAMPLE_DATA = [
       var t = e.target.closest('.tab');
       if (t && t.getAttribute('data-lesson') !== state.current) selectLesson(t.getAttribute('data-lesson'), true);
     });
+    // 冊別按鈕（上方的一排，以及「找不到這一冊」提示裡的按鈕）
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.book');
+      if (!b) return;
+      var tab = findTab(b.getAttribute('data-book'));
+      if (tab && tab !== state.tab) { removeNotice('lesson'); selectTab(tab, true); }
+    });
     var list = $('#list');
     list.addEventListener('click', function (e) {
+      if (e.target.closest('.reload')) { location.reload(); return; }
       var cardEl = e.target.closest('.card');
       if (!cardEl || !cardEl._card) return;
       var card = cardEl._card;
@@ -780,34 +808,38 @@ var SAMPLE_DATA = [
     }
   }
 
-  function naturalSort(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
-
+  /* ---------------- 啟動 ---------------- */
   function start(result) {
-    state.rows = result.data;
-    var seen = {};
-    state.lessons = [];
-    state.rows.forEach(function (r) { if (!seen[r.lesson]) { seen[r.lesson] = 1; state.lessons.push(r.lesson); } });
-    state.lessons.sort(naturalSort);
-    state.names = Matcher.collectNames(state.rows.map(function (r) { return r.en; }));
-
-    if (!result.ok) {
-      var why = navigator.onLine === false
-        ? '📶 目前沒有網路，讀不到老師的句子。'
-        : '📄 讀不到 Google 試算表的句子（可能是網路不穩，或試算表沒有開放檢視）。';
-      var n = notice(why + '<br>先用內建的範例句子練習。<br><button type="button" class="act">🔄 重新讀取</button>', { id: 'sheet', warn: true });
-      $('.act', n).addEventListener('click', function () { location.reload(); });
-    } else {
-      removeNotice('sheet');
+    state.sheetTitle = result.title || '';
+    state.tabs = SheetLoader.usableTabs(result.tabs, CONFIG.TABS);
+    if (!state.tabs.length) {
+      showFatal('📭 試算表裡還沒有句子',
+        '找不到有句子的分頁。請老師確認：分頁名稱是「' + CONFIG.TABS.join('、') + '」其中之一，第一列的欄位名稱有「英文句子」，而且下面有填句子。');
+      return;
     }
+    var all = [];
+    state.tabs.forEach(function (t) { all = all.concat(t.rows.map(function (r) { return r.en; })); });
+    state.names = Matcher.collectNames(all);
 
-    var want = new URLSearchParams(location.search).get('lesson');
-    var found = null;
-    if (want) {
-      want = want.trim().toLowerCase();
-      found = state.lessons.filter(function (l) { return l.toLowerCase() === want; })[0] || null;
-      if (!found) notice('🔍 找不到「' + esc(want) + '」這一課，先顯示最新的一課。', { id: 'lesson' });
+    var urlTab = (params.get('tab') || '').trim();
+    var urlLesson = params.get('lesson');
+    if (urlTab) {
+      var t = findTab(urlTab);
+      if (t) selectTab(t, false, urlLesson);
+      else showTabMissing(urlTab);
+      return;
     }
-    selectLesson(found || state.lessons[state.lessons.length - 1], false);
+    var chosen = findTab(state.settings.lastTab[state.sheetId]) || findTab(CONFIG.DEFAULT_TAB) || state.tabs[0];
+    selectTab(chosen, false, urlLesson);
+  }
+
+  // 預設試算表讀不到時，先用內建範例練習
+  function startWithSample(code) {
+    state.usingSample = true;
+    var why = SheetLoader.errorMessage(code);
+    var n = notice('📄 讀不到老師的試算表：' + esc(why) + '<br>先用內建的範例句子練習。<br><button type="button" class="act">🔄 重新讀取</button>', { id: 'sheet', warn: true });
+    $('.act', n).addEventListener('click', function () { location.reload(); });
+    start({ title: '', tabs: [{ name: CONFIG.DEFAULT_TAB, rows: SAMPLE_DATA.slice() }] });
   }
 
   function init() {
@@ -816,7 +848,23 @@ var SAMPLE_DATA = [
     unlockTTSOnce();
     bindUI();
     checkEnvironment();
-    loadData().then(start);
+    updateTitle('');
+    if (rawSheet && !sheetId) {
+      showFatal('🔗 網址裡的試算表不對', SheetLoader.errorMessage('badid'));
+      return;
+    }
+    if (!state.isDefault) {
+      $('#subTitle').textContent = '英文朗讀練習・老師的句子';
+      $('#teacherLink').href = 'teacher.html?sheet=' + encodeURIComponent(state.sheetId);
+    }
+    SheetLoader.load(state.sheetId, {
+      timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
+      tabNames: CONFIG.TABS.concat([params.get('tab') || ''])
+    }).then(start, function (err) {
+      console.warn('讀取試算表失敗：', err);
+      if (state.isDefault) { startWithSample(err.code); return; }
+      showFatal('😢 讀不到這份試算表', SheetLoader.errorMessage(err.code));
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
