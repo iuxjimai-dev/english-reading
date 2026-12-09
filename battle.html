@@ -75,13 +75,16 @@
       <div id="combo" class="combo" aria-live="polite"></div>
       <div id="banner" class="banner" hidden></div>
     </div>
-    <div id="timerBar" class="timer" aria-hidden="true"><i id="timerFill"></i></div>
+    <div class="status-row">
+      <span id="qCount" class="q-count"></span>
+      <div id="timerBar" class="timer" aria-hidden="true"><i id="timerFill"></i></div>
+      <button type="button" id="quitBtn" class="quit-btn">🏳️ 離開</button>
+    </div>
     <div class="qbox">
       <div id="question" class="question" aria-live="polite"></div>
       <div id="options" class="options"></div>
       <div id="reveal" class="reveal" hidden aria-live="assertive"></div>
     </div>
-    <div class="battle-foot"><span id="qCount"></span><button type="button" id="quitBtn" class="quit-btn">🏳️ 離開</button></div>
   </section>
 
   <!-- 結算 -->

@@ -62,6 +62,7 @@
 - 傷害：`BASE_DAMAGE × min(2.2, 1 + 0.2 × (連擊-1))`。魔王血量 `clamp(單字數×12, 50, BOSS_HP)`。調整數值時，用 Node 模擬不同答對率的勝率和時間（README 有目前的結果）。
 - 角色（`HEROES`，4 個）和魔王（`BOSS_TYPES`，6 種 × 8 種顏色，依課次在冊別裡的順序決定；多課／全部加皇冠成為大魔王）都是原創 SVG，**不要畫成任何現有遊戲或卡通的角色**。
 - 打擊感：出招（`.atk`）、投射物（Web Animations API）、受擊閃爍（`.hurt`）、畫面震動（`.shake-1~3` 依連擊）、傷害數字（`.pop`）、連擊光圈（`.burst`）。音效全部用 Web Audio 即時合成（`Snd`），右上角可關閉。`prefers-reduced-motion` 會關掉大部分動畫。
+- 對戰畫面剛好一個螢幕高、不能捲動（`body.in-battle`：`height: 100dvh`，不支援時 `fitHeight()` 用 `innerHeight`；底部加 `env(safe-area-inset-bottom)`）。版面由上到下：標題列 → 戰鬥區 `.arena`（`flex: 1`，空間不夠時只縮它）→ 狀態列 `.status-row`（第幾題、計時條、離開）→ 題目和選項 `.qbox`（固定高度，永遠完整顯示）。**不要用 vh 算區塊高度**。答錯時的正確答案 `.reveal` 疊在題目上，不增加高度。聽發音的喇叭固定 68px（不超過 80px），只跳兩下，旁邊有「點喇叭再聽一次」。改版面後用 Playwright 測 360×640、412×700、390×664、1366×768、1920×1080，確認選項、計時條、離開都在畫面內、`scrollHeight` 不超過畫面。
 - 計時用 requestAnimationFrame，切到別的 App（`document.hidden`）時暫停。輕鬆模式不計時。
 - 電腦語音借用朗讀頁面設定裡學生選的聲音（`enReadingPractice.settings.v1` 的 `voiceURI`）。
 - 測試：`page.route` 回傳含「八上單字」分頁的假試算表，`speechSynthesis.speak` 換成記錄文字；依畫面上的題目算出正確答案點選，測勝利、答錯、時間到、輸、複習、紀錄、輕鬆模式、範例單字、1920×1080 投影版面。

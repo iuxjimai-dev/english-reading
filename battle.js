@@ -418,10 +418,21 @@
   }
 
   /* ================= 對戰 ================= */
+  // 不支援 100dvh 的舊瀏覽器：用實際可見高度（扣掉網址列）
+  var HAS_DVH = window.CSS && CSS.supports && CSS.supports('height', '100dvh');
+  function fitHeight() {
+    if (HAS_DVH) return;
+    document.body.style.height = document.body.classList.contains('in-battle') ? window.innerHeight + 'px' : '';
+  }
+  window.addEventListener('resize', fitHeight);
+
   var g = null;
 
   function show(id) {
     ['setup', 'battle', 'result', 'loading'].forEach(function (s) { $('#' + s).hidden = s !== id; });
+    // 對戰畫面剛好一個螢幕高、不捲動
+    document.body.classList.toggle('in-battle', id === 'battle');
+    fitHeight();
     window.scrollTo(0, 0);
   }
 
@@ -439,6 +450,7 @@
     };
     $('#heroSprite').innerHTML = hero.svg;
     $('#bossSprite').innerHTML = boss.svg;
+    $all('#heroSprite svg, #bossSprite svg').forEach(function (s) { s.setAttribute('preserveAspectRatio', 'xMidYMax meet'); });
     $('#heroName').textContent = hero.name;
     $('#bossName').textContent = boss.name;
     $('#heroSprite').className = 'sprite hero';
@@ -539,14 +551,14 @@
       var sp = makeSpell(w);
       q.answer = sp.answer; q.options = sp.options;
       box.innerHTML = '<p class="qtype">🔤 選出缺少的字母</p>' +
-        '<div class="prompt"><span class="word spell" lang="en">' + sp.shown + '</span>' +
-        '<span class="hint">' + esc(w.zh) + ' ' + pos + '</span><button type="button" class="say-btn" aria-label="聽發音">🔊</button></div>';
+        '<div class="prompt"><span class="word spell" lang="en">' + sp.shown + '</span><button type="button" class="say-btn" aria-label="聽發音">🔊</button>' +
+        '<span class="hint">' + esc(w.zh) + ' ' + pos + '</span></div>';
     } else if (type === 'zh2en') {
       q.answer = w.en; q.options = shuffle(distractors(w, 'en', 3).concat(w.en));
       box.innerHTML = '<p class="qtype">🇬🇧 哪一個是這個意思？</p><div class="prompt"><span class="word zh">' + esc(w.zh) + '</span>' + pos + '</div>';
     } else if (type === 'listen') {
       q.answer = w.zh; q.options = shuffle(distractors(w, 'zh', 3).concat(w.zh));
-      box.innerHTML = '<p class="qtype">👂 聽發音，選出中文意思</p><div class="prompt"><button type="button" class="say-btn big" aria-label="再聽一次">🔊</button><span class="hint">聽不清楚可以再按一次</span></div>';
+      box.innerHTML = '<p class="qtype">👂 聽發音，選出中文意思</p><div class="prompt listen"><button type="button" class="say-btn big" aria-label="再聽一次">🔊</button><span class="replay-hint">點喇叭再聽一次</span></div>';
     } else {
       q.answer = w.zh; q.options = shuffle(distractors(w, 'zh', 3).concat(w.zh));
       box.innerHTML = '<p class="qtype">📖 這個單字是什麼意思？</p><div class="prompt"><span class="word" lang="en">' + esc(w.en) + '</span>' + pos +
