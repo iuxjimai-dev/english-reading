@@ -690,6 +690,17 @@
     state.cards.forEach(function (c) { if (c.recUrl) URL.revokeObjectURL(c.recUrl); });
   }
 
+  // 「單字對戰」入口：帶著同一份試算表和冊別過去
+  function updateBattleLink() {
+    var a = document.getElementById('battleLink');
+    if (!a) return;
+    var q = [];
+    if (rawSheet && state.sheetId) q.push('sheet=' + encodeURIComponent(state.sheetId));
+    if (state.tab && !state.usingSample) q.push('tab=' + encodeURIComponent(state.tab.name));
+    if (state.current && !state.usingSample) q.push('lesson=' + encodeURIComponent(state.current));
+    a.href = 'battle.html' + (q.length ? '?' + q.join('&') : '');
+  }
+
   function selectLesson(lesson, updateUrl) {
     stopAll();
     releaseCards();
@@ -697,6 +708,7 @@
     renderList();
     updateProgress();
     updateTitle();
+    updateBattleLink();
     if (updateUrl) {
       setUrl({ tab: tabName(), lesson: lesson });
       window.scrollTo({ top: 0, behavior: 'smooth' });

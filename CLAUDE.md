@@ -1,7 +1,7 @@
 # 專案背景（給 Claude 看的）
 
 國中英文課文朗讀練習網站。學生用手機開啟，聽示範、點單字聽發音、用語音辨識檢查朗讀、錄音自己聽。
-另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」）。
+另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」），以及「單字對戰」遊戲（`battle.html`，見下方「單字對戰」）。
 使用者是國中英文老師，不是工程師。
 
 - 網站：https://iuxjimai-dev.github.io/english-reading/
@@ -18,7 +18,7 @@
 
 - 這個專案的 Google 檔案一律放在老師的 **AI 專用 Google 帳號**，**不要**放在私人主帳號。
 - 曾經發生過：Google Drive 連接器連的是 AI 帳號，Google 試算表連接器卻連到私人主帳號，結果讀得到舊檔、改不了新檔。如果工具回「Permission denied」或找不到檔案，先懷疑連接器連錯帳號，請老師到 https://claude.ai/customize/connectors 用 AI 帳號重新連接，再開新的工作階段。
-- 就算兩個連接器都是 AI 帳號，**Google 試算表連接器也只能讀取、不能編輯用 Drive 連接器建立的試算表**（寫入會回 Permission denied）。目前的主試算表就是用 Drive 連接器建立的，改分頁名稱這類動作要請老師自己做。
+- 曾經遇過 Google 試算表連接器不能編輯主試算表（寫入回 Permission denied）。老師已經用 AI 帳號重新連接，**現在可以用 Google 試算表連接器編輯主試算表**（寫入句子、新增或改名分頁）。如果又出現 Permission denied，先請老師確認連接器是不是連到 AI 帳號。
 
 ## 資料來源：Google 試算表
 
@@ -52,13 +52,27 @@
 - 其他軟性規則：不切開 the/my＋名詞片語、專有名詞、代名詞主詞＋動詞、check out 這類片語動詞；不停在 is/can/will 後面（There are 例外）；連接詞前面最好切。
 - 改分段規則後，用 Node 對七上、八上所有句子跑一次，比對改前改後的切法，確認每段 2～6 個字、字沒有被改動。
 
+## 單字對戰（`battle.html`、`battle.js`、`battle.css`）
+
+- 第一階段只有單人模式，不做排行榜。設定在 `config.js` 的「單字對戰」區塊（`WORD_TAB_SUFFIX`、`BATTLE_SECONDS`、`HERO_HP`、`BOSS_HP`、`BASE_DAMAGE`、`BOSS_DAMAGE`、`SHOW_ANSWER_SECONDS`）。
+- 單字分頁名稱＝冊別＋`單字`（例如「八上單字」），欄位：`課次`、`編號`、`單字`、`詞性`、`中文`、`必背`、`備註`。前 5 列要有「單字」；`單字`、`中文` 都有才算一筆；`課次` 留白沿用上一列；`必背` 有填就算（「否、N、0、X、-」不算）。用 `SheetLoader.load` 讀，再用 `parseWords(tab.csv)` 解析，所以這些分頁不會出現在朗讀頁面。
+- 讀不到試算表、網址的 sheet 看不懂、或沒有單字分頁：用 `SAMPLE_WORDS`（10 個，冊別名稱「範例」）並顯示提示。
+- 網址參數：`?sheet=`、`?tab=`（冊別，不含「單字」）、`?lesson=`（可用逗號分隔多課）。朗讀頁面的 `#battleLink` 由 `app.js` 的 `updateBattleLink` 帶入目前的 sheet／tab／lesson。
+- 題型（`pickType`）：前 2 題只有看英文選中文，第 3 題起加看中文選英文，第 5 題起加聽發音（需要 speechSynthesis），連擊 ≥3 才加拼字題（挖一個字母，多半挖母音）。選項（`distractors`）依序從「同課同詞性 → 同課 → 同詞性 → 全部」挑。答錯的字插回兩題後。
+- 傷害：`BASE_DAMAGE × min(2.2, 1 + 0.2 × (連擊-1))`。魔王血量 `clamp(單字數×12, 50, BOSS_HP)`。調整數值時，用 Node 模擬不同答對率的勝率和時間（README 有目前的結果）。
+- 角色（`HEROES`，4 個）和魔王（`BOSS_TYPES`，6 種 × 8 種顏色，依課次在冊別裡的順序決定；多課／全部加皇冠成為大魔王）都是原創 SVG，**不要畫成任何現有遊戲或卡通的角色**。
+- 打擊感：出招（`.atk`）、投射物（Web Animations API）、受擊閃爍（`.hurt`）、畫面震動（`.shake-1~3` 依連擊）、傷害數字（`.pop`）、連擊光圈（`.burst`）。音效全部用 Web Audio 即時合成（`Snd`），右上角可關閉。`prefers-reduced-motion` 會關掉大部分動畫。
+- 計時用 requestAnimationFrame，切到別的 App（`document.hidden`）時暫停。輕鬆模式不計時。
+- 電腦語音借用朗讀頁面設定裡學生選的聲音（`enReadingPractice.settings.v1` 的 `voiceURI`）。
+- 測試：`page.route` 回傳含「八上單字」分頁的假試算表，`speechSynthesis.speak` 換成記錄文字；依畫面上的題目算出正確答案點選，測勝利、答錯、時間到、輸、複習、紀錄、輕鬆模式、範例單字、1920×1080 投影版面。
+
 ## 網址參數（`index.html`）
 
 - `?sheet=`：試算表 ID 或完整網址；沒帶就用 `CONFIG.SHEET_ID`。看不懂的值顯示錯誤，不會改讀預設試算表。
 - `?tab=`：冊別。有帶時以網址為準；找不到這一冊（或沒有句子）就顯示錯誤提示框和可選的冊別，**不會改讀第一個分頁**。沒帶時依序用：學生上次選的冊別 → `CONFIG.DEFAULT_TAB` → 第一個有句子的冊別。
 - `?lesson=`：課次，只在第一次打開時使用；沒有就打開最後一課。
 - 切換冊別或課次時，用 `history.replaceState` 更新 `tab`、`lesson`，保留 `sheet`。
-- `openExternalBrowser=1`：LINE 內建瀏覽器的轉址（`index.html` 和 `teacher.html` 的 `<head>` 裡都有）。
+- `openExternalBrowser=1`：LINE 內建瀏覽器的轉址（`index.html`、`teacher.html`、`battle.html` 的 `<head>` 裡都有）。
 
 ## 標題
 
@@ -71,6 +85,8 @@
 - `enReadingPractice.v1`：舊版進度 `{ best: { "課次_編號": 最高分 } }`。第一次載入新版時（還沒有 v2），會把它複製成「`CONFIG.SHEET_ID` 的七上」（`app.js` 的 `LEGACY_TAB`），v1 保留不刪。
 - `enReadingPractice.settings.v1`：隱藏中文、語速、聲音、練習模式 `mode`，以及 `lastTab: { 試算表ID: 冊別 }`。
 - `enReadingPractice.stars.v1`：新模式的星星 `{ chunk: { "試算表ID|冊別|課次_編號": 1 }, puzzle: {...} }`，和朗讀的 v2 分開，不會影響朗讀進度。上方進度和課次分頁的 ⭐ 依目前模式計算。
+- `enReadingPractice.battle.v1`：單字對戰最快紀錄 `{ best: { "試算表ID|冊別|課次選法[|必背][|輕鬆]": { ms, combo, correct, total, date } } }`，課次選法是「L5」「L5+L6」或「全部」。只在打贏、而且不是「只練錯的字」時記錄。
+- `enReadingPractice.battle.settings.v1`：角色、音效、輕鬆模式、只練必背、`lastBook: { 試算表ID: 冊別 }`。
 - 改了 `CONFIG.SHEET_ID`，學生在舊試算表的進度不會帶過去。改 key 的格式前，要先寫好搬移舊資料的程式。
 
 ## MP3
@@ -83,8 +99,9 @@
 
 | 檔案 | 內容 |
 |------|------|
-| `config.js` | 給老師改的 `CONFIG` 設定（中文註解）和 `SAMPLE_DATA`，兩個頁面共用 |
+| `config.js` | 給老師改的 `CONFIG` 設定（中文註解）、`SAMPLE_DATA`（範例句子）和 `SAMPLE_WORDS`（範例單字），各頁面共用 |
 | `index.html` / `app.js` | 學生頁面 |
+| `battle.html` / `battle.js` / `battle.css` | 單字對戰 |
 | `teacher.html` / `teacher.js` | 老師專區：讀取並檢查試算表、統計冊數課數句數、產生學生網址、複製網址、下載 QR Code（含檔名和冊別文字） |
 | `sheet.js` | 讀取試算表（`SheetLoader`）：`extractSheetId`、`copyUrl`、`load`、`usableTabs`、`errorMessage` |
 | `matcher.js` | 朗讀比對邏輯，可以用 Node 直接 `require` 測試 |

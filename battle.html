@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f362d">
+  <meta name="description" content="國中英文單字對戰：答對單字就能打倒魔王！">
+  <title>單字對戰</title>
+  <script>
+    // 從 LINE 內建瀏覽器開啟時，改用手機預設瀏覽器開啟
+    (function () {
+      try {
+        if (/\bLine\//i.test(navigator.userAgent || '')) {
+          var u = new URL(location.href);
+          if (!u.searchParams.has('openExternalBrowser')) {
+            u.searchParams.set('openExternalBrowser', '1');
+            location.replace(u.toString());
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="battle.css">
+</head>
+<body class="battle-page">
+  <header class="board battle-head">
+    <a id="backLink" class="head-btn" href="index.html">← 朗讀練習</a>
+    <h1><span>⚔️ 單字對戰</span><span id="where" class="where"></span></h1>
+    <button type="button" id="soundBtn" class="head-btn" aria-pressed="true">🔊 音效開</button>
+  </header>
+
+  <div id="battleNotice" class="notice warn battle-notice" hidden></div>
+
+  <!-- 讀取中 -->
+  <section id="loading" class="screen"><p class="loading">📖 正在讀取單字…</p></section>
+
+  <!-- 選課 -->
+  <section id="setup" class="screen setup" hidden>
+    <div class="setup-card">
+      <h2>1. 選冊別和課次</h2>
+      <div id="bookPick" class="books pick-books" role="group" aria-label="冊別"></div>
+      <div id="lessonPick" class="lesson-pick" role="group" aria-label="課次（可以複選）"></div>
+      <p id="wordCount" class="word-count"></p>
+      <div class="toggles">
+        <label class="check"><input type="checkbox" id="mustOnly"><span>⭐ 只練必背</span></label>
+        <label class="check"><input type="checkbox" id="easyMode"><span>🐢 輕鬆模式（不計時）</span></label>
+      </div>
+    </div>
+    <div class="setup-card">
+      <h2>2. 選你的角色</h2>
+      <div id="heroPick" class="hero-pick" role="group" aria-label="角色"></div>
+    </div>
+    <div class="setup-card vs-card">
+      <div id="bossPreview" class="boss-preview"></div>
+      <p id="bestInfo" class="best-info"></p>
+      <button type="button" id="startBtn" class="start-btn">⚔️ 開始對戰</button>
+    </div>
+  </section>
+
+  <!-- 對戰 -->
+  <section id="battle" class="screen battle" hidden>
+    <div id="arena" class="arena">
+      <div class="fighter hero-side">
+        <div class="hp"><b id="heroName"></b><div class="hpbar"><i id="heroHp"></i></div><span id="heroHpNum" class="hpnum"></span></div>
+        <div id="heroSprite" class="sprite hero"></div>
+      </div>
+      <div class="fighter boss-side">
+        <div class="hp"><b id="bossName"></b><div class="hpbar boss"><i id="bossHp"></i></div><span id="bossHpNum" class="hpnum"></span></div>
+        <div id="bossSprite" class="sprite boss"></div>
+      </div>
+      <div id="combo" class="combo" aria-live="polite"></div>
+      <div id="banner" class="banner" hidden></div>
+    </div>
+    <div id="timerBar" class="timer" aria-hidden="true"><i id="timerFill"></i></div>
+    <div class="qbox">
+      <div id="question" class="question" aria-live="polite"></div>
+      <div id="options" class="options"></div>
+      <div id="reveal" class="reveal" hidden aria-live="assertive"></div>
+    </div>
+    <div class="battle-foot"><span id="qCount"></span><button type="button" id="quitBtn" class="quit-btn">🏳️ 離開</button></div>
+  </section>
+
+  <!-- 結算 -->
+  <section id="result" class="screen result" hidden></section>
+
+  <script src="config.js"></script>
+  <script src="sheet.js"></script>
+  <script src="battle.js"></script>
+</body>
+</html>

@@ -462,3 +462,12 @@ table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark);
   .chunks { font-size: 1.25rem; }
   .piece { font-size: 1.1rem; padding: 6px 10px; }
 }
+
+/* ===== 朗讀頁面的「單字對戰」入口 ===== */
+.battle-entry {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+  min-height: 48px; padding: 8px 18px; border-radius: 99px;
+  background: var(--bad); color: #fff; border: 3px solid #f3f0e6; font-weight: 900; font-size: 1.05rem;
+  text-decoration: none; box-shadow: 0 4px 0 rgba(0, 0, 0, .25);
+}
+.battle-entry:active { transform: translateY(2px); }

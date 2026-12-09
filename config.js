@@ -43,8 +43,41 @@ var CONFIG = {
   MAX_LISTEN_SECONDS: 20,
 
   // 讀取試算表最多等幾秒
-  FETCH_TIMEOUT_SECONDS: 12
+  FETCH_TIMEOUT_SECONDS: 12,
+
+  /* ---------- 單字對戰（battle.html） ---------- */
+  // 單字分頁的名稱＝冊別＋這幾個字，例如「八上單字」
+  WORD_TAB_SUFFIX: '單字',
+
+  // 每一題的作答秒數（「輕鬆模式」不計時）；「聽發音」的題目會再多給幾秒
+  BATTLE_SECONDS: 10,
+  BATTLE_LISTEN_BONUS_SECONDS: 3,
+
+  // 血量：學生比魔王多，答錯扣得少，讓每個學生都打得贏
+  // 魔王的血量會依單字數調整（單字很少時打得比較快），最多就是 BOSS_HP
+  HERO_HP: 160,
+  BOSS_HP: 120,
+  BASE_DAMAGE: 8,          // 答對一題，魔王扣幾滴血（連擊越多，傷害越高，最多 2.2 倍）
+  BOSS_DAMAGE: 7,          // 答錯或時間到，學生扣幾滴血
+
+  // 答錯時，正確答案顯示幾秒
+  SHOW_ANSWER_SECONDS: 1.5
 };
+
+// 單字對戰讀不到試算表（或試算表裡還沒有單字分頁）時，用這 10 個範例單字試玩
+// 欄位：課次、編號、單字、詞性、中文、必背（true＝必背）、備註
+var SAMPLE_WORDS = [
+  { lesson: 'L5', id: '1', en: 'trip', pos: 'n.', zh: '旅行', must: true, note: '' },
+  { lesson: 'L5', id: '2', en: 'vacation', pos: 'n.', zh: '假期', must: true, note: '' },
+  { lesson: 'L5', id: '3', en: 'group', pos: 'n.', zh: '團體；群組', must: true, note: '' },
+  { lesson: 'L5', id: '4', en: 'decide', pos: 'v.', zh: '決定', must: true, note: '' },
+  { lesson: 'L5', id: '5', en: 'cost', pos: 'v.', zh: '花費（金錢）', must: true, note: '' },
+  { lesson: 'L5', id: '6', en: 'market', pos: 'n.', zh: '市場', must: false, note: '' },
+  { lesson: 'L5', id: '7', en: 'railway', pos: 'n.', zh: '鐵路', must: false, note: '' },
+  { lesson: 'L5', id: '8', en: 'cash', pos: 'n.', zh: '現金', must: true, note: '' },
+  { lesson: 'L6', id: '1', en: 'convenient', pos: 'adj.', zh: '方便的', must: true, note: '' },
+  { lesson: 'L6', id: '2', en: 'wonderful', pos: 'adj.', zh: '極好的', must: false, note: '' }
+];
 
 // 預設試算表讀不到時，暫時使用的範例句子（會當成預設冊別顯示）
 var SAMPLE_DATA = [
