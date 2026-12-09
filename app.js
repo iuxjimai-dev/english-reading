@@ -11,6 +11,12 @@
   var OLD_STORE_KEY = 'enReadingPractice.v1';       // 舊版進度：{ best: { "課次_編號": 最高分 } }
   var LEGACY_TAB = '七上';                           // 舊版進度一律當成「預設試算表的七上」
   var SET_KEY = 'enReadingPractice.settings.v1';
+  var STARS_KEY = 'enReadingPractice.stars.v1';    // 新模式的星星：{ chunk: { "試算表ID|冊別|課次_編號": 1 }, puzzle: {...} }
+  var MODES = [
+    { id: 'read', icon: '🎤', label: '朗讀' },
+    { id: 'chunk', icon: '🪜', label: '分段跟讀' },
+    { id: 'puzzle', icon: '🧩', label: '句子重組' }
+  ];
   var CAT_LABEL = { dialogue: '對話', reading: '閱讀', vocabulary: '單字', grammar: '文法', sentence: '句型', song: '歌曲' };
 
   function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v || d; } catch (e) { return d; } }
@@ -38,6 +44,13 @@
     return store;
   }
 
+  function loadStars() {
+    var s = loadJSON(STARS_KEY, {});
+    if (!s || typeof s !== 'object') s = {};
+    MODES.forEach(function (m) { if (m.id !== 'read' && (!s[m.id] || typeof s[m.id] !== 'object')) s[m.id] = {}; });
+    return s;
+  }
+
   var params = new URLSearchParams(location.search);
   var rawSheet = params.get('sheet');
   var sheetId = rawSheet ? SheetLoader.extractSheetId(rawSheet) : CONFIG.SHEET_ID;
@@ -55,11 +68,13 @@
     cards: [],
     names: {},
     store: loadStore(),
-    settings: Object.assign({ hideZh: false, speed: 'normal', voiceURI: '', lastTab: {} }, loadJSON(SET_KEY, {})),
+    stars: loadStars(),
+    settings: Object.assign({ hideZh: false, speed: 'normal', voiceURI: '', lastTab: {}, mode: 'read' }, loadJSON(SET_KEY, {})),
     active: null,          // 目前正在進行的動作（播放、辨識、錄音）
     audioExists: {}        // 各句 MP3 是否存在：true / false / null(還不知道)
   };
   if (!state.settings.lastTab || typeof state.settings.lastTab !== 'object') state.settings.lastTab = {};
+  if (!MODES.some(function (m) { return m.id === state.settings.mode; }) || !window.PracticeModes) state.settings.mode = 'read';
 
   function tabName() { return state.tab ? state.tab.name : ''; }
   function progKey(r) { return state.sheetId + '|' + tabName() + '|' + r.lesson + '_' + r.id; }
@@ -71,6 +86,15 @@
   function lessonRows(l) { return state.rows.filter(function (r) { return r.lesson === (l || state.current); }); }
   function bestOf(r) { var v = state.store.best[progKey(r)]; return typeof v === 'number' ? v : null; }
   function isPassed(r) { var b = bestOf(r); return b !== null && b >= CONFIG.PASS_THRESHOLD; }
+  function mode() { return state.settings.mode; }
+  function hasStar(m, r) { return !!(state.stars[m] && state.stars[m][progKey(r)]); }
+  function setStar(m, r) {
+    if (!state.stars[m]) state.stars[m] = {};
+    state.stars[m][progKey(r)] = 1;
+    saveJSON(STARS_KEY, state.stars);
+  }
+  // 目前模式下，這一句算不算完成（朗讀看分數，其他模式看星星）
+  function isDone(r) { return mode() === 'read' ? isPassed(r) : hasStar(mode(), r); }
 
   /* ---------------- 提示訊息 ---------------- */
   var MSG = {
@@ -546,6 +570,26 @@
     document.title = name + (where ? '｜' + where : '');
   }
 
+  function renderModes() {
+    var box = $('#modes');
+    box.innerHTML = MODES.map(function (m) {
+      var on = m.id === mode();
+      return '<button type="button" class="mode" data-mode="' + m.id + '" aria-pressed="' + on + '">' +
+        '<span class="ic" aria-hidden="true">' + m.icon + '</span><span>' + m.label + '</span></button>';
+    }).join('');
+  }
+
+  function selectMode(id) {
+    if (id === mode()) return;
+    stopAll();
+    releaseCards();
+    state.settings.mode = id;
+    saveSettings();
+    renderModes();
+    renderList();
+    updateProgress();
+  }
+
   function renderBooks() {
     var box = $('#books');
     if (!state.tabs.length) { box.hidden = true; return; }
@@ -560,7 +604,7 @@
     var tabs = $('#tabs');
     tabs.innerHTML = state.lessons.map(function (l) {
       var rows = lessonRows(l);
-      var allPassed = rows.length && rows.every(isPassed);
+      var allPassed = rows.length && rows.every(isDone);
       return '<button type="button" class="tab" role="tab" data-lesson="' + esc(l) + '" aria-selected="' + (l === state.current) + '">' +
         esc(lessonLabel(l)) + (allPassed ? '<span class="star" aria-label="全部通過">⭐</span>' : '') + '</button>';
     }).join('');
@@ -570,10 +614,11 @@
 
   function updateProgress() {
     var rows = lessonRows();
-    var passed = rows.filter(isPassed).length;
+    var passed = rows.filter(isDone).length;
     var pct = rows.length ? Math.round(passed / rows.length * 100) : 0;
     var all = rows.length > 0 && passed === rows.length;
-    $('#progressText').textContent = (all ? '🎉 全部通過！' : '已通過 ') + passed + ' / ' + rows.length;
+    var read = mode() === 'read';
+    $('#progressText').textContent = (all ? (read ? '🎉 全部通過！' : '🎉 全部完成！') : (read ? '已通過 ' : '⭐ 已完成 ')) + passed + ' / ' + rows.length;
     $('#progressFill').style.width = pct + '%';
     $('#progressBar').setAttribute('aria-valuenow', pct);
     $('.progress').classList.toggle('done', all);
@@ -595,6 +640,7 @@
     state.cards = [];
     var rows = lessonRows();
     if (!rows.length) { list.innerHTML = '<p class="loading">這一課還沒有句子。</p>'; return; }
+    if (mode() !== 'read') { window.PracticeModes.render(mode(), rows, list, api); return; }
     rows.forEach(function (r, n) {
       var words = Matcher.buildWords(r.en, state.names);
       var el = document.createElement('article');
@@ -672,6 +718,7 @@
     saveSettings();
     $('.sticky').hidden = false;
     $('.toolbar').hidden = false;
+    $('#modes').hidden = !window.PracticeModes;
 
     var lesson = null;
     if (wantLesson) {
@@ -695,6 +742,7 @@
     renderBooks();
     $('.sticky').hidden = true;
     $('.toolbar').hidden = true;
+    $('#modes').hidden = true;
     updateTitle('找不到「' + name + '」');
     $('#list').innerHTML =
       '<section class="panel">' +
@@ -712,6 +760,7 @@
     renderBooks();
     $('.sticky').hidden = true;
     $('.toolbar').hidden = true;
+    $('#modes').hidden = true;
     updateTitle('');
     $('#list').innerHTML =
       '<section class="panel">' +
@@ -752,6 +801,10 @@
         saveSettings();
         applySettings();
       });
+    });
+    $('#modes').addEventListener('click', function (e) {
+      var b = e.target.closest('.mode');
+      if (b) selectMode(b.getAttribute('data-mode'));
     });
     $('#tabs').addEventListener('click', function (e) {
       var t = e.target.closest('.tab');
@@ -842,7 +895,17 @@
     start({ title: '', tabs: [{ name: CONFIG.DEFAULT_TAB, rows: SAMPLE_DATA.slice() }] });
   }
 
+  // 給 modes.js（分段跟讀、句子重組）使用的共用功能
+  var api = {
+    state: state, SR: SR, HAS_TTS: HAS_TTS, MSG: MSG, CAT_LABEL: CAT_LABEL,
+    esc: esc, $: $, $all: $all, recErrorMsg: recErrorMsg,
+    speak: speak, rateTTS: rateTTS, stopAll: stopAll, setBtn: setBtn, buildCandidates: buildCandidates,
+    useAudioFiles: useAudioFiles, audioUrl: audioUrl, progKey: progKey,
+    hasStar: hasStar, setStar: setStar, updateProgress: updateProgress
+  };
+
   function init() {
+    renderModes();
     applySettings();
     setupVoices();
     unlockTTSOnce();

@@ -49,8 +49,9 @@
       <p>一冊一個分頁，分頁名稱要是：<b id="tabNames"></b>。只填你有教的冊別就好，沒有句子的分頁學生看不到。</p>
       <div class="table-wrap">
         <table class="cols">
-          <thead><tr><th>課次</th><th>編號</th><th>分類</th><th>英文句子</th><th>中文翻譯</th><th>小提醒</th></tr></thead>
-          <tbody><tr><td>L5</td><td>1</td><td>Dialogue</td><td lang="en">It's seven twenty.</td><td>七點二十分。</td><td>It's + 時間</td></tr></tbody>
+          <thead><tr><th>課次</th><th>編號</th><th>分類</th><th>英文句子</th><th>中文翻譯</th><th>小提醒</th><th>分段<br><small>（選填）</small></th></tr></thead>
+          <tbody><tr><td>L5</td><td>1</td><td>Dialogue</td><td lang="en">It's seven twenty.</td><td>七點二十分。</td><td>It's + 時間</td><td></td></tr>
+            <tr><td>L5</td><td>2</td><td>Reading</td><td lang="en">I spent a few hours checking out different tours on the Internet.</td><td>我花了幾個小時在網路上看不同的旅遊行程。</td><td>check out 查看</td><td lang="en">I spent a few hours / checking out different tours / on the Internet.</td></tr></tbody>
         </table>
       </div>
       <ul>
@@ -60,6 +61,8 @@
         <li>分類寫 <code>Dialogue</code>（對話）或 <code>Reading</code>（閱讀），可以留白。</li>
         <li>中文翻譯、小提醒可以留白。</li>
         <li>句子中間大寫開頭的人名、地名，念不準不扣分。</li>
+        <li><b>「分段」欄可以不加</b>，用在「分段跟讀」和「句子重組」兩種練習。想自己決定怎麼切，就把英文句子整句貼過來，在要切開的地方加 <code>/</code>（例如上表第 2 列）。<b>除了加 <code>/</code>，英文句子一個字、一個標點都不要改</b>，不然會改用自動切分。</li>
+        <li>沒填「分段」時，網站會自動切：先在標點切開，太長的段落再從 to、for、with、and、because 這類字前面切開，每段 2～6 個字。</li>
       </ul>
     </section>
 
@@ -100,6 +103,7 @@
 
   <script src="config.js"></script>
   <script src="sheet.js"></script>
+  <script src="segmenter.js"></script>
   <script src="vendor/qrcode.js"></script>
   <script src="teacher.js"></script>
 </body>

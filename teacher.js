@@ -78,6 +78,17 @@
         notes.push('分頁「' + esc(t.name) + '」還沒有句子，學生頁面不會顯示。');
       }
     });
+    // 「分段」欄填了，但和英文句子對不起來
+    var badSeg = [];
+    res.tabs.forEach(function (t) {
+      t.rows.forEach(function (r) {
+        if (r.seg && Segmenter.segment(r.en, r.seg).customInvalid) badSeg.push(t.name + ' ' + r.lesson + ' 第 ' + r.id + ' 句');
+      });
+    });
+    if (badSeg.length) {
+      notes.push('「分段」欄和英文句子對不起來，會改用自動切分：' + esc(badSeg.slice(0, 10).join('、')) + (badSeg.length > 10 ? ' 等 ' + badSeg.length + ' 句' : '') +
+        '。請確認「分段」欄只是在英文句子裡加上 /，其他字和標點都一樣。');
+    }
     if (res.method === 'name') notes.push('只檢查了名稱是「' + esc(CONFIG.TABS.join('、')) + '」的分頁。');
 
     if (!usable.length) {

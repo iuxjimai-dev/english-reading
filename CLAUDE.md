@@ -1,6 +1,7 @@
 # 專案背景（給 Claude 看的）
 
 國中英文課文朗讀練習網站。學生用手機開啟，聽示範、點單字聽發音、用語音辨識檢查朗讀、錄音自己聽。
+另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」）。
 使用者是國中英文老師，不是工程師。
 
 - 網站：https://iuxjimai-dev.github.io/english-reading/
@@ -23,7 +24,7 @@
 
 - 預設試算表：https://docs.google.com/spreadsheets/d/1BFH_UDhkpYkuMEqFUBIeBNCQq5MccfkbcEyFREYWR68/edit（已設為「知道連結的任何人可檢視」）
 - **一冊一個分頁**：七上、七下、八上、八下、九上、九下（`CONFIG.TABS`）。畫面只顯示有句子的分頁；不在清單裡但有句子的分頁照原名排在最後。
-- 欄位：`課次`、`編號`、`分類`、`英文句子`、`中文翻譯`、`小提醒`。依標題文字找欄位，前 5 列裡要有「英文句子」，否則整個分頁當成沒有句子。**多出來的欄位（例如「考點」）會被忽略**。
+- 欄位：`課次`、`編號`、`分類`、`英文句子`、`中文翻譯`、`小提醒`，以及選用的 `分段`（`row.seg`）。依標題文字找欄位，前 5 列裡要有「英文句子」，否則整個分頁當成沒有句子。**多出來的欄位（例如「考點」）會被忽略**。
 - `編號` 請全部填數字。gviz 遇到同一欄數字和文字混在一起，可能會把少數類型的值讀成空白。
 - **加句子、改句子只要改試算表，不用改程式。**
 
@@ -38,6 +39,15 @@
 - docs.google.com 的 htmlview、gviz 都有 CORS（`access-control-allow-origin` 會照 Origin 回傳）。
 - 沒有公開的試算表：curl 會拿到 401，但**瀏覽器會被 302 轉到 accounts.google.com，跨網域讀取失敗**。所以 `fetch` 用 `redirect: 'manual'`，遇到轉址（`opaqueredirect`）就當成「沒有開放共用」。
 - 不存在的試算表 ID：404。
+
+## 練習模式（`modes.js`、`segmenter.js`）
+
+- 每一課上方的模式列 `#modes`：`read`（朗讀，原本的功能，**不要改它的行為**）、`chunk`（分段跟讀）、`puzzle`（句子重組）。選的模式存在設定的 `mode`。
+- `app.js` 把共用功能放在 `api` 物件傳給 `PracticeModes.render(mode, rows, list, api)`；`modes.js` 要在 `app.js` 之前載入。
+- 新模式用溫和回饋：不顯示分數、不用紅字，答錯只顯示「🙂 再試一次」。
+- 分段跟讀：一次只亮一段（其他段 `opacity .3`）。每段「聽一次」（電腦語音念那一段）、「我來念」用 `Matcher.bestResult` 比對該段，達到 `PASS_THRESHOLD` 就提早停止辨識並自動換下一段；全部段落過了念整句，整句過了才給星星。「聽整句示範」會標出正在念的段落：有 MP3 時依字數比例估算時間，沒有 MP3 時電腦語音一段一段念。
+- 句子重組：`Segmenter.puzzlePieces`（6 個字以內用單字，否則用段落）＋ `Segmenter.shuffle`（保證打亂後不是正確順序，相同文字的字卡視為相同）。點錯的字卡加 `.shake`；點答案列的字卡會把它和後面的字卡退回。排對後自動播放整句、顯示中文和小提醒。
+- 分段規則（`segmenter.js`，可用 Node `require` 測試）：`分段` 欄有填就用 `/` 切，但去掉 `/` 後必須和英文句子逐字相同，否則 `customInvalid` 並改用自動切分（老師專區會列出這些句子）。自動切：先依標點（縮寫如 a.m. 不切），超過 6 個字再在介系詞／連接詞前切開（不切在 a/the/of 等字後面），合併只有 1 個字的段落。每段 2～6 個字；用 67 句真實句子測過沒有例外。
 
 ## 網址參數（`index.html`）
 
@@ -56,7 +66,8 @@
 
 - `enReadingPractice.v2`：`{ best: { "試算表ID|冊別|課次_編號": 最高分 } }`。
 - `enReadingPractice.v1`：舊版進度 `{ best: { "課次_編號": 最高分 } }`。第一次載入新版時（還沒有 v2），會把它複製成「`CONFIG.SHEET_ID` 的七上」（`app.js` 的 `LEGACY_TAB`），v1 保留不刪。
-- `enReadingPractice.settings.v1`：隱藏中文、語速、聲音，以及 `lastTab: { 試算表ID: 冊別 }`。
+- `enReadingPractice.settings.v1`：隱藏中文、語速、聲音、練習模式 `mode`，以及 `lastTab: { 試算表ID: 冊別 }`。
+- `enReadingPractice.stars.v1`：新模式的星星 `{ chunk: { "試算表ID|冊別|課次_編號": 1 }, puzzle: {...} }`，和朗讀的 v2 分開，不會影響朗讀進度。上方進度和課次分頁的 ⭐ 依目前模式計算。
 - 改了 `CONFIG.SHEET_ID`，學生在舊試算表的進度不會帶過去。改 key 的格式前，要先寫好搬移舊資料的程式。
 
 ## MP3
@@ -74,6 +85,8 @@
 | `teacher.html` / `teacher.js` | 老師專區：讀取並檢查試算表、統計冊數課數句數、產生學生網址、複製網址、下載 QR Code（含檔名和冊別文字） |
 | `sheet.js` | 讀取試算表（`SheetLoader`）：`extractSheetId`、`copyUrl`、`load`、`usableTabs`、`errorMessage` |
 | `matcher.js` | 朗讀比對邏輯，可以用 Node 直接 `require` 測試 |
+| `segmenter.js` | 切段落、字卡、打亂（`Segmenter`），可以用 Node 直接 `require` 測試 |
+| `modes.js` | 分段跟讀、句子重組（`PracticeModes`） |
 | `style.css` | 黑板綠＋粉筆黃的教室風格，兩個頁面共用 |
 | `vendor/qrcode.js` | qrcode-generator 2.0.4（MIT，Kazuhiko Arase），全域函式 `qrcode` |
 | `audio/` | 示範 MP3 |
@@ -100,6 +113,7 @@
 - 雲端環境請用名為 **english-reading** 的環境，它允許連到 docs.google.com，可以讀取真的試算表。預設環境連不到，只能用 `page.route('https://docs.google.com/**', ...)` 回傳假資料。
 - 比對邏輯：`node -e "const M=require('./matcher.js'); ..."`。
 - 畫面：先在本機用 `python3 -m http.server` 開網站，再用 Playwright 開手機尺寸（例如 `devices['Pixel 7']`）。
+- 測新模式時，用 `page.route` 回傳假的 htmlview 和 CSV（含「分段」欄），並把 `speechSynthesis.speak` 換成記錄文字、稍後呼叫 `onend` 的假函式（沙盒的 Chromium 沒有語音）。
 - 模擬語音辨識時，`window.SpeechRecognition` 和 `window.webkitSpeechRecognition` **都要**換掉，因為新版 Chromium 有內建不加前綴的版本。
 - 測試舊進度搬移：用 `page.route('**/config.js', ...)` 把 `SHEET_ID` 換成有「七上」分頁的試算表，並在 `addInitScript` 裡寫入 `enReadingPractice.v1`。
 - 可以用 `npm i jsqr pngjs`（裝在暫存資料夾）解碼老師專區產生的 QR Code 圖片，確認內容。

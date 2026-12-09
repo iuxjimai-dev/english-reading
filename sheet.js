@@ -12,7 +12,7 @@ var SheetLoader = (function () {
   'use strict';
 
   var BASE = 'https://docs.google.com/spreadsheets/d/';
-  var COLS = { lesson: '課次', id: '編號', cat: '分類', en: '英文句子', zh: '中文翻譯', tip: '小提醒' };
+  var COLS = { lesson: '課次', id: '編號', cat: '分類', en: '英文句子', zh: '中文翻譯', tip: '小提醒', seg: '分段' }; // 「分段」是選用欄位
 
   // 從「試算表網址」或「試算表 ID」取出 ID；看不懂就回傳 null
   function extractSheetId(input) {
@@ -63,7 +63,7 @@ var SheetLoader = (function () {
       if (!lesson || !en) return;
       counter[lesson] = (counter[lesson] || 0) + 1;
       var id = g('id').replace(/\.0+$/, '') || String(counter[lesson]);
-      out.push({ lesson: lesson, id: id, cat: g('cat'), en: en, zh: g('zh'), tip: g('tip') });
+      out.push({ lesson: lesson, id: id, cat: g('cat'), en: en, zh: g('zh'), tip: g('tip'), seg: g('seg') });
     });
     return { rows: out, hasHeader: true };
   }

@@ -54,6 +54,8 @@
     </label>
   </section>
 
+  <div id="modes" class="modes" role="group" aria-label="練習模式" hidden></div>
+
   <div id="notices" aria-live="polite"></div>
 
   <main id="list">
@@ -61,7 +63,7 @@
   </main>
 
   <footer>
-    <p>💡 點英文單字可以聽單字發音</p>
+    <p>💡 點英文單字（或分段跟讀的段落）可以聽發音</p>
     <p>🎤「我來念」需要網路；建議用 Chrome（Android）或 Safari（iPhone）開啟</p>
     <p><a href="teacher.html" id="teacherLink">👩‍🏫 老師專區：用自己的試算表</a></p>
   </footer>
@@ -69,6 +71,8 @@
   <script src="config.js"></script>
   <script src="sheet.js"></script>
   <script src="matcher.js"></script>
+  <script src="segmenter.js"></script>
+  <script src="modes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
