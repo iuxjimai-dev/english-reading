@@ -54,6 +54,8 @@
 - **小提醒**、**中文翻譯**可以留白，留白就不顯示。
 - **分段（選填）**：給「分段跟讀」和「句子重組」用，**可以不加這一欄**。
   - 沒有這一欄、或這一格留白：網站自動切。先在逗號、句號等標點切開；超過 6 個字的段落，再從 to、for、at、on、in、with、from、and、but、because、when、so 這類字前面切開。每段 2～6 個字，不會切出只有 1 個字的段落。
+  - 自動切的時候，**課本的固定搭配不會被切開**：pay for、leave for、look for、wait for、get to、think about、worry about、talk about、listen to、show … around、shake hands with、spend … on、have to／had to／need to／want to／be going to、be nice to／be friendly to、in front of、an arm and a leg（paid for、left for、shook hands with 這些變化也算）。**主詞片語也不會被切開**，例如 *the vendors along the railway* / are quick to move…。
+  - 自動切得不滿意的句子，在「分段」欄自己寫切法就好，網站一律以老師的切法為準。
   - 想自己決定：在試算表最右邊加一欄，第一列寫「分段」。把英文句子整句複製過來，在要切開的地方加 `/`，例如：`I spent a few hours / checking out different tours / on the Internet.`
   - ⚠️ 除了加 `/`，**英文句子的字和標點都不要改**。對不起來的話，網站會改用自動切分，老師專區按「檢查」時也會列出是哪幾句。
 - 改完試算表後，學生**重新整理網頁**就會看到新內容（Google 有時會快取 1～5 分鐘）。

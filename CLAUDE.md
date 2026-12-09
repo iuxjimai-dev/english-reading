@@ -47,7 +47,10 @@
 - 新模式用溫和回饋：不顯示分數、不用紅字，答錯只顯示「🙂 再試一次」。
 - 分段跟讀：一次只亮一段（其他段 `opacity .3`）。每段「聽一次」（電腦語音念那一段）、「我來念」用 `Matcher.bestResult` 比對該段，達到 `PASS_THRESHOLD` 就提早停止辨識並自動換下一段；全部段落過了念整句，整句過了才給星星。「聽整句示範」會標出正在念的段落：有 MP3 時依字數比例估算時間，沒有 MP3 時電腦語音一段一段念。
 - 句子重組：`Segmenter.puzzlePieces`（6 個字以內用單字，否則用段落）＋ `Segmenter.shuffle`（保證打亂後不是正確順序，相同文字的字卡視為相同）。點錯的字卡加 `.shake`；點答案列的字卡會把它和後面的字卡退回。排對後自動播放整句、顯示中文和小提醒。
-- 分段規則（`segmenter.js`，可用 Node `require` 測試）：`分段` 欄有填就用 `/` 切，但去掉 `/` 後必須和英文句子逐字相同，否則 `customInvalid` 並改用自動切分（老師專區會列出這些句子）。自動切：先依標點（縮寫如 a.m. 不切），超過 6 個字再在介系詞／連接詞前切開（不切在 a/the/of 等字後面），合併只有 1 個字的段落。每段 2～6 個字；用 67 句真實句子測過沒有例外。
+- 分段規則（`segmenter.js`，可用 Node `require` 測試）：`分段` 欄有填就用 `/` 切，但去掉 `/` 後必須和英文句子逐字相同，否則 `customInvalid` 並改用自動切分（老師專區會列出這些句子）。自動切：先依標點（縮寫如 a.m. 不切），超過 6 個字的段落用動態規劃挑整體最自然的切法（`splitCost` 是每個切點的不自然程度，`lengthCost` 偏好段數少、4 個字左右），合併只有 1 個字的段落。每段 2～6 個字；只有完全不能切時才會超過 6 個字。
+- 不能切開的地方（`lock`）：`PHRASES` 裡的固定搭配（pay for、leave for、look for、wait for、get to、think/worry/talk about、listen to、show … around、shake hands with、spend … on、have/had/need/want to、be going to、be nice/friendly to、be＋形容詞＋to、in front of、an arm and a leg，動詞各種形態都算），以及「主詞片語」（the／my／everyone／人名開頭、中間有介系詞、後面接 be 動詞或助動詞，例如 the vendors along the railway）。老師要新增固定搭配，就加在 `PHRASES`。
+- 其他軟性規則：不切開 the/my＋名詞片語、專有名詞、代名詞主詞＋動詞、check out 這類片語動詞；不停在 is/can/will 後面（There are 例外）；連接詞前面最好切。
+- 改分段規則後，用 Node 對七上、八上所有句子跑一次，比對改前改後的切法，確認每段 2～6 個字、字沒有被改動。
 
 ## 網址參數（`index.html`）
 
