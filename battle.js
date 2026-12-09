@@ -487,7 +487,15 @@
     return w;
   }
 
-  function spellable(w) { return /[a-z]{3,}/i.test(w.en); }
+  // 備註寫「認識字彙」的單字只要認得，不出拼字題
+  function recognizeOnly(w) { return /認識字彙/.test(w.note || ''); }
+  // 拼字題只挖「連續 3 個以上英文字母」裡的字母（不挖點、撇號、空格，a.m. 這種就不出拼字題）
+  function spellSlots(en) {
+    var out = [], re = /[a-z]{3,}/gi, m;
+    while ((m = re.exec(en))) for (var i = 0; i < m[0].length; i++) out.push(m.index + i);
+    return out;
+  }
+  function spellable(w) { return !recognizeOnly(w) && spellSlots(w.en).length > 0; }
 
   // 題型由簡單到難：看英文選中文 → 看中文選英文 → 聽發音選中文；連擊 3 次以上才出拼字題
   function pickType(w) {
@@ -502,9 +510,52 @@
 
   function norm(s) { return String(s).trim().toLowerCase(); }
 
-  // 選項：優先挑同一課、同詞性的單字
+  // ---- 選項不能「太像」 ----
+  // 英文互相包含（worry／worry about、friendly／be friendly to）或中文意思幾乎一樣的單字，不會同時當選項
+  function enTokens(s) {
+    return norm(s).split(/\s+/).map(function (t) { return t.replace(/^[^a-z]+|[^a-z]+$/g, ''); }).filter(Boolean);
+  }
+  function tokEq(a, b) { return a === b || a + 's' === b || b + 's' === a || a + 'es' === b || b + 'es' === a; }
+  function enContains(a, b) {            // 短的每個字依序出現在長的裡面
+    var A = enTokens(a), B = enTokens(b);
+    if (!A.length || !B.length) return false;
+    if (A.length > B.length) { var t = A; A = B; B = t; }
+    var i = 0;
+    for (var j = 0; j < B.length && i < A.length; j++) if (tokEq(A[i], B[j])) i++;
+    return i === A.length;
+  }
+  var ZH_FILLER = /一下|一個|[去在的地用對很了著把]/g;
+  function zhMeanings(s) {
+    var raw = String(s || ''), body = raw.replace(/（[^）]*）|\([^)]*\)/g, '');
+    if (!body.trim()) body = raw;
+    return body.split(/[；;，,、／\/]/).map(function (m) {
+      return m.replace(/……|…|\.{2,}|[\s～~]/g, '');
+    }).filter(Boolean);
+  }
+  function isSubseq(a, b) { var i = 0; for (var j = 0; j < b.length && i < a.length; j++) if (a[i] === b[j]) i++; return i === a.length; }
+  var SAME_GROUPS = (CONFIG.BATTLE_SAME_MEANING || []).map(function (g) { return g.map(function (x) { return String(x).replace(/……|…|\s/g, ''); }); });
+  function sameGroup(m, k) {
+    return SAME_GROUPS.some(function (g) { return g.indexOf(m) >= 0 && g.indexOf(k) >= 0; });
+  }
+  // 2＝一定不能同時出現；1＝最好不要（選項不夠時才放寬）；0＝沒問題
+  function closeness(a, b) {
+    if (norm(a.en) === norm(b.en) || enContains(a.en, b.en)) return 2;
+    var level = 0, A = zhMeanings(a.zh), B = zhMeanings(b.zh);
+    A.forEach(function (m) {
+      B.forEach(function (k) {
+        if (m === k || sameGroup(m, k)) { level = 2; return; }
+        var cm = m.replace(ZH_FILLER, ''), ck = k.replace(ZH_FILLER, '');
+        if (cm && cm === ck) { level = 2; return; }
+        var s = cm.length <= ck.length ? cm : ck, l = s === cm ? ck : cm;
+        if (s.length >= 2 && isSubseq(s, l)) level = Math.max(level, 1);
+      });
+    });
+    return level;
+  }
+
+  // 選項：優先挑同一課、同詞性的單字，而且彼此不能太像
   function distractors(w, field, n) {
-    var pool = state.book.words.concat(g.words), seen = {}, out = [];
+    var pool = state.book.words.concat(g.words), seen = {}, out = [], chosen = [w];
     seen[norm(w[field])] = 1;
     var tiers = [
       function (x) { return x.lesson === w.lesson && x.pos && x.pos === w.pos; },
@@ -512,10 +563,16 @@
       function (x) { return x.pos && x.pos === w.pos; },
       function () { return true; }
     ];
-    tiers.forEach(function (t) {
-      shuffle(pool.filter(t)).forEach(function (x) {
-        var v = norm(x[field]);
-        if (out.length < n && !seen[v]) { seen[v] = 1; out.push(x[field]); }
+    // 先挑完全不像的；不夠才放寬「有點像」；單字真的太少才什麼都用
+    [1, 2, 3].forEach(function (limit) {
+      tiers.forEach(function (t) {
+        shuffle(pool.filter(t)).forEach(function (x) {
+          if (out.length >= n) return;
+          var v = norm(x[field]);
+          if (!v || seen[v]) return;
+          if (chosen.some(function (c) { return closeness(c, x) >= limit; })) return;
+          seen[v] = 1; chosen.push(x); out.push(x[field]);
+        });
       });
     });
     return out;
@@ -523,19 +580,12 @@
 
   var VOWELS = 'aeiou', CONS = 'bcdfghklmnprstvwy';
   function makeSpell(w) {
-    var tokens = w.en.split(/(\s+)/), cand = [];
-    tokens.forEach(function (t, ti) {
-      if (!/^[a-z]{3,}$/i.test(t.replace(/[^a-z]/gi, ''))) return;
-      for (var i = 0; i < t.length; i++) if (/[a-z]/i.test(t[i]) && (i > 0 || t.length > 3)) cand.push([ti, i]);
-    });
-    var vowelCand = cand.filter(function (c) { return VOWELS.indexOf(tokens[c[0]][c[1]].toLowerCase()) >= 0; });
+    var en = w.en, cand = spellSlots(en);
+    var vowelCand = cand.filter(function (i) { return VOWELS.indexOf(en[i].toLowerCase()) >= 0; });
     var from = vowelCand.length && Math.random() < 0.6 ? vowelCand : cand;  // 多半挖空母音，比較簡單
     var pick = from[rand(from.length)];
-    var letter = tokens[pick[0]][pick[1]].toLowerCase();
-    var shown = tokens.map(function (t, ti) {
-      if (ti !== pick[0]) return esc(t);
-      return esc(t.slice(0, pick[1])) + '<span class="blank">?</span>' + esc(t.slice(pick[1] + 1));
-    }).join('');
+    var letter = en[pick].toLowerCase();
+    var shown = esc(en.slice(0, pick)) + '<span class="blank">?</span>' + esc(en.slice(pick + 1));
     var group = VOWELS.indexOf(letter) >= 0 ? VOWELS : CONS;
     var opts = shuffle(group.split('').filter(function (c) { return c !== letter; })).slice(0, 3);
     return { shown: shown, answer: letter, options: shuffle(opts.concat(letter)) };
@@ -872,4 +922,8 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+  // 給自動測試用
+  window.BattleQuiz = {
+    _words: function () { return g && g.words; }, _pool: function () { return state.book.words; }, _q: function () { return g && g.q; },
+    closeness: closeness, distractors: distractors, zhMeanings: zhMeanings, spellSlots: spellSlots, spellable: spellable, makeSpell: makeSpell };
 })();
