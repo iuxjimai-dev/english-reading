@@ -133,6 +133,7 @@
     }).join('');
     $('#linkSection').hidden = false;
     updateLink();
+    updateQuizLink();
     $('#linkSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -192,18 +193,20 @@
     $('#qrDownload').setAttribute('download', '學生網址QRCode_' + $('#tabSelect').value + '.png');
   }
 
-  function copyLink() {
-    var url = $('#studentUrl').value;
-    function ok() { $('#copyMsg').textContent = '✅ 已複製！可以貼到 LINE、Google Classroom 或聯絡簿。'; }
+  function copyLink() { copyFrom('#studentUrl', '#copyMsg', '✅ 已複製！可以貼到 LINE、Google Classroom 或聯絡簿。'); }
+
+  function copyFrom(inputSel, msgSel, okText) {
+    var url = $(inputSel).value;
+    function ok() { $(msgSel).textContent = okText; }
     function fallback() {
-      var input = $('#studentUrl');
+      var input = $(inputSel);
       input.focus();
       input.select();
       input.setSelectionRange(0, url.length);
       var done = false;
       try { done = document.execCommand('copy'); } catch (e) { done = false; }
       if (done) ok();
-      else $('#copyMsg').textContent = '⚠️ 沒辦法自動複製，請長按上面的網址，手動選取後複製。';
+      else $(msgSel).textContent = '⚠️ 沒辦法自動複製，請長按上面的網址，手動選取後複製。';
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(ok, fallback);
@@ -212,7 +215,42 @@
     }
   }
 
+  /* ---------- 單字小考連結（quiz.html） ---------- */
+  function quizUrl() {
+    var u = new URL('quiz.html', location.href);
+    if (current && current.id !== CONFIG.SHEET_ID) u.searchParams.set('sheet', current.id);
+    u.searchParams.set('class', $('#qzClass').value.trim() || ((CONFIG.QUIZ_DEFAULT || {}).class || '809'));
+    u.searchParams.set('book', $('#qzBook').value);
+    u.searchParams.set('mode', $('#qzMode').value);
+    u.searchParams.set('end', $('#qzEnd').value);
+    return u.toString();
+  }
+  function updateQuizLink() {
+    var url = quizUrl();
+    $('#quizUrl').value = url;
+    $('#quizOpen').href = url;
+    $('#quizCopyMsg').textContent = '';
+  }
+  function initQuiz() {
+    var D = CONFIG.QUIZ_DEFAULT || {};
+    $('#qzClass').value = D.class || '';
+    $('#qzBook').innerHTML = CONFIG.TABS.map(function (t) {
+      return '<option value="' + esc(t) + '"' + (t === (D.book || '八上') ? ' selected' : '') + '>' + esc(t) + '（' + esc(t + (CONFIG.QUIZ_TAB_SUFFIX || '附錄')) + '分頁）</option>';
+    }).join('');
+    if (D.mode) $('#qzMode').value = D.mode;
+    if (D.end) $('#qzEnd').value = D.end;
+    ['#qzClass', '#qzBook', '#qzMode', '#qzEnd'].forEach(function (s) {
+      $(s).addEventListener('input', updateQuizLink);
+      $(s).addEventListener('change', updateQuizLink);
+    });
+    $('#quizCopyBtn').addEventListener('click', function () {
+      copyFrom('#quizUrl', '#quizCopyMsg', '✅ 已複製！可以傳給導師，請他加入書籤。');
+    });
+    updateQuizLink();
+  }
+
   function init() {
+    initQuiz();
     renderCopyBox();
     $('#tabNames').textContent = CONFIG.TABS.join('、');
     $('#checkBtn').addEventListener('click', check);

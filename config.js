@@ -49,6 +49,18 @@ var CONFIG = {
   // 讀取試算表最多等幾秒
   FETCH_TIMEOUT_SECONDS: 12,
 
+  /* ---------- 單字小考小幫手（quiz.html，給導師早自修考單字用） ---------- */
+  // 單字來自「冊別＋附錄」分頁（例如「八上附錄」），欄位：課次、編號、單字、詞性、中文、念法
+  // 「念法」有填就念念法（例如 P M、autumn, fall），沒填就念單字。這些分頁和「八上單字」無關
+  QUIZ_TAB_SUFFIX: '附錄',
+  QUIZ_COUNT: 5,              // 一次考幾個字
+  QUIZ_REPEAT: 3,             // 每個字念幾次
+  QUIZ_GAP_SECONDS: 3,        // 每次念完停幾秒再念下一次
+  QUIZ_ANSWER_SECONDS: 20,    // 念完之後給學生寫的秒數（倒數完自動下一題）
+  QUIZ_RATE: 0.75,            // 念單字的語速（1 是正常速度，越小越慢）
+  // 網址沒帶設定時預設的班級、冊別、考法（en＝聽英文、zh＝看中文）、一課剩不到 5 個字時（next＝接著考下一課、fill＝用本課複習補滿）
+  QUIZ_DEFAULT: { class: '809', book: '八上', mode: 'en', end: 'next' },
+
   /* ---------- 單字對戰（battle.html） ---------- */
   // 單字分頁的名稱＝冊別＋這幾個字，例如「八上單字」
   WORD_TAB_SUFFIX: '單字',

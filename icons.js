@@ -64,6 +64,13 @@ var Icons = (function () {
       '<circle cx="16.5" cy="8" r="3" fill="#4a8fd9" stroke="#1f4f80"/><path d="M11.5 19c0-3.2 2.2-5.5 5-5.5s5 2.3 5 5.5z" fill="#4a8fd9" stroke="#1f4f80"/></g>',
     rotate: '<g ' + S + '><rect x="7" y="2.5" width="10" height="17" rx="2" transform="rotate(-90 12 11)"/><path d="M5 19.5a8 8 0 0 0 9 2.5M14 22l.2-2.6L11.6 19"/></g>',
     keyboard: '<g ' + S + '><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8 14h8"/></g>',
+    play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+    pause: '<g fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g>',
+    eye: '<g ' + S + '><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor" fill-opacity=".3"/></g>',
+    left: '<path ' + S + ' d="M15 5l-7 7 7 7"/>',
+    right: '<path ' + S + ' d="M9 5l7 7-7 7"/>',
+    shuffle: '<g ' + S + '><path d="M3 7h3.5c4 0 5 10 9 10H21M3 17h3.5c1.6 0 2.7-1.6 3.6-3.6M13.9 9.6C14.8 8.2 15.8 7 17.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></g>',
+    pencil: '<g ' + S + '><path d="M4 20l1-4.5L15.5 5a2 2 0 012.8 0l.7.7a2 2 0 010 2.8L8.5 19z" fill="currentColor" fill-opacity=".15"/><path d="M13.5 7l3.5 3.5M4 20l4.5-1"/></g>',
     bolt: '<path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6z" fill="#ffd23f" stroke="#a87800" stroke-width="1.3" stroke-linejoin="round"/>'
   };
 

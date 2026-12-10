@@ -1,0 +1,172 @@
+/* ===== 單字小考小幫手（quiz.html）：導師用手機或教室電視操作，按鈕和字都要大 =====
+   舊瀏覽器保險：clamp() 前面先寫固定值、env() 前面先寫固定值、不用 flex 的 gap（用 margin）。 */
+.quiz-page .screen { max-width: 760px; }
+.quiz-page .screen.q-run { max-width: 1200px; }
+.q-card { text-align: center; }
+.q-card h2 { font-size: 1.4rem; }
+.q-card h3 { margin: 18px 0 8px; font-size: 1.1rem; color: var(--board-dark); text-align: left; }
+.q-card h3:first-child { margin-top: 0; }
+.q-hint { margin: 8px 0 0; color: var(--ink-soft); font-size: .95rem; text-align: left; }
+.q-sub { margin: 8px 0 0; color: var(--ink-soft); font-size: 1rem; line-height: 1.5; }
+.q-label { margin: 0; font-weight: 800; color: var(--board); font-size: 1.2rem; font-size: clamp(1.1rem, 3.5vw, 1.6rem); }
+.q-range {
+  margin: 6px 0; font-weight: 800; color: var(--board-dark); line-height: 1.35;
+  font-size: 1.7rem; font-size: clamp(1.5rem, 6vw, 3rem);
+}
+.q-warn { margin: 12px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff3cd; color: #6b4420; font-weight: 700; text-align: left; }
+.q-warn .ic { width: 1.2em; height: 1.2em; vertical-align: -.2em; }
+
+/* ---------- 按鈕 ---------- */
+.q-big, .q-mid, .q-arrow, .q-say {
+  font-family: inherit; cursor: pointer; touch-action: manipulation;
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+}
+.q-big {
+  width: 100%; min-height: 72px; margin-top: 16px; padding: 10px 16px; border-radius: 18px;
+  border: 4px solid var(--board-dark); background: var(--board); color: var(--chalk);
+  font-size: 1.6rem; font-size: clamp(1.5rem, 6vw, 2.4rem); font-weight: 900;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, .25);
+}
+.q-big:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+.q-big .ic { width: 1.1em; height: 1.1em; margin-right: 8px; }
+.q-start { background: #2e7d4f; border-color: #1f5a37; color: #fff; }
+.q-big.ghost { background: transparent; color: var(--chalk-white); border-color: rgba(243, 240, 230, .6); box-shadow: none; font-size: 1.3rem; min-height: 60px; }
+.q-mid {
+  min-height: 52px; padding: 6px 16px; margin: 6px 4px 0; border-radius: 14px;
+  border: 3px solid var(--board); background: #fff; color: var(--board-dark);
+  font-size: 1.1rem; font-weight: 800;
+}
+.q-mid .ic { width: 1.2em; height: 1.2em; margin-right: 6px; }
+.q-mid:disabled, .q-arrow:disabled { opacity: .35; cursor: default; }
+.q-mid.ghost { border-style: dashed; font-weight: 700; font-size: 1rem; }
+.q-link {
+  margin: 10px auto 0; display: block; min-height: 48px; padding: 6px 16px; border: 0; background: none;
+  color: var(--chalk-white); font-family: inherit; font-size: 1.05rem; font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+
+/* ---------- 選班級 ---------- */
+.q-field { display: block; margin: 0 0 14px; text-align: left; }
+.q-field > span { display: block; margin-bottom: 6px; font-weight: 800; color: var(--board-dark); font-size: 1.05rem; }
+.q-field input {
+  width: 100%; min-height: 56px; padding: 6px 12px; border-radius: 12px; border: 3px solid #b9cfc4;
+  font-family: inherit; font-size: 1.6rem; font-weight: 800; color: var(--board-dark); background: #fff; box-sizing: border-box;
+}
+.q-field input.need { border-color: #d9822b; }
+.q-seg { display: flex; flex-wrap: wrap; margin: -4px; }
+.q-seg button {
+  flex: 1 1 140px; min-height: 56px; margin: 4px; padding: 8px 10px; border-radius: 12px;
+  border: 3px solid #b9cfc4; background: #fff; color: var(--board-dark); font-family: inherit; cursor: pointer; text-align: center;
+}
+.q-seg button b { display: block; font-size: 1.15rem; }
+.q-seg button small { display: block; margin-top: 2px; font-size: .85rem; color: var(--ink-soft); font-weight: 400; }
+.q-seg button[aria-pressed="true"] { background: var(--board); border-color: var(--board); color: var(--chalk); }
+.q-seg button[aria-pressed="true"] small { color: var(--chalk-white); }
+
+/* ---------- 首頁：今天考 ---------- */
+.q-today { padding-top: 18px; }
+.q-range-row { display: flex; align-items: center; justify-content: space-between; }
+.q-range-row .q-range { flex: 1 1 auto; margin: 6px 8px; }
+.q-arrow {
+  flex: 0 0 auto; width: 56px; height: 56px; border-radius: 50%;
+  border: 3px solid var(--board); background: #eef4f0; color: var(--board-dark); padding: 0;
+}
+.q-arrow .ic { width: 28px; height: 28px; }
+.q-more { text-align: center; }
+.q-more .q-card { text-align: left; }
+.q-inline { display: flex; flex-wrap: wrap; align-items: center; margin: 0 -4px; }
+.q-inline label { margin: 4px; font-weight: 700; font-size: 1.05rem; }
+.q-inline select {
+  min-height: 48px; min-width: 76px; margin-left: 4px; padding: 4px 8px; border-radius: 10px;
+  border: 2px solid #b9cfc4; font-family: inherit; font-size: 1.1rem; background: #fff; color: var(--ink);
+}
+.q-chips { display: flex; flex-wrap: wrap; margin: 6px -4px 0; }
+.q-chips button {
+  min-height: 48px; min-width: 88px; margin: 4px; padding: 6px 12px; border-radius: 99px;
+  border: 3px dashed #b9cfc4; background: #fff; color: var(--board-dark); font-family: inherit; font-weight: 800; font-size: 1rem; cursor: pointer;
+}
+.q-chips button[aria-pressed="true"] { border-style: solid; border-color: #d9b52f; background: var(--chalk); }
+
+/* ---------- 考試中（釘住，剛好一個畫面） ---------- */
+html.in-quiz { overflow: hidden; overscroll-behavior: none; height: 100%; }
+body.in-quiz {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: 100vh; height: 100dvh; height: var(--app-h, 100dvh);
+  min-height: 0; overflow: hidden; overscroll-behavior: none; padding-bottom: 0;
+  display: flex; flex-direction: column;
+  padding-bottom: 0; padding-bottom: env(safe-area-inset-bottom);
+}
+body.in-quiz .battle-head { flex: 0 0 auto; padding-top: 6px; padding-bottom: 6px; border-bottom-width: 6px; }
+body.in-quiz .battle-head h1 { font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.in-quiz .battle-head h1 .where { display: inline; font-size: .8em; margin-left: 6px; }
+body.in-quiz .head-btn { min-height: 40px; padding: 4px 8px; font-size: .85rem; }
+body.in-quiz #quizNotice { display: none; }
+.q-run {
+  flex: 1 1 auto; min-height: 0; width: 100%; box-sizing: border-box;
+  display: flex; flex-direction: column; color: var(--chalk-white); text-align: center;
+}
+.r-count { flex: 0 0 auto; margin: 0; font-size: 1.1rem; font-size: clamp(1rem, 3vw, 1.6rem); font-weight: 700; opacity: .85; }
+.r-stage {
+  flex: 1 1 auto; min-height: 0; margin: 8px 0; padding: 8px; border-radius: 18px;
+  background: rgba(0, 0, 0, .18); border: 3px dashed rgba(243, 240, 230, .35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+}
+.r-no { margin: 0; font-weight: 900; color: var(--chalk); line-height: 1.1; font-size: 3.4rem; font-size: clamp(2.8rem, 14vw, 9rem); }
+.r-stage.zh .r-no { font-size: 1.6rem; font-size: clamp(1.4rem, 5vw, 3rem); }
+.r-zh { margin: 10px 0 0; font-weight: 900; color: #fff; line-height: 1.25; word-break: break-word; font-size: 3rem; font-size: clamp(2.4rem, 11vw, 7rem); }
+.r-pos {
+  margin: 12px 0 0; padding: 2px 18px; border-radius: 99px; background: var(--chalk); color: var(--board-dark);
+  font-weight: 800; font-size: 1.5rem; font-size: clamp(1.3rem, 5vw, 3rem);
+}
+.r-status { flex: 0 0 auto; }
+.r-msg { margin: 0 0 6px; min-height: 1.6em; font-weight: 700; font-size: 1.2rem; font-size: clamp(1.1rem, 3.6vw, 2rem); }
+.r-msg .ic { width: 1.1em; height: 1.1em; vertical-align: -.15em; }
+.r-msg .r-sec { font-size: 1.3em; color: var(--chalk); }
+.r-timer { height: 14px; }
+.r-timer.waiting i { opacity: .35; }
+.r-actions { flex: 0 0 auto; display: flex; margin: 8px -4px 0; }
+.r-actions .q-mid {
+  flex: 1 1 0; min-width: 0; min-height: 64px; margin: 4px; padding: 6px 8px;
+  font-size: 1.15rem; font-size: clamp(1.05rem, 3.8vw, 1.8rem); white-space: nowrap;
+}
+.r-actions .q-mid.on { background: var(--chalk); border-color: #d9b52f; }
+.r-quit { flex: 0 0 auto; margin-top: 2px; min-height: 44px; font-size: .95rem; opacity: .8; }
+.r-quit.confirm { opacity: 1; color: #ffcf8a; }
+
+/* ---------- 考完、答案 ---------- */
+.q-donebig { margin: 10px 0; font-weight: 900; color: var(--board-dark); font-size: 2.4rem; font-size: clamp(2.2rem, 10vw, 4.5rem); }
+.q-donebig .ic { width: 1em; height: 1em; vertical-align: -.12em; color: #2e7d4f; }
+.q-score { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #fff3cd; color: #6b4420; font-weight: 800; font-size: 1.1rem; }
+.q-score .ic { width: 1.2em; height: 1.2em; vertical-align: -.2em; }
+.q-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 1.2rem; font-size: clamp(1.1rem, 3.6vw, 1.9rem); }
+.q-table th { padding: 6px; font-size: .75em; color: var(--ink-soft); border-bottom: 2px solid #b9cfc4; }
+.q-table td { padding: 8px 6px; border-bottom: 1px solid #e3ebe6; vertical-align: middle; }
+.q-table td.a-no { width: 1.6em; font-weight: 800; color: var(--board); text-align: center; }
+.q-table td.a-en { font-family: 'Andika', sans-serif; font-weight: 700; color: var(--board-dark); word-break: break-word; }
+.q-table td.a-zh { word-break: break-word; }
+.q-table td.a-pos { color: var(--ink-soft); font-size: .8em; white-space: nowrap; }
+.q-say {
+  width: 44px; height: 44px; margin-left: 6px; padding: 0; border-radius: 50%; vertical-align: middle;
+  border: 2px solid #b9cfc4; background: #eef4f0; color: var(--board-dark);
+}
+.q-say .ic { width: 22px; height: 22px; }
+.q-next .q-range { font-size: 1.8rem; font-size: clamp(1.6rem, 6.5vw, 3.2rem); }
+.q-peek { list-style: none; margin: 12px 0 0; padding: 0; text-align: left; }
+.q-peek li { display: flex; flex-wrap: wrap; align-items: center; padding: 8px 4px; border-bottom: 1px solid #e3ebe6; font-size: 1.2rem; font-size: clamp(1.1rem, 3.6vw, 1.8rem); }
+.q-peek .p-id { margin-right: 10px; color: var(--ink-soft); font-size: .7em; }
+.q-peek b { font-family: 'Andika', sans-serif; color: var(--board-dark); }
+.q-peek .p-zh { margin-left: 12px; }
+.q-peek .p-pos { margin-left: 8px; color: var(--ink-soft); font-size: .75em; }
+
+/* 窄的手機：箭頭小一點，考試按鈕排成一列也放得下 */
+@media (max-width: 420px) {
+  .q-arrow { width: 48px; height: 48px; }
+  .q-range-row .q-range { margin: 6px 4px; }
+  .r-actions .q-mid { padding: 4px 2px; }
+  .r-actions .q-mid .ic { margin-right: 3px; }
+  .q-table td.a-pos { white-space: normal; }
+}
+/* 很矮的橫放畫面 */
+@media (max-height: 460px) {
+  .r-actions .q-mid { min-height: 52px; }
+  .r-no { font-size: 2.6rem; }
+}

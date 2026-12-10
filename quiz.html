@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="no-zoom">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f362d">
+  <meta name="description" content="單字小考小幫手：導師早自修幫學生考英文單字，電腦念題、倒數、對答案、記住進度。">
+  <title>單字小考小幫手</title>
+  <script>
+    // 從 LINE 內建瀏覽器開啟時，改用手機預設瀏覽器開啟
+    (function () {
+      try {
+        if (/\bLine\//i.test(navigator.userAgent || '')) {
+          var u = new URL(location.href);
+          if (!u.searchParams.has('openExternalBrowser')) {
+            u.searchParams.set('openExternalBrowser', '1');
+            location.replace(u.toString());
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="battle.css">
+  <link rel="stylesheet" href="quiz.css">
+</head>
+<body class="battle-page quiz-page">
+  <header class="board battle-head">
+    <a id="backLink" class="head-btn" href="index.html" aria-label="回朗讀練習"><i data-ic="back"></i><span class="lbl">&nbsp;朗讀練習</span></a>
+    <h1><span><i data-ic="pencil"></i> 單字小考小幫手</span><span id="where" class="where"></span></h1>
+    <div class="head-tools">
+      <button type="button" id="fsBtn" class="head-btn" title="全螢幕" hidden><i data-ic="fullscreen"></i><span class="lbl">&nbsp;全螢幕</span></button>
+    </div>
+  </header>
+
+  <div id="quizNotice" class="notice warn battle-notice" hidden></div>
+
+  <!-- 讀取中 -->
+  <section id="loading" class="screen"><p class="loading"><i data-ic="book"></i> 正在讀取單字…</p></section>
+
+  <!-- 網址沒有班級：選班級 -->
+  <section id="pick" class="screen" hidden>
+    <div class="setup-card q-card">
+      <h2>要考哪一班？</h2>
+      <label class="q-field"><span>班級</span><input type="text" id="pClass" inputmode="numeric" maxlength="12" autocomplete="off"></label>
+      <div class="q-field"><span>冊別</span><div id="pBook" class="q-seg" role="group" aria-label="冊別"></div></div>
+      <div class="q-field"><span>考法</span><div id="pMode" class="q-seg" role="group" aria-label="考法">
+        <button type="button" data-v="en"><b>聽英文</b><small>電腦念英文，學生寫英文和中文</small></button>
+        <button type="button" data-v="zh"><b>看中文</b><small>畫面顯示中文，學生寫英文</small></button>
+      </div></div>
+      <div class="q-field"><span>一課剩不到 5 個字時</span><div id="pEnd" class="q-seg" role="group" aria-label="一課剩不到 5 個字時">
+        <button type="button" data-v="next"><b>接著考下一課</b><small>考下一課的前幾個字</small></button>
+        <button type="button" data-v="fill"><b>用本課複習補滿</b><small>下次從下一課第 1 個開始</small></button>
+      </div></div>
+      <button type="button" id="pGo" class="q-big q-start">確定</button>
+      <p class="q-hint">建議把確定後的網址加入書籤，下次直接打開。</p>
+    </div>
+  </section>
+
+  <!-- 首頁：今天考的範圍 -->
+  <section id="home" class="screen" hidden>
+    <div class="setup-card q-card q-today">
+      <p class="q-label">今天考</p>
+      <div class="q-range-row">
+        <button type="button" id="prevBtn" class="q-arrow" aria-label="往前一段"><i data-ic="left"></i></button>
+        <p id="todayRange" class="q-range" aria-live="polite"></p>
+        <button type="button" id="nextBtn" class="q-arrow" aria-label="往後一段"><i data-ic="right"></i></button>
+      </div>
+      <p id="todayNote" class="q-sub"></p>
+      <button type="button" id="backToPlan" class="q-mid ghost" hidden><i data-ic="repeat"></i> 回到原本的進度</button>
+      <button type="button" id="startBtn" class="q-big q-start"><i data-ic="play"></i> 開始</button>
+      <p id="ttsWarn" class="q-warn" hidden></p>
+    </div>
+    <div class="q-more">
+      <button type="button" id="moreBtn" class="q-link" aria-expanded="false">更多選項</button>
+      <div id="morePanel" class="setup-card q-card" hidden>
+        <h3>自己選範圍</h3>
+        <div class="q-inline">
+          <label>課次 <select id="mLesson"></select></label>
+          <label>從 <select id="mFrom"></select></label>
+          <label>到 <select id="mTo"></select></label>
+        </div>
+        <button type="button" id="mApply" class="q-mid">用這個範圍</button>
+        <h3>隨機複習</h3>
+        <p class="q-hint">選一課或幾課，隨機抽 <span class="qCount"></span> 個字（不會改變進度）。</p>
+        <div id="rLessons" class="q-chips" role="group" aria-label="隨機複習的課次"></div>
+        <button type="button" id="rApply" class="q-mid"><i data-ic="shuffle"></i> 隨機抽字</button>
+        <h3>其他</h3>
+        <div class="q-inline">
+          <button type="button" id="resetBtn" class="q-mid ghost">從頭開始</button>
+          <a id="changeLink" class="q-mid ghost" href="quiz.html">換班級、考法</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 考試中 -->
+  <section id="run" class="screen q-run" hidden>
+    <p id="rCount" class="r-count"></p>
+    <div id="rStage" class="r-stage">
+      <p id="rNo" class="r-no"></p>
+      <p id="rZh" class="r-zh"></p>
+      <p id="rPos" class="r-pos"></p>
+    </div>
+    <div class="r-status">
+      <p id="rStatus" class="r-msg" aria-live="polite"></p>
+      <div id="rTimer" class="timer r-timer" aria-hidden="true"><i id="rTimerFill"></i></div>
+    </div>
+    <div class="r-actions">
+      <button type="button" id="againBtn" class="q-mid"><i data-ic="repeat"></i> 再念一次</button>
+      <button type="button" id="pauseBtn" class="q-mid"><i data-ic="pause"></i> 暫停</button>
+      <button type="button" id="skipBtn" class="q-mid"><i data-ic="next"></i> 下一題</button>
+    </div>
+    <button type="button" id="quitBtn" class="q-link r-quit">結束（不算考完）</button>
+  </section>
+
+  <!-- 考完了 -->
+  <section id="done" class="screen" hidden>
+    <div class="setup-card q-card q-done">
+      <p class="q-donebig"><i data-ic="check"></i> 考完了</p>
+      <p class="q-sub">學生寫完以後，再按「對答案」。</p>
+      <button type="button" id="showAnsBtn" class="q-big"><i data-ic="eye"></i> 對答案</button>
+    </div>
+  </section>
+
+  <!-- 答案 -->
+  <section id="answers" class="screen" hidden>
+    <div class="setup-card q-card">
+      <h2>答案</h2>
+      <p id="scoreHint" class="q-score"></p>
+      <table class="q-table">
+        <thead><tr><th>題</th><th>英文</th><th>中文</th><th>詞性</th></tr></thead>
+        <tbody id="ansBody"></tbody>
+      </table>
+    </div>
+    <div class="setup-card q-card q-next">
+      <p class="q-label">下次考</p>
+      <p id="nextRange" class="q-range"></p>
+      <p id="nextNote" class="q-sub"></p>
+      <button type="button" id="peekBtn" class="q-mid"><i data-ic="eye"></i> 看下次的字</button>
+      <div id="peekList" hidden></div>
+    </div>
+    <button type="button" id="homeBtn" class="q-big ghost">回到首頁</button>
+  </section>
+
+  <!-- 頁面內的確認框 -->
+  <div id="qConfirm" class="cm-dialog" hidden>
+    <div class="cm-card">
+      <p id="qConfirmMsg" class="cm-msg"></p>
+      <div class="cm-actions">
+        <button type="button" id="qConfirmNo" class="cm-btn cm-cancel">還沒</button>
+        <button type="button" id="qConfirmYes" class="cm-btn cm-ok">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="sheet.js"></script>
+  <script src="icons.js"></script>
+  <script src="voices.js"></script>
+  <script src="words.js"></script>
+  <script src="quiz.js"></script>
+</body>
+</html>

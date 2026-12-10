@@ -1,7 +1,7 @@
 # 專案背景（給 Claude 看的）
 
 國中英文課文朗讀練習網站。學生用手機開啟，聽示範、點單字聽發音、用語音辨識檢查朗讀、錄音自己聽。
-另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」）、「單字對戰」遊戲（`battle.html`，見下方「單字對戰」），以及打魔王前先學單字的「單字練習」（`vocab.html`，見下方「單字練習」）。課堂模式（教室大螢幕用）可以用按鈕切換或網址 `?class=1`（見下方「課堂模式」）。
+另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」）、「單字對戰」遊戲（`battle.html`，見下方「單字對戰」），以及打魔王前先學單字的「單字練習」（`vocab.html`，見下方「單字練習」）、給導師早自修考單字的「單字小考小幫手」（`quiz.html`，見下方「單字小考小幫手」）。課堂模式（教室大螢幕用）可以用按鈕切換或網址 `?class=1`（見下方「課堂模式」）。
 使用者是國中英文老師，不是工程師。
 
 - 網站：https://iuxjimai-dev.github.io/english-reading/
@@ -89,6 +89,17 @@
 - 圖示一律 `icons.js`（新增了 star0、mic、stop、check、cards、match、next、school、calendar），不要用表情符號。
 - `window.VocabPractice` 是給測試用的（`_run()`、`_state`、`exampleFor`、`pickPairs`）。測試：假試算表含「七上」句子＋「七上單字」（含認識字彙、不是必背、太短的字），`SpeechRecognition` 換成依 `window.__srNext` 回傳文字的假物件，依 `_run().q.answer`、`_run().sp` 作答；測完整學習流程、星星數、沒有語音辨識、今日複習排序、單字卡、配對紀錄、對戰加星、課堂模式、360×640～1920×1080 版面、釘住。
 
+## 單字小考小幫手（`quiz.html`、`quiz.js`、`quiz.css`）
+
+- 使用者是**不是英文老師的導師**，在教室電視或手機上操作：按鈕、字都要大，流程簡單。首頁 `#quizLink`（`app.js` 的 `updateBattleLink` 只帶 `sheet`，**不能用 `WordKit.link`**，因為 quiz 的 `class` 參數是班級，不是課堂模式）。老師專區 `#quizSection` 產生連結（`quizUrl()`，載入非預設試算表時加 `sheet=`）。
+- 資料：`冊別 + CONFIG.QUIZ_TAB_SUFFIX`（「八上附錄」）分頁，欄位 `課次、編號、單字、詞性、中文、念法`（前 5 列要有「單字」）。`parseQuiz`、`buildBook`：課次照**試算表出現順序**（七上的 Get Ready 在 L1 前，不能自然排序），同課依編號數字排；單字 key＝`課次#編號`。念的文字＝念法 || 單字。和「八上單字」分頁無關，不要混用。
+- 網址：`class`（班級，進度 key）、`book`、`mode`（en 念英文 3 次／zh 顯示中文＋詞性、不出聲）、`end`（next 跨課接著考／fill 本課剩不到 N 個時用本課已考過的字隨機補滿，`next` 跳到下一課開頭）、`sheet`。沒有 `class` → `#pick` 選班級（預填上次 `enReadingPractice.quiz.settings.v1` 或 `CONFIG.QUIZ_DEFAULT`），確定後轉到完整網址。
+- 範圍 `plan = { items: [{ i, r }], next, wrapped, kind: seq|manual|random, start }`：`planFrom(start)`、`prevStart`（◀）、`manualPlan`、`randomPlan`（不改進度）。`rangeLabel`：連續的字合併成「第 5 課 31～32、第 6 課 1～3」，複習補的字只寫「第 5 課複習 2 個」。
+- 進度 `enReadingPractice.quiz.v1`＝`{ "試算表ID|冊別|班級": { plan: { items: [{ k, r }], next: key, wrapped, end }, date } }`：**存的是下一次的完整範圍（含隨機抽到的複習字）**，所以答案頁的「下次考」和下次打開一定相同。只有走到「考完了」（`finishQuiz`）才寫入；中途結束不寫。`end` 改了或 key 找不到 → 從同一個位置重算。
+- 考試（`R`）：開始鍵先送音量 0 的 `' '` 喚醒語音、`wakeLock`；en：`readStep` 念 `QUIZ_REPEAT` 次（間隔 `QUIZ_GAP_SECONDS`，語速 `QUIZ_RATE`），再倒數 `QUIZ_ANSWER_SECONDS`（`tick` 每 100ms，`document.hidden` 或確認框開著時不動）後自動下一題。暫停保留倒數；再念一次＝念 1 次後重新倒數。`#run` 時 html、body 加 `in-quiz` 釘住（做法同對戰）。「結束」要按兩次。對答案用頁面內 `#qConfirm`。
+- 圖示用 `icons.js`（新增 play、pause、eye、left、right、shuffle、pencil），不用表情符號；CSS 不用 flex gap（用 margin）、clamp() 前先寫固定值。
+- `window.QuizHelper`（`_state`、`_R()`、`planFrom`、`rangeLabel`…）給測試用。測試：假試算表放真的七上、八上附錄 CSV，`config.js` 用 route 把秒數改短；測範圍文字、◀ ▶、next／fill、念 3 次和念法、暫停、再念、自動換題、確認後才顯示答案、下次考＝重新打開的範圍、中途結束不推進、隨機複習、看中文、選班級、360×740／412×700／1920×1080。
+
 ## 課堂模式
 
 - `WordKit.CLASS_MODE` 在載入時決定：網址 `class=1` → 開（`CLASS_FROM_URL`，不改裝置設定）；`class=0` → 關，並刪掉 `enReadingPractice.classMode.v1`；沒帶 → 看 `enReadingPractice.classMode.v1` 是不是 `'1'`（這台裝置記住的）。
@@ -124,6 +135,7 @@
 - `enReadingPractice.vocab.v1`、`enReadingPractice.vocab.settings.v1`：單字練習的配對紀錄、設定。
 - `enReadingPractice.class.v1`：課堂模式的本班紀錄（對戰、配對），和個人紀錄分開。
 - `enReadingPractice.classMode.v1`：這台裝置是否記住課堂模式（`'1'`）。
+- `enReadingPractice.quiz.v1`：單字小考每一班的下一次範圍（見「單字小考小幫手」）；`enReadingPractice.quiz.settings.v1`：上次用的班級、冊別、考法。
 - 改了 `CONFIG.SHEET_ID`，學生在舊試算表的進度不會帶過去。改 key 的格式前，要先寫好搬移舊資料的程式。
 
 ## MP3
@@ -140,6 +152,7 @@
 | `index.html` / `app.js` | 學生頁面 |
 | `battle.html` / `battle.js` / `battle.css` | 單字對戰 |
 | `vocab.html` / `vocab.js` / `vocab.css` | 單字練習（學習模式、單字卡、配對遊戲） |
+| `quiz.html` / `quiz.js` / `quiz.css` | 單字小考小幫手（導師早自修用） |
 | `words.js` | 單字共用程式（`WordKit`）：讀單字、選項規則、拼字挖空、念單字、熟練度、課堂模式；`index.html`、`battle.html`、`vocab.html` 都載入 |
 | `teacher.html` / `teacher.js` | 老師專區：讀取並檢查試算表、統計冊數課數句數、產生學生網址、複製網址、下載 QR Code（含檔名和冊別文字） |
 | `sheet.js` | 讀取試算表（`SheetLoader`）：`extractSheetId`、`copyUrl`、`load`、`usableTabs`、`errorMessage` |

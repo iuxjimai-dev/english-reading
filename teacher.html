@@ -111,6 +111,43 @@
       </div>
     </section>
 
+    <section class="card step" id="quizSection">
+      <h2><span class="step-no">✏️</span>單字小考連結（給導師早自修考單字）</h2>
+      <p class="hint">導師打開這個連結，電腦會念單字（或顯示中文），一次考 5 個字，考完對答案，下次自動接著考。單字來自試算表的「冊別＋附錄」分頁（例如「八上附錄」）。每一班用自己的連結，進度記在打開的那台裝置上。</p>
+      <p class="hint">「聽英文」：電腦念英文，學生寫英文和中文；「看中文」：畫面顯示中文和詞性，學生寫英文。「用本課複習補滿」：一課最後剩不到 5 個字時，用這一課考過的字隨機補到 5 個，下次從下一課第 1 個開始。</p>
+      <label class="field">
+        <span>班級</span>
+        <input id="qzClass" type="text" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="例如 809">
+      </label>
+      <label class="field">
+        <span>冊別</span>
+        <select id="qzBook"></select>
+      </label>
+      <label class="field">
+        <span>考法</span>
+        <select id="qzMode">
+          <option value="en">聽英文（寫英文和中文）</option>
+          <option value="zh">看中文（寫英文）</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>一課剩不到 5 個字時</span>
+        <select id="qzEnd">
+          <option value="next">接著考下一課</option>
+          <option value="fill">用本課複習補滿</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>單字小考網址</span>
+        <input id="quizUrl" type="text" readonly>
+      </label>
+      <div class="link-actions">
+        <button type="button" id="quizCopyBtn" class="big-btn">📋 複製網址</button>
+        <a id="quizOpen" class="big-btn ghost" target="_blank" rel="noopener">👀 開啟單字小考</a>
+      </div>
+      <p id="quizCopyMsg" class="hint" aria-live="polite"></p>
+    </section>
+
     <p class="back"><a href="./">← 回到學生練習頁面</a></p>
   </main>
 
