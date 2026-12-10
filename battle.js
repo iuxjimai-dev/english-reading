@@ -9,7 +9,7 @@
   var BEST_KEY = 'enReadingPractice.battle.v1';           // 最快紀錄：{ best: { "試算表ID|冊別|課次…": { ms, combo, correct, total, date } } }
   var BSET_KEY = 'enReadingPractice.battle.settings.v1';  // 角色、音效、輕鬆模式、只練必背、上次的冊別
   var READ_SET_KEY = 'enReadingPractice.settings.v1';     // 朗讀頁面的設定（借用學生選的聲音）
-  var HAS_TTS = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+  var HAS_TTS = !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined';
   var WCOLS = { lesson: '課次', id: '編號', en: '單字', pos: '詞性', zh: '中文', must: '必背', note: '備註' };
   var ALL = '__all__';
 
@@ -81,7 +81,7 @@
   function useSample(reason) {
     state.usingSample = true;
     state.books = [{ name: '範例', words: SAMPLE_WORDS.slice() }];
-    showNotice('🎮 ' + reason + '<br>先用內建的 10 個範例單字試玩。');
+    showNotice(Icons.svg('game') + ' ' + reason + '<br>先用內建的 10 個範例單字試玩。');
   }
 
   function showNotice(html) {
@@ -226,17 +226,29 @@
   };
 
   /* ================= 音效（Web Audio，不用外部音檔） ================= */
+  // 念單字時音效暫停（paused），念完再恢復；busyUntil 記錄目前的音效什麼時候播完
   var Snd = {
-    ctx: null,
+    ctx: null, out: null, paused: false, busyUntil: 0,
     ensure: function () {
       if (!bset.sound) return null;
       if (!this.ctx) {
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
-        try { this.ctx = new AC(); } catch (e) { return null; }
+        try { this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.connect(this.ctx.destination); } catch (e) { this.ctx = null; return null; }
       }
       if (this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) { /* 忽略 */ } }
       return this.ctx;
+    },
+    // 還要多久才播完（毫秒）
+    busyMs: function () { return Math.max(0, this.busyUntil - Date.now()); },
+    mark: function (sec) { this.busyUntil = Math.max(this.busyUntil, Date.now() + sec * 1000); },
+    pause: function () {
+      this.paused = true;
+      if (this.out && this.ctx) { try { this.out.gain.cancelScheduledValues(this.ctx.currentTime); this.out.gain.setValueAtTime(0, this.ctx.currentTime); } catch (e) { /* 忽略 */ } }
+    },
+    resume: function () {
+      this.paused = false;
+      if (this.out && this.ctx) { try { this.out.gain.cancelScheduledValues(this.ctx.currentTime); this.out.gain.setValueAtTime(1, this.ctx.currentTime); } catch (e) { /* 忽略 */ } }
     },
     tone: function (f1, f2, dur, type, vol, delay) {
       var c = this.ensure(); if (!c) return;
@@ -247,8 +259,9 @@
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(c.destination);
+      o.connect(g); g.connect(this.out);
       o.start(t); o.stop(t + dur + 0.02);
+      this.mark((delay || 0) + dur + 0.05);
     },
     noise: function (dur, vol, freq, delay) {
       var c = this.ensure(); if (!c) return;
@@ -258,11 +271,12 @@
       var src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
       src.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq || 1200;
       g.gain.value = vol || 0.3;
-      src.connect(f); f.connect(g); g.connect(c.destination);
+      src.connect(f); f.connect(g); g.connect(this.out);
       src.start(t);
+      this.mark((delay || 0) + dur + 0.05);
     },
     play: function (name, level) {
-      if (!bset.sound) return;
+      if (!bset.sound || this.paused) return;
       level = Math.min(level || 1, 8);
       var self = this;
       ({
@@ -283,30 +297,73 @@
   };
 
   /* ================= 電腦語音 ================= */
-  var BAD_VOICES = /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Princess|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley)\b/i;
-  function pickVoice() {
-    if (!HAS_TTS) return null;
-    var want = (loadJSON(READ_SET_KEY, {}) || {}).voiceURI || '';
-    var vs = speechSynthesis.getVoices().filter(function (v) { return /^en(-|_|$)/i.test(v.lang || '') && !BAD_VOICES.test(v.name); });
-    if (want) { var w = vs.filter(function (v) { return v.voiceURI === want; })[0]; if (w) return w; }
-    function score(v) {
-      var s = 0, n = v.name || '', l = String(v.lang).replace('_', '-').toLowerCase();
-      if (/natural|neural/i.test(n)) s += 60;
-      if (/enhanced|premium/i.test(n)) s += 50;
-      if (/google/i.test(n)) s += 30;
-      if (/samantha|ava|allison|jenny|aria|zoe/i.test(n)) s += 10;
-      if (l === 'en-us') s += 20; else if (l === 'en-gb') s += 12;
-      return s;
-    }
-    return vs.sort(function (a, b) { return score(b) - score(a); })[0] || null;
+  // 聲音清單在 voices.js，和朗讀頁面共用同一個設定（enReadingPractice.settings.v1 的 voiceURI）
+  function readSettings() { return loadJSON(READ_SET_KEY, {}) || {}; }
+  function pickVoice() { return HAS_TTS ? EnVoices.pick(readSettings().voiceURI || '') : null; }
+
+  // 念單字：先等音效播完（最多等 0.8 秒），cancel() 之後至少隔 0.1 秒再 speak()，避免開頭被吃掉；
+  // 念的時候音效暫停，念完（或逾時）再恢復。回傳 Promise，念完才 resolve。
+  var Speech = { token: 0, timer: 0, guard: 0, done: null };
+  function stopSpeech() {
+    Speech.token++;
+    clearTimeout(Speech.timer); clearTimeout(Speech.guard);
+    if (HAS_TTS) { try { speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } }
+    Snd.resume();
+    if (Speech.done) { var d = Speech.done; Speech.done = null; d(); }
   }
   function say(text) {
-    if (!HAS_TTS || !text) return;
-    try { speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
-    var u = new SpeechSynthesisUtterance(text), v = pickVoice();
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-    u.rate = 0.85;
-    speechSynthesis.speak(u);
+    stopSpeech();
+    if (!HAS_TTS || !text) return Promise.resolve();
+    var my = Speech.token;
+    return new Promise(function (resolve) {
+      Speech.done = resolve;
+      var waitMs = Math.max(CONFIG.SPEAK_AFTER_CANCEL_MS || 100, Math.min(800, Snd.busyMs()));
+      Speech.timer = setTimeout(function () {
+        if (my !== Speech.token) return;
+        Snd.pause();
+        var u = new SpeechSynthesisUtterance(text), v = pickVoice();
+        if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+        u.rate = CONFIG.WORD_RATE || 0.8;
+        var finish = function () {
+          if (my !== Speech.token) return;
+          clearTimeout(Speech.guard);
+          Snd.resume();
+          if (Speech.done === resolve) Speech.done = null;
+          resolve();
+        };
+        u.onend = finish; u.onerror = finish;
+        // 有些瀏覽器不會觸發 onend：最多等這麼久就恢復音效
+        Speech.guard = setTimeout(finish, 2500 + text.length * 150);
+        try { speechSynthesis.speak(u); } catch (e) { finish(); }
+      }, waitMs);
+    });
+  }
+
+  // 選課畫面的「念單字的聲音」：和朗讀頁面共用同一個設定
+  function fillVoiceSelect() {
+    var sel = $('#voiceSelect'), row = $('#voiceRow');
+    if (!HAS_TTS) { row.hidden = true; return; }
+    var voices = EnVoices.list(), want = readSettings().voiceURI || '';
+    sel.innerHTML = EnVoices.optionsHtml(voices, '');
+    sel.value = voices.some(function (v) { return v.voiceURI === want; }) ? want : '';
+  }
+  function setupVoices() {
+    fillVoiceSelect();
+    if (!HAS_TTS) return;
+    if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', fillVoiceSelect);
+    else speechSynthesis.onvoiceschanged = fillVoiceSelect;
+    setTimeout(fillVoiceSelect, 600);
+    setTimeout(fillVoiceSelect, 2000);
+    $('#voiceSelect').addEventListener('change', function (e) {
+      var st = readSettings();
+      st.voiceURI = e.target.value;
+      saveJSON(READ_SET_KEY, st);
+      say('Hello! Let\'s play.');
+    });
+    $('#voiceTest').addEventListener('click', function () {
+      var w = selectedWords()[0];
+      say(w ? w.en : 'Hello! Let\'s play.');
+    });
   }
 
   /* ================= 選課畫面 ================= */
@@ -376,15 +433,15 @@
     var words = selectedWords();
     var info = $('#wordCount');
     if (!words.length) {
-      info.innerHTML = bset.mustOnly ? '⚠️ 選的課次裡沒有標「必背」的單字，請取消「只練必背」或換一課。' : '⚠️ 選的課次裡沒有單字。';
+      info.innerHTML = Icons.svg('warn') + (bset.mustOnly ? ' 選的課次裡沒有標「必背」的單字，請取消「只練必背」或換一課。' : ' 選的課次裡沒有單字。');
       info.className = 'word-count warn';
     } else {
-      info.textContent = '📚 共 ' + words.length + ' 個單字' + (bset.mustOnly ? '（只練必背）' : '');
+      info.innerHTML = Icons.svg('books') + ' 共 ' + words.length + ' 個單字' + (bset.mustOnly ? '（只練必背）' : '');
       info.className = 'word-count';
     }
     $('#startBtn').disabled = !words.length;
     var rec = store.best[recordKey()];
-    $('#bestInfo').innerHTML = rec ? '🏅 你的最快紀錄：<b>' + fmtTime(rec.ms) + '</b>（最高連擊 ' + rec.combo + '）' : '還沒有紀錄，打倒魔王就會留下你的最快紀錄！';
+    $('#bestInfo').innerHTML = rec ? Icons.svg('medal') + ' 你的最快紀錄：<b>' + fmtTime(rec.ms) + '</b>（最高連擊 ' + rec.combo + '）' : '還沒有紀錄，打倒魔王就會留下你的最快紀錄！';
     updateTitle(state.book.name + ' ' + selLabel());
     $('#backLink').href = backUrl();
   }
@@ -452,13 +509,54 @@
   // reset＝畫面大小變了，重新從頭判斷；否則只會更精簡，不會在題目之間忽大忽小
   function autoFit(reset) {
     document.body.classList.toggle('compact', !!bset.compact);
+    clearSpriteSize();
     if (!document.body.classList.contains('in-battle')) { setFit(0); return; }
     var min = bset.compact ? 2 : 0, lv = reset ? min : Math.max(min, fitLevel);
     setFit(lv);
     // 戰鬥區被擠得太扁（角色看不清楚）也改用小頭像
     if (lv === 0 && (tooTall() || $('#arena').clientHeight < 150)) setFit(lv = 1);
     while (lv < 3 && tooTall()) setFit(++lv);
+    if (lv === 0) fixSpriteSize();
   }
+
+  // 保險：舊版瀏覽器算不出「百分比高度」時，角色會縮得很小（或變成預設的 300×150）。
+  // 量出戰鬥區裡實際可以放角色的空間，角色明顯比這個小，就直接用像素指定大小。
+  function clearSpriteSize() {
+    $all('#heroSprite, #bossSprite').forEach(function (box) {
+      box.style.height = ''; box.style.flex = '';
+      var svg = box.querySelector('svg');
+      if (svg) { svg.style.width = ''; svg.style.height = ''; }
+    });
+  }
+  function fixSpriteSize() {
+    $all('#heroSprite, #bossSprite').forEach(function (box) {
+      var svg = box.querySelector('svg'), fighter = box.parentNode, hp = fighter && fighter.querySelector('.hp');
+      if (!svg || !hp) return;
+      var maxW = parseFloat(getComputedStyle(box).maxWidth) || 9999;
+      var w = Math.min(fighter.clientWidth, maxW), h = fighter.clientHeight - hp.offsetHeight - 4;
+      if (w < 20 || h < 20) return;
+      var r = svg.getBoundingClientRect();
+      if (r.height >= h * 0.8 || r.width >= w * 0.8) return;   // 正常
+      box.style.flex = '0 0 auto';
+      box.style.height = h + 'px';
+      svg.style.width = w + 'px';
+      svg.style.height = h + 'px';
+      document.documentElement.classList.add('sprite-fixed');
+    });
+  }
+
+  // 舊版 Chrome（84 以前）flex 版面不支援 gap：加上 no-flexgap，讓 CSS 改用 margin
+  (function () {
+    try {
+      var d = document.createElement('div');
+      d.style.display = 'flex'; d.style.flexDirection = 'column'; d.style.rowGap = '1px'; d.style.position = 'absolute';
+      d.appendChild(document.createElement('div')); d.appendChild(document.createElement('div'));
+      document.body.appendChild(d);
+      var ok = d.scrollHeight === 1;
+      d.parentNode.removeChild(d);
+      if (!ok) document.documentElement.classList.add('no-flexgap');
+    } catch (e) { /* 忽略 */ }
+  })();
   var resizeTimer = 0;
   function onResize() {
     unscroll();
@@ -483,7 +581,7 @@
     var b = $('#compactBtn');
     b.setAttribute('aria-pressed', String(!!bset.compact));
     b.title = bset.compact ? '恢復大小' : '縮小畫面';
-    b.innerHTML = '🔍<span class="lbl">&nbsp;' + (bset.compact ? '恢復大小' : '縮小畫面') + '</span>';
+    b.innerHTML = Icons.svg(bset.compact ? 'expand' : 'shrink') + '<span class="lbl">&nbsp;' + (bset.compact ? '恢復大小' : '縮小畫面') + '</span>';
     autoFit(true);
   }
   var FS_OK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
@@ -492,7 +590,7 @@
     var b = $('#fsBtn'), on = !!fsElement();
     b.hidden = !FS_OK;
     b.title = on ? '結束全螢幕' : '全螢幕';
-    b.innerHTML = (on ? '🗗' : '⛶') + '<span class="lbl">&nbsp;' + (on ? '結束全螢幕' : '全螢幕') + '</span>';
+    b.innerHTML = Icons.svg(on ? 'exitfull' : 'fullscreen') + '<span class="lbl">&nbsp;' + (on ? '結束全螢幕' : '全螢幕') + '</span>';
   }
   function toggleFs() {
     var d = document, el = d.documentElement;
@@ -571,13 +669,13 @@
     $('#bossSprite').className = 'sprite boss' + (boss.big ? ' big' : '');
     $('#timerBar').hidden = !!bset.easy;
     $('#combo').textContent = '';
-    $('#quitBtn').textContent = '🏳️ 離開';
+    $('#quitBtn').innerHTML = Icons.svg('flag') + ' 離開';
     $('#quitBtn').classList.remove('confirm');
     updateBars();
     show('battle');
     updateTitle(state.book.name + ' ' + selLabel() + (review ? ' 複習' : ''));
     Snd.play('start');
-    banner('⚔️ 戰鬥開始！', 'start');
+    banner(Icons.svg('sword') + ' 戰鬥開始！', 'start');
     setTimeout(function () { if (g && !g.over) nextQuestion(); }, 900);
   }
 
@@ -714,19 +812,19 @@
     if (type === 'spell') {
       var sp = makeSpell(w);
       q.answer = sp.answer; q.options = sp.options;
-      box.innerHTML = '<p class="qtype">🔤 選出缺少的字母</p>' +
-        '<div class="prompt"><span class="word spell" lang="en">' + sp.shown + '</span><button type="button" class="say-btn" aria-label="聽發音">🔊</button>' +
+      box.innerHTML = '<p class="qtype">' + Icons.svg('letters') + ' 選出缺少的字母</p>' +
+        '<div class="prompt"><span class="word spell" lang="en">' + sp.shown + '</span><button type="button" class="say-btn" aria-label="聽發音">' + Icons.svg('sound') + '</button>' +
         '<span class="hint">' + esc(w.zh) + ' ' + pos + '</span></div>';
     } else if (type === 'zh2en') {
       q.answer = w.en; q.options = shuffle(distractors(w, 'en', 3).concat(w.en));
-      box.innerHTML = '<p class="qtype">🇬🇧 哪一個是這個意思？</p><div class="prompt"><span class="word zh">' + esc(w.zh) + '</span>' + pos + '</div>';
+      box.innerHTML = '<p class="qtype">' + Icons.svg('en') + ' 哪一個是這個意思？</p><div class="prompt"><span class="word zh">' + esc(w.zh) + '</span>' + pos + '</div>';
     } else if (type === 'listen') {
       q.answer = w.zh; q.options = shuffle(distractors(w, 'zh', 3).concat(w.zh));
-      box.innerHTML = '<p class="qtype">👂 聽發音，選出中文意思</p><div class="prompt listen"><button type="button" class="say-btn big" aria-label="再聽一次">🔊</button><span class="replay-hint">點喇叭再聽一次</span></div>';
+      box.innerHTML = '<p class="qtype">' + Icons.svg('ear') + ' 聽發音，選出中文意思</p><div class="prompt listen"><button type="button" class="say-btn big" aria-label="再聽一次">' + Icons.svg('sound') + '</button><span class="replay-hint">點喇叭再聽一次</span></div>';
     } else {
       q.answer = w.zh; q.options = shuffle(distractors(w, 'zh', 3).concat(w.zh));
-      box.innerHTML = '<p class="qtype">📖 這個單字是什麼意思？</p><div class="prompt"><span class="word" lang="en">' + esc(w.en) + '</span>' + pos +
-        '<button type="button" class="say-btn" aria-label="聽發音">🔊</button></div>';
+      box.innerHTML = '<p class="qtype">' + Icons.svg('book') + ' 這個單字是什麼意思？</p><div class="prompt"><span class="word" lang="en">' + esc(w.en) + '</span>' + pos +
+        '<button type="button" class="say-btn" aria-label="聽發音">' + Icons.svg('sound') + '</button></div>';
     }
     $('#options').className = 'options' + (type === 'spell' ? ' letters' : '') + (type === 'zh2en' ? ' en' : '');
     $('#options').innerHTML = q.options.map(function (o, i) {
@@ -773,6 +871,7 @@
     if (!g || g.locked || g.over) return;
     g.locked = true;
     stopTimer();
+    stopSpeech();   // 正在念單字就先停掉，讓出招音效出得來
     var q = g.q, w = q.w;
     var chosen = btn ? q.options[+btn.getAttribute('data-i')] : null;
     var ok = chosen !== null && norm(chosen) === norm(q.answer);
@@ -795,19 +894,21 @@
       if (right) right.classList.add('right');
       $all('.opt').forEach(function (b) { b.disabled = true; });
       var r = $('#reveal');
-      r.innerHTML = (btn ? '' : '⏰ 時間到！<br>') + '正確答案：<b lang="en">' + esc(w.en) + '</b> ' + (w.pos ? '<span class="pos">' + esc(w.pos) + '</span> ' : '') + esc(w.zh);
+      r.innerHTML = (btn ? '' : Icons.svg('clock') + ' 時間到！<br>') + '正確答案：<b lang="en">' + esc(w.en) + '</b> ' + (w.pos ? '<span class="pos">' + esc(w.pos) + '</span> ' : '') + esc(w.zh);
       r.hidden = false;
-      say(w.en);
       if (!g.wrongMap[w.en + '|' + w.zh]) { g.wrongMap[w.en + '|' + w.zh] = 1; g.wrong.push(w); }
       // 答錯的字過兩題再出一次
       g.queue.splice(Math.min(2, g.queue.length), 0, w);
       Snd.play('wrong');
       bossAttack(CONFIG.BOSS_DAMAGE);
-      setTimeout(function () {
-        if (!g || g.over) return;
+      // 音效（答錯、被打）播完才念正確答案；正確答案至少顯示 SHOW_ANSWER_SECONDS 秒，也等單字念完
+      var cur = g, showMs = CONFIG.SHOW_ANSWER_SECONDS * 1000;
+      var spoken = wait(300).then(function () { return g === cur && !cur.over ? say(w.en) : null; });
+      Promise.all([wait(showMs), Promise.race([spoken, wait(showMs + 2500)])]).then(function () {
+        if (g !== cur || g.over) return;
         if (g.heroHp <= 0) return finish(false);
         nextQuestion();
-      }, CONFIG.SHOW_ANSWER_SECONDS * 1000);
+      });
     }
   }
 
@@ -838,7 +939,7 @@
 
   function banner(text, cls) {
     var b = $('#banner');
-    b.textContent = text;
+    b.innerHTML = text;
     b.className = 'banner ' + (cls || '');
     b.hidden = false;
     restart(b, 'show');
@@ -920,8 +1021,8 @@
     stopTimer();
     var ms = performance.now() - g.start;
     var hero = $('#heroSprite'), boss = $('#bossSprite');
-    if (win) { boss.classList.add('defeated'); hero.classList.add('victory'); Snd.play('win'); banner('🎉 打倒魔王了！', 'win'); }
-    else { hero.classList.add('down'); Snd.play('lose'); banner('💫 差一點點！', 'lose'); }
+    if (win) { boss.classList.add('defeated'); hero.classList.add('victory'); Snd.play('win'); banner(Icons.svg('party') + ' 打倒魔王了！', 'win'); }
+    else { hero.classList.add('down'); Snd.play('lose'); banner(Icons.svg('dizzy') + ' 差一點點！', 'lose'); }
     var isNew = false, key = recordKey(), rec = store.best[key];
     if (win && !g.review) {
       if (!rec || ms < rec.ms) {
@@ -936,26 +1037,26 @@
 
   function renderResult(win, ms, isNew, rec) {
     var r = $('#result');
-    var head = win ? '<h2 class="win">🏆 勝利！</h2><p>你打倒了「' + esc(g.boss.name) + '」！</p>'
-      : '<h2 class="lose">💪 再接再厲！</h2><p>「' + esc(g.boss.name) + '」還剩 ' + g.bossHp + ' 滴血，再挑戰一次一定可以！</p>';
+    var head = win ? '<h2 class="win">' + Icons.svg('trophy') + ' 勝利！</h2><p>你打倒了「' + esc(g.boss.name) + '」！</p>'
+      : '<h2 class="lose">' + Icons.svg('up') + ' 再接再厲！</h2><p>「' + esc(g.boss.name) + '」還剩 ' + g.bossHp + ' 滴血，再挑戰一次一定可以！</p>';
     var best = '';
-    if (g.review) best = '<p class="best">📝 這是「只練錯的字」的複習，不記錄最快紀錄。</p>';
-    else if (win && isNew) best = '<p class="best new">🎉 新紀錄！你的最快紀錄：<b>' + fmtTime(rec.ms) + '</b></p>';
-    else if (rec) best = '<p class="best">🏅 你的最快紀錄：<b>' + fmtTime(rec.ms) + '</b></p>';
+    if (g.review) best = '<p class="best">' + Icons.svg('note') + ' 這是「只練錯的字」的複習，不記錄最快紀錄。</p>';
+    else if (win && isNew) best = '<p class="best new">' + Icons.svg('party') + ' 新紀錄！你的最快紀錄：<b>' + fmtTime(rec.ms) + '</b></p>';
+    else if (rec) best = '<p class="best">' + Icons.svg('medal') + ' 你的最快紀錄：<b>' + fmtTime(rec.ms) + '</b></p>';
     var wrong = g.wrong.length
-      ? '<h3>📌 要再練的單字（點一下聽發音）</h3><ul class="wrong-list">' + g.wrong.map(function (w, i) {
-          return '<li><button type="button" class="say-word" data-i="' + i + '"><span class="ic">🔊</span><b lang="en">' + esc(w.en) + '</b>' +
+      ? '<h3>' + Icons.svg('pin') + ' 要再練的單字（點一下聽發音）</h3><ul class="wrong-list">' + g.wrong.map(function (w, i) {
+          return '<li><button type="button" class="say-word" data-i="' + i + '"><span class="ic-wrap">' + Icons.svg('sound') + '</span><b lang="en">' + esc(w.en) + '</b>' +
             (w.pos ? '<span class="pos">' + esc(w.pos) + '</span>' : '') + '<span class="zh">' + esc(w.zh) + '</span></button></li>';
         }).join('') + '</ul>'
-      : '<p class="perfect">🌟 全部答對，沒有要再練的單字！</p>';
+      : '<p class="perfect">' + Icons.svg('sparkle') + ' 全部答對，沒有要再練的單字！</p>';
     r.innerHTML = '<div class="result-card">' + head +
       '<div class="stats"><div><span>答對</span><b>' + g.correct + ' / ' + g.total + '</b></div>' +
       '<div><span>最高連擊</span><b>' + g.maxCombo + '</b></div><div><span>用時</span><b>' + fmtTime(ms) + '</b></div></div>' +
       best + wrong +
       '<div class="result-actions">' +
-        (g.wrong.length ? '<button type="button" class="big-btn" id="retryWrong">🎯 只練錯的字再打一次</button>' : '') +
-        '<button type="button" class="big-btn' + (g.wrong.length ? ' ghost' : '') + '" id="again">🔁 再打一次</button>' +
-        '<button type="button" class="big-btn ghost" id="toSetup">📚 換一課</button>' +
+        (g.wrong.length ? '<button type="button" class="big-btn" id="retryWrong">' + Icons.svg('target') + ' 只練錯的字再打一次</button>' : '') +
+        '<button type="button" class="big-btn' + (g.wrong.length ? ' ghost' : '') + '" id="again">' + Icons.svg('repeat') + ' 再打一次</button>' +
+        '<button type="button" class="big-btn ghost" id="toSetup">' + Icons.svg('books') + ' 換一課</button>' +
       '</div></div>';
     show('result');
     var last = g;
@@ -968,7 +1069,7 @@
   /* ================= 啟動 ================= */
   function applySound() {
     var b = $('#soundBtn');
-    b.innerHTML = (bset.sound ? '🔊' : '🔇') + '<span class="lbl">&nbsp;' + (bset.sound ? '音效開' : '音效關') + '</span>';
+    b.innerHTML = Icons.svg(bset.sound ? 'sound' : 'mute') + '<span class="lbl">&nbsp;' + (bset.sound ? '音效開' : '音效關') + '</span>';
     b.title = bset.sound ? '音效開' : '音效關';
     b.setAttribute('aria-pressed', String(!!bset.sound));
   }
@@ -980,6 +1081,7 @@
       var b = $('#quitBtn');
       if (!b.classList.contains('confirm')) { b.classList.add('confirm'); b.textContent = '再按一次離開'; return; }
       if (g) { g.over = true; stopTimer(); }
+      stopSpeech();
       g = null;
       renderSetup();
       show('setup');
@@ -1021,12 +1123,13 @@
   }
 
   function init() {
+    Icons.fill();
     applySound();
     applyCompact();
     applyFs();
     bindSetup();
     bindBattle();
-    if (HAS_TTS) speechSynthesis.getVoices();
+    setupVoices();
     if (rawSheet && !sheetId) {
       useSample('網址裡的試算表代碼看不懂。');
       start();
@@ -1054,6 +1157,6 @@
   else init();
   // 給自動測試用
   window.BattleQuiz = {
-    _words: function () { return g && g.words; }, _pool: function () { return state.book.words; }, _q: function () { return g && g.q; },
+    _snd: Snd, _words: function () { return g && g.words; }, _pool: function () { return state.book.words; }, _q: function () { return g && g.q; },
     closeness: closeness, distractors: distractors, zhMeanings: zhMeanings, spellSlots: spellSlots, spellable: spellable, makeSpell: makeSpell };
 })();

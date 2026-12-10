@@ -1,0 +1,68 @@
+/* ============================================================
+ *  單字對戰的圖示（內嵌 SVG，一般不需要修改）
+ *  舊型安卓的字型沒有表情符號（會變成方塊），所以畫面上的圖示都用 SVG 畫。
+ *  用法：Icons.svg('sword')；HTML 裡寫 <i data-ic="sword"></i>，Icons.fill() 會換成圖示。
+ * ============================================================ */
+var Icons = (function () {
+  'use strict';
+
+  var S = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  var GOLD = '#f2b705', GOLD_D = '#a87800';
+  var P = {
+    back: '<path ' + S + ' d="M15 5l-7 7 7 7M8 12h12"/>',
+    sword: '<g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M3 3h3.5l9 9-3.5 3.5-9-9z" fill="currentColor" fill-opacity=".35"/><path d="M10.5 17.5l7-7M15.5 15.5l4.5 4.5"/>' +
+      '<path d="M21 3h-3.5l-9 9 3.5 3.5 9-9z" fill="currentColor" fill-opacity=".35"/><path d="M13.5 17.5l-7-7M8.5 15.5L4 20"/></g>',
+    shrink: '<g ' + S + '><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g>',
+    expand: '<g ' + S + '><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g>',
+    fullscreen: '<g ' + S + '><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g>',
+    exitfull: '<g ' + S + '><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g>',
+    sound: '<g ' + S + '><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11"/></g>',
+    mute: '<g ' + S + '><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></g>',
+    book: '<g ' + S + '><path d="M3 5.5C5.5 4.5 8.5 4.5 12 6.5c3.5-2 6.5-2 9-1V19c-2.5-1-5.5-1-9 1-3.5-2-6.5-2-9-1z"/><path d="M12 6.5V20"/></g>',
+    books: '<g ' + S + '><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9" y="6" width="5" height="14" rx="1"/><path d="M15.5 7.5l4-1 2.5 12.5-4 1z"/></g>',
+    star: '<path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="1.2" stroke-linejoin="round"/>',
+    turtle: '<g ' + S + '><path d="M4 15c0-4.5 3.5-8 8-8s8 3.5 8 8z" fill="#7fc98f" stroke="#2f6b3d"/><path d="M8 15v2.5M16 15v2.5M20 13.5h1.5a1.5 1.5 0 000-3H20" stroke="#2f6b3d"/><path d="M9 10.5l3 2.5 3-2.5" stroke="#2f6b3d"/></g>',
+    flag: '<g ' + S + '><path d="M5 21V4"/><path d="M5 4.5c3-1.5 5.5 1.5 8.5 0s4.5-.5 5.5 0v8c-1-.5-2.5-1.5-5.5 0s-5.5-1.5-8.5 0" fill="currentColor" fill-opacity=".25"/></g>',
+    info: '<g ' + S + '><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></g>',
+    bulb: '<g ' + S + '><path d="M9 17h6M10 20.5h4M8.5 14.5a6 6 0 117 0c-.8.6-1.5 1.4-1.5 2.5h-4c0-1.1-.7-1.9-1.5-2.5z" fill="#ffe27a"/></g>',
+    close: '<path ' + S + ' d="M6 6l12 12M18 6L6 18"/>',
+    game: '<g ' + S + '><path d="M7 7h10a4 4 0 014 4v2.5a3.5 3.5 0 01-6.2 2.2L14 15h-4l-.8.7A3.5 3.5 0 013 13.5V11a4 4 0 014-4z"/><path d="M7.5 10v3M6 11.5h3"/><circle cx="15.5" cy="11" r=".6" fill="currentColor"/><circle cx="17" cy="13" r=".6" fill="currentColor"/></g>',
+    warn: '<g ' + S + '><path d="M12 3.5l9.5 16.5h-19z" fill="#ffd166" stroke="#8a5a00"/><path d="M12 10v4.5" stroke="#5c3d00"/><circle cx="12" cy="17.3" r=".7" fill="#5c3d00" stroke="#5c3d00"/></g>',
+    medal: '<g ' + S + '><path d="M8 3l3 6M16 3l-3 6" stroke="#c0392b"/><circle cx="12" cy="15" r="6" fill="' + GOLD + '" stroke="' + GOLD_D + '"/><path d="M12 12.3l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3z" fill="#fff6c9" stroke="none"/></g>',
+    letters: '<g ' + S + '><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M6 15.5l2.2-7 2.3 7M6.8 13h2.9M13.5 8.5v7h2.3a1.75 1.75 0 000-3.5h-2.3M15.6 12a1.75 1.75 0 000-3.5h-2.1"/></g>',
+    en: '<g ' + S + '><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 8.5H6.5v7H10M6.5 12h3M13 15.5v-7l4.5 7v-7"/></g>',
+    ear: '<g ' + S + '><path d="M7 9a5 5 0 0110 0c0 3-3 4-3 6.5a3 3 0 01-5.5 1.5"/><path d="M10 10a2 2 0 014 0c0 1-1 1.5-1.5 2"/></g>',
+    clock: '<g ' + S + '><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M4.5 5.5l3-2M19.5 5.5l-3-2"/></g>',
+    party: '<g ' + S + '><path d="M4 20l4-11 7 7z" fill="#ffd166" stroke="#a86b00"/><path d="M14 4v2M19 9h2M17.5 5.5l-1.5 1.5M11 8c1-2 0-3 0-3M16 13c2-1 3 0 3 0" stroke="#e85d75"/></g>',
+    dizzy: '<g ' + S + '><path d="M12 12a2 2 0 102-2 4 4 0 10-4 4 6 6 0 106-6"/></g>',
+    trophy: '<g ' + S + '><path d="M7 4h10v5a5 5 0 01-10 0z" fill="' + GOLD + '" stroke="' + GOLD_D + '"/><path d="M7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v3M8.5 20h7M10 17h4v3h-4z" stroke="' + GOLD_D + '"/></g>',
+    up: '<g ' + S + '><circle cx="12" cy="12" r="9"/><path d="M12 16.5v-9M8 11l4-4 4 4"/></g>',
+    note: '<g ' + S + '><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></g>',
+    pin: '<g ' + S + '><path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 5.5-6 11-6 11z" fill="#e85d75" stroke="#9b2c3f"/><circle cx="12" cy="10" r="2.2" fill="#fff" stroke="none"/></g>',
+    sparkle: '<g stroke-linejoin="round"><path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="1.2"/></g>',
+    target: '<g ' + S + '><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></g>',
+    repeat: '<g ' + S + '><path d="M4 11V9a3 3 0 013-3h12l-3-3M20 13v2a3 3 0 01-3 3H5l3 3"/></g>',
+    voice: '<g ' + S + '><circle cx="9" cy="8" r="4"/><path d="M2.5 20c.8-3.8 3.4-6 6.5-6s5.7 2.2 6.5 6M17 6.5a4 4 0 010 5M19.5 4a7.5 7.5 0 010 10"/></g>'
+  };
+
+  // 回傳 SVG 字串；cls 可以加額外的 class
+  function svg(name, cls) {
+    var body = P[name];
+    if (!body) return '';
+    return '<svg class="ic ic-' + name + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">' + body + '</svg>';
+  }
+
+  // 把 <i data-ic="名稱"></i> 換成圖示
+  function fill(root) {
+    var list = (root || document).querySelectorAll('[data-ic]');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.getAttribute('data-ic-done')) continue;
+      el.innerHTML = svg(el.getAttribute('data-ic'));
+      el.setAttribute('data-ic-done', '1');
+    }
+  }
+
+  return { svg: svg, fill: fill, names: Object.keys(P) };
+})();

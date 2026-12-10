@@ -28,19 +28,19 @@
 </head>
 <body class="battle-page">
   <header class="board battle-head">
-    <a id="backLink" class="head-btn" href="index.html" aria-label="回朗讀練習">←<span class="lbl">&nbsp;朗讀練習</span></a>
-    <h1><span>⚔️ 單字對戰</span><span id="where" class="where"></span></h1>
+    <a id="backLink" class="head-btn" href="index.html" aria-label="回朗讀練習"><i data-ic="back"></i><span class="lbl">&nbsp;朗讀練習</span></a>
+    <h1><span><i data-ic="sword"></i> 單字對戰</span><span id="where" class="where"></span></h1>
     <div class="head-tools">
-      <button type="button" id="compactBtn" class="head-btn" aria-pressed="false" title="縮小畫面">🔍<span class="lbl">&nbsp;縮小畫面</span></button>
-      <button type="button" id="fsBtn" class="head-btn" title="全螢幕" hidden>⛶<span class="lbl">&nbsp;全螢幕</span></button>
-      <button type="button" id="soundBtn" class="head-btn" aria-pressed="true" title="音效">🔊<span class="lbl">&nbsp;音效開</span></button>
+      <button type="button" id="compactBtn" class="head-btn" aria-pressed="false" title="縮小畫面"><i data-ic="shrink"></i><span class="lbl">&nbsp;縮小畫面</span></button>
+      <button type="button" id="fsBtn" class="head-btn" title="全螢幕" hidden><i data-ic="fullscreen"></i><span class="lbl">&nbsp;全螢幕</span></button>
+      <button type="button" id="soundBtn" class="head-btn" aria-pressed="true" title="音效"><i data-ic="sound"></i><span class="lbl">&nbsp;音效開</span></button>
     </div>
   </header>
 
   <div id="battleNotice" class="notice warn battle-notice" hidden></div>
 
   <!-- 讀取中 -->
-  <section id="loading" class="screen"><p class="loading">📖 正在讀取單字…</p></section>
+  <section id="loading" class="screen"><p class="loading"><i data-ic="book"></i> 正在讀取單字…</p></section>
 
   <!-- 選課 -->
   <section id="setup" class="screen setup" hidden>
@@ -50,8 +50,16 @@
       <div id="lessonPick" class="lesson-pick" role="group" aria-label="課次（可以複選）"></div>
       <p id="wordCount" class="word-count"></p>
       <div class="toggles">
-        <label class="check"><input type="checkbox" id="mustOnly"><span>⭐ 只練必背</span></label>
-        <label class="check"><input type="checkbox" id="easyMode"><span>🐢 輕鬆模式（不計時）</span></label>
+        <label class="check"><input type="checkbox" id="mustOnly"><span><i data-ic="star"></i> 只練必背</span></label>
+        <label class="check"><input type="checkbox" id="easyMode"><span><i data-ic="turtle"></i> 輕鬆模式（不計時）</span></label>
+      </div>
+      <div id="voiceRow" class="voice-row">
+        <label for="voiceSelect"><i data-ic="voice"></i> 念單字的聲音</label>
+        <div class="voice-pick">
+          <select id="voiceSelect"><option value="">自動挑選</option></select>
+          <button type="button" id="voiceTest" class="voice-test" aria-label="試聽"><i data-ic="sound"></i> 試聽</button>
+        </div>
+        <small>和朗讀練習頁面用同一個設定</small>
       </div>
     </div>
     <div class="setup-card">
@@ -61,7 +69,7 @@
     <div class="setup-card vs-card">
       <div id="bossPreview" class="boss-preview"></div>
       <p id="bestInfo" class="best-info"></p>
-      <button type="button" id="startBtn" class="start-btn">⚔️ 開始對戰</button>
+      <button type="button" id="startBtn" class="start-btn"><i data-ic="sword"></i> 開始對戰</button>
     </div>
   </section>
 
@@ -82,8 +90,8 @@
     <div class="status-row">
       <span id="qCount" class="q-count"></span>
       <div id="timerBar" class="timer" aria-hidden="true"><i id="timerFill"></i></div>
-      <button type="button" id="quitBtn" class="quit-btn">🏳️ 離開</button>
-      <button type="button" id="infoBtn" class="info-btn" aria-label="畫面資訊" title="畫面資訊">ⓘ</button>
+      <button type="button" id="quitBtn" class="quit-btn"><i data-ic="flag"></i> 離開</button>
+      <button type="button" id="infoBtn" class="info-btn" aria-label="畫面資訊" title="畫面資訊"><i data-ic="info"></i></button>
     </div>
     <div class="qbox">
       <div id="question" class="question" aria-live="polite"></div>
@@ -97,16 +105,16 @@
 
   <!-- 開始對戰時的全螢幕提示 -->
   <div id="fsHint" class="fs-hint" role="status" hidden>
-    <span>💡 在大螢幕上建議先按「全螢幕」</span>
-    <button type="button" id="fsHintGo" class="fs-hint-go">⛶ 全螢幕</button>
+    <span><i data-ic="bulb"></i> 在大螢幕上建議先按「全螢幕」</span>
+    <button type="button" id="fsHintGo" class="fs-hint-go"><i data-ic="fullscreen"></i> 全螢幕</button>
     <button type="button" id="fsHintNever" class="fs-hint-text">不再提示</button>
-    <button type="button" id="fsHintClose" class="fs-hint-x" aria-label="關閉提示">✕</button>
+    <button type="button" id="fsHintClose" class="fs-hint-x" aria-label="關閉提示"><i data-ic="close"></i></button>
   </div>
 
   <!-- 畫面資訊（給老師拍照回報問題） -->
   <div id="infoPanel" class="info-panel" hidden>
     <div class="info-card scrollable" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
-      <h2 id="infoTitle">ⓘ 畫面資訊</h2>
+      <h2 id="infoTitle"><i data-ic="info"></i> 畫面資訊</h2>
       <p class="info-tip">畫面顯示不正常時，把這個視窗拍照，回報問題時一起附上。</p>
       <dl id="infoList" class="info-list"></dl>
       <button type="button" id="infoClose" class="big-btn info-close">關閉</button>
@@ -115,6 +123,8 @@
 
   <script src="config.js"></script>
   <script src="sheet.js"></script>
+  <script src="icons.js"></script>
+  <script src="voices.js"></script>
   <script src="battle.js"></script>
 </body>
 </html>

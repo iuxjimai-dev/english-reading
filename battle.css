@@ -1,7 +1,7 @@
 /* ===== 單字對戰（battle.html）：手機直式優先，也適合投影 ===== */
 .battle-page { padding-bottom: 20px; }
 .battle-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 12px; }
-.battle-head h1 { margin: 0; font-size: clamp(1.2rem, 5vw, 2rem); text-align: center; flex: 1; }
+.battle-head h1 { margin: 0; font-size: 1.6rem; font-size: clamp(1.2rem, 5vw, 2rem); text-align: center; flex: 1; }
 .battle-head h1 .where { display: block; font-size: .6em; }
 .head-btn {
   flex: 0 0 auto; min-height: 44px; padding: 6px 10px; border-radius: 12px;
@@ -33,7 +33,7 @@
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; color: var(--board-dark); }
 .check input { width: 24px; height: 24px; accent-color: var(--board); }
 
-.hero-pick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.hero-pick { display: grid; grid-template-columns: repeat(2, 1fr); grid-gap: 10px; gap: 10px; }
 .hero-card {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 10px;
   border-radius: 14px; border: 3px solid #d6e0da; background: #fff; color: var(--ink);
@@ -63,14 +63,14 @@
    高度用 battle.js 依 visualViewport 算出的 --app-h，瀏覽器沒有東西可以捲，網址列就不會被收起一半 */
 html.in-battle { overflow: hidden; overscroll-behavior: none; height: 100%; }
 body.in-battle {
-  position: fixed; top: 0; left: 0; right: 0; inset: 0 0 auto 0;
+  position: fixed; top: 0; left: 0; right: 0;
   height: 100vh; height: 100dvh; height: var(--app-h, 100dvh);
   min-height: 0; overflow: hidden; overscroll-behavior: none;
   display: flex; flex-direction: column;
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
 }
-body.in-battle .battle-head { flex: 0 0 auto; padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 6px; border-bottom-width: 6px; }
+body.in-battle .battle-head { flex: 0 0 auto; padding-top: 6px; padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 6px; border-bottom-width: 6px; }
 body.in-battle .battle-head h1 { font-size: 1.15rem; }
 body.in-battle .battle-head h1 .where { display: inline; font-size: .8em; margin-left: 6px; }
 body.in-battle .head-btn { min-height: 40px; padding: 4px 8px; font-size: .85rem; }
@@ -82,14 +82,14 @@ body.in-battle #battleNotice { display: none; }
 }
 .arena {
   position: relative; overflow: hidden;
-  display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; gap: 8px;
+  display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; grid-gap: 8px; gap: 8px;
   flex: 1 1 auto; min-height: 96px; max-height: 480px; padding: 6px 8px 4px;
   border-radius: 18px;
   background: linear-gradient(180deg, #24443a 0%, #2c4a3e 60%, #6b4420 60%, #8a5a2b 100%);
   box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .25);
 }
 .fighter { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 0; }
-.hp { width: 100%; font-size: clamp(.8rem, 2.6vw, 1.2rem); }
+.hp { width: 100%; font-size: 1rem; font-size: clamp(.8rem, 2.6vw, 1.2rem); }
 .hp b { display: block; color: var(--chalk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hpbar { height: 14px; border-radius: 99px; background: rgba(0, 0, 0, .35); overflow: hidden; border: 2px solid rgba(255, 255, 255, .35); }
 .hpbar i { display: block; height: 100%; width: 100%; background: #5fd37a; transition: width .35s ease; }
@@ -102,6 +102,7 @@ body.in-battle #battleNotice { display: none; }
 .sprite.hero { animation: bob 1.6s ease-in-out infinite; }
 .sprite.boss { animation: bob 2s ease-in-out infinite reverse; }
 .sprite.boss.big { max-width: 320px; }
+/* 待機的上下晃動用 translate 屬性（不會蓋掉出招的 transform）；舊版瀏覽器不支援就只是不晃，不影響大小 */
 @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 .sprite.hero.atk { animation: lunge-r .35s ease; }
 .sprite.boss.atk { animation: lunge-l .4s ease; }
@@ -131,12 +132,12 @@ body.in-battle #battleNotice { display: none; }
 @keyframes burst { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.2); opacity: 0; } }
 .pop {
   position: absolute; z-index: 6; pointer-events: none; transform: translate(-50%, 0);
-  font-family: var(--en); font-weight: 900; font-size: clamp(1.6rem, 6vw, 3.2rem);
+  font-family: var(--en); font-weight: 900; font-size: 2.4rem; font-size: clamp(1.6rem, 6vw, 3.2rem);
   color: #fff; -webkit-text-stroke: 2px #7a1c16; text-shadow: 0 3px 0 #7a1c16;
   animation: pop 1s ease-out forwards;
 }
-.pop.big { font-size: clamp(2.2rem, 9vw, 4.6rem); color: #f5e27a; }
-.pop.ouch { color: #ffb3ad; -webkit-text-stroke: 2px #5a1010; font-size: clamp(1.3rem, 5vw, 2.4rem); }
+.pop.big { font-size: 3.4rem; font-size: clamp(2.2rem, 9vw, 4.6rem); color: #f5e27a; }
+.pop.ouch { color: #ffb3ad; -webkit-text-stroke: 2px #5a1010; font-size: 1.85rem; font-size: clamp(1.3rem, 5vw, 2.4rem); }
 @keyframes pop { 0% { transform: translate(-50%, 10px) scale(.6); opacity: 0; } 20% { transform: translate(-50%, -10px) scale(1.2); opacity: 1; } 100% { transform: translate(-50%, -70px) scale(1); opacity: 0; } }
 .arena.shake-1 { animation: shake1 .25s; }
 .arena.shake-2 { animation: shake2 .35s; }
@@ -148,16 +149,16 @@ body.in-battle #battleNotice { display: none; }
 .combo {
   position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 7; pointer-events: none;
   font-weight: 900; color: var(--chalk); white-space: nowrap;
-  font-size: clamp(1.2rem, 5vw, 2.4rem); text-shadow: 0 3px 0 rgba(0, 0, 0, .5);
+  font-size: 1.8rem; font-size: clamp(1.2rem, 5vw, 2.4rem); text-shadow: 0 3px 0 rgba(0, 0, 0, .5);
 }
-.combo.lv2 { font-size: clamp(1.5rem, 6.5vw, 3rem); color: #ffd84d; }
-.combo.lv3 { font-size: clamp(1.8rem, 8vw, 3.6rem); color: #ffb03b; }
-.combo.lv4 { font-size: clamp(2rem, 9vw, 4.2rem); color: #ff7a59; }
+.combo.lv2 { font-size: 2.25rem; font-size: clamp(1.5rem, 6.5vw, 3rem); color: #ffd84d; }
+.combo.lv3 { font-size: 2.7rem; font-size: clamp(1.8rem, 8vw, 3.6rem); color: #ffb03b; }
+.combo.lv4 { font-size: 3.1rem; font-size: clamp(2rem, 9vw, 4.2rem); color: #ff7a59; }
 .combo.pulse { animation: cpulse .4s ease; }
 @keyframes cpulse { 0% { transform: translateX(-50%) scale(.6); } 60% { transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
 .banner {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 8;
-  font-size: clamp(1.8rem, 8vw, 4rem); font-weight: 900; color: #fff; text-shadow: 0 4px 0 rgba(0, 0, 0, .5);
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; z-index: 8;
+  font-size: 2.9rem; font-size: clamp(1.8rem, 8vw, 4rem); font-weight: 900; color: #fff; text-shadow: 0 4px 0 rgba(0, 0, 0, .5);
   pointer-events: none; background: rgba(0, 0, 0, .2);
 }
 .banner.show { animation: cpulse2 .5s ease; }
@@ -170,52 +171,52 @@ body.in-battle #battleNotice { display: none; }
 .timer i { display: block; height: 100%; width: 100%; background: var(--chalk); }
 .timer i.hurry { background: #ff8a65; }
 .qbox { position: relative; flex: 0 0 auto; background: var(--paper); color: var(--ink); border-radius: 16px; padding: 10px 12px 12px; box-shadow: 0 4px 0 rgba(0, 0, 0, .18); }
-.qtype { margin: 0 0 6px; font-weight: 800; color: var(--board); font-size: clamp(1rem, 2.6vw, 1.4rem); }
+.qtype { margin: 0 0 6px; font-weight: 800; color: var(--board); font-size: 1.2rem; font-size: clamp(1rem, 2.6vw, 1.4rem); }
 .prompt { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; min-height: 64px; text-align: center; }
-.prompt .word { font-family: var(--en); font-weight: 700; font-size: clamp(2rem, 8vw, 4.6rem); color: var(--board-dark); line-height: 1.15; }
-.prompt .word.zh { font-family: var(--zh); font-size: clamp(1.8rem, 7vw, 4rem); }
+.prompt .word { font-family: var(--en); font-weight: 700; font-size: 3.3rem; font-size: clamp(2rem, 8vw, 4.6rem); color: var(--board-dark); line-height: 1.15; }
+.prompt .word.zh { font-family: var(--zh); font-size: 2.9rem; font-size: clamp(1.8rem, 7vw, 4rem); }
 .prompt .word.spell { letter-spacing: .08em; }
 .blank { display: inline-block; min-width: .9em; border-bottom: 5px solid var(--bad); color: var(--bad); }
-.prompt .hint { width: 100%; color: var(--ink-soft); font-size: clamp(1rem, 3vw, 1.5rem); }
+.prompt .hint { width: 100%; color: var(--ink-soft); font-size: 1.25rem; font-size: clamp(1rem, 3vw, 1.5rem); }
 .pos { display: inline-block; padding: 2px 8px; border-radius: 8px; background: #eef4f0; color: var(--board); font-family: var(--en); font-size: .9rem; font-weight: 700; vertical-align: middle; }
 .say-btn { min-width: 52px; min-height: 52px; border-radius: 50%; border: 3px solid #e2c94f; background: var(--chalk); font-size: 1.5rem; }
 /* 聽發音題的喇叭：固定 68px（最大 80px），題目出現時跳兩下就停 */
 .say-btn.big { width: 68px; height: 68px; min-width: 0; min-height: 0; max-width: 80px; max-height: 80px; font-size: 2rem; animation: hop .45s ease-out 2; }
 @keyframes hop { 50% { transform: translateY(-6px); } }
 .replay-hint { color: var(--ink-soft); font-size: .95rem; font-weight: 700; }
-.options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.options { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; gap: 10px; margin-top: 10px; }
 .opt {
   min-height: 56px; padding: 6px 8px; border-radius: 14px;
   border: 3px solid #d6e0da; background: #fff; color: var(--ink);
-  font-size: clamp(1.1rem, 4.2vw, 2rem); font-weight: 800; line-height: 1.2;
+  font-size: 1.55rem; font-size: clamp(1.1rem, 4.2vw, 2rem); font-weight: 800; line-height: 1.2;
   box-shadow: 0 4px 0 rgba(0, 0, 0, .15);
 }
 .options.en .opt, .options.letters .opt { font-family: var(--en); }
 .options.letters { grid-template-columns: repeat(4, 1fr); }
-.options.letters .opt { font-size: clamp(1.8rem, 7vw, 3.4rem); }
+.options.letters .opt { font-size: 2.6rem; font-size: clamp(1.8rem, 7vw, 3.4rem); }
 .opt:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .15); }
 .opt.right { background: var(--ok-bg); border-color: var(--ok); color: #13592a; }
 .opt.wrong { background: #fff1db; border-color: #e0a050; color: #7a4300; }
 .opt:disabled { opacity: 1; }
 /* 答錯時蓋在題目上方，不增加高度，選項不會被擠出畫面 */
-.reveal { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 2; padding: 10px 12px; box-shadow: 0 3px 10px rgba(0, 0, 0, .15); border-radius: 12px; background: #fff6d6; color: #5c4600; font-size: clamp(1.1rem, 3.4vw, 1.8rem); text-align: center; line-height: 1.5; }
+.reveal { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 2; padding: 10px 12px; box-shadow: 0 3px 10px rgba(0, 0, 0, .15); border-radius: 12px; background: #fff6d6; color: #5c4600; font-size: 1.45rem; font-size: clamp(1.1rem, 3.4vw, 1.8rem); text-align: center; line-height: 1.5; }
 .reveal b { font-family: var(--en); font-size: 1.2em; color: var(--board-dark); }
 .quit-btn { flex: 0 0 auto; min-height: 40px; padding: 6px 14px; border-radius: 12px; border: 2px solid rgba(243, 240, 230, .5); background: rgba(0, 0, 0, .2); color: var(--chalk-white); font-weight: 700; }
 .quit-btn.confirm { background: var(--bad); border-color: var(--bad); }
 
 /* ---------- 結算 ---------- */
 .result-card { background: var(--paper); color: var(--ink); border-radius: 18px; padding: 18px 16px; margin-top: 12px; text-align: center; box-shadow: 0 6px 0 rgba(0, 0, 0, .18); }
-.result-card h2 { margin: 0 0 4px; font-size: clamp(1.8rem, 7vw, 3rem); }
+.result-card h2 { margin: 0 0 4px; font-size: 2.4rem; font-size: clamp(1.8rem, 7vw, 3rem); }
 .result-card h2.win { color: #b07d00; }
 .result-card h2.lose { color: var(--board); }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 8px; gap: 8px; margin: 14px 0; }
 .stats div { background: #eef4f0; border-radius: 12px; padding: 10px 4px; }
 .stats span { display: block; color: var(--ink-soft); font-size: .9rem; }
-.stats b { font-size: clamp(1.2rem, 4.5vw, 2rem); color: var(--board-dark); }
+.stats b { font-size: 1.6rem; font-size: clamp(1.2rem, 4.5vw, 2rem); color: var(--board-dark); }
 .best { margin: 8px 0; font-size: 1.05rem; }
 .best.new { color: #b07d00; font-weight: 800; font-size: 1.2rem; }
 .result-card h3 { margin: 16px 0 8px; color: var(--board-dark); text-align: left; }
-.wrong-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; text-align: left; }
+.wrong-list { list-style: none; padding: 0; margin: 0; display: grid; grid-gap: 8px; gap: 8px; text-align: left; }
 .say-word {
   width: 100%; min-height: 54px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   padding: 8px 12px; border-radius: 12px; border: 2px solid #e2c94f; background: #fffbe6; color: var(--ink); font-size: 1.1rem;
@@ -223,7 +224,7 @@ body.in-battle #battleNotice { display: none; }
 .say-word b { font-family: var(--en); font-size: 1.3rem; }
 .say-word .zh { color: var(--ink-soft); }
 .perfect { font-size: 1.2rem; font-weight: 800; color: var(--ok); }
-.result-actions { display: grid; gap: 10px; margin-top: 16px; }
+.result-actions { display: grid; grid-gap: 10px; gap: 10px; margin-top: 16px; }
 .result-actions .big-btn { width: 100%; justify-content: center; margin: 0; }
 
 /* ---------- 大螢幕（投影） ---------- */
@@ -260,12 +261,12 @@ body.in-battle .battle-head h1 { white-space: nowrap; overflow: hidden; text-ove
   border: 1px solid rgba(243, 240, 230, .3); background: transparent; color: rgba(243, 240, 230, .55);
   font-size: 1.05rem; line-height: 1;
 }
-.info-panel { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.info-panel { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 12px; }
 .info-panel[hidden] { display: none; }
-.info-card { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; background: var(--paper); color: var(--ink); border-radius: 16px; padding: 14px 16px; width: min(560px, 100%); max-height: 100%; overflow: auto; }
+.info-card { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; background: var(--paper); color: var(--ink); border-radius: 16px; padding: 14px 16px; width: 100%; max-width: 560px; max-height: 100%; overflow: auto; }
 .info-card h2 { margin: 0 0 4px; font-size: 1.2rem; color: var(--board-dark); }
 .info-tip { margin: 0 0 8px; color: var(--ink-soft); font-size: .95rem; }
-.info-list { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; font-size: 1rem; }
+.info-list { display: grid; grid-template-columns: auto 1fr; grid-gap: 4px 12px; gap: 4px 12px; margin: 0 0 12px; font-size: 1rem; }
 .info-list dt { font-weight: 700; color: var(--board); white-space: nowrap; }
 .info-list dd { margin: 0; font-family: var(--en); word-break: break-all; }
 .info-close { width: 100%; justify-content: center; margin: 0; }
@@ -285,18 +286,19 @@ body.in-battle .battle-head h1 { white-space: nowrap; overflow: hidden; text-ove
 
 /* ---------- 畫面不夠高時（battle.js 的 autoFit 依序加上 fit-1、fit-2、fit-3） ---------- */
 /* fit-1：戰鬥區只剩名字、血條和小頭像 */
-body.fit-1 .arena { flex: 0 0 auto; min-height: 0; max-height: none; padding: 6px 10px; gap: 90px; align-items: center; background: linear-gradient(180deg, #24443a 0%, #2c4a3e 100%); }
+body.fit-1 .arena { flex: 0 0 auto; min-height: 0; max-height: none; padding: 6px 10px; grid-gap: 90px; gap: 90px; align-items: center; background: linear-gradient(180deg, #24443a 0%, #2c4a3e 100%); }
 body.fit-1 .fighter { flex-direction: row; align-items: center; gap: 8px; }
 body.fit-1 .boss-side { flex-direction: row-reverse; }
 body.fit-1 .sprite, body.fit-1 .sprite.boss.big { flex: 0 0 auto; width: 48px; height: 48px; max-width: none; }
+body.fit-1 .sprite svg { width: 48px; height: 48px; }
 body.fit-1 .hp { flex: 1 1 auto; min-width: 0; font-size: .9rem; }
 body.fit-1 .boss-side .hp { text-align: right; }
-body.fit-1 .combo, body.fit-1 .combo.lv2, body.fit-1 .combo.lv3, body.fit-1 .combo.lv4 { top: 50%; translate: 0 -50%; font-size: 1.1rem; }
+body.fit-1 .combo, body.fit-1 .combo.lv2, body.fit-1 .combo.lv3, body.fit-1 .combo.lv4 { top: 50%; margin-top: -.7em; line-height: 1.4; font-size: 1.1rem; }
 body.fit-1 .banner { font-size: 1.5rem; }
 body.fit-1 .pop { font-size: 1.6rem; }
 body.fit-1 .pop.big { font-size: 2rem; }
 /* fit-2（也是「縮小畫面」）：字和按鈕變小，選項至少 44px 高 */
-body.fit-2 .battle-head { padding-top: calc(3px + env(safe-area-inset-top)); padding-bottom: 3px; border-bottom-width: 4px; }
+body.fit-2 .battle-head { padding-top: 3px; padding-top: calc(3px + env(safe-area-inset-top)); padding-bottom: 3px; border-bottom-width: 4px; }
 body.fit-2 .battle-head h1 { font-size: 1rem; }
 body.fit-2 .head-btn { min-height: 36px; padding: 2px 8px; }
 body.fit-2 .battle { gap: 6px; padding-top: 6px; padding-bottom: 6px; }
@@ -309,7 +311,7 @@ body.fit-2 .prompt .word.zh { font-size: 1.9rem; }
 body.fit-2 .prompt .hint { font-size: 1.05rem; }
 body.fit-2 .say-btn { min-width: 44px; min-height: 44px; font-size: 1.25rem; }
 body.fit-2 .say-btn.big { width: 56px; height: 56px; font-size: 1.6rem; }
-body.fit-2 .options { gap: 8px; margin-top: 6px; }
+body.fit-2 .options { grid-gap: 8px; gap: 8px; margin-top: 6px; }
 body.fit-2 .opt { min-height: 48px; padding: 4px 6px; font-size: 1.25rem; border-radius: 12px; }
 body.fit-2 .options.letters .opt { font-size: 1.8rem; }
 body.fit-2 .reveal { font-size: 1.1rem; padding: 6px 10px; top: 4px; }
@@ -317,6 +319,7 @@ body.fit-2 .reveal { font-size: 1.1rem; padding: 6px 10px; top: 4px; }
 body.fit-3 .battle-head h1 .where { display: none; }
 body.fit-3 .arena { padding: 4px 10px; }
 body.fit-3 .sprite, body.fit-3 .sprite.boss.big { width: 38px; height: 38px; }
+body.fit-3 .sprite svg { width: 38px; height: 38px; }
 body.fit-3 .hpnum { display: none; }
 body.fit-3 .qtype { font-size: .9rem; margin: 0; }
 body.fit-3 .prompt .word { font-size: 1.7rem; }
@@ -324,13 +327,49 @@ body.fit-3 .prompt .word.zh { font-size: 1.5rem; }
 body.fit-3 .prompt .hint { font-size: .95rem; }
 body.fit-3 .say-btn.big { width: 48px; height: 48px; font-size: 1.4rem; animation: none; }
 body.fit-3 .opt { min-height: 44px; padding: 2px 6px; font-size: 1.1rem; }
-body.fit-3 .options { gap: 6px; }
+body.fit-3 .options { grid-gap: 6px; gap: 6px; }
 body.fit-3 .options.letters .opt { font-size: 1.5rem; }
 /* 「縮小畫面」時選課畫面也精簡一點 */
 body.compact .setup-card { padding: 10px 12px 12px; margin: 8px 0; }
 body.compact .hero-card .hero-img svg { width: 56px; height: 70px; }
 body.compact .boss-preview .boss-img svg { width: 72px; height: 72px; }
 body.compact .start-btn { min-height: 52px; font-size: 1.2rem; }
+
+/* ---------- 圖示（icons.js 的內嵌 SVG，取代表情符號） ---------- */
+i[data-ic] { font-style: normal; display: inline-block; line-height: 1; vertical-align: middle; }
+.ic { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -.22em; overflow: visible; flex: none; }
+i[data-ic] .ic { vertical-align: top; }
+.head-btn .ic { width: 1.25em; height: 1.25em; }
+.say-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; color: #5c4600; }
+.say-btn .ic { width: 26px; height: 26px; }
+.say-btn.big .ic { width: 34px; height: 34px; }
+.info-btn { display: inline-flex; align-items: center; justify-content: center; }
+.info-btn .ic { width: 22px; height: 22px; }
+.fs-hint-x { display: inline-flex; align-items: center; justify-content: center; }
+.say-word .ic-wrap { color: #8a6d00; }
+.banner .ic, .result-card h2 .ic { width: 1em; height: 1em; vertical-align: -.12em; }
+
+/* ---------- 念單字的聲音 ---------- */
+.voice-row { margin-top: 12px; padding-top: 10px; border-top: 2px dashed #d6e0da; color: var(--board-dark); }
+.voice-row[hidden] { display: none; }
+.voice-row label { display: block; font-weight: 700; margin-bottom: 6px; }
+.voice-pick { display: flex; gap: 8px; }
+.voice-pick select { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 6px 8px; border-radius: 10px; border: 2px solid #b9cfc4; background: #fff; color: var(--ink); font-size: 1rem; }
+.voice-test { flex: 0 0 auto; min-height: 44px; padding: 4px 12px; border-radius: 10px; border: 2px solid #e2c94f; background: var(--chalk); color: var(--board-dark); font-weight: 800; }
+.voice-row small { display: block; margin-top: 4px; color: var(--ink-soft); }
+
+/* ---------- 舊版瀏覽器（Chrome 84 以前）不支援 flex 的 gap：battle.js 偵測到就在 html 加 no-flexgap，改用 margin ---------- */
+.no-flexgap .battle-head > * + *, .no-flexgap .head-tools > * + *, .no-flexgap .status-row > * + *,
+.no-flexgap .check > * + *, .no-flexgap .boss-preview > * + *, .no-flexgap .say-word > * + *,
+.no-flexgap .fs-hint > * + *, .no-flexgap .voice-pick > * + * { margin-left: 8px; }
+.no-flexgap .battle > * + * { margin-top: 8px; }
+.no-flexgap .fighter > * + * { margin-top: 2px; }
+.no-flexgap .lesson-pick > *, .no-flexgap .toggles > * { margin: 0 8px 8px 0; }
+.no-flexgap .prompt > * { margin: 3px 6px; }
+.no-flexgap .hero-card > * + * { margin-top: 2px; }
+.no-flexgap body.fit-1 .hero-side > * + * { margin: 0 0 0 8px; }
+.no-flexgap body.fit-1 .boss-side > * + * { margin: 0 8px 0 0; }
+.no-flexgap body.fit-2 .battle > * + * { margin-top: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
   .sprite, .sprite.hero, .sprite.boss, .arena, .say-btn.big { animation: none !important; }

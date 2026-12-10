@@ -66,7 +66,9 @@
 - 對戰時「釘住」（安卓 Chrome 單指一滑會讓網址列收起一半、頁面被推上去）：`show('battle')` 在 html、body 加 `in-battle`；`html.in-battle` 和 `body.in-battle` 都 `overflow: hidden; overscroll-behavior: none`，body 是 `position: fixed` 的容器，高度 `var(--app-h)`＝`fitHeight()` 依 `visualViewport.height × scale` 設定。`touchmove`（`passive: false`）在對戰中一律 `preventDefault`，`.scrollable`（ⓘ 面板 `.info-card`）除外，所以 body **不要**設 `touch-action: none`（會讓面板也不能捲）。`scroll`、`resize`、visualViewport 的 `resize`／`scroll` 發生時，`unscroll()` 把 scrollY 拉回 0，再 `fitHeight` + `autoFit(true)`。按「開始對戰」時 `showFsHint()`：支援全螢幕、還沒全螢幕、`bset.fsHintOff` 沒開才顯示，12 秒後自動收起。測試：完整版 Chromium＋CDP `Input.dispatchTouchEvent` 在對戰中滑動，確認 touchmove 的 `defaultPrevented`、scrollY 0、選項在畫面內；在 html 下加一個很高的元素再 `scrollTo(0, 100)`，確認會被拉回 0；`setViewportSize` 改高度模擬網址列；朗讀頁滑動要能捲、`scrollTo` 不會被拉回。
 - 禁止縮放：`index.html`、`battle.html` 的 `<html class="no-zoom">`，`style.css` 讓 html、body `touch-action: pan-x pan-y`、可點的元素 `manipulation`；另外擋 `gesturestart`（iPhone Safari）。老師專區沒有加。測試要用完整版 Chromium（`chromium.launch({channel:'chromium'})`）和 CDP `Input.dispatchTouchEvent` 送兩指觸控，headless shell 和 `synthesizePinchGesture` 沒有反應，量不出差別；拿掉 `no-zoom` 對照時兩指張開 scale 會變 5。
 - 計時用 requestAnimationFrame，切到別的 App（`document.hidden`）時暫停。輕鬆模式不計時。
-- 電腦語音借用朗讀頁面設定裡學生選的聲音（`enReadingPractice.settings.v1` 的 `voiceURI`）。
+- 聲音：`voices.js`（`EnVoices.list/pick/optionsHtml`）是朗讀頁和對戰頁共用的聲音清單和自動挑選規則。對戰頁選課畫面有 `#voiceSelect`，存到 `enReadingPractice.settings.v1` 的 `voiceURI`（讀出整個物件再改這一個欄位，不要蓋掉其他設定）。
+- 念單字（`say`，回傳 Promise）：`stopSpeech()` 先 `cancel()`，再等「`SPEAK_AFTER_CANCEL_MS`（100）和音效剩餘時間（`Snd.busyMs()`，最多 800）較大者」才 `speak()`；念的時候 `Snd.pause()`（`Snd.play` 不出聲、總音量 0），`onend`／`onerror`／逾時後 `Snd.resume()`。語速 `CONFIG.WORD_RATE`（0.8）。答錯：先播「答錯」和「被打」音效，300 毫秒後 `say`，正確答案至少顯示 `SHOW_ANSWER_SECONDS` 而且等念完（最多多等 2.5 秒）才換題。作答時先 `stopSpeech()`，出招音效才出得來。開戰時那個音量 0 的 `' '` 是喚醒 iPhone 語音用的，不算念單字。
+- 舊機種：**不要在畫面上用表情符號**（舊型安卓顯示成方塊），圖示一律用 `icons.js`（`Icons.svg(名稱)`；HTML 寫 `<i data-ic="名稱"></i>`，`init` 時 `Icons.fill()`）。朗讀頁和 `config.js` 的訊息不在此限。`battle.css` 用到新語法時先寫舊寫法：`clamp()` 前面先寫固定的 `font-size`、不用 `inset`／`min()`／`translate` 屬性做版面（`bob` 動畫的 `translate` 不支援就只是不晃）、`env()` 前面先寫固定值、grid 的 `gap` 前面加 `grid-gap`。flex 的 `gap`（Chrome 84 以前不支援）由 `battle.js` 偵測，不支援就在 html 加 `no-flexgap`，CSS 改用 margin。角色大小的保險：`fixSpriteSize()` 在精簡等級 0 時量出戰鬥區可放角色的空間，SVG 明顯比較小就用像素指定（html 加 `sprite-fixed`）；`fit-1`／`fit-3` 的 SVG 直接寫 px。測試：用 `page.route` 把 battle.css 的新語法宣告拿掉、強制 `no-flexgap`，或加 `.sprite svg { width: 36px; height: 36px }` 模擬角色變很小，比較角色大小；掃描畫面文字、title、aria-label、::before/::after 確認沒有表情符號。
 - 測試：`page.route` 回傳含「八上單字」分頁的假試算表，`speechSynthesis.speak` 換成記錄文字；依畫面上的題目算出正確答案點選，測勝利、答錯、時間到、輸、複習、紀錄、輕鬆模式、範例單字、1920×1080 投影版面。
 
 ## 網址參數（`index.html`）
@@ -109,6 +111,8 @@
 | `sheet.js` | 讀取試算表（`SheetLoader`）：`extractSheetId`、`copyUrl`、`load`、`usableTabs`、`errorMessage` |
 | `matcher.js` | 朗讀比對邏輯，可以用 Node 直接 `require` 測試 |
 | `segmenter.js` | 切段落、字卡、打亂（`Segmenter`），可以用 Node 直接 `require` 測試 |
+| `voices.js` | 英文聲音清單和自動挑選（`EnVoices`），`index.html`、`battle.html` 共用 |
+| `icons.js` | 單字對戰的內嵌 SVG 圖示（`Icons`），取代表情符號 |
 | `modes.js` | 分段跟讀、句子重組（`PracticeModes`） |
 | `style.css` | 黑板綠＋粉筆黃的教室風格，兩個頁面共用 |
 | `vendor/qrcode.js` | qrcode-generator 2.0.4（MIT，Kazuhiko Arase），全域函式 `qrcode` |

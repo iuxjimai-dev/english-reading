@@ -154,62 +154,20 @@
   function clearMsg(card) { $('.msg', card.el).hidden = true; }
 
   /* ---------------- 電腦語音（speechSynthesis） ---------------- */
-  // 蘋果的搞笑聲音、音質較差的聲音，不列入選擇
-  var BAD_VOICES = /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Organ|Pipe Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Princess|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley)\b/i;
-  var GOOD_NAMES = /\b(Samantha|Ava|Allison|Susan|Zoe|Evan|Nathan|Tom|Karen|Daniel|Serena|Kate|Oliver|Moira|Tessa|Aria|Jenny|Guy|Sonia|Libby|Ryan|Emma|Andrew|Brian)\b/i;
-  var LANG_LABEL = { 'en-us': '美式', 'en-gb': '英式', 'en-au': '澳洲', 'en-ca': '加拿大', 'en-in': '印度', 'en-ie': '愛爾蘭', 'en-za': '南非', 'en-nz': '紐西蘭', 'en-sg': '新加坡' };
+  // 聲音清單在 voices.js（和單字對戰共用）
   var voiceCache = [];
-
-  function voiceScore(v) {
-    var s = 0, name = v.name || '', lang = String(v.lang || '').replace('_', '-').toLowerCase();
-    if (/natural|neural/i.test(name)) s += 60;
-    if (/enhanced|premium|高品質|增強|優化/i.test(name)) s += 50;
-    if (/online/i.test(name)) s += 40;
-    if (/google/i.test(name)) s += 30;
-    if (/siri/i.test(name)) s += 25;
-    if (GOOD_NAMES.test(name)) s += 10;
-    if (lang === 'en-us') s += 20;
-    else if (lang === 'en-gb') s += 12;
-    else if (lang === 'en-au' || lang === 'en-ca') s += 6;
-    return s;
-  }
-
-  function englishVoices() {
-    if (!HAS_TTS) return [];
-    var seen = {};
-    return speechSynthesis.getVoices()
-      .filter(function (v) {
-        var lang = String(v.lang || '').replace('_', '-');
-        if (!/^en(-|$)/i.test(lang) || BAD_VOICES.test(v.name)) return false;
-        var id = v.voiceURI || v.name;
-        if (seen[id]) return false;
-        seen[id] = 1;
-        return true;
-      })
-      .sort(function (a, b) { return voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name); });
-  }
+  function englishVoices() { return EnVoices.list(); }
 
   function currentVoice() {
     if (!voiceCache.length) voiceCache = englishVoices();
-    if (state.settings.voiceURI) {
-      for (var i = 0; i < voiceCache.length; i++) {
-        if (voiceCache[i].voiceURI === state.settings.voiceURI) return voiceCache[i];
-      }
-    }
-    return voiceCache[0] || null;
+    return EnVoices.pick(state.settings.voiceURI, voiceCache);
   }
 
   function fillVoiceSelect() {
     voiceCache = englishVoices();
     var sel = $('#voiceSelect');
     if (!HAS_TTS) { sel.innerHTML = '<option>不支援朗讀</option>'; sel.disabled = true; return; }
-    var best = voiceCache[0];
-    var html = '<option value="">⭐ 自動挑選' + (best ? '（' + esc(best.name) + '）' : '') + '</option>';
-    voiceCache.forEach(function (v) {
-      var lang = String(v.lang).replace('_', '-').toLowerCase();
-      html += '<option value="' + esc(v.voiceURI) + '">' + esc(v.name) + '（' + esc(LANG_LABEL[lang] || v.lang) + '）</option>';
-    });
-    sel.innerHTML = html;
+    sel.innerHTML = EnVoices.optionsHtml(voiceCache, '⭐ ');
     var exists = voiceCache.some(function (v) { return v.voiceURI === state.settings.voiceURI; });
     sel.value = exists ? state.settings.voiceURI : '';
   }
