@@ -375,6 +375,85 @@ i[data-ic] .ic { vertical-align: top; }
   .sprite, .sprite.hero, .sprite.boss, .arena, .say-btn.big { animation: none !important; }
 }
 
+/* ---------- 難度 ---------- */
+.diff-row { margin-top: 10px; }
+.diff-title { margin: 0 0 6px; font-weight: 800; color: var(--board-dark); }
+.diff-title .ic { vertical-align: -5px; }
+.diff-pick { display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: 6px; gap: 6px; }
+.diff-btn {
+  min-height: 56px; padding: 4px 2px; border-radius: 12px; border: 3px solid #b9cfc4; background: #fff;
+  color: var(--board-dark); line-height: 1.15;
+}
+.diff-btn b { display: block; font-size: 1.1rem; }
+.diff-btn small { display: block; font-size: .8rem; color: var(--ink-soft); font-weight: 700; }
+.diff-btn[aria-pressed="true"] { border-color: #d9b52f; background: var(--chalk); box-shadow: 0 0 0 3px rgba(245, 226, 122, .6); }
+.diff-btn.diff-hard[aria-pressed="true"] { border-color: #e08a2e; background: #ffe6c7; }
+.diff-btn.diff-extreme[aria-pressed="true"] { border-color: #c0392b; background: #ffd9d4; }
+.diff-note { margin: 8px 0 0; color: var(--ink-soft); font-weight: 700; font-size: .95rem; }
+.diff-note .ic { width: 20px; height: 20px; vertical-align: -4px; }
+.best-others { display: block; margin-top: 2px; color: var(--ink-soft); }
+
+/* ---------- 課次上的小記號（徽章、隱藏魔王已出現） ---------- */
+.chip-l .chip-mark { width: 20px; height: 20px; margin-left: 4px; vertical-align: -4px; }
+
+/* ---------- 隱藏魔王入口 ---------- */
+.hidden-entry {
+  margin-top: 14px; padding: 12px; border-radius: 14px; color: #f3eaff; text-align: center;
+  background: #2a1747; background: linear-gradient(160deg, #2a1747 0%, #120a24 100%);
+  border: 3px solid #b78cff; box-shadow: 0 0 0 3px rgba(183, 140, 255, .25), 0 0 18px rgba(183, 140, 255, .45);
+}
+.hidden-head { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; }
+.hidden-img svg { width: 96px; height: 96px; display: block; }
+.hidden-img.unknown svg { filter: drop-shadow(0 0 6px #b78cff); }
+.hidden-text small { display: block; color: #cbb6ff; }
+.hidden-text b { display: block; font-size: 1.35rem; color: #ffe27a; }
+.hidden-text em { display: block; font-style: normal; font-size: .9rem; color: #e3d6ff; }
+.hidden-text em .ic { width: 20px; height: 20px; vertical-align: -5px; }
+.hidden-rule { margin: 8px 0 4px; font-size: .9rem; color: #d9c8ff; }
+.hidden-entry .best-info { color: #fff3b0; margin: 4px 0 10px; }
+.hidden-entry .best-others { color: #cbb6ff; }
+.hidden-btn {
+  width: 100%; min-height: 56px; border-radius: 14px; border: 3px solid #e0c3ff;
+  background: #6a3fc9; color: #fff; font-size: 1.2rem; font-weight: 900; box-shadow: 0 4px 0 #2e1466;
+}
+.hidden-btn .ic { vertical-align: -5px; }
+.hidden-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2e1466; }
+
+/* ---------- 徽章 ---------- */
+.badge-card h2 .ic { vertical-align: -4px; }
+.badge-count { margin-left: 6px; color: var(--ink-soft); font-size: .95rem; }
+.badge-shelf { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge-slot { display: inline-flex; flex-direction: column; align-items: center; min-width: 48px; color: #9aa9a0; }
+.badge-slot .ic { width: 36px; height: 36px; }
+.badge-slot small { font-weight: 800; }
+.badge-slot.got { color: #5a2fb0; }
+.badge-note { margin: 8px 0 0; color: var(--ink-soft); font-weight: 700; }
+.no-flexgap .badge-shelf > * { margin: 0 8px 8px 0; }
+.no-flexgap .hidden-head > * + * { margin-left: 10px; }
+
+/* 第 5 個角色（收集徽章才加入） */
+@media (min-width: 700px) { .hero-pick.five { grid-template-columns: repeat(5, 1fr); } }
+.hero-card.locked { opacity: .75; border-style: dashed; background: #f4f6f4; }
+.hero-card.locked b .ic { width: 18px; height: 18px; vertical-align: -3px; }
+.hero-card.new-hero { border-color: #b78cff; }
+
+/* ---------- 隱藏魔王對戰 ---------- */
+.arena.hidden-fight { background: #2a1747; background: linear-gradient(180deg, #160b2e 0%, #2a1747 60%, #3b2350 60%, #241333 100%); }
+body.fit-1 .arena.hidden-fight { background: linear-gradient(180deg, #160b2e 0%, #2a1747 100%); }
+.sprite.hidden-boss svg { filter: drop-shadow(0 0 8px rgba(190, 120, 255, .85)); animation: hglow 1.6s ease-in-out infinite alternate; }
+@keyframes hglow { from { filter: drop-shadow(0 0 4px rgba(190, 120, 255, .6)); } to { filter: drop-shadow(0 0 14px rgba(255, 90, 220, .95)); } }
+.banner.hb { background: rgba(20, 8, 40, .55); color: #ffe27a; }
+.pop.speed { color: #ffe27a; -webkit-text-stroke: 1px #7a5d00; text-shadow: 0 3px 0 #5a3a00; font-family: inherit; font-size: 1.6rem; font-size: clamp(1.2rem, 5vw, 2.2rem); white-space: nowrap; }
+.pop.speed .ic { width: 1em; height: 1em; vertical-align: -.12em; }
+.unlock-note { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: #efe6ff; color: #3a1f7a; font-weight: 800; text-align: left; }
+.unlock-note .ic { width: 26px; height: 26px; vertical-align: -7px; }
+.unlock-note.mystery-get { background: #2a1747; color: #f3eaff; border: 2px solid #b78cff; }
+.unlock-note.mystery-get b { color: #ffe27a; }
+.unlock-note.hero-get { display: flex; align-items: center; gap: 10px; }
+.unlock-note.hero-get .hero-img svg { width: 64px; height: 80px; display: block; }
+.no-flexgap .unlock-note.hero-get > * + * { margin-left: 10px; }
+@media (prefers-reduced-motion: reduce) { .sprite.hidden-boss svg { animation: none; } }
+
 /* ---------- 單字練習入口 ---------- */
 body.in-battle .vocab-link { display: none; }
 body.in-battle .class-badge { bottom: auto; top: 4px; top: calc(4px + env(safe-area-inset-top)); right: 50%; margin-right: -40px; font-size: .7rem; padding: 1px 7px; }

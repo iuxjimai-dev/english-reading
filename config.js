@@ -53,9 +53,23 @@ var CONFIG = {
   // 單字分頁的名稱＝冊別＋這幾個字，例如「八上單字」
   WORD_TAB_SUFFIX: '單字',
 
-  // 每一題的作答秒數（「輕鬆模式」不計時）；「聽發音」的題目會再多給幾秒
+  // 每一題的作答秒數；「聽發音」的題目會再多給幾秒
+  // 難度：輕鬆（不計時）、一般（BATTLE_SECONDS）、挑戰（BATTLE_SECONDS_HARD）、極限（BATTLE_SECONDS_EXTREME）
   BATTLE_SECONDS: 10,
+  BATTLE_SECONDS_HARD: 6,
+  BATTLE_SECONDS_EXTREME: 4,
   BATTLE_LISTEN_BONUS_SECONDS: 3,
+  // 挑戰、極限會越打越快：連擊每多 BATTLE_SPEEDUP_COMBO 次，秒數少 BATTLE_SPEEDUP_SECONDS 秒，
+  // 最少 BATTLE_MIN_SECONDS 秒；答錯（連擊歸零）就恢復原本的秒數。輕鬆、一般不會加速
+  BATTLE_SPEEDUP_COMBO: 3,
+  BATTLE_SPEEDUP_SECONDS: 0.5,
+  BATTLE_MIN_SECONDS: 2.5,
+
+  // 隱藏魔王：在「一般」以上的難度打倒某一課的魔王，就會出現這一課的隱藏魔王
+  // 題目用這一課所有單字（不只必背），一開始就出拼字題
+  HIDDEN_BOSS_HP_RATE: 1.5,        // 魔王血量是一般魔王的幾倍
+  HIDDEN_BOSS_DAMAGE: 10,          // 答錯或時間到，學生扣幾滴血（一般魔王是 BOSS_DAMAGE）
+  HIDDEN_SHOW_ANSWER_SECONDS: 1,   // 答錯時，正確答案顯示幾秒
 
   // 血量：學生比魔王多，答錯扣得少，讓每個學生都打得贏
   // 魔王的血量會依單字數調整（單字很少時打得比較快），最多就是 BOSS_HP

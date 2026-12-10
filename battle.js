@@ -7,7 +7,8 @@
   'use strict';
 
   var BEST_KEY = 'enReadingPractice.battle.v1';           // 最快紀錄：{ best: { "試算表ID|冊別|課次…": { ms, combo, correct, total, date } } }
-  var BSET_KEY = 'enReadingPractice.battle.settings.v1';  // 角色、音效、輕鬆模式、只練必背、上次的冊別
+  var BSET_KEY = 'enReadingPractice.battle.settings.v1';  // 角色、音效、難度、只練必背、上次的冊別
+  var HIDDEN_KEY = 'enReadingPractice.battle.hidden.v1';  // 隱藏魔王：{ books: { "試算表ID|冊別": { unlocked: { L5: 日期 }, badges: { L5: 日期 } } }, heroes: { guardian: {...} } }
   var READ_SET_KEY = 'enReadingPractice.settings.v1';     // 朗讀頁面的設定（借用學生選的聲音）
   var HAS_TTS = !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined';
   var WCOLS = { lesson: '課次', id: '編號', en: '單字', pos: '詞性', zh: '中文', must: '必背', note: '備註' };
@@ -37,6 +38,33 @@
   var sheetId = rawSheet ? SheetLoader.extractSheetId(rawSheet) : CONFIG.SHEET_ID;
   var bset = Object.assign({ hero: 'knight', sound: true, easy: false, mustOnly: false, compact: false, lastBook: {} }, loadJSON(BSET_KEY, {}));
   if (!bset.lastBook || typeof bset.lastBook !== 'object') bset.lastBook = {};
+
+  // 難度：輕鬆（不計時）、一般（原本的玩法）、挑戰、極限（越打越快）。舊版的「輕鬆模式」勾選搬成「輕鬆」
+  // tag 加在紀錄的 key 後面：一般不加（沿用舊紀錄），輕鬆是「|輕鬆」（和舊版相同）
+  var DIFFS = {
+    easy: { name: '輕鬆', tag: '|輕鬆' },
+    normal: { name: '一般', tag: '' },
+    hard: { name: '挑戰', tag: '|挑戰' },
+    extreme: { name: '極限', tag: '|極限' }
+  };
+  var DIFF_ORDER = ['easy', 'normal', 'hard', 'extreme'];
+  if (!DIFFS[bset.difficulty]) bset.difficulty = bset.easy ? 'easy' : 'normal';
+  function cfgNum(v, d) { return typeof v === 'number' && v > 0 ? v : d; }
+  function baseSeconds(d) {
+    if (d === 'easy') return 0;
+    if (d === 'hard') return cfgNum(CONFIG.BATTLE_SECONDS_HARD, 6);
+    if (d === 'extreme') return cfgNum(CONFIG.BATTLE_SECONDS_EXTREME, 4);
+    return CONFIG.BATTLE_SECONDS;
+  }
+  // 挑戰、極限：連擊每多 3 次少 0.5 秒（最少 2.5 秒）；答錯連擊歸零，就回到原本的秒數
+  function speedSeconds(d, combo) {
+    var base = baseSeconds(d);
+    if (d !== 'hard' && d !== 'extreme') return base;
+    var min = Math.min(base, cfgNum(CONFIG.BATTLE_MIN_SECONDS, 2.5));
+    var step = Math.floor(combo / cfgNum(CONFIG.BATTLE_SPEEDUP_COMBO, 3)) * cfgNum(CONFIG.BATTLE_SPEEDUP_SECONDS, 0.5);
+    return Math.max(min, Math.round((base - step) * 10) / 10);
+  }
+  function fmtSec(n) { return String(Math.round(n * 10) / 10); }
   // 課堂模式（網址 ?class=1）：紀錄存成「本班紀錄」，和學生自己手機上的個人紀錄分開；也不累積熟練度
   var CLASS_MODE = WordKit.CLASS_MODE;
   var classData = CLASS_MODE ? WordKit.classStore() : null;
@@ -44,6 +72,28 @@
   if (!store.best) store.best = {};
   function saveStore() { if (CLASS_MODE) { var cd = WordKit.classStore(); cd.battle = store; WordKit.saveClassStore(cd); } else saveJSON(BEST_KEY, store); }
   var REC_NAME = CLASS_MODE ? '本班紀錄' : '你的最快紀錄';
+
+  // 隱藏魔王的解鎖和徽章：個人存在 HIDDEN_KEY，課堂模式存在 enReadingPractice.class.v1 的 hidden（分開）
+  function loadHidden() {
+    var h = CLASS_MODE ? (WordKit.classStore().hidden || {}) : loadJSON(HIDDEN_KEY, {});
+    if (!h || typeof h !== 'object') h = {};
+    if (!h.books || typeof h.books !== 'object') h.books = {};
+    if (!h.heroes || typeof h.heroes !== 'object') h.heroes = {};
+    return h;
+  }
+  function saveHidden(h) {
+    if (CLASS_MODE) { var cd = WordKit.classStore(); cd.hidden = h; WordKit.saveClassStore(cd); } else saveJSON(HIDDEN_KEY, h);
+  }
+  var hiddenData = loadHidden();
+  function bookHidden(create) {
+    var k = state.sheetId + '|' + (state.book ? state.book.name : ''), b = hiddenData.books[k];
+    if (!b && create) b = hiddenData.books[k] = {};
+    b = b || {};
+    if (!b.unlocked) b.unlocked = {};
+    if (!b.badges) b.badges = {};
+    return b;
+  }
+  function heroUnlocked(k) { return !!hiddenData.heroes[k]; }
 
   var state = {
     sheetId: sheetId, isDefault: sheetId === CONFIG.SHEET_ID, usingSample: false,
@@ -131,7 +181,29 @@
         '<path d="M90 86h14" stroke="#4a5866" stroke-width="8" stroke-linecap="round"/><circle cx="108" cy="86" r="7" fill="#7cf0b0" stroke="#1f4f80" stroke-width="2"/></svg>'
     }
   };
+  // 收集一冊全部的徽章（打倒每一課的隱藏魔王）才會加入的角色
+  HEROES.guardian = {
+    name: '星光守護者', desc: '擲出星光盾牌', proj: 'badge', locked: true,
+    svg: '<svg viewBox="0 0 120 150" aria-hidden="true">' + SHADOW +
+      '<path d="M38 70L18 138h84L82 70z" fill="#3a1f7a" stroke="#1d0f40" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M30 120l6-6 4 8M88 112l4 7 5-5" stroke="#f5e27a" stroke-width="2" fill="none"/>' +
+      '<rect x="44" y="118" width="12" height="22" rx="4" fill="#2c3e66"/><rect x="64" y="118" width="12" height="22" rx="4" fill="#2c3e66"/>' +
+      '<rect x="38" y="74" width="44" height="50" rx="12" fill="#e8ecf5" stroke="#4a5577" stroke-width="3"/>' +
+      '<path d="M38 104h44" stroke="#7b4fd6" stroke-width="5"/>' +
+      '<path d="M60 80l3 6 6.5 1-4.8 4.5 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5-4.8-4.5 6.5-1z" fill="#f5c400" stroke="#7a5d00" stroke-width="1.5"/>' +
+      '<circle cx="60" cy="50" r="24" fill="#ffe0bd" stroke="#4a5577" stroke-width="3"/>' +
+      '<path d="M34 50q0-30 26-30t26 30h-8q-2-14-18-14T42 50z" fill="#f5c400" stroke="#7a5d00" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M60 4l3.5 7.5 8 1-6 5.5 1.5 8-7-4-7 4 1.5-8-6-5.5 8-1z" fill="#fff" stroke="#7a5d00" stroke-width="2" stroke-linejoin="round"/>' +
+      '<circle cx="51" cy="54" r="4" fill="#222"/><circle cx="69" cy="54" r="4" fill="#222"/>' +
+      '<path d="M53 64q7 5 14 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M8 82l18-6 18 6v16c0 12-9 20-18 24-9-4-18-12-18-24z" fill="#7b4fd6" stroke="#3a1f7a" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M26 86l3 6 6.5 1-4.8 4.5 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5-4.8-4.5 6.5-1z" fill="#f5c400" stroke="#7a5d00" stroke-width="1.5"/></svg>'
+  };
   var HERO_ORDER = ['knight', 'mage', 'ninja', 'robot'];
+  // 還沒解鎖時只顯示黑色剪影（不透露長相）
+  function silhouette(svg, col) {
+    return svg.replace(/fill="#[0-9a-fA-F]{3,6}"/g, 'fill="' + col + '"').replace(/stroke="#[0-9a-fA-F]{3,6}"/g, 'stroke="' + col + '"');
+  }
 
   var BOSS_COLORS = [['#7d8fb3', '#3c4a6b'], ['#d9534f', '#7a1c16'], ['#8e6bbf', '#3f2766'], ['#4fa36d', '#1f5233'],
     ['#e08a2e', '#7a4300'], ['#3fa7b8', '#17525c'], ['#b0705a', '#5a2f22'], ['#c25c9c', '#5e1f48']];
@@ -200,11 +272,105 @@
     return { name: name, svg: svg, big: big };
   }
 
+  /* ---------- 隱藏魔王（每一課一隻，6 種造型 × 深色配色，都是原創） ---------- */
+  // 顏色：[身體, 深色邊框, 發光]
+  var HIDDEN_COLORS = [['#3b2a6b', '#140a30', '#ff4fd8'], ['#1f3a5c', '#071526', '#4fe3ff'], ['#5c1a2b', '#22040c', '#ffb13b'],
+    ['#1d4a3a', '#05190f', '#7dff9a'], ['#4a3a14', '#1c1404', '#ffe14f'], ['#2b2b3a', '#09090f', '#ff5a5a'], ['#3a1f4f', '#12061c', '#a8ff4f']];
+  function aura(e) {
+    var pts = [];
+    for (var i = 0; i < 24; i++) {
+      var a = Math.PI * 2 * i / 24, r = i % 2 ? 54 : 76;
+      pts.push((80 + r * Math.cos(a)).toFixed(1) + ',' + (80 + r * Math.sin(a)).toFixed(1));
+    }
+    return '<polygon points="' + pts.join(' ') + '" fill="' + e + '" opacity=".22"/><circle cx="80" cy="80" r="50" fill="' + e + '" opacity=".16"/>';
+  }
+  var HIDDEN_TYPES = [
+    { name: '暗影字典龍', draw: function (c, d, e) {
+      return '<path d="M66 74L14 26l8 26-14 8 18 12-14 16 54 6z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M94 74l52-48-8 26 14 8-18 12 14 16-54 6z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M22 40l40 36M20 62l42 18M138 40L98 76M140 62L98 80" stroke="' + e + '" stroke-width="1.5" opacity=".7"/>' +
+        '<path d="M44 98q36-16 72 0v42q-36-14-72 0z" fill="' + d + '" stroke="' + d + '" stroke-width="4"/>' +
+        '<path d="M48 100q32-12 32 0v36q-16-10-32 0zM112 100q-32-12-32 0v36q16-10 32 0z" fill="#efe6d2" stroke="' + d + '" stroke-width="2"/>' +
+        '<path d="M54 110h20M54 118h20M54 126h16M86 110h20M86 118h20M90 126h16" stroke="#8a7f6a" stroke-width="2"/>' +
+        '<path d="M56 74q24-36 48 0 4 20-24 26-28-6-24-26z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M62 60L48 30l22 18zM98 60l14-30-22 18z" fill="#d8d0ff" stroke="' + d + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<path d="M62 70l16 5-15 3zM98 70l-16 5 15 3z" fill="' + e + '"/>' +
+        '<path d="M68 88q12 8 24 0" stroke="' + d + '" stroke-width="3" fill="none"/><path d="M71 89l3 6 3-5M83 90l3 5 3-6" fill="#fff"/>';
+    } },
+    { name: '黑洞墨水魔', draw: function (c, d, e) {
+      return '<path d="M38 92q-26-4-26-30 10 14 26 12M122 92q26-4 26-30-10 14-26 12" fill="' + c + '" stroke="' + d + '" stroke-width="3"/>' +
+        '<path d="M30 140q-6-40 14-66 10-40 36-44 26 4 36 44 20 26 14 66-10-10-20 0-10-12-20 0-10-12-20 0-10-12-20 0-10-10-20 0z" fill="' + c + '" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M80 12q8 12 0 17-8-5 0-17zM62 22q7 9 1 14-7-3-1-14zM98 22q-7 9-1 14 7-3 1-14z" fill="' + c + '" stroke="' + e + '" stroke-width="2"/>' +
+        '<circle cx="80" cy="106" r="20" fill="' + d + '"/>' +
+        '<path d="M66 106a14 14 0 1 1 14 14 9 9 0 1 1-9-9 4 4 0 1 1 4 4" stroke="' + e + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+        '<path d="M56 62l16 4-16 6zM104 62l-16 4 16 6z" fill="' + e + '"/><circle cx="80" cy="50" r="5" fill="' + e + '"/>' +
+        '<path d="M64 82q16 8 32 0" stroke="' + d + '" stroke-width="3" fill="none"/>';
+    } },
+    { name: '雷霆鬧鐘騎士', draw: function (c, d, e) {
+      return '<path d="M20 52l14-8-4 14 12-4-14 24 2-14-12 4zM140 52l-14-8 4 14-12-4 14 24-2-14 12 4z" fill="' + e + '" stroke="' + d + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+        '<rect x="56" y="124" width="16" height="18" rx="3" fill="' + d + '"/><rect x="88" y="124" width="16" height="18" rx="3" fill="' + d + '"/>' +
+        '<path d="M48 94h64l-8 34H56z" fill="' + c + '" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M80 98v26M60 108h40" stroke="' + e + '" stroke-width="2" opacity=".8"/>' +
+        '<path d="M112 100l28-40" stroke="#c9d1e0" stroke-width="7" stroke-linecap="round"/><path d="M134 56l12-10-4 16z" fill="#c9d1e0" stroke="' + d + '" stroke-width="2"/>' +
+        '<path d="M46 34a16 16 0 0 1 24-12zM114 34a16 16 0 0 0-24-12z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<circle cx="80" cy="62" r="32" fill="' + d + '" stroke="' + c + '" stroke-width="8"/>' +
+        '<path d="M80 34v6M80 84v6M52 62h6M102 62h6" stroke="' + e + '" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M62 52l14 6M98 52l-14 6" stroke="' + e + '" stroke-width="4" stroke-linecap="round"/>' +
+        '<path d="M64 62l12 2-12 4zM96 62l-12 2 12 4z" fill="' + e + '"/>' +
+        '<path d="M68 78l6-4 6 4 6-4 6 4" stroke="' + e + '" stroke-width="2.5" fill="none"/>';
+    } },
+    { name: '碎憶水晶巨像', draw: function (c, d, e) {
+      return '<path d="M18 40l8-14 6 14zM142 40l-8-14-6 14zM12 100l6-10 6 10-6 8zM148 100l-6-10-6 10 6 8z" fill="' + e + '" opacity=".85"/>' +
+        '<rect x="52" y="120" width="20" height="22" fill="' + d + '"/><rect x="88" y="120" width="20" height="22" fill="' + d + '"/>' +
+        '<path d="M44 66L22 76l-6 34 22 6 10-30zM116 66l22 10 6 34-22 6-10-30z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M40 70l-6-30 16 22zM120 70l6-30-16 22z" fill="' + e + '" stroke="' + d + '" stroke-width="2"/>' +
+        '<path d="M80 58l32 14v38l-32 22-32-22V72z" fill="' + c + '" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M80 58v74M48 72l32 18 32-18" stroke="' + e + '" stroke-width="1.5" opacity=".6" fill="none"/>' +
+        '<path d="M80 80l8 10-8 12-8-12z" fill="' + e + '"/>' +
+        '<path d="M80 16l16 14-4 22H68l-4-22z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M68 34l9 3-9 3zM92 34l-9 3 9 3z" fill="' + e + '"/><path d="M72 46h16" stroke="' + e + '" stroke-width="2"/>';
+    } },
+    { name: '夜梟魔導士', draw: function (c, d, e) {
+      return '<path d="M40 82Q10 96 12 132l30-14zM120 82q30 14 28 50l-30-14z" fill="' + d + '" stroke="' + c + '" stroke-width="2"/>' +
+        '<path d="M40 140q4-52 40-72 36 20 40 72z" fill="' + c + '" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M66 104l6 8-6 8M94 104l-6 8 6 8M80 100v26" stroke="' + e + '" stroke-width="2" fill="none" opacity=".8"/>' +
+        '<path d="M130 140V40" stroke="#8a6a3a" stroke-width="5" stroke-linecap="round"/><circle cx="130" cy="34" r="10" fill="' + e + '" stroke="' + d + '" stroke-width="2"/>' +
+        '<path d="M130 20v28M116 34h28" stroke="#fff" stroke-width="1.5" opacity=".8"/>' +
+        '<path d="M50 74q-6-36 6-52l12 16q12-6 24 0l12-16q12 16 6 52-14 12-30 12t-30-12z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<ellipse cx="80" cy="60" rx="24" ry="18" fill="' + d + '"/>' +
+        '<circle cx="69" cy="58" r="9" fill="' + e + '"/><circle cx="91" cy="58" r="9" fill="' + e + '"/>' +
+        '<path d="M69 51v14M91 51v14" stroke="' + d + '" stroke-width="3"/>' +
+        '<path d="M76 66h8l-4 8z" fill="#f5c400" stroke="' + d + '" stroke-width="1.5"/>';
+    } },
+    { name: '鎖鏈幽靈王', draw: function (c, d, e) {
+      return '<path d="M40 140q-6-20 0-60 8-50 40-54 32 4 40 54 6 40 0 60l-10-12-10 12-10-12-10 12-10-12-10 12-10-12z" fill="' + c + '" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M58 30l-4-18 12 10 6-16 8 14 8-14 6 16 12-10-4 18q-22-8-44 0z" fill="#f5c400" stroke="' + d + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<path d="M58 56q8-6 16 2-8 8-16-2zM102 56q-8-6-16 2 8 8 16-2z" fill="' + e + '"/>' +
+        '<path d="M64 76l6 6 5-6 5 6 5-6 5 6 6-6" stroke="' + e + '" stroke-width="2.5" fill="none"/>' +
+        '<g fill="none" stroke="#a9b1c4" stroke-width="4"><ellipse cx="44" cy="92" rx="7" ry="4" transform="rotate(25 44 92)"/><ellipse cx="56" cy="99" rx="7" ry="4" transform="rotate(25 56 99)"/>' +
+        '<ellipse cx="104" cy="99" rx="7" ry="4" transform="rotate(-25 104 99)"/><ellipse cx="116" cy="92" rx="7" ry="4" transform="rotate(-25 116 92)"/></g>' +
+        '<path d="M72 98v-6a8 8 0 0 1 16 0v6" stroke="#a9b1c4" stroke-width="4" fill="none"/>' +
+        '<rect x="66" y="98" width="28" height="22" rx="4" fill="#c9a43a" stroke="' + d + '" stroke-width="2.5"/>' +
+        '<circle cx="80" cy="106" r="3" fill="' + d + '"/><path d="M80 108v6" stroke="' + d + '" stroke-width="3"/>';
+    } }
+  ];
+  function hiddenBossFor(lessons, lesson) {
+    var i = Math.max(0, lessons.indexOf(lesson));
+    var type = HIDDEN_TYPES[i % HIDDEN_TYPES.length], col = HIDDEN_COLORS[(i + Math.floor(i / HIDDEN_TYPES.length) * 2) % HIDDEN_COLORS.length];
+    var body = '<ellipse cx="80" cy="148" rx="56" ry="8" fill="rgba(0,0,0,.4)"/>' + type.draw(col[0], col[1], col[2]);
+    return {
+      name: type.name, big: false, hidden: true,
+      svg: '<svg viewBox="0 0 160 160" aria-hidden="true">' + aura(col[2]) + body + '</svg>',
+      shadow: '<svg viewBox="0 0 160 160" aria-hidden="true">' + silhouette(body, '#1d1230') + '</svg>'
+    };
+  }
+
   var PROJ = {
     chalk: '<svg viewBox="0 0 60 20"><rect x="2" y="5" width="56" height="10" rx="5" fill="#fff" stroke="#cfd6dd" stroke-width="2"/></svg>',
     star: '<svg viewBox="0 0 40 40"><path d="M20 2l5 12 13 1-10 8 3 13-11-7-11 7 3-13L2 15l13-1z" fill="#f5e27a" stroke="#6c4bb6" stroke-width="2"/></svg>',
     shuriken: '<svg viewBox="0 0 40 40"><path d="M20 2l5 13 13 5-13 5-5 13-5-13L2 20l13-5z" fill="#f5c400" stroke="#7a5d00" stroke-width="2"/><circle cx="20" cy="20" r="4" fill="#fff"/></svg>',
-    beam: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#f49ac1" stroke="#fff" stroke-width="4"/><circle cx="20" cy="20" r="7" fill="#fff"/></svg>'
+    beam: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#f49ac1" stroke="#fff" stroke-width="4"/><circle cx="20" cy="20" r="7" fill="#fff"/></svg>',
+    badge: '<svg viewBox="0 0 40 40"><path d="M20 2l15 6v11c0 9-6 16-15 19C11 35 5 28 5 19V8z" fill="#7b4fd6" stroke="#fff" stroke-width="2.5"/><path d="M20 10l3 6 6.5 1-4.7 4.5 1.1 6.5-5.9-3.1-5.9 3.1 1.1-6.5L10.5 17l6.5-1z" fill="#f5c400"/></svg>'
   };
 
   /* ================= 音效（Web Audio，不用外部音檔） ================= */
@@ -325,9 +491,24 @@
     });
   }
 
-  function recordKey() {
+  // 紀錄的 key：難度分開記（一般沿用舊的 key）；隱藏魔王用整課的單字，所以不分必背，另外加「|隱藏」
+  function recordKey(hidden, d) {
+    d = d || bset.difficulty;
     var sel = state.sel[0] === ALL ? '全部' : state.sel.slice().sort(naturalSort).join('+');
-    return state.sheetId + '|' + state.book.name + '|' + sel + (bset.mustOnly ? '|必背' : '') + (bset.easy ? '|輕鬆' : '');
+    if (hidden) return state.sheetId + '|' + state.book.name + '|' + sel + '|隱藏' + DIFFS[d].tag;
+    return state.sheetId + '|' + state.book.name + '|' + sel + (bset.mustOnly ? '|必背' : '') + DIFFS[d].tag;
+  }
+
+  // 只選一課時才有這一課的隱藏魔王
+  function oneLesson() { return state.sel.length === 1 && state.sel[0] !== ALL ? state.sel[0] : null; }
+  function hiddenWords() {
+    var l = oneLesson();
+    return l && state.book ? state.book.words.filter(function (w) { return w.lesson === l; }) : [];
+  }
+  function hiddenOpen() { var l = oneLesson(); return !!(l && !state.usingSample && bookHidden().unlocked[l]); }
+  function currentHero() {
+    var h = HEROES[bset.hero];
+    return h && (!h.locked || heroUnlocked(bset.hero)) ? h : HEROES.knight;
   }
 
   function selLabel() {
@@ -377,18 +558,26 @@
     books.innerHTML = state.books.map(function (b) {
       return '<button type="button" class="book" data-book="' + esc(b.name) + '" aria-pressed="' + (b === state.book) + '">' + esc(bookLabel(b.name)) + '</button>';
     }).join('');
+    var bh = bookHidden();
     var chips = '<button type="button" class="chip-l" data-lesson="' + ALL + '" aria-pressed="' + (state.sel[0] === ALL) + '">全部</button>';
     chips += state.lessons.map(function (l) {
-      return '<button type="button" class="chip-l" data-lesson="' + esc(l) + '" aria-pressed="' + (state.sel.indexOf(l) >= 0) + '">' + esc(lessonLabel(l)) + '</button>';
+      var mark = state.usingSample ? '' : bh.badges[l] ? Icons.svg('badge', 'chip-mark') : bh.unlocked[l] ? Icons.svg('mystery', 'chip-mark') : '';
+      return '<button type="button" class="chip-l" data-lesson="' + esc(l) + '" aria-pressed="' + (state.sel.indexOf(l) >= 0) + '">' + esc(lessonLabel(l)) + mark + '</button>';
     }).join('');
     $('#lessonPick').innerHTML = chips;
     $('#mustOnly').checked = !!bset.mustOnly;
-    $('#easyMode').checked = !!bset.easy;
+    renderDiff();
+    var heroNow = currentHero();
     $('#heroPick').innerHTML = HERO_ORDER.map(function (k) {
       var h = HEROES[k];
-      return '<button type="button" class="hero-card" data-hero="' + k + '" aria-pressed="' + (bset.hero === k) + '">' +
+      return '<button type="button" class="hero-card" data-hero="' + k + '" aria-pressed="' + (heroNow === h) + '">' +
         '<span class="hero-img">' + h.svg + '</span><b>' + h.name + '</b><small>' + h.desc + '</small></button>';
-    }).join('');
+    }).join('') + (heroUnlocked('guardian')
+      ? '<button type="button" class="hero-card new-hero" data-hero="guardian" aria-pressed="' + (heroNow === HEROES.guardian) + '">' +
+        '<span class="hero-img">' + HEROES.guardian.svg + '</span><b>' + HEROES.guardian.name + '</b><small>' + HEROES.guardian.desc + '</small></button>'
+      : '<button type="button" class="hero-card locked" disabled aria-disabled="true">' +
+        '<span class="hero-img">' + silhouette(HEROES.guardian.svg, '#33463b') + '</span><b>' + Icons.svg('lock') + ' ？？？</b><small>收集一冊全部徽章就會加入</small></button>');
+    $('#heroPick').className = 'hero-pick five';
     var boss = currentBoss();
     $('#bossPreview').innerHTML = '<span class="boss-img">' + boss.svg + '</span><span><small>' + (boss.big ? '這次的對手' : esc(lessonLabel(state.sel[0])) + '的魔王') + '</small><b>' + esc(boss.name) + '</b></span>';
     var words = selectedWords();
@@ -401,11 +590,71 @@
       info.className = 'word-count';
     }
     $('#startBtn').disabled = !words.length;
-    var rec = store.best[recordKey()];
-    $('#bestInfo').innerHTML = rec ? Icons.svg('medal') + ' ' + REC_NAME + '：<b>' + fmtTime(rec.ms) + '</b>（最高連擊 ' + rec.combo + '）' : (CLASS_MODE ? '還沒有本班紀錄，打倒魔王就會留下本班紀錄！' : '還沒有紀錄，打倒魔王就會留下你的最快紀錄！');
+    $('#bestInfo').innerHTML = bestHtml(false);
+    renderHidden();
+    renderBadges();
     updateTitle(bookLabel(state.book.name) + ' ' + selLabel());
     $('#backLink').href = backUrl();
     $('#vocabLink').href = vocabUrl();
+  }
+
+  // 難度按鈕和說明
+  function renderDiff() {
+    $('#diffPick').innerHTML = DIFF_ORDER.map(function (d) {
+      return '<button type="button" class="diff-btn diff-' + d + '" data-diff="' + d + '" aria-pressed="' + (bset.difficulty === d) + '"><b>' + DIFFS[d].name + '</b>' +
+        '<small>' + (d === 'easy' ? '不計時' : fmtSec(baseSeconds(d)) + ' 秒') + '</small></button>';
+    }).join('');
+    var d = bset.difficulty, note;
+    if (d === 'easy') note = Icons.svg('turtle') + ' 不計時，慢慢想。想要更多挑戰，可以試試「一般」以上的難度喔！';
+    else if (d === 'normal') note = Icons.svg('clock') + ' 每題 ' + fmtSec(baseSeconds(d)) + ' 秒（聽發音多 ' + CONFIG.BATTLE_LISTEN_BONUS_SECONDS + ' 秒）。';
+    else note = Icons.svg('bolt') + ' 每題 ' + fmtSec(baseSeconds(d)) + ' 秒，連擊每 ' + cfgNum(CONFIG.BATTLE_SPEEDUP_COMBO, 3) + ' 次再快 ' + fmtSec(cfgNum(CONFIG.BATTLE_SPEEDUP_SECONDS, 0.5)) +
+      ' 秒（最快 ' + fmtSec(Math.min(baseSeconds(d), cfgNum(CONFIG.BATTLE_MIN_SECONDS, 2.5))) + ' 秒），答錯就恢復 ' + fmtSec(baseSeconds(d)) + ' 秒。';
+    $('#diffNote').innerHTML = note;
+  }
+
+  // 最快紀錄：目前難度的紀錄＋其他難度有紀錄的列在下面
+  function bestHtml(hidden) {
+    var d = bset.difficulty, rec = store.best[recordKey(hidden, d)];
+    var html = rec ? Icons.svg('medal') + ' ' + REC_NAME + '（' + DIFFS[d].name + '）：<b>' + fmtTime(rec.ms) + '</b>（最高連擊 ' + rec.combo + '）'
+      : (hidden ? '還沒有「' + DIFFS[d].name + '」的紀錄。'
+        : CLASS_MODE ? '還沒有「' + DIFFS[d].name + '」的本班紀錄，打倒魔王就會留下本班紀錄！' : '還沒有「' + DIFFS[d].name + '」的紀錄，打倒魔王就會留下你的最快紀錄！');
+    var others = DIFF_ORDER.filter(function (x) { return x !== d && store.best[recordKey(hidden, x)]; }).map(function (x) {
+      return DIFFS[x].name + ' ' + fmtTime(store.best[recordKey(hidden, x)].ms);
+    });
+    return html + (others.length ? '<small class="best-others">其他難度：' + others.join('・') + '</small>' : '');
+  }
+
+  // 隱藏魔王的入口：打倒這一課的魔王（一般以上）後出現
+  function renderHidden() {
+    var box = $('#hiddenEntry');
+    if (!hiddenOpen() || !hiddenWords().length) { box.hidden = true; box.innerHTML = ''; return; }
+    var l = oneLesson(), boss = hiddenBossFor(state.lessons, l), got = bookHidden().badges[l];
+    box.hidden = false;
+    box.innerHTML = '<div class="hidden-head"><span class="hidden-img' + (got ? '' : ' unknown') + '">' + (got ? boss.svg : boss.shadow) + '</span>' +
+      '<span class="hidden-text"><small>' + esc(lessonLabel(l)) + '的隱藏魔王</small><b>' + (got ? esc(boss.name) : '？？？已出現') + '</b>' +
+      (got ? '<em>' + Icons.svg('badge') + ' 已經拿到徽章</em>' : '<em>打倒它就能拿到這一課的徽章</em>') + '</span></div>' +
+      '<p class="hidden-rule">這一課全部 ' + hiddenWords().length + ' 個單字・一開始就有拼字題・魔王血更多、攻擊更痛</p>' +
+      '<p class="best-info hidden-best">' + bestHtml(true) + '</p>' +
+      '<button type="button" id="hiddenBtn" class="hidden-btn">' + Icons.svg('mystery') + ' 挑戰隱藏魔王</button>';
+  }
+
+  // 這一冊的徽章：有解鎖過隱藏魔王才顯示
+  function renderBadges() {
+    var card = $('#badgeCard'), bh = bookHidden();
+    var any = !state.usingSample && state.lessons.some(function (l) { return bh.unlocked[l] || bh.badges[l]; });
+    if (!any) { card.hidden = true; return; }
+    var n = state.lessons.filter(function (l) { return bh.badges[l]; }).length, total = state.lessons.length;
+    card.hidden = false;
+    $('#badgeShelf').innerHTML = state.lessons.map(function (l) {
+      var got = !!bh.badges[l];
+      return '<span class="badge-slot' + (got ? ' got' : '') + '" title="' + esc(lessonLabel(l)) + (got ? '：已拿到' : '：還沒拿到') + '">' +
+        Icons.svg(got ? 'badge' : 'badge0') + '<small>' + esc(l) + '</small></span>';
+    }).join('');
+    $('#badgeCount').textContent = n + ' / ' + total;
+    $('#badgeNote').innerHTML = n === total
+      ? Icons.svg('party') + ' 這一冊的徽章全部收集完成！' + (heroUnlocked('guardian') ? '新角色「' + HEROES.guardian.name + '」已經加入。' : '')
+      : heroUnlocked('guardian') ? '打倒每一課的隱藏魔王就能拿到徽章。'
+        : '打倒每一課的隱藏魔王就能拿到徽章；收集這一冊全部 ' + total + ' 個徽章，會有新角色加入！';
   }
 
   function bindSetup() {
@@ -426,9 +675,20 @@
       renderSetup();
     });
     $('#mustOnly').addEventListener('change', function (e) { bset.mustOnly = e.target.checked; saveJSON(BSET_KEY, bset); renderSetup(); });
-    $('#easyMode').addEventListener('change', function (e) { bset.easy = e.target.checked; saveJSON(BSET_KEY, bset); renderSetup(); });
+    $('#diffPick').addEventListener('click', function (e) {
+      var b = e.target.closest('.diff-btn'); if (!b) return;
+      bset.difficulty = b.getAttribute('data-diff');
+      bset.easy = bset.difficulty === 'easy';
+      saveJSON(BSET_KEY, bset);
+      renderSetup();
+    });
+    $('#hiddenEntry').addEventListener('click', function (e) {
+      if (!e.target.closest('#hiddenBtn')) return;
+      startBattle(hiddenWords(), false, true);
+      if (inBattle()) showFsHint();
+    });
     $('#heroPick').addEventListener('click', function (e) {
-      var b = e.target.closest('.hero-card'); if (!b) return;
+      var b = e.target.closest('.hero-card'); if (!b || b.disabled) return;
       bset.hero = b.getAttribute('data-hero'); saveJSON(BSET_KEY, bset);
       $all('.hero-card').forEach(function (c) { c.setAttribute('aria-pressed', String(c === b)); });
       Snd.play('attack', 1);
@@ -610,13 +870,16 @@
     window.scrollTo(0, 0);
   }
 
-  function startBattle(words, review) {
+  function startBattle(words, review, hidden) {
     if (!words.length) return;
+    hidden = !!hidden && !!oneLesson();
     Snd.ensure();
     if (HAS_TTS) { try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* iPhone 要先喚醒語音 */ } }
-    var hero = HEROES[bset.hero] || HEROES.knight, boss = currentBoss();
+    var hero = currentHero(), boss = hidden ? hiddenBossFor(state.lessons, oneLesson()) : currentBoss();
     var bossMax = Math.max(50, Math.min(CONFIG.BOSS_HP, words.length * 12));
+    if (hidden) bossMax = Math.round(bossMax * cfgNum(CONFIG.HIDDEN_BOSS_HP_RATE, 1.5));
     g = {
+      hidden: hidden, diff: bset.difficulty, lesson: oneLesson(), recKey: recordKey(hidden, bset.difficulty), speedLv: 0,
       words: words, review: review, queue: [], last: null, hero: hero, boss: boss,
       heroHp: CONFIG.HERO_HP, heroMax: CONFIG.HERO_HP, bossHp: bossMax, bossMax: bossMax,
       combo: 0, maxCombo: 0, correct: 0, total: 0, qIndex: 0, wrong: [], wrongMap: {},
@@ -628,16 +891,17 @@
     $('#heroName').textContent = hero.name;
     $('#bossName').textContent = boss.name;
     $('#heroSprite').className = 'sprite hero';
-    $('#bossSprite').className = 'sprite boss' + (boss.big ? ' big' : '');
-    $('#timerBar').hidden = !!bset.easy;
+    $('#bossSprite').className = 'sprite boss' + (boss.big ? ' big' : '') + (hidden ? ' hidden-boss' : '');
+    $('#arena').classList.toggle('hidden-fight', hidden);
+    $('#timerBar').hidden = g.diff === 'easy';
     $('#combo').textContent = '';
     $('#quitBtn').innerHTML = Icons.svg('flag') + ' 離開';
     $('#quitBtn').classList.remove('confirm');
     updateBars();
     show('battle');
-    updateTitle(bookLabel(state.book.name) + ' ' + selLabel() + (review ? ' 複習' : ''));
+    updateTitle(bookLabel(state.book.name) + ' ' + selLabel() + (hidden ? ' 隱藏魔王' : '') + (review ? ' 複習' : ''));
     Snd.play('start');
-    banner(Icons.svg('sword') + ' 戰鬥開始！', 'start');
+    banner(hidden ? Icons.svg('mystery') + ' 隱藏魔王出現了！' : Icons.svg('sword') + ' 戰鬥開始！', hidden ? 'start hb' : 'start');
     setTimeout(function () { if (g && !g.over) nextQuestion(); }, 900);
   }
 
@@ -666,6 +930,15 @@
 
   // 題型由簡單到難：看英文選中文 → 看中文選英文 → 聽發音選中文；連擊 3 次以上才出拼字題
   function pickType(w) {
+    // 隱藏魔王：一開始就有所有題型，拼字題比較多
+    if (g.hidden) {
+      var h = [['en2zh', 3], ['zh2en', 2]];
+      if (HAS_TTS) h.push(['listen', 2]);
+      if (spellable(w)) h.push(['spell', 5]);
+      var ht = h.reduce(function (s, x) { return s + x[1]; }, 0), hr = Math.random() * ht;
+      for (var k = 0; k < h.length; k++) { hr -= h[k][1]; if (hr < 0) return h[k][0]; }
+      return 'en2zh';
+    }
     var c = [['en2zh', 3]];
     if (g.qIndex >= 2) c.push(['zh2en', 2]);
     if (g.qIndex >= 4 && HAS_TTS) c.push(['listen', 2]);
@@ -728,13 +1001,21 @@
     autoFit(false);
     $('#qCount').textContent = '第 ' + g.qIndex + ' 題';
     if (type === 'listen') say(w.en);
-    startTimer(type === 'listen' ? CONFIG.BATTLE_SECONDS + CONFIG.BATTLE_LISTEN_BONUS_SECONDS : CONFIG.BATTLE_SECONDS);
+    var sec = speedSeconds(g.diff, g.combo);
+    if (sec) {
+      // 挑戰、極限加速時提示一下
+      var lv = Math.round((baseSeconds(g.diff) - sec) * 10);
+      if (lv > g.speedLv) speedPop(sec);
+      g.speedLv = lv;
+      startTimer(type === 'listen' ? sec + CONFIG.BATTLE_LISTEN_BONUS_SECONDS : sec);
+    } else stopTimer();
+    g.sec = sec;
   }
 
   /* ---------- 倒數計時（切到別的 App 時暫停） ---------- */
   function startTimer(sec) {
     stopTimer();
-    if (bset.easy) return;
+    if (!g || g.diff === 'easy' || !sec) return;
     var t = { total: sec * 1000, left: sec * 1000, at: performance.now(), raf: 0, lastTick: Math.ceil(sec) };
     g.timer = t;
     var fill = $('#timerFill');
@@ -756,6 +1037,17 @@
     t.raf = requestAnimationFrame(frame);
   }
   function stopTimer() { if (g && g.timer) { cancelAnimationFrame(g.timer.raf); g.timer = null; } }
+
+  function speedPop(sec) {
+    var d = document.createElement('div');
+    d.className = 'pop speed';
+    d.innerHTML = Icons.svg('bolt') + ' 加速！' + fmtSec(sec) + ' 秒';
+    var a = $('#arena');
+    d.style.left = (a.clientWidth / 2) + 'px';
+    d.style.top = (a.clientHeight * 0.35) + 'px';
+    a.appendChild(d);
+    setTimeout(function () { d.remove(); }, 1300);
+  }
 
   function damageFor(combo) { return Math.round(CONFIG.BASE_DAMAGE * Math.min(2.2, 1 + 0.2 * (combo - 1))); }
 
@@ -794,9 +1086,9 @@
       // 答錯的字過兩題再出一次
       g.queue.splice(Math.min(2, g.queue.length), 0, w);
       Snd.play('wrong');
-      bossAttack(CONFIG.BOSS_DAMAGE);
+      bossAttack(g.hidden ? cfgNum(CONFIG.HIDDEN_BOSS_DAMAGE, 10) : CONFIG.BOSS_DAMAGE);
       // 音效（答錯、被打）播完才念正確答案；正確答案至少顯示 SHOW_ANSWER_SECONDS 秒，也等單字念完
-      var cur = g, showMs = CONFIG.SHOW_ANSWER_SECONDS * 1000;
+      var cur = g, showMs = (g.hidden ? cfgNum(CONFIG.HIDDEN_SHOW_ANSWER_SECONDS, 1) : CONFIG.SHOW_ANSWER_SECONDS) * 1000;
       var spoken = wait(300).then(function () { return g === cur && !cur.over ? say(w.en) : null; });
       Promise.all([wait(showMs), Promise.race([spoken, wait(showMs + 2500)])]).then(function () {
         if (g !== cur || g.over) return;
@@ -917,7 +1209,7 @@
     var hero = $('#heroSprite'), boss = $('#bossSprite');
     if (win) { boss.classList.add('defeated'); hero.classList.add('victory'); Snd.play('win'); banner(Icons.svg('party') + ' 打倒魔王了！', 'win'); }
     else { hero.classList.add('down'); Snd.play('lose'); banner(Icons.svg('dizzy') + ' 差一點點！', 'lose'); }
-    var isNew = false, key = recordKey(), rec = store.best[key];
+    var isNew = false, key = g.recKey, rec = store.best[key], news = {};
     if (win && !g.review) {
       if (!rec || ms < rec.ms) {
         isNew = true;
@@ -925,18 +1217,47 @@
         saveStore();
         rec = store.best[key];
       }
+      news = unlockAfterWin();
     }
-    setTimeout(function () { renderResult(win, ms, isNew, rec); }, 1300);
+    setTimeout(function () { renderResult(win, ms, isNew, rec, news); }, 1300);
   }
 
-  function renderResult(win, ms, isNew, rec) {
+  // 打贏之後：一般以上打倒某一課的魔王 → 出現隱藏魔王；打倒隱藏魔王 → 拿到徽章；一冊收集完 → 新角色
+  function unlockAfterWin() {
+    var news = {}, l = g.lesson;
+    if (!l || state.usingSample) return news;
+    hiddenData = loadHidden();   // 先重新讀，避免蓋掉另一個分頁寫的
+    var bh = bookHidden(true), today = new Date().toISOString().slice(0, 10), changed = false;
+    if (!g.hidden && g.diff !== 'easy' && !bh.unlocked[l]) { bh.unlocked[l] = today; news.unlocked = true; changed = true; }
+    if (!g.hidden && g.diff === 'easy' && !bh.unlocked[l]) news.hint = true;
+    if (g.hidden && !bh.badges[l]) {
+      bh.badges[l] = today; news.badge = true; changed = true;
+      if (!bh.unlocked[l]) bh.unlocked[l] = today;
+      if (state.lessons.every(function (x) { return bh.badges[x]; })) {
+        news.bookDone = true;
+        if (!heroUnlocked('guardian')) { hiddenData.heroes.guardian = { date: today, sheet: state.sheetId, book: state.book.name }; news.hero = true; }
+      }
+    }
+    if (changed) saveHidden(hiddenData);
+    return news;
+  }
+
+  function renderResult(win, ms, isNew, rec, news) {
+    news = news || {};
     var r = $('#result');
     var head = win ? '<h2 class="win">' + Icons.svg('trophy') + ' 勝利！</h2><p>你打倒了「' + esc(g.boss.name) + '」！</p>'
       : '<h2 class="lose">' + Icons.svg('up') + ' 再接再厲！</h2><p>「' + esc(g.boss.name) + '」還剩 ' + g.bossHp + ' 滴血，再挑戰一次一定可以！</p>';
-    var best = '';
+    var best = '', recTag = '（' + DIFFS[g.diff].name + (g.hidden ? '・隱藏魔王' : '') + '）';
     if (g.review) best = '<p class="best">' + Icons.svg('note') + ' 這是「只練錯的字」的複習，不記錄最快紀錄。</p>';
-    else if (win && isNew) best = '<p class="best new">' + Icons.svg('party') + ' 新紀錄！' + REC_NAME + '：<b>' + fmtTime(rec.ms) + '</b></p>';
-    else if (rec) best = '<p class="best">' + Icons.svg('medal') + ' ' + REC_NAME + '：<b>' + fmtTime(rec.ms) + '</b></p>';
+    else if (win && isNew) best = '<p class="best new">' + Icons.svg('party') + ' 新紀錄！' + REC_NAME + recTag + '：<b>' + fmtTime(rec.ms) + '</b></p>';
+    else if (rec) best = '<p class="best">' + Icons.svg('medal') + ' ' + REC_NAME + recTag + '：<b>' + fmtTime(rec.ms) + '</b></p>';
+    var extra = '';
+    if (news.badge) extra += '<div class="unlock-note badge-get">' + Icons.svg('badge') + ' 獲得「' + esc(lessonLabel(g.lesson)) + '」的徽章！</div>';
+    if (news.hero) extra += '<div class="unlock-note hero-get"><span class="hero-img">' + HEROES.guardian.svg + '</span><span>收集了' + esc(bookLabel(state.book.name)) +
+      '全部的徽章！<br>新角色「<b>' + HEROES.guardian.name + '</b>」加入了，可以在「選你的角色」選它。</span></div>';
+    else if (news.bookDone) extra += '<div class="unlock-note">' + Icons.svg('party') + ' ' + esc(bookLabel(state.book.name)) + '的徽章全部收集完成！</div>';
+    if (news.unlocked) extra += '<div class="unlock-note mystery-get">' + Icons.svg('mystery') + ' <b>？？？出現了！</b>好像有更強的對手在等你…</div>';
+    if (news.hint) extra += '<p class="best">' + Icons.svg('bulb') + ' 用「一般」以上的難度打倒這個魔王，可能會有驚喜喔！</p>';
     var wrong = g.wrong.length
       ? '<h3>' + Icons.svg('pin') + ' 要再練的單字（點一下聽發音）</h3><ul class="wrong-list">' + g.wrong.map(function (w, i) {
           return '<li><button type="button" class="say-word" data-i="' + i + '"><span class="ic-wrap">' + Icons.svg('sound') + '</span><b lang="en">' + esc(w.en) + '</b>' +
@@ -946,16 +1267,18 @@
     r.innerHTML = '<div class="result-card">' + head +
       '<div class="stats"><div><span>答對</span><b>' + g.correct + ' / ' + g.total + '</b></div>' +
       '<div><span>最高連擊</span><b>' + g.maxCombo + '</b></div><div><span>用時</span><b>' + fmtTime(ms) + '</b></div></div>' +
-      best + wrong +
+      best + extra + wrong +
       '<div class="result-actions">' +
+        (news.unlocked ? '<button type="button" class="big-btn hidden-btn" id="toHidden">' + Icons.svg('mystery') + ' 挑戰隱藏魔王</button>' : '') +
         (g.wrong.length ? '<button type="button" class="big-btn" id="retryWrong">' + Icons.svg('target') + ' 只練錯的字再打一次</button>' : '') +
         '<button type="button" class="big-btn' + (g.wrong.length ? ' ghost' : '') + '" id="again">' + Icons.svg('repeat') + ' 再打一次</button>' +
         '<button type="button" class="big-btn ghost" id="toSetup">' + Icons.svg('books') + ' 換一課</button>' +
       '</div></div>';
     show('result');
     var last = g;
-    $('#retryWrong') && $('#retryWrong').addEventListener('click', function () { startBattle(last.wrong.slice(), true); });
-    $('#again').addEventListener('click', function () { startBattle(last.review ? last.words : selectedWords(), last.review); });
+    $('#retryWrong') && $('#retryWrong').addEventListener('click', function () { startBattle(last.wrong.slice(), true, last.hidden); });
+    $('#again').addEventListener('click', function () { startBattle(last.review ? last.words : last.hidden ? hiddenWords() : selectedWords(), last.review, last.hidden); });
+    $('#toHidden') && $('#toHidden').addEventListener('click', function () { startBattle(hiddenWords(), false, true); });
     $('#toSetup').addEventListener('click', function () { g = null; renderSetup(); show('setup'); });
     $all('.say-word', r).forEach(function (b) { b.addEventListener('click', function () { say(last.wrong[+b.getAttribute('data-i')].en); }); });
   }
@@ -1055,5 +1378,6 @@
   // 給自動測試用
   window.BattleQuiz = {
     _snd: Snd, _words: function () { return g && g.words; }, _pool: function () { return state.book.words; }, _q: function () { return g && g.q; },
-    closeness: closeness, distractors: distractors, zhMeanings: zhMeanings, spellSlots: spellSlots, spellable: spellable, makeSpell: makeSpell };
+    closeness: closeness, distractors: distractors, zhMeanings: zhMeanings, spellSlots: spellSlots, spellable: spellable, makeSpell: makeSpell,
+    _g: function () { return g; }, _pickType: function (w) { return pickType(w); }, speedSeconds: speedSeconds, hiddenBossFor: hiddenBossFor, HIDDEN_TYPES: HIDDEN_TYPES, HEROES: HEROES };
 })();

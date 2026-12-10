@@ -52,7 +52,11 @@
       <p id="wordCount" class="word-count"></p>
       <div class="toggles">
         <label class="check"><input type="checkbox" id="mustOnly"><span><i data-ic="star"></i> 只練必背</span></label>
-        <label class="check"><input type="checkbox" id="easyMode"><span><i data-ic="turtle"></i> 輕鬆模式（不計時）</span></label>
+      </div>
+      <div class="diff-row">
+        <p class="diff-title"><i data-ic="clock"></i> 難度</p>
+        <div id="diffPick" class="diff-pick" role="group" aria-label="難度"></div>
+        <p id="diffNote" class="diff-note"></p>
       </div>
       <div id="voiceRow" class="voice-row">
         <label for="voiceSelect"><i data-ic="voice"></i> 念單字的聲音</label>
@@ -71,6 +75,12 @@
       <div id="bossPreview" class="boss-preview"></div>
       <p id="bestInfo" class="best-info"></p>
       <button type="button" id="startBtn" class="start-btn"><i data-ic="sword"></i> 開始對戰</button>
+      <div id="hiddenEntry" class="hidden-entry" hidden></div>
+    </div>
+    <div id="badgeCard" class="setup-card badge-card" hidden>
+      <h2><i data-ic="badge"></i> 這一冊的徽章 <span id="badgeCount" class="badge-count"></span></h2>
+      <div id="badgeShelf" class="badge-shelf"></div>
+      <p id="badgeNote" class="badge-note"></p>
     </div>
     <div id="classToggleHost" class="class-toggle-row"></div>
   </section>

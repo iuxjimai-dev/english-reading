@@ -56,7 +56,10 @@
 
 ## 單字對戰（`battle.html`、`battle.js`、`battle.css`）
 
-- 第一階段只有單人模式，不做排行榜。設定在 `config.js` 的「單字對戰」區塊（`WORD_TAB_SUFFIX`、`BATTLE_SECONDS`、`HERO_HP`、`BOSS_HP`、`BASE_DAMAGE`、`BOSS_DAMAGE`、`SHOW_ANSWER_SECONDS`）。
+- 第一階段只有單人模式，**不做排行榜**。設定在 `config.js` 的「單字對戰」區塊（`WORD_TAB_SUFFIX`、`BATTLE_SECONDS`、`BATTLE_SECONDS_HARD`、`BATTLE_SECONDS_EXTREME`、`BATTLE_SPEEDUP_*`、`BATTLE_MIN_SECONDS`、`HERO_HP`、`BOSS_HP`、`BASE_DAMAGE`、`BOSS_DAMAGE`、`SHOW_ANSWER_SECONDS`、`HIDDEN_*`）。battle.js 讀新設定時用 `cfgNum(值, 預設)`，老師的 config.js 少了也不會壞。
+- 難度（`bset.difficulty`：easy／normal／hard／extreme，`DIFFS`、`DIFF_ORDER`）取代舊的「輕鬆模式」勾選；舊設定 `easy: true` 載入時搬成 easy（`bset.easy` 仍同步寫入）。秒數：`baseSeconds(d)`；挑戰、極限 `speedSeconds(d, combo)`＝基本秒數 − 0.5 × floor(連擊 / 3)，最少 2.5（答錯連擊歸零就恢復），加速時 `speedPop` 顯示「加速！」。**輕鬆、一般的玩法（秒數、出題、血量、傷害）不能改變**，`g.diff` 在開戰時決定。選課畫面 `#diffPick`（`.diff-btn[data-diff]`）、`#diffNote`。紀錄 key 後綴：一般不加、輕鬆 `|輕鬆`（和舊版相同，舊紀錄沿用）、挑戰 `|挑戰`、極限 `|極限`；`bestHtml` 顯示目前難度的紀錄，其他難度列在 `.best-others`。
+- 隱藏魔王：只選一課（`oneLesson()`）、難度不是輕鬆、打贏（不是複習、不是範例單字）→ `unlockAfterWin` 寫入 `unlocked[課次]`。選課畫面 `#hiddenEntry`（沒打倒前只顯示剪影 `boss.shadow` 和「？？？已出現」，不露名字）、課次按鈕 `.chip-mark`（`ic-mystery`／`ic-badge`）、`#badgeCard` 徽章欄（有解鎖過才顯示）。`startBattle(words, review, hidden)`：`hiddenWords()`＝這一課全部單字（不管必背）、`pickType` 一開始就有全部題型且拼字權重 5、血量 × `HIDDEN_BOSS_HP_RATE`、答錯扣 `HIDDEN_BOSS_DAMAGE`、正確答案顯示 `HIDDEN_SHOW_ANSWER_SECONDS`；難度照樣有效；紀錄 key `試算表|冊別|課次|隱藏[難度後綴]`（不分必背）。打倒隱藏魔王（任何難度）→ `badges[課次]`；一冊 `state.lessons` 全部有徽章 → `heroes.guardian`，新角色「星光守護者」（`HEROES.guardian`，`locked: true`，投射物 `PROJ.badge`）出現在角色欄（沒解鎖時是 `silhouette()` 剪影、disabled）。`currentHero()` 會擋掉沒解鎖的角色。
+- 隱藏魔王造型 `HIDDEN_TYPES`（6 種）× `HIDDEN_COLORS`（7 組深色＋發光色），`hiddenBossFor(lessons, 課次)`，背後有 `aura()` 光芒；對戰時 `#bossSprite.hidden-boss`（SVG 發光動畫，reduced-motion 關掉）、`#arena.hidden-fight`（深色戰場）。都是原創，不要畫成現有遊戲或卡通的角色。
 - 單字分頁名稱＝冊別＋`單字`（例如「八上單字」），欄位：`課次`、`編號`、`單字`、`詞性`、`中文`、`必背`、`備註`。前 5 列要有「單字」；`單字`、`中文` 都有才算一筆；`課次` 留白沿用上一列；`必背` 有填就算（「否、N、0、X、-」不算）。用 `SheetLoader.load` 讀，再用 `parseWords(tab.csv)` 解析，所以這些分頁不會出現在朗讀頁面。
 - 讀不到試算表、網址的 sheet 看不懂、或沒有單字分頁：用 `SAMPLE_WORDS`（10 個，冊別名稱「範例」）並顯示提示。
 - 網址參數：`?sheet=`、`?tab=`（冊別，不含「單字」）、`?lesson=`（可用逗號分隔多課）。朗讀頁面的 `#battleLink` 由 `app.js` 的 `updateBattleLink` 帶入目前的 sheet／tab／lesson。
@@ -67,11 +70,11 @@
 - 對戰畫面剛好一個螢幕高、不能捲動（`body.in-battle`：`height: 100dvh`，不支援時 `fitHeight()` 用 `innerHeight`；底部加 `env(safe-area-inset-bottom)`）。版面由上到下：標題列 → 戰鬥區 `.arena`（`flex: 1`，空間不夠時只縮它）→ 狀態列 `.status-row`（第幾題、計時條、離開）→ 題目和選項 `.qbox`（固定高度，永遠完整顯示）。**不要用 vh 算區塊高度**。答錯時的正確答案 `.reveal` 疊在題目上，不增加高度。聽發音的喇叭固定 68px（不超過 80px），只跳兩下，旁邊有「點喇叭再聽一次」。畫面不夠高時 `autoFit` 依序加 `body.fit-1`（戰鬥區只剩名字、血條和 48px 小頭像）、`fit-2`（字和按鈕變小，選項 48px）、`fit-3`（再更小，選項至少 44px）：判斷 `#battle` 的 `scrollHeight` 是否超過 `clientHeight`，戰鬥區被擠到 150px 以下也用 `fit-1`。換題時只會更精簡、不會變回去（避免忽大忽小），視窗大小改變（含全螢幕切換）才重新判斷。標題列「🔍 縮小畫面」（`bset.compact`，`body.compact`）＝至少 `fit-2`；「⛶ 全螢幕」用 Fullscreen API，不支援就隱藏。「離開」旁的 ⓘ 顯示視窗、visualViewport（含 scale）、devicePixelRatio、userAgent 等，打開時計時暫停。改版面後用 Playwright 測 960×470、1097×540、800×420、360×640、412×700、390×664、1366×768、1920×1080，確認選項、計時條、離開、ⓘ 都在畫面內、`scrollHeight` 不超過畫面。
 - 對戰時「釘住」（安卓 Chrome 單指一滑會讓網址列收起一半、頁面被推上去）：`show('battle')` 在 html、body 加 `in-battle`；`html.in-battle` 和 `body.in-battle` 都 `overflow: hidden; overscroll-behavior: none`，body 是 `position: fixed` 的容器，高度 `var(--app-h)`＝`fitHeight()` 依 `visualViewport.height × scale` 設定。`touchmove`（`passive: false`）在對戰中一律 `preventDefault`，`.scrollable`（ⓘ 面板 `.info-card`）除外，所以 body **不要**設 `touch-action: none`（會讓面板也不能捲）。`scroll`、`resize`、visualViewport 的 `resize`／`scroll` 發生時，`unscroll()` 把 scrollY 拉回 0，再 `fitHeight` + `autoFit(true)`。按「開始對戰」時 `showFsHint()`：支援全螢幕、還沒全螢幕、`bset.fsHintOff` 沒開才顯示，12 秒後自動收起。測試：完整版 Chromium＋CDP `Input.dispatchTouchEvent` 在對戰中滑動，確認 touchmove 的 `defaultPrevented`、scrollY 0、選項在畫面內；在 html 下加一個很高的元素再 `scrollTo(0, 100)`，確認會被拉回 0；`setViewportSize` 改高度模擬網址列；朗讀頁滑動要能捲、`scrollTo` 不會被拉回。
 - 禁止縮放：`index.html`、`battle.html`、`vocab.html` 的 `<html class="no-zoom">`，`style.css` 讓 html、body `touch-action: pan-x pan-y`、可點的元素 `manipulation`；另外擋 `gesturestart`（iPhone Safari）。老師專區沒有加。測試要用完整版 Chromium（`chromium.launch({channel:'chromium'})`）和 CDP `Input.dispatchTouchEvent` 送兩指觸控，headless shell 和 `synthesizePinchGesture` 沒有反應，量不出差別；拿掉 `no-zoom` 對照時兩指張開 scale 會變 5。
-- 計時用 requestAnimationFrame，切到別的 App（`document.hidden`）時暫停。輕鬆模式不計時。
+- 計時用 requestAnimationFrame，切到別的 App（`document.hidden`）時暫停。難度「輕鬆」不計時。
 - 聲音：`voices.js`（`EnVoices.list/pick/optionsHtml`）是朗讀頁和對戰頁共用的聲音清單和自動挑選規則。對戰頁選課畫面有 `#voiceSelect`，存到 `enReadingPractice.settings.v1` 的 `voiceURI`（讀出整個物件再改這一個欄位，不要蓋掉其他設定）。
 - 念單字（`say`，回傳 Promise）：`stopSpeech()` 先 `cancel()`，再等「`SPEAK_AFTER_CANCEL_MS`（100）和音效剩餘時間（`Snd.busyMs()`，最多 800）較大者」才 `speak()`；念的時候 `Snd.pause()`（`Snd.play` 不出聲、總音量 0），`onend`／`onerror`／逾時後 `Snd.resume()`。語速 `CONFIG.WORD_RATE`（0.8）。答錯：先播「答錯」和「被打」音效，300 毫秒後 `say`，正確答案至少顯示 `SHOW_ANSWER_SECONDS` 而且等念完（最多多等 2.5 秒）才換題。作答時先 `stopSpeech()`，出招音效才出得來。開戰時那個音量 0 的 `' '` 是喚醒 iPhone 語音用的，不算念單字。
 - 舊機種：**不要在畫面上用表情符號**（舊型安卓顯示成方塊），圖示一律用 `icons.js`（`Icons.svg(名稱)`；HTML 寫 `<i data-ic="名稱"></i>`，`init` 時 `Icons.fill()`）。朗讀頁和 `config.js` 的訊息不在此限。`battle.css` 用到新語法時先寫舊寫法：`clamp()` 前面先寫固定的 `font-size`、不用 `inset`／`min()`／`translate` 屬性做版面（`bob` 動畫的 `translate` 不支援就只是不晃）、`env()` 前面先寫固定值、grid 的 `gap` 前面加 `grid-gap`。flex 的 `gap`（Chrome 84 以前不支援）由 `battle.js` 偵測，不支援就在 html 加 `no-flexgap`，CSS 改用 margin。角色大小的保險：`fixSpriteSize()` 在精簡等級 0 時量出戰鬥區可放角色的空間，SVG 明顯比較小就用像素指定（html 加 `sprite-fixed`）；`fit-1`／`fit-3` 的 SVG 直接寫 px。測試：用 `page.route` 把 battle.css 的新語法宣告拿掉、強制 `no-flexgap`，或加 `.sprite svg { width: 36px; height: 36px }` 模擬角色變很小，比較角色大小；掃描畫面文字、title、aria-label、::before/::after 確認沒有表情符號。
-- 測試：`page.route` 回傳含「八上單字」分頁的假試算表，`speechSynthesis.speak` 換成記錄文字；依畫面上的題目算出正確答案點選，測勝利、答錯、時間到、輸、複習、紀錄、輕鬆模式、範例單字、1920×1080 投影版面。
+- 測試：`page.route` 回傳含「八上單字」分頁的假試算表，`speechSynthesis.speak` 換成記錄文字；依 `BattleQuiz._q()` 的答案點選，測勝利、答錯、時間到、輸、複習、紀錄、各難度秒數和加速、範例單字、1920×1080 投影版面。不計時的測試點 `.diff-btn[data-diff="easy"]`（或 localStorage 設定 `difficulty: 'easy'`）。隱藏魔王：用 `BattleQuiz._pickType` 跑幾千次看題型比例（不要靠一場對戰剛好出幾題拼字，會不穩），測解鎖流程、徽章、新角色、課堂模式分開存、360×640／412×700／1920×1080 版面、舊寫法（no-flexgap）。
 
 ## 單字練習（`vocab.html`、`vocab.js`、`vocab.css`）
 
@@ -91,7 +94,7 @@
 - 開關：`WordKit.mountClassToggle(host)` 放一個 `#classToggle`（朗讀頁頁尾 `#classToggleHost`、對戰和單字練習選課畫面最下面）。開啟時 `confirmBox`（頁面內的 `#cmDialog`，**不用 alert／confirm**，Esc、點背景可關）顯示「這台裝置要切換成課堂模式嗎？課堂模式適合教室大螢幕：不記錄個人熟練度，紀錄是本班共用的。」確定後寫入 `classMode.v1='1'`，拿掉網址的 `class` 參數再重新載入。關閉：右下角 `#classBadge`（現在是按鈕）或開著的 `#classToggle` → 確認框「關閉課堂模式」→ 刪掉設定、拿掉網址 `class` 再重新載入。對戰／練習中（`in-battle`、`in-practice`）標籤 `pointer-events: none`。切換**只動 `classMode.v1`**，個人紀錄和 `class.v1` 都不能清。
 - 三個頁面都會 `WordKit.showClassBadge()`（右下角 `.class-badge`，對戰／練習中移到上方中間；樣式在 `style.css`）。
 - 不累積熟練度：`Stars.add` 在課堂模式直接不寫入。單字練習的選課畫面不顯示星星和今日複習，改顯示 `#classNote`。
-- 紀錄另外存在 `enReadingPractice.class.v1`＝`{ battle: { best: {...} }, match: { best: {...} } }`，key 格式和個人紀錄相同，畫面顯示「本班紀錄」。以後加「隱藏魔王」之類的解鎖，也要存在這裡（例如 `unlocks`），和個人的分開。寫入前先 `WordKit.classStore()` 重新讀，避免蓋掉另一頁寫的。
+- 紀錄另外存在 `enReadingPractice.class.v1`＝`{ battle: { best: {...} }, match: { best: {...} }, hidden: {...} }`，key 格式和個人紀錄相同，畫面顯示「本班紀錄」。隱藏魔王的解鎖、徽章、新角色存在 `hidden`（格式同 `enReadingPractice.battle.hidden.v1`），和個人的分開。寫入前先 `WordKit.classStore()` 重新讀，避免蓋掉另一頁寫的。
 - 網址 `class=1` 開的課堂模式，連結要帶著 `class=1`（用開關開的不用帶，`link` 只在 `CLASS_FROM_URL` 時加）：一律用 `WordKit.link(url)` 包起來（朗讀頁的 `#battleLink`、`#vocabLink`，對戰頁的返回和 `#vocabLink`，單字練習的返回、`#battleLink`、「去打魔王！」）。朗讀頁 `setUrl` 只改 tab／lesson，所以 class 會保留。
 
 ## 網址參數（`index.html`）
@@ -113,8 +116,9 @@
 - `enReadingPractice.v1`：舊版進度 `{ best: { "課次_編號": 最高分 } }`。第一次載入新版時（還沒有 v2），會把它複製成「`CONFIG.SHEET_ID` 的七上」（`app.js` 的 `LEGACY_TAB`），v1 保留不刪。
 - `enReadingPractice.settings.v1`：隱藏中文、語速、聲音、練習模式 `mode`，以及 `lastTab: { 試算表ID: 冊別 }`。
 - `enReadingPractice.stars.v1`：新模式的星星 `{ chunk: { "試算表ID|冊別|課次_編號": 1 }, puzzle: {...} }`，和朗讀的 v2 分開，不會影響朗讀進度。上方進度和課次分頁的 ⭐ 依目前模式計算。
-- `enReadingPractice.battle.v1`：單字對戰最快紀錄 `{ best: { "試算表ID|冊別|課次選法[|必背][|輕鬆]": { ms, combo, correct, total, date } } }`，課次選法是「L5」「L5+L6」或「全部」。只在打贏、而且不是「只練錯的字」時記錄。
-- `enReadingPractice.battle.settings.v1`：角色、音效、輕鬆模式、只練必背、`lastBook: { 試算表ID: 冊別 }`。
+- `enReadingPractice.battle.v1`：單字對戰最快紀錄 `{ best: { "試算表ID|冊別|課次選法[|必背][|輕鬆／|挑戰／|極限]": { ms, combo, correct, total, date } } }`，課次選法是「L5」「L5+L6」或「全部」；隱藏魔王是「試算表ID|冊別|L5|隱藏[難度後綴]」。只在打贏、而且不是「只練錯的字」時記錄。
+- `enReadingPractice.battle.settings.v1`：角色、音效、難度 `difficulty`（舊的 `easy` 也保留）、只練必背、`lastBook: { 試算表ID: 冊別 }`。
+- `enReadingPractice.battle.hidden.v1`：隱藏魔王 `{ books: { "試算表ID|冊別": { unlocked: { L5: 日期 }, badges: { L5: 日期 } } }, heroes: { guardian: { date, sheet, book } } }`。寫入前先 `loadHidden()` 重新讀。
 - `enReadingPractice.wordStars.v1`：單字熟練度星星（見「單字練習」）。
 - `enReadingPractice.vocab.v1`、`enReadingPractice.vocab.settings.v1`：單字練習的配對紀錄、設定。
 - `enReadingPractice.class.v1`：課堂模式的本班紀錄（對戰、配對），和個人紀錄分開。

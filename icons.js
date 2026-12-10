@@ -53,7 +53,14 @@ var Icons = (function () {
     match: '<g ' + S + '><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" fill="currentColor" fill-opacity=".3"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" fill="currentColor" fill-opacity=".3"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></g>',
     next: '<path ' + S + ' d="M5 12h14M13 6l6 6-6 6"/>',
     school: '<g ' + S + '><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20l2-4M16 20l-2-4M7 8.5h6M7 11.5h4"/></g>',
-    calendar: '<g ' + S + '><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 14.5l2 2 4-4"/></g>'
+    calendar: '<g ' + S + '><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 14.5l2 2 4-4"/></g>',
+    badge: '<g stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6z" fill="#7b4fd6" stroke="#3a1f7a" stroke-width="1.5"/>' +
+      '<path d="M12 7l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width=".8"/></g>',
+    badge0: '<path d="M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 2" stroke-linejoin="round" opacity=".6"/>',
+    mystery: '<g stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" fill="#2a1747" stroke="#b78cff" stroke-width="1.6"/>' +
+      '<path d="M9.2 9.3a2.9 2.9 0 115 2c-1 .9-2.2 1.4-2.2 3" fill="none" stroke="#f5e27a" stroke-width="2.2"/><circle cx="12" cy="17.6" r="1.2" fill="#f5e27a"/></g>',
+    lock: '<g ' + S + '><rect x="5" y="10.5" width="14" height="10" rx="2" fill="currentColor" fill-opacity=".2"/><path d="M8 10.5V8a4 4 0 018 0v2.5M12 14.5v2.5"/></g>',
+    bolt: '<path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6z" fill="#ffd23f" stroke="#a87800" stroke-width="1.3" stroke-linejoin="round"/>'
   };
 
   // 回傳 SVG 字串；cls 可以加額外的 class
