@@ -95,9 +95,17 @@
   <!-- 結算 -->
   <section id="result" class="screen result" hidden></section>
 
+  <!-- 開始對戰時的全螢幕提示 -->
+  <div id="fsHint" class="fs-hint" role="status" hidden>
+    <span>💡 在大螢幕上建議先按「全螢幕」</span>
+    <button type="button" id="fsHintGo" class="fs-hint-go">⛶ 全螢幕</button>
+    <button type="button" id="fsHintNever" class="fs-hint-text">不再提示</button>
+    <button type="button" id="fsHintClose" class="fs-hint-x" aria-label="關閉提示">✕</button>
+  </div>
+
   <!-- 畫面資訊（給老師拍照回報問題） -->
   <div id="infoPanel" class="info-panel" hidden>
-    <div class="info-card" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="info-card scrollable" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
       <h2 id="infoTitle">ⓘ 畫面資訊</h2>
       <p class="info-tip">畫面顯示不正常時，把這個視窗拍照，回報問題時一起附上。</p>
       <dl id="infoList" class="info-list"></dl>

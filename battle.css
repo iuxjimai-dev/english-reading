@@ -59,8 +59,13 @@
 
 /* ---------- 對戰場地 ---------- */
 /* 對戰時整頁剛好一個螢幕高、不捲動：標題列 → 戰鬥區（空間不夠時先縮它）→ 計時列 → 題目和選項 */
+/* 「釘住」：html、body 都不能捲動，body 本身變成 position: fixed 的容器，
+   高度用 battle.js 依 visualViewport 算出的 --app-h，瀏覽器沒有東西可以捲，網址列就不會被收起一半 */
+html.in-battle { overflow: hidden; overscroll-behavior: none; height: 100%; }
 body.in-battle {
-  height: 100vh; height: 100dvh; overflow: hidden;
+  position: fixed; top: 0; left: 0; right: 0; inset: 0 0 auto 0;
+  height: 100vh; height: 100dvh; height: var(--app-h, 100dvh);
+  min-height: 0; overflow: hidden; overscroll-behavior: none;
   display: flex; flex-direction: column;
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
@@ -257,13 +262,26 @@ body.in-battle .battle-head h1 { white-space: nowrap; overflow: hidden; text-ove
 }
 .info-panel { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 12px; }
 .info-panel[hidden] { display: none; }
-.info-card { background: var(--paper); color: var(--ink); border-radius: 16px; padding: 14px 16px; width: min(560px, 100%); max-height: 100%; overflow: auto; }
+.info-card { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; background: var(--paper); color: var(--ink); border-radius: 16px; padding: 14px 16px; width: min(560px, 100%); max-height: 100%; overflow: auto; }
 .info-card h2 { margin: 0 0 4px; font-size: 1.2rem; color: var(--board-dark); }
 .info-tip { margin: 0 0 8px; color: var(--ink-soft); font-size: .95rem; }
 .info-list { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; font-size: 1rem; }
 .info-list dt { font-weight: 700; color: var(--board); white-space: nowrap; }
 .info-list dd { margin: 0; font-family: var(--en); word-break: break-all; }
 .info-close { width: 100%; justify-content: center; margin: 0; }
+
+/* ---------- 開始對戰時的全螢幕提示 ---------- */
+.fs-hint {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 40; width: max-content; max-width: calc(100% - 16px);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px;
+  padding: 8px 10px 8px 14px; border-radius: 14px; background: #fff6d6; color: #5c4600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35); font-weight: 700;
+}
+.fs-hint[hidden] { display: none; }
+.fs-hint button { min-height: 40px; border-radius: 10px; font-weight: 800; }
+.fs-hint-go { padding: 4px 12px; border: 2px solid var(--board); background: var(--board); color: var(--chalk); }
+.fs-hint-text { padding: 4px 8px; border: 0; background: transparent; color: #7a6420; text-decoration: underline; }
+.fs-hint-x { width: 40px; padding: 0; border: 0; background: transparent; color: #7a6420; font-size: 1.1rem; }
 
 /* ---------- 畫面不夠高時（battle.js 的 autoFit 依序加上 fit-1、fit-2、fit-3） ---------- */
 /* fit-1：戰鬥區只剩名字、血條和小頭像 */

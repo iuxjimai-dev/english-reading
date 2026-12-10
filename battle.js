@@ -414,15 +414,29 @@
       $all('.hero-card').forEach(function (c) { c.setAttribute('aria-pressed', String(c === b)); });
       Snd.play('attack', 1);
     });
-    $('#startBtn').addEventListener('click', function () { startBattle(selectedWords(), false); });
+    $('#startBtn').addEventListener('click', function () {
+      startBattle(selectedWords(), false);
+      if (inBattle()) showFsHint();
+    });
   }
 
   /* ================= 對戰 ================= */
-  // 不支援 100dvh 的舊瀏覽器：用實際可見高度（扣掉網址列）
-  var HAS_DVH = window.CSS && CSS.supports && CSS.supports('height', '100dvh');
+  // 對戰時整頁「釘住」（body 變成 position: fixed 的容器），高度跟著實際看得到的高度（visualViewport）走
+  function inBattle() { return document.body.classList.contains('in-battle'); }
   function fitHeight() {
-    if (HAS_DVH) return;
-    document.body.style.height = document.body.classList.contains('in-battle') ? window.innerHeight + 'px' : '';
+    var vv = window.visualViewport;
+    var h = vv ? Math.round(vv.height * (vv.scale || 1)) : window.innerHeight;
+    document.documentElement.style.setProperty('--app-h', (h || window.innerHeight) + 'px');
+  }
+  // 對戰中頁面被捲動了（例如安卓 Chrome 網址列收起一半），就捲回原位並重新排版
+  function unscroll() {
+    if (!inBattle()) return false;
+    var se = document.scrollingElement || document.documentElement;
+    if (window.scrollY || window.scrollX || se.scrollTop || document.body.scrollTop) {
+      window.scrollTo(0, 0); se.scrollTop = 0; document.body.scrollTop = 0;
+      return true;
+    }
+    return false;
   }
 
   /* ---------- 畫面不夠高時自動精簡（fit-1：戰鬥區只剩血條和小頭像；fit-2：字變小；fit-3：再更小） ---------- */
@@ -447,12 +461,22 @@
   }
   var resizeTimer = 0;
   function onResize() {
+    unscroll();
     fitHeight();
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { autoFit(true); if (!$('#infoPanel').hidden) renderInfo(); }, 60);
+    resizeTimer = setTimeout(function () { unscroll(); fitHeight(); autoFit(true); if (!$('#infoPanel').hidden) renderInfo(); }, 60);
   }
   window.addEventListener('resize', onResize);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { if (!$('#infoPanel').hidden) renderInfo(); });
+  window.addEventListener('scroll', function () { if (unscroll()) onResize(); }, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', onResize);
+    window.visualViewport.addEventListener('scroll', function () { if (unscroll()) onResize(); });
+  }
+  // 對戰畫面不讓手指滑動移動頁面（可以捲動的面板，例如 ⓘ 畫面資訊，不擋）
+  document.addEventListener('touchmove', function (e) {
+    if (!inBattle() || e.target.closest && e.target.closest('.scrollable')) return;
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
 
   /* ---------- 縮小畫面、全螢幕 ---------- */
   function applyCompact() {
@@ -479,6 +503,18 @@
     } catch (e) { /* 瀏覽器不讓全螢幕就算了 */ }
   }
 
+  // 開始對戰時提示「建議先按全螢幕」（支援全螢幕、還沒全螢幕、沒按過「不再提示」）
+  var fsHintTimer = 0;
+  function showFsHint() {
+    if (!FS_OK || fsElement() || bset.fsHintOff) return;
+    var box = $('#fsHint'), head = $('.battle-head');
+    box.style.top = Math.round(head.getBoundingClientRect().bottom + 6) + 'px';
+    box.hidden = false;
+    clearTimeout(fsHintTimer);
+    fsHintTimer = setTimeout(hideFsHint, 12000);
+  }
+  function hideFsHint() { clearTimeout(fsHintTimer); var b = $('#fsHint'); if (b) b.hidden = true; }
+
   /* ---------- 畫面資訊（給老師拍照回報） ---------- */
   function renderInfo() {
     var vv = window.visualViewport, de = document.documentElement, r = function (n) { return Math.round(n * 100) / 100; };
@@ -491,6 +527,7 @@
       ['觸控點數', String(navigator.maxTouchPoints || 0)],
       ['縮小畫面', (bset.compact ? '開' : '關') + '，自動精簡等級 ' + fitLevel],
       ['全螢幕', fsElement() ? '是' : (FS_OK ? '否' : '不支援')],
+      ['捲動位置', String(Math.round(window.scrollY))],
       ['時間', new Date().toLocaleString('zh-TW')],
       ['userAgent', navigator.userAgent]
     ];
@@ -506,6 +543,8 @@
     ['setup', 'battle', 'result', 'loading'].forEach(function (s) { $('#' + s).hidden = s !== id; });
     // 對戰畫面剛好一個螢幕高、不捲動
     document.body.classList.toggle('in-battle', id === 'battle');
+    document.documentElement.classList.toggle('in-battle', id === 'battle');
+    if (id !== 'battle') hideFsHint();
     fitHeight();
     autoFit(true);
     window.scrollTo(0, 0);
@@ -950,7 +989,10 @@
       if (bset.sound) Snd.play('attack', 1);
     });
     $('#compactBtn').addEventListener('click', function () { bset.compact = !bset.compact; saveJSON(BSET_KEY, bset); applyCompact(); });
-    $('#fsBtn').addEventListener('click', toggleFs);
+    $('#fsBtn').addEventListener('click', function () { hideFsHint(); toggleFs(); });
+    $('#fsHintGo').addEventListener('click', function () { hideFsHint(); toggleFs(); });
+    $('#fsHintClose').addEventListener('click', hideFsHint);
+    $('#fsHintNever').addEventListener('click', function () { bset.fsHintOff = true; saveJSON(BSET_KEY, bset); hideFsHint(); });
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) { document.addEventListener(ev, function () { applyFs(); onResize(); }); });
     $('#infoBtn').addEventListener('click', openInfo);
     $('#infoClose').addEventListener('click', closeInfo);
