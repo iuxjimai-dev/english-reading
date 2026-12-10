@@ -654,7 +654,7 @@
     state.cards.forEach(function (c) { if (c.recUrl) URL.revokeObjectURL(c.recUrl); });
   }
 
-  // 「單字對戰」入口：帶著同一份試算表和冊別過去
+  // 「單字對戰」「單字練習」入口：帶著同一份試算表和冊別過去
   function updateBattleLink() {
     var a = document.getElementById('battleLink');
     if (!a) return;
@@ -662,7 +662,11 @@
     if (rawSheet && state.sheetId) q.push('sheet=' + encodeURIComponent(state.sheetId));
     if (state.tab && !state.usingSample) q.push('tab=' + encodeURIComponent(state.tab.name));
     if (state.current && !state.usingSample) q.push('lesson=' + encodeURIComponent(state.current));
-    a.href = 'battle.html' + (q.length ? '?' + q.join('&') : '');
+    var qs = q.length ? '?' + q.join('&') : '';
+    var link = window.WordKit ? WordKit.link : function (u) { return u; };   // 課堂模式（?class=1）要帶過去
+    a.href = link('battle.html' + qs);
+    var v = document.getElementById('vocabLink');
+    if (v) v.href = link('vocab.html' + qs);
   }
 
   function selectLesson(lesson, updateUrl) {
@@ -882,6 +886,7 @@
   };
 
   function init() {
+    if (window.WordKit) WordKit.showClassBadge();   // 課堂模式（?class=1）的小標籤
     renderModes();
     applySettings();
     setupVoices();

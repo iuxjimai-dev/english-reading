@@ -30,7 +30,10 @@
     <h1><span id="siteName">英文朗讀練習</span><span id="where" class="where"></span></h1>
     <p class="sub" id="subTitle">Read it aloud! 聽、念、錄，一句一句練</p>
     <div id="books" class="books" role="group" aria-label="冊別" hidden></div>
-    <a id="battleLink" class="battle-entry" href="battle.html">⚔️ 單字對戰</a>
+    <div class="entries">
+      <a id="vocabLink" class="battle-entry vocab-entry" href="vocab.html"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="14" rx="2" fill="currentColor" fill-opacity=".2"/><path d="M8 3.5h11a2 2 0 012 2V18"/></g></svg> 單字練習</a>
+      <a id="battleLink" class="battle-entry" href="battle.html">⚔️ 單字對戰</a>
+    </div>
   </header>
 
   <nav class="sticky" aria-label="課次">
@@ -75,6 +78,8 @@
   <script src="segmenter.js"></script>
   <script src="modes.js"></script>
   <script src="voices.js"></script>
+  <script src="icons.js"></script>
+  <script src="words.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

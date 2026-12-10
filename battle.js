@@ -37,8 +37,13 @@
   var sheetId = rawSheet ? SheetLoader.extractSheetId(rawSheet) : CONFIG.SHEET_ID;
   var bset = Object.assign({ hero: 'knight', sound: true, easy: false, mustOnly: false, compact: false, lastBook: {} }, loadJSON(BSET_KEY, {}));
   if (!bset.lastBook || typeof bset.lastBook !== 'object') bset.lastBook = {};
-  var store = loadJSON(BEST_KEY, { best: {} });
+  // 課堂模式（網址 ?class=1）：紀錄存成「本班紀錄」，和學生自己手機上的個人紀錄分開；也不累積熟練度
+  var CLASS_MODE = WordKit.CLASS_MODE;
+  var classData = CLASS_MODE ? WordKit.classStore() : null;
+  var store = CLASS_MODE ? (classData.battle || (classData.battle = { best: {} })) : loadJSON(BEST_KEY, { best: {} });
   if (!store.best) store.best = {};
+  function saveStore() { if (CLASS_MODE) { var cd = WordKit.classStore(); cd.battle = store; WordKit.saveClassStore(cd); } else saveJSON(BEST_KEY, store); }
+  var REC_NAME = CLASS_MODE ? '本班紀錄' : '你的最快紀錄';
 
   var state = {
     sheetId: sheetId, isDefault: sheetId === CONFIG.SHEET_ID, usingSample: false,
@@ -47,32 +52,8 @@
   };
 
   /* ================= 讀取單字 ================= */
-  function isMust(v) {
-    v = String(v || '').trim();
-    if (!v) return false;
-    return !/^(否|不是?|no|n|0|false|x|×|✗|-)$/i.test(v);
-  }
-
-  // 把單字分頁的 CSV 轉成單字資料；前 5 列裡一定要有「單字」這個欄位名稱
-  function parseWords(csv) {
-    var table = SheetLoader.parseCSV(csv || ''), hi = -1, idx = {};
-    for (var i = 0; i < Math.min(table.length, 5); i++) {
-      if (table[i].some(function (c) { return String(c).trim() === WCOLS.en; })) { hi = i; break; }
-    }
-    if (hi < 0) return [];
-    var head = table[hi].map(function (c) { return String(c).trim(); });
-    Object.keys(WCOLS).forEach(function (k) { idx[k] = head.indexOf(WCOLS[k]); });
-    var out = [], lastLesson = '';
-    table.slice(hi + 1).forEach(function (r, n) {
-      function g(k) { return idx[k] >= 0 ? String(r[idx[k]] == null ? '' : r[idx[k]]).trim() : ''; }
-      var en = g('en'), zh = g('zh');
-      if (!en || !zh) return;
-      var lesson = g('lesson') || lastLesson || '全部';   // 課次留白就沿用上一列
-      lastLesson = lesson;
-      out.push({ lesson: lesson, id: g('id') || String(n + 1), en: en, pos: g('pos'), zh: zh, must: isMust(g('must')), note: g('note') });
-    });
-    return out;
-  }
+  // 讀單字分頁、選項規則等和「單字練習」共用，寫在 words.js
+  var parseWords = WordKit.parseWords;
 
   function bookOrder(a, b) {
     var pa = CONFIG.TABS.indexOf(a.name), pb = CONFIG.TABS.indexOf(b.name);
@@ -302,43 +283,9 @@
   function readSettings() { return loadJSON(READ_SET_KEY, {}) || {}; }
   function pickVoice() { return HAS_TTS ? EnVoices.pick(readSettings().voiceURI || '') : null; }
 
-  // 念單字：先等音效播完（最多等 0.8 秒），cancel() 之後至少隔 0.1 秒再 speak()，避免開頭被吃掉；
-  // 念的時候音效暫停，念完（或逾時）再恢復。回傳 Promise，念完才 resolve。
-  var Speech = { token: 0, timer: 0, guard: 0, done: null };
-  function stopSpeech() {
-    Speech.token++;
-    clearTimeout(Speech.timer); clearTimeout(Speech.guard);
-    if (HAS_TTS) { try { speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } }
-    Snd.resume();
-    if (Speech.done) { var d = Speech.done; Speech.done = null; d(); }
-  }
-  function say(text) {
-    stopSpeech();
-    if (!HAS_TTS || !text) return Promise.resolve();
-    var my = Speech.token;
-    return new Promise(function (resolve) {
-      Speech.done = resolve;
-      var waitMs = Math.max(CONFIG.SPEAK_AFTER_CANCEL_MS || 100, Math.min(800, Snd.busyMs()));
-      Speech.timer = setTimeout(function () {
-        if (my !== Speech.token) return;
-        Snd.pause();
-        var u = new SpeechSynthesisUtterance(text), v = pickVoice();
-        if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-        u.rate = CONFIG.WORD_RATE || 0.8;
-        var finish = function () {
-          if (my !== Speech.token) return;
-          clearTimeout(Speech.guard);
-          Snd.resume();
-          if (Speech.done === resolve) Speech.done = null;
-          resolve();
-        };
-        u.onend = finish; u.onerror = finish;
-        // 有些瀏覽器不會觸發 onend：最多等這麼久就恢復音效
-        Speech.guard = setTimeout(finish, 2500 + text.length * 150);
-        try { speechSynthesis.speak(u); } catch (e) { finish(); }
-      }, waitMs);
-    });
-  }
+  // 念單字（和音效錯開、cancel 後等一下再念）寫在 words.js 的 makeSpeaker，和「單字練習」共用
+  var speaker = WordKit.makeSpeaker(Snd, pickVoice);
+  var say = speaker.say, stopSpeech = speaker.stop;
 
   // 選課畫面的「念單字的聲音」：和朗讀頁面共用同一個設定
   function fillVoiceSelect() {
@@ -400,7 +347,17 @@
     var u = new URL('index.html', location.href);
     if (rawSheet) u.searchParams.set('sheet', state.sheetId);
     if (state.book) u.searchParams.set('tab', state.book.name);
-    return u.pathname.split('/').pop() + u.search;
+    return WordKit.link(u.pathname.split('/').pop() + u.search);
+  }
+  // 「單字練習」入口：帶著同一份試算表、冊別、課次過去
+  function vocabUrl() {
+    var u = new URL('vocab.html', location.href);
+    if (rawSheet) u.searchParams.set('sheet', state.sheetId);
+    if (state.book && !state.usingSample) {
+      u.searchParams.set('tab', state.book.name);
+      if (state.sel[0] !== ALL) u.searchParams.set('lesson', state.sel.join(','));
+    }
+    return WordKit.link(u.pathname.split('/').pop() + u.search);
   }
 
   function selectBook(book) {
@@ -445,9 +402,10 @@
     }
     $('#startBtn').disabled = !words.length;
     var rec = store.best[recordKey()];
-    $('#bestInfo').innerHTML = rec ? Icons.svg('medal') + ' 你的最快紀錄：<b>' + fmtTime(rec.ms) + '</b>（最高連擊 ' + rec.combo + '）' : '還沒有紀錄，打倒魔王就會留下你的最快紀錄！';
+    $('#bestInfo').innerHTML = rec ? Icons.svg('medal') + ' ' + REC_NAME + '：<b>' + fmtTime(rec.ms) + '</b>（最高連擊 ' + rec.combo + '）' : (CLASS_MODE ? '還沒有本班紀錄，打倒魔王就會留下本班紀錄！' : '還沒有紀錄，打倒魔王就會留下你的最快紀錄！');
     updateTitle(bookLabel(state.book.name) + ' ' + selLabel());
     $('#backLink').href = backUrl();
+    $('#vocabLink').href = vocabUrl();
   }
 
   function bindSetup() {
@@ -703,15 +661,8 @@
     return w;
   }
 
-  // 備註寫「認識字彙」的單字只要認得，不出拼字題
-  function recognizeOnly(w) { return /認識字彙/.test(w.note || ''); }
-  // 拼字題只挖「連續 3 個以上英文字母」裡的字母（不挖點、撇號、空格，a.m. 這種就不出拼字題）
-  function spellSlots(en) {
-    var out = [], re = /[a-z]{3,}/gi, m;
-    while ((m = re.exec(en))) for (var i = 0; i < m[0].length; i++) out.push(m.index + i);
-    return out;
-  }
-  function spellable(w) { return !recognizeOnly(w) && spellSlots(w.en).length > 0; }
+  // 備註寫「認識字彙」的單字不出拼字題；拼字只挖連續 3 個以上的英文字母（words.js）
+  var recognizeOnly = WordKit.recognizeOnly, spellSlots = WordKit.spellSlots, spellable = WordKit.spellable;
 
   // 題型由簡單到難：看英文選中文 → 看中文選英文 → 聽發音選中文；連擊 3 次以上才出拼字題
   function pickType(w) {
@@ -724,75 +675,12 @@
     return 'en2zh';
   }
 
-  function norm(s) { return String(s).trim().toLowerCase(); }
+  var norm = WordKit.norm;
 
-  // ---- 選項不能「太像」 ----
-  // 英文互相包含（worry／worry about、friendly／be friendly to）或中文意思幾乎一樣的單字，不會同時當選項
-  function enTokens(s) {
-    return norm(s).split(/\s+/).map(function (t) { return t.replace(/^[^a-z]+|[^a-z]+$/g, ''); }).filter(Boolean);
-  }
-  function tokEq(a, b) { return a === b || a + 's' === b || b + 's' === a || a + 'es' === b || b + 'es' === a; }
-  function enContains(a, b) {            // 短的每個字依序出現在長的裡面
-    var A = enTokens(a), B = enTokens(b);
-    if (!A.length || !B.length) return false;
-    if (A.length > B.length) { var t = A; A = B; B = t; }
-    var i = 0;
-    for (var j = 0; j < B.length && i < A.length; j++) if (tokEq(A[i], B[j])) i++;
-    return i === A.length;
-  }
-  var ZH_FILLER = /一下|一個|[去在的地用對很了著把]/g;
-  function zhMeanings(s) {
-    var raw = String(s || ''), body = raw.replace(/（[^）]*）|\([^)]*\)/g, '');
-    if (!body.trim()) body = raw;
-    return body.split(/[；;，,、／\/]/).map(function (m) {
-      return m.replace(/……|…|\.{2,}|[\s～~]/g, '');
-    }).filter(Boolean);
-  }
-  function isSubseq(a, b) { var i = 0; for (var j = 0; j < b.length && i < a.length; j++) if (a[i] === b[j]) i++; return i === a.length; }
-  var SAME_GROUPS = (CONFIG.BATTLE_SAME_MEANING || []).map(function (g) { return g.map(function (x) { return String(x).replace(/……|…|\s/g, ''); }); });
-  function sameGroup(m, k) {
-    return SAME_GROUPS.some(function (g) { return g.indexOf(m) >= 0 && g.indexOf(k) >= 0; });
-  }
-  // 2＝一定不能同時出現；1＝最好不要（選項不夠時才放寬）；0＝沒問題
-  function closeness(a, b) {
-    if (norm(a.en) === norm(b.en) || enContains(a.en, b.en)) return 2;
-    var level = 0, A = zhMeanings(a.zh), B = zhMeanings(b.zh);
-    A.forEach(function (m) {
-      B.forEach(function (k) {
-        if (m === k || sameGroup(m, k)) { level = 2; return; }
-        var cm = m.replace(ZH_FILLER, ''), ck = k.replace(ZH_FILLER, '');
-        if (cm && cm === ck) { level = 2; return; }
-        var s = cm.length <= ck.length ? cm : ck, l = s === cm ? ck : cm;
-        if (s.length >= 2 && isSubseq(s, l)) level = Math.max(level, 1);
-      });
-    });
-    return level;
-  }
-
+  // ---- 選項不能「太像」（規則在 words.js：英文互相包含、中文意思幾乎一樣、BATTLE_SAME_MEANING 同一組） ----
+  var closeness = WordKit.closeness, zhMeanings = WordKit.zhMeanings;
   // 選項：優先挑同一課、同詞性的單字，而且彼此不能太像
-  function distractors(w, field, n) {
-    var pool = state.book.words.concat(g.words), seen = {}, out = [], chosen = [w];
-    seen[norm(w[field])] = 1;
-    var tiers = [
-      function (x) { return x.lesson === w.lesson && x.pos && x.pos === w.pos; },
-      function (x) { return x.lesson === w.lesson; },
-      function (x) { return x.pos && x.pos === w.pos; },
-      function () { return true; }
-    ];
-    // 先挑完全不像的；不夠才放寬「有點像」；單字真的太少才什麼都用
-    [1, 2, 3].forEach(function (limit) {
-      tiers.forEach(function (t) {
-        shuffle(pool.filter(t)).forEach(function (x) {
-          if (out.length >= n) return;
-          var v = norm(x[field]);
-          if (!v || seen[v]) return;
-          if (chosen.some(function (c) { return closeness(c, x) >= limit; })) return;
-          seen[v] = 1; chosen.push(x); out.push(x[field]);
-        });
-      });
-    });
-    return out;
-  }
+  function distractors(w, field, n) { return WordKit.distractors(w, field, n, state.book.words.concat(g.words)); }
 
   var VOWELS = 'aeiou', CONS = 'bcdfghklmnprstvwy';
   function makeSpell(w) {
@@ -886,6 +774,8 @@
       g.combo++;
       g.maxCombo = Math.max(g.maxCombo, g.combo);
       btn.classList.add('right');
+      // 答對一題，這個單字的熟練度加一顆星（「單字練習」會顯示；課堂模式不記錄）
+      if (!state.usingSample) WordKit.Stars.add(state.sheetId, state.book.name, w, 1);
       var dmg = damageFor(g.combo);
       heroAttack(dmg, g.combo).then(function () {
         if (g.bossHp <= 0) return finish(true);
@@ -1032,7 +922,7 @@
       if (!rec || ms < rec.ms) {
         isNew = true;
         store.best[key] = { ms: Math.round(ms), combo: g.maxCombo, correct: g.correct, total: g.total, date: new Date().toISOString().slice(0, 10) };
-        saveJSON(BEST_KEY, store);
+        saveStore();
         rec = store.best[key];
       }
     }
@@ -1045,8 +935,8 @@
       : '<h2 class="lose">' + Icons.svg('up') + ' 再接再厲！</h2><p>「' + esc(g.boss.name) + '」還剩 ' + g.bossHp + ' 滴血，再挑戰一次一定可以！</p>';
     var best = '';
     if (g.review) best = '<p class="best">' + Icons.svg('note') + ' 這是「只練錯的字」的複習，不記錄最快紀錄。</p>';
-    else if (win && isNew) best = '<p class="best new">' + Icons.svg('party') + ' 新紀錄！你的最快紀錄：<b>' + fmtTime(rec.ms) + '</b></p>';
-    else if (rec) best = '<p class="best">' + Icons.svg('medal') + ' 你的最快紀錄：<b>' + fmtTime(rec.ms) + '</b></p>';
+    else if (win && isNew) best = '<p class="best new">' + Icons.svg('party') + ' 新紀錄！' + REC_NAME + '：<b>' + fmtTime(rec.ms) + '</b></p>';
+    else if (rec) best = '<p class="best">' + Icons.svg('medal') + ' ' + REC_NAME + '：<b>' + fmtTime(rec.ms) + '</b></p>';
     var wrong = g.wrong.length
       ? '<h3>' + Icons.svg('pin') + ' 要再練的單字（點一下聽發音）</h3><ul class="wrong-list">' + g.wrong.map(function (w, i) {
           return '<li><button type="button" class="say-word" data-i="' + i + '"><span class="ic-wrap">' + Icons.svg('sound') + '</span><b lang="en">' + esc(w.en) + '</b>' +
@@ -1128,6 +1018,7 @@
 
   function init() {
     Icons.fill();
+    WordKit.showClassBadge();
     applySound();
     applyCompact();
     applyFs();
@@ -1142,7 +1033,7 @@
     var suffix = CONFIG.WORD_TAB_SUFFIX;
     SheetLoader.load(state.sheetId, {
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
-      tabNames: CONFIG.TABS.map(function (t) { return t + suffix; }).concat([CONFIG.VERSION_TAB])
+      tabNames: CONFIG.TABS.map(function (t) { return t + suffix; }).concat(CONFIG.TABS, [CONFIG.VERSION_TAB])
     }).then(function (res) {
       state.versions = SheetLoader.versions(res.tabs);
       res.tabs.forEach(function (t) {

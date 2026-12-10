@@ -374,3 +374,7 @@ i[data-ic] .ic { vertical-align: top; }
 @media (prefers-reduced-motion: reduce) {
   .sprite, .sprite.hero, .sprite.boss, .arena, .say-btn.big { animation: none !important; }
 }
+
+/* ---------- 單字練習入口 ---------- */
+body.in-battle .vocab-link { display: none; }
+body.in-battle .class-badge { bottom: auto; top: 4px; top: calc(4px + env(safe-area-inset-top)); right: 50%; margin-right: -40px; font-size: .7rem; padding: 1px 7px; }

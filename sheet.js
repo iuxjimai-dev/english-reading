@@ -143,9 +143,41 @@ var SheetLoader = (function () {
     return Promise.all([readTab(id, sentinel, ms)].concat(list.map(function (n) {
       return readTab(id, { name: n }, ms).catch(function () { return null; });
     }))).then(function (all) {
-      var fallbackCsv = all[0].csv;
-      return all.slice(1).filter(function (t) { return t && t.csv !== fallbackCsv; });
+      // gviz 遇到不存在的名稱會回傳「第一個分頁」，所以和 sentinel 內容相同的，
+      // 可能是不存在，也可能就是第一個分頁本身。分不出來，只好猜：
+      // 把這份內容給「最前面一個、而且種類和標題列對得上」的名稱（句子／單字／版本設定），其他的當成不存在。
+      // 同種類有好幾個候選時，優先選「同一冊的另一種分頁有讀到」的（例如有「八上」就猜「八上單字」）
+      var fallbackCsv = all[0].csv, kind = csvKind(fallbackCsv);
+      var tabs = all.slice(1).filter(Boolean);
+      var found = tabs.filter(function (t) { return t.csv !== fallbackCsv; }).map(function (t) { return bookOf(t.name); });
+      var cand = kind ? tabs.filter(function (t) { return t.csv === fallbackCsv && nameKind(t.name) === kind; }) : [];
+      var pick = cand.filter(function (t) { return kind !== 'version' && found.indexOf(bookOf(t.name)) >= 0; })[0] || cand[0];
+      if (pick) pick.guessed = true;
+      return tabs.filter(function (t) { return t.csv !== fallbackCsv || t === pick; });
     });
+  }
+
+  // 依標題列判斷分頁種類：sentence（英文句子）、word（單字）、version（冊別＋版本）
+  function csvKind(csv) {
+    var table = parseCSV(csv || '');
+    for (var i = 0; i < Math.min(5, table.length); i++) {
+      var head = table[i].map(function (c) { return String(c).trim(); });
+      if (head.indexOf('英文句子') >= 0) return 'sentence';
+      if (head.indexOf('單字') >= 0) return 'word';
+      if (head.indexOf('冊別') >= 0 && head.indexOf('版本') >= 0) return 'version';
+    }
+    return '';
+  }
+  function bookOf(name) {
+    var suf = (typeof CONFIG !== 'undefined' && CONFIG.WORD_TAB_SUFFIX) || '單字';
+    return nameKind(name) === 'word' ? name.slice(0, -suf.length) : name;
+  }
+  function nameKind(name) {
+    var C = typeof CONFIG !== 'undefined' ? CONFIG : {};
+    if (name === (C.VERSION_TAB || '版本設定')) return 'version';
+    var suf = C.WORD_TAB_SUFFIX || '單字';
+    if (name.length > suf.length && name.slice(-suf.length) === suf) return 'word';
+    return 'sentence';
   }
 
   /**

@@ -476,3 +476,17 @@ table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark);
   text-decoration: none; box-shadow: 0 4px 0 rgba(0, 0, 0, .25);
 }
 .battle-entry:active { transform: translateY(2px); }
+
+/* 朗讀頁標題下的入口：單字練習、單字對戰 */
+.entries { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+.vocab-entry { background: #2f6fb0; }
+.vocab-entry .ic { width: 22px; height: 22px; flex: none; }
+
+/* 課堂模式（網址 ?class=1）右下角的小標籤，三個頁面共用 */
+.class-badge {
+  position: fixed; right: 8px; bottom: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 60;
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 99px;
+  background: rgba(31, 54, 45, .88); color: #f5e27a; border: 2px solid #f5e27a;
+  font-size: .8rem; font-weight: 800; pointer-events: none;
+}
+.class-badge .ic { width: 1.1em; height: 1.1em; margin-right: 4px; flex: none; }

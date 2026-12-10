@@ -1,7 +1,7 @@
 # 專案背景（給 Claude 看的）
 
 國中英文課文朗讀練習網站。學生用手機開啟，聽示範、點單字聽發音、用語音辨識檢查朗讀、錄音自己聽。
-另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」），以及「單字對戰」遊戲（`battle.html`，見下方「單字對戰」）。
+另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」）、「單字對戰」遊戲（`battle.html`，見下方「單字對戰」），以及打魔王前先學單字的「單字練習」（`vocab.html`，見下方「單字練習」）。網址加 `?class=1` 是課堂模式（見下方「課堂模式」）。
 使用者是國中英文老師，不是工程師。
 
 - 網站：https://iuxjimai-dev.github.io/english-reading/
@@ -25,7 +25,7 @@
 - 預設試算表：https://docs.google.com/spreadsheets/d/1BFH_UDhkpYkuMEqFUBIeBNCQq5MccfkbcEyFREYWR68/edit（已設為「知道連結的任何人可檢視」）
 - **一冊一個分頁**：七上、七下、八上、八下、九上、九下（`CONFIG.TABS`）。畫面只顯示有句子的分頁；不在清單裡但有句子的分頁照原名排在最後。
 - **課本版本**：`CONFIG.VERSION_TAB`（「版本設定」）分頁，欄位 `冊別`、`版本`、`備註`（前 5 列要有「冊別」「版本」）。`SheetLoader.versions(tabs)` 回傳 `{ 七上: '康軒' }`，`SheetLoader.bookLabel(名稱, versions)` 回傳「七上・康軒版」（版本已經以「版」結尾就不再加），沒填就是原名。**只用在畫面**（朗讀頁、對戰頁的冊別按鈕和標題，老師專區的表格和冊別選單）；進度 key、網址 `tab`、`lastTab`／`lastBook`、MP3 路徑、對戰紀錄 key 一律用原本的分頁名稱。這個分頁沒有「英文句子」「單字」欄，所以不會被當成句子或單字分頁。三個頁面呼叫 `SheetLoader.load` 時 `tabNames` 都要加 `CONFIG.VERSION_TAB`，讀不到分頁清單（改用名稱讀取）時才讀得到。
-- 已知限制：讀不到分頁清單、改用名稱讀取時，試算表的**第一個分頁**會和「不存在的分頁」內容一樣，所以會被當成不存在。
+- 讀不到分頁清單、改用名稱讀取時，試算表的**第一個分頁**和「不存在的分頁」內容完全一樣（2026-12 實測：gviz 的 CSV、JSON 的 `sig`、標題列都分不出來）。`probeByName` 的做法：和 sentinel 內容相同的名稱裡，依標題列判斷種類（`英文句子`＝句子、`單字`＝單字、`冊別`＋`版本`＝版本設定），只把這份內容給**一個**種類對得上的名稱（標 `guessed: true`），優先選「同一冊的另一種分頁有讀到」的（有「八上」就猜「八上單字」），否則選清單裡最前面的（通常是七上）。所以第一個分頁不會再被丟掉，但萬一第一個分頁是「八上」而「七上」不存在，可能被當成七上（只有改用名稱讀取時才會發生）。單字對戰、單字練習的 `tabNames` 也帶句子分頁名稱，就是為了這個判斷。
 - 欄位：`課次`、`編號`、`分類`、`英文句子`、`中文翻譯`、`小提醒`，以及選用的 `分段`（`row.seg`）。依標題文字找欄位，前 5 列裡要有「英文句子」，否則整個分頁當成沒有句子。**多出來的欄位（例如「考點」）會被忽略**。
 - `編號` 請全部填數字。gviz 遇到同一欄數字和文字混在一起，可能會把少數類型的值讀成空白。
 - **加句子、改句子只要改試算表，不用改程式。**
@@ -34,7 +34,7 @@
 
 1. 讀 `https://docs.google.com/spreadsheets/d/{ID}/htmlview`：從 `<title>` 取得檔名（去掉「 - Google 雲端硬碟」之類的後綴），從 `items.push({name: "...", pageUrl: "...", gid: "..."})` 取得所有分頁的名稱和 gid。
 2. 用 `gviz/tq?tqx=out:csv&gid=...` 逐一讀取每個分頁。
-3. 如果 htmlview 的格式變了、找不到分頁清單，改用 `&sheet=名稱` 讀取 `CONFIG.TABS` 裡的名稱，並和「一定不存在的分頁」的內容比對，內容相同就當成不存在。
+3. 如果 htmlview 的格式變了、找不到分頁清單，改用 `&sheet=名稱` 讀取 `tabNames` 裡的名稱，並和「一定不存在的分頁」的內容比對，內容相同就當成不存在（第一個分頁例外，見上面）。
 
 已實測確認的 Google 行為（2026-12）：
 - **gviz 用 `sheet=` 指定不存在的分頁名稱、或不存在的 gid 時，不會報錯，而是回傳第一個分頁**。所以不能用 `sheet=` 判斷分頁是否存在。
@@ -66,12 +66,31 @@
 - 打擊感：出招（`.atk`）、投射物（Web Animations API）、受擊閃爍（`.hurt`）、畫面震動（`.shake-1~3` 依連擊）、傷害數字（`.pop`）、連擊光圈（`.burst`）。音效全部用 Web Audio 即時合成（`Snd`），右上角可關閉。`prefers-reduced-motion` 會關掉大部分動畫。
 - 對戰畫面剛好一個螢幕高、不能捲動（`body.in-battle`：`height: 100dvh`，不支援時 `fitHeight()` 用 `innerHeight`；底部加 `env(safe-area-inset-bottom)`）。版面由上到下：標題列 → 戰鬥區 `.arena`（`flex: 1`，空間不夠時只縮它）→ 狀態列 `.status-row`（第幾題、計時條、離開）→ 題目和選項 `.qbox`（固定高度，永遠完整顯示）。**不要用 vh 算區塊高度**。答錯時的正確答案 `.reveal` 疊在題目上，不增加高度。聽發音的喇叭固定 68px（不超過 80px），只跳兩下，旁邊有「點喇叭再聽一次」。畫面不夠高時 `autoFit` 依序加 `body.fit-1`（戰鬥區只剩名字、血條和 48px 小頭像）、`fit-2`（字和按鈕變小，選項 48px）、`fit-3`（再更小，選項至少 44px）：判斷 `#battle` 的 `scrollHeight` 是否超過 `clientHeight`，戰鬥區被擠到 150px 以下也用 `fit-1`。換題時只會更精簡、不會變回去（避免忽大忽小），視窗大小改變（含全螢幕切換）才重新判斷。標題列「🔍 縮小畫面」（`bset.compact`，`body.compact`）＝至少 `fit-2`；「⛶ 全螢幕」用 Fullscreen API，不支援就隱藏。「離開」旁的 ⓘ 顯示視窗、visualViewport（含 scale）、devicePixelRatio、userAgent 等，打開時計時暫停。改版面後用 Playwright 測 960×470、1097×540、800×420、360×640、412×700、390×664、1366×768、1920×1080，確認選項、計時條、離開、ⓘ 都在畫面內、`scrollHeight` 不超過畫面。
 - 對戰時「釘住」（安卓 Chrome 單指一滑會讓網址列收起一半、頁面被推上去）：`show('battle')` 在 html、body 加 `in-battle`；`html.in-battle` 和 `body.in-battle` 都 `overflow: hidden; overscroll-behavior: none`，body 是 `position: fixed` 的容器，高度 `var(--app-h)`＝`fitHeight()` 依 `visualViewport.height × scale` 設定。`touchmove`（`passive: false`）在對戰中一律 `preventDefault`，`.scrollable`（ⓘ 面板 `.info-card`）除外，所以 body **不要**設 `touch-action: none`（會讓面板也不能捲）。`scroll`、`resize`、visualViewport 的 `resize`／`scroll` 發生時，`unscroll()` 把 scrollY 拉回 0，再 `fitHeight` + `autoFit(true)`。按「開始對戰」時 `showFsHint()`：支援全螢幕、還沒全螢幕、`bset.fsHintOff` 沒開才顯示，12 秒後自動收起。測試：完整版 Chromium＋CDP `Input.dispatchTouchEvent` 在對戰中滑動，確認 touchmove 的 `defaultPrevented`、scrollY 0、選項在畫面內；在 html 下加一個很高的元素再 `scrollTo(0, 100)`，確認會被拉回 0；`setViewportSize` 改高度模擬網址列；朗讀頁滑動要能捲、`scrollTo` 不會被拉回。
-- 禁止縮放：`index.html`、`battle.html` 的 `<html class="no-zoom">`，`style.css` 讓 html、body `touch-action: pan-x pan-y`、可點的元素 `manipulation`；另外擋 `gesturestart`（iPhone Safari）。老師專區沒有加。測試要用完整版 Chromium（`chromium.launch({channel:'chromium'})`）和 CDP `Input.dispatchTouchEvent` 送兩指觸控，headless shell 和 `synthesizePinchGesture` 沒有反應，量不出差別；拿掉 `no-zoom` 對照時兩指張開 scale 會變 5。
+- 禁止縮放：`index.html`、`battle.html`、`vocab.html` 的 `<html class="no-zoom">`，`style.css` 讓 html、body `touch-action: pan-x pan-y`、可點的元素 `manipulation`；另外擋 `gesturestart`（iPhone Safari）。老師專區沒有加。測試要用完整版 Chromium（`chromium.launch({channel:'chromium'})`）和 CDP `Input.dispatchTouchEvent` 送兩指觸控，headless shell 和 `synthesizePinchGesture` 沒有反應，量不出差別；拿掉 `no-zoom` 對照時兩指張開 scale 會變 5。
 - 計時用 requestAnimationFrame，切到別的 App（`document.hidden`）時暫停。輕鬆模式不計時。
 - 聲音：`voices.js`（`EnVoices.list/pick/optionsHtml`）是朗讀頁和對戰頁共用的聲音清單和自動挑選規則。對戰頁選課畫面有 `#voiceSelect`，存到 `enReadingPractice.settings.v1` 的 `voiceURI`（讀出整個物件再改這一個欄位，不要蓋掉其他設定）。
 - 念單字（`say`，回傳 Promise）：`stopSpeech()` 先 `cancel()`，再等「`SPEAK_AFTER_CANCEL_MS`（100）和音效剩餘時間（`Snd.busyMs()`，最多 800）較大者」才 `speak()`；念的時候 `Snd.pause()`（`Snd.play` 不出聲、總音量 0），`onend`／`onerror`／逾時後 `Snd.resume()`。語速 `CONFIG.WORD_RATE`（0.8）。答錯：先播「答錯」和「被打」音效，300 毫秒後 `say`，正確答案至少顯示 `SHOW_ANSWER_SECONDS` 而且等念完（最多多等 2.5 秒）才換題。作答時先 `stopSpeech()`，出招音效才出得來。開戰時那個音量 0 的 `' '` 是喚醒 iPhone 語音用的，不算念單字。
 - 舊機種：**不要在畫面上用表情符號**（舊型安卓顯示成方塊），圖示一律用 `icons.js`（`Icons.svg(名稱)`；HTML 寫 `<i data-ic="名稱"></i>`，`init` 時 `Icons.fill()`）。朗讀頁和 `config.js` 的訊息不在此限。`battle.css` 用到新語法時先寫舊寫法：`clamp()` 前面先寫固定的 `font-size`、不用 `inset`／`min()`／`translate` 屬性做版面（`bob` 動畫的 `translate` 不支援就只是不晃）、`env()` 前面先寫固定值、grid 的 `gap` 前面加 `grid-gap`。flex 的 `gap`（Chrome 84 以前不支援）由 `battle.js` 偵測，不支援就在 html 加 `no-flexgap`，CSS 改用 margin。角色大小的保險：`fixSpriteSize()` 在精簡等級 0 時量出戰鬥區可放角色的空間，SVG 明顯比較小就用像素指定（html 加 `sprite-fixed`）；`fit-1`／`fit-3` 的 SVG 直接寫 px。測試：用 `page.route` 把 battle.css 的新語法宣告拿掉、強制 `no-flexgap`，或加 `.sprite svg { width: 36px; height: 36px }` 模擬角色變很小，比較角色大小；掃描畫面文字、title、aria-label、::before/::after 確認沒有表情符號。
 - 測試：`page.route` 回傳含「八上單字」分頁的假試算表，`speechSynthesis.speak` 換成記錄文字；依畫面上的題目算出正確答案點選，測勝利、答錯、時間到、輸、複習、紀錄、輕鬆模式、範例單字、1920×1080 投影版面。
+
+## 單字練習（`vocab.html`、`vocab.js`、`vocab.css`）
+
+- 和單字對戰用同一份單字分頁；`?sheet=`、`?tab=`、`?lesson=`（逗號分隔多課）和對戰相同。也讀句子分頁（`tabNames` 含 `CONFIG.TABS`），用來找**課文例句**（`exampleFor`：同一課優先，最後一個字可以加 s/es/d/ed/ing，括號、sb/sth 會去掉，`/` 分開的寫法都試）。選課畫面同對戰（冊別、課次複選、只練必背、念單字的聲音），設定存 `enReadingPractice.vocab.settings.v1`（`mustOnly`、`zhFirst`、`sound`、`lastBook`），和對戰的設定分開。
+- 共用程式在 `words.js`（`WordKit`）：`parseWords`、`isMust`、`recognizeOnly`、`spellSlots`、`spellable`、`letterSlots`、`closeness`、`zhMeanings`、`distractors(w, field, n, pool)`、`makeSpeaker(snd, pickVoice)`（念單字和音效錯開的邏輯，對戰也用它）、`Stars`、課堂模式。`battle.js` 的同名函式現在都是指向 `WordKit` 的別名，**改出題規則改 `words.js`**。
+- 熟練度：`WordKit.Stars`，存在 `enReadingPractice.wordStars.v1`＝`{ "試算表ID|冊別": { "單字小寫|中文": { s: 0~4, t: 上次練習時間 } } }`。學習模式每個單字每個階段（選擇題、拼字）：第一次就答對 +1，每答錯一次 -1，答錯後再答對不加。對戰每答對一題 +1（`answer()` 裡，範例單字不記）。單字卡、配對不改。`Stars.avg` 是選課畫面每個課次的平均（小數一位）；`Stars.review` 是今日複習（星星少→最久沒練，`CONFIG.VOCAB_REVIEW_COUNT` 個，從整冊挑、照只練必背）。
+- 學習模式：`CONFIG.VOCAB_GROUP_SIZE`（5）個一組，階段 `intro`（自動念兩次 `sayTwice`、例句）→ `say`（語音辨識，`Matcher.buildWords` + `bestResult` ≥ `PASS_THRESHOLD`；沒有 SpeechRecognition 或不是安全連線就不排這一步；麥克風被拒時 `run.noMic` 讓之後的組都跳過）→ `quiz`（聽發音選中文、看中文選英文交錯，答錯的字換題型放到隊伍最後，直到答對）→ `spell`（只有必背且 `spellable`；第 1 步挖 `spellSlots` 的一個字母＋3 個干擾字母，第 2 步挖 `letterSlots` 的一半（至少 2 個），第 3 步全部字母打亂；拼錯同一步重來）→ `result`（這組結果，最後一組有「去打魔王！」連到 `battle.html` 同一冊同一課）。
+- 單字卡：「還不會」插回第 3 張之後，全部按「會」才結束；`zhFirst` 時正面中文、翻面才念英文。配對：`pickPairs` 挑 `CONFIG.MATCH_PAIRS` 個彼此 `closeness` < 2、中文不重複的字；配錯加 `MATCH_PENALTY_SECONDS`；紀錄 `enReadingPractice.vocab.v1`＝`{ match: { best: { "試算表ID|冊別|課次選法[|必背][|N組]": { ms, date } } } }`（N組只在不足 `MATCH_PAIRS` 時加）。
+- 回饋一律溫和：答錯選項加 `.miss`（灰藍虛線框），正確答案放在 `.gentle`（淡黃底），**不用紅字**，並念出正確答案。音效 `Snd` 是輕柔的提示音，和對戰一樣有 `busyMs/pause/resume` 給 `makeSpeaker` 用。
+- 練習畫面釘住，做法和對戰相同（`html.in-practice`、`body.in-practice` position fixed、`--app-h`、touchmove 擋下但 `.scrollable` 除外、scroll/resize 時 `unscroll`）。差別是題目區 `#stage` 本身是 `.scrollable`、可以捲動（內容長也不會被切掉），所以不需要 `autoFit`。選課畫面照常捲動。
+- 圖示一律 `icons.js`（新增了 star0、mic、stop、check、cards、match、next、school、calendar），不要用表情符號。
+- `window.VocabPractice` 是給測試用的（`_run()`、`_state`、`exampleFor`、`pickPairs`）。測試：假試算表含「七上」句子＋「七上單字」（含認識字彙、不是必背、太短的字），`SpeechRecognition` 換成依 `window.__srNext` 回傳文字的假物件，依 `_run().q.answer`、`_run().sp` 作答；測完整學習流程、星星數、沒有語音辨識、今日複習排序、單字卡、配對紀錄、對戰加星、課堂模式、360×640～1920×1080 版面、釘住。
+
+## 課堂模式（網址 `?class=1`）
+
+- `WordKit.CLASS_MODE`。三個頁面都會 `WordKit.showClassBadge()`（右下角 `.class-badge`，對戰／練習中移到上方中間；樣式在 `style.css`）。
+- 不累積熟練度：`Stars.add` 在課堂模式直接不寫入。單字練習的選課畫面不顯示星星和今日複習，改顯示 `#classNote`。
+- 紀錄另外存在 `enReadingPractice.class.v1`＝`{ battle: { best: {...} }, match: { best: {...} } }`，key 格式和個人紀錄相同，畫面顯示「本班紀錄」。以後加「隱藏魔王」之類的解鎖，也要存在這裡（例如 `unlocks`），和個人的分開。寫入前先 `WordKit.classStore()` 重新讀，避免蓋掉另一頁寫的。
+- 連結要帶著 `class=1`：一律用 `WordKit.link(url)` 包起來（朗讀頁的 `#battleLink`、`#vocabLink`，對戰頁的返回和 `#vocabLink`，單字練習的返回、`#battleLink`、「去打魔王！」）。朗讀頁 `setUrl` 只改 tab／lesson，所以 class 會保留。
 
 ## 網址參數（`index.html`）
 
@@ -94,6 +113,9 @@
 - `enReadingPractice.stars.v1`：新模式的星星 `{ chunk: { "試算表ID|冊別|課次_編號": 1 }, puzzle: {...} }`，和朗讀的 v2 分開，不會影響朗讀進度。上方進度和課次分頁的 ⭐ 依目前模式計算。
 - `enReadingPractice.battle.v1`：單字對戰最快紀錄 `{ best: { "試算表ID|冊別|課次選法[|必背][|輕鬆]": { ms, combo, correct, total, date } } }`，課次選法是「L5」「L5+L6」或「全部」。只在打贏、而且不是「只練錯的字」時記錄。
 - `enReadingPractice.battle.settings.v1`：角色、音效、輕鬆模式、只練必背、`lastBook: { 試算表ID: 冊別 }`。
+- `enReadingPractice.wordStars.v1`：單字熟練度星星（見「單字練習」）。
+- `enReadingPractice.vocab.v1`、`enReadingPractice.vocab.settings.v1`：單字練習的配對紀錄、設定。
+- `enReadingPractice.class.v1`：課堂模式的本班紀錄（對戰、配對），和個人紀錄分開。
 - 改了 `CONFIG.SHEET_ID`，學生在舊試算表的進度不會帶過去。改 key 的格式前，要先寫好搬移舊資料的程式。
 
 ## MP3
@@ -109,12 +131,14 @@
 | `config.js` | 給老師改的 `CONFIG` 設定（中文註解）、`SAMPLE_DATA`（範例句子）和 `SAMPLE_WORDS`（範例單字），各頁面共用 |
 | `index.html` / `app.js` | 學生頁面 |
 | `battle.html` / `battle.js` / `battle.css` | 單字對戰 |
+| `vocab.html` / `vocab.js` / `vocab.css` | 單字練習（學習模式、單字卡、配對遊戲） |
+| `words.js` | 單字共用程式（`WordKit`）：讀單字、選項規則、拼字挖空、念單字、熟練度、課堂模式；`index.html`、`battle.html`、`vocab.html` 都載入 |
 | `teacher.html` / `teacher.js` | 老師專區：讀取並檢查試算表、統計冊數課數句數、產生學生網址、複製網址、下載 QR Code（含檔名和冊別文字） |
 | `sheet.js` | 讀取試算表（`SheetLoader`）：`extractSheetId`、`copyUrl`、`load`、`usableTabs`、`errorMessage` |
 | `matcher.js` | 朗讀比對邏輯，可以用 Node 直接 `require` 測試 |
 | `segmenter.js` | 切段落、字卡、打亂（`Segmenter`），可以用 Node 直接 `require` 測試 |
 | `voices.js` | 英文聲音清單和自動挑選（`EnVoices`），`index.html`、`battle.html` 共用 |
-| `icons.js` | 單字對戰的內嵌 SVG 圖示（`Icons`），取代表情符號 |
+| `icons.js` | 單字對戰、單字練習的內嵌 SVG 圖示（`Icons`），取代表情符號；朗讀頁也載入（課堂模式標籤用） |
 | `modes.js` | 分段跟讀、句子重組（`PracticeModes`） |
 | `style.css` | 黑板綠＋粉筆黃的教室風格，兩個頁面共用 |
 | `vendor/qrcode.js` | qrcode-generator 2.0.4（MIT，Kazuhiko Arase），全域函式 `qrcode` |

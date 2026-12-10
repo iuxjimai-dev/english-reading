@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="no-zoom">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f362d">
+  <meta name="description" content="國中英文單字練習：認識、跟著念、選擇題、拼字，學完再去打魔王！">
+  <title>單字練習</title>
+  <script>
+    // 從 LINE 內建瀏覽器開啟時，改用手機預設瀏覽器開啟
+    (function () {
+      try {
+        if (/\bLine\//i.test(navigator.userAgent || '')) {
+          var u = new URL(location.href);
+          if (!u.searchParams.has('openExternalBrowser')) {
+            u.searchParams.set('openExternalBrowser', '1');
+            location.replace(u.toString());
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="battle.css">
+  <link rel="stylesheet" href="vocab.css">
+</head>
+<body class="battle-page vocab-page">
+  <header class="board battle-head">
+    <a id="backLink" class="head-btn" href="index.html" aria-label="回朗讀練習"><i data-ic="back"></i><span class="lbl">&nbsp;朗讀練習</span></a>
+    <h1><span><i data-ic="cards"></i> 單字練習</span><span id="where" class="where"></span></h1>
+    <div class="head-tools">
+      <a id="battleLink" class="head-btn" href="battle.html" title="單字對戰"><i data-ic="sword"></i><span class="lbl">&nbsp;單字對戰</span></a>
+      <button type="button" id="soundBtn" class="head-btn" aria-pressed="true" title="音效"><i data-ic="sound"></i><span class="lbl">&nbsp;音效開</span></button>
+    </div>
+  </header>
+
+  <div id="vocabNotice" class="notice warn battle-notice" hidden></div>
+
+  <!-- 讀取中 -->
+  <section id="loading" class="screen"><p class="loading"><i data-ic="book"></i> 正在讀取單字…</p></section>
+
+  <!-- 選課 -->
+  <section id="setup" class="screen setup" hidden>
+    <div class="setup-card">
+      <h2>1. 選冊別和課次</h2>
+      <div id="bookPick" class="books pick-books" role="group" aria-label="冊別"></div>
+      <div id="lessonPick" class="lesson-pick" role="group" aria-label="課次（可以複選）"></div>
+      <p id="wordCount" class="word-count"></p>
+      <div class="toggles">
+        <label class="check"><input type="checkbox" id="mustOnly"><span><i data-ic="star"></i> 只練必背</span></label>
+      </div>
+      <div id="voiceRow" class="voice-row">
+        <label for="voiceSelect"><i data-ic="voice"></i> 念單字的聲音</label>
+        <div class="voice-pick">
+          <select id="voiceSelect"><option value="">自動挑選</option></select>
+          <button type="button" id="voiceTest" class="voice-test" aria-label="試聽"><i data-ic="sound"></i> 試聽</button>
+        </div>
+        <small>和朗讀練習、單字對戰用同一個設定</small>
+      </div>
+    </div>
+    <div class="setup-card">
+      <h2>2. 選練習方式</h2>
+      <p id="classNote" class="class-note" hidden><i data-ic="school"></i> 課堂模式：不記錄個人的熟練度星星，紀錄是本班共用的。</p>
+      <div class="mode-grid">
+        <button type="button" class="mode-card" data-mode="learn">
+          <span class="mode-ic"><i data-ic="bulb"></i></span>
+          <b>學習模式</b><small>5 個一組：認識 → 跟著念 → 選擇題 → 拼字</small>
+        </button>
+        <button type="button" class="mode-card" data-mode="cards">
+          <span class="mode-ic"><i data-ic="cards"></i></span>
+          <b>單字卡</b><small>翻卡片，選「會」或「還不會」</small>
+        </button>
+        <button type="button" class="mode-card" data-mode="match">
+          <span class="mode-ic"><i data-ic="match"></i></span>
+          <b>配對遊戲</b><small>英文配中文，比比看誰最快</small>
+        </button>
+      </div>
+      <div class="toggles">
+        <label class="check"><input type="checkbox" id="zhFirst"><span><i data-ic="cards"></i> 單字卡先看中文</span></label>
+      </div>
+      <button type="button" id="reviewBtn" class="review-btn"><i data-ic="calendar"></i> 今日複習<small id="reviewInfo"></small></button>
+      <p id="matchBest" class="best-info"></p>
+    </div>
+  </section>
+
+  <!-- 練習中 -->
+  <section id="practice" class="screen practice" hidden>
+    <div class="p-top">
+      <div class="p-title"><b id="pTitle"></b><span id="pSub"></span></div>
+      <button type="button" id="quitBtn" class="quit-btn"><i data-ic="flag"></i> 離開</button>
+    </div>
+    <div id="pBar" class="p-bar" aria-hidden="true"><i id="pFill"></i></div>
+    <div id="stage" class="stage scrollable" aria-live="polite"></div>
+  </section>
+
+  <script src="config.js"></script>
+  <script src="sheet.js"></script>
+  <script src="matcher.js"></script>
+  <script src="icons.js"></script>
+  <script src="voices.js"></script>
+  <script src="words.js"></script>
+  <script src="vocab.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 /* ============================================================
- *  單字對戰的圖示（內嵌 SVG，一般不需要修改）
+ *  單字對戰、單字練習的圖示（內嵌 SVG，一般不需要修改）
  *  舊型安卓的字型沒有表情符號（會變成方塊），所以畫面上的圖示都用 SVG 畫。
  *  用法：Icons.svg('sword')；HTML 裡寫 <i data-ic="sword"></i>，Icons.fill() 會換成圖示。
  * ============================================================ */
@@ -43,7 +43,17 @@ var Icons = (function () {
     sparkle: '<g stroke-linejoin="round"><path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2z" fill="' + GOLD + '" stroke="' + GOLD_D + '" stroke-width="1.2"/></g>',
     target: '<g ' + S + '><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></g>',
     repeat: '<g ' + S + '><path d="M4 11V9a3 3 0 013-3h12l-3-3M20 13v2a3 3 0 01-3 3H5l3 3"/></g>',
-    voice: '<g ' + S + '><circle cx="9" cy="8" r="4"/><path d="M2.5 20c.8-3.8 3.4-6 6.5-6s5.7 2.2 6.5 6M17 6.5a4 4 0 010 5M19.5 4a7.5 7.5 0 010 10"/></g>'
+    voice: '<g ' + S + '><circle cx="9" cy="8" r="4"/><path d="M2.5 20c.8-3.8 3.4-6 6.5-6s5.7 2.2 6.5 6M17 6.5a4 4 0 010 5M19.5 4a7.5 7.5 0 010 10"/></g>',
+    // 以下是「單字練習」用的
+    star0: '<path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="none" stroke="#b5a66b" stroke-width="1.4" stroke-linejoin="round"/>',
+    mic: '<g ' + S + '><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" fill-opacity=".25"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7"/></g>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+    check: '<path ' + S + ' stroke-width="2.6" d="M5 12.5l4.5 4.5L19 7"/>',
+    cards: '<g ' + S + '><rect x="3" y="7" width="13" height="14" rx="2" fill="currentColor" fill-opacity=".2"/><path d="M8 3.5h11a2 2 0 012 2V18"/></g>',
+    match: '<g ' + S + '><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" fill="currentColor" fill-opacity=".3"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" fill="currentColor" fill-opacity=".3"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></g>',
+    next: '<path ' + S + ' d="M5 12h14M13 6l6 6-6 6"/>',
+    school: '<g ' + S + '><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20l2-4M16 20l-2-4M7 8.5h6M7 11.5h4"/></g>',
+    calendar: '<g ' + S + '><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 14.5l2 2 4-4"/></g>'
   };
 
   // 回傳 SVG 字串；cls 可以加額外的 class
