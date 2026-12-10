@@ -42,7 +42,8 @@
 
   var state = {
     sheetId: sheetId, isDefault: sheetId === CONFIG.SHEET_ID, usingSample: false,
-    books: [], book: null, lessons: [], sel: [ALL]
+    books: [], book: null, lessons: [], sel: [ALL],
+    versions: {}   // 課本版本 { 七上: '康軒' }（「版本設定」分頁，只用在畫面顯示）
   };
 
   /* ================= 讀取單字 ================= */
@@ -387,6 +388,9 @@
     return state.sel.slice().sort(naturalSort).join('、');
   }
 
+  // 畫面上顯示的冊別（加上課本版本）；紀錄、網址還是用原本的冊別名稱
+  function bookLabel(name) { return SheetLoader.bookLabel(name, state.versions); }
+
   function updateTitle(where) {
     document.title = '單字對戰' + (where ? '｜' + where : '');
     $('#where').textContent = where || '';
@@ -414,7 +418,7 @@
   function renderSetup() {
     var books = $('#bookPick');
     books.innerHTML = state.books.map(function (b) {
-      return '<button type="button" class="book" data-book="' + esc(b.name) + '" aria-pressed="' + (b === state.book) + '">' + esc(b.name) + '</button>';
+      return '<button type="button" class="book" data-book="' + esc(b.name) + '" aria-pressed="' + (b === state.book) + '">' + esc(bookLabel(b.name)) + '</button>';
     }).join('');
     var chips = '<button type="button" class="chip-l" data-lesson="' + ALL + '" aria-pressed="' + (state.sel[0] === ALL) + '">全部</button>';
     chips += state.lessons.map(function (l) {
@@ -442,7 +446,7 @@
     $('#startBtn').disabled = !words.length;
     var rec = store.best[recordKey()];
     $('#bestInfo').innerHTML = rec ? Icons.svg('medal') + ' 你的最快紀錄：<b>' + fmtTime(rec.ms) + '</b>（最高連擊 ' + rec.combo + '）' : '還沒有紀錄，打倒魔王就會留下你的最快紀錄！';
-    updateTitle(state.book.name + ' ' + selLabel());
+    updateTitle(bookLabel(state.book.name) + ' ' + selLabel());
     $('#backLink').href = backUrl();
   }
 
@@ -673,7 +677,7 @@
     $('#quitBtn').classList.remove('confirm');
     updateBars();
     show('battle');
-    updateTitle(state.book.name + ' ' + selLabel() + (review ? ' 複習' : ''));
+    updateTitle(bookLabel(state.book.name) + ' ' + selLabel() + (review ? ' 複習' : ''));
     Snd.play('start');
     banner(Icons.svg('sword') + ' 戰鬥開始！', 'start');
     setTimeout(function () { if (g && !g.over) nextQuestion(); }, 900);
@@ -1138,8 +1142,9 @@
     var suffix = CONFIG.WORD_TAB_SUFFIX;
     SheetLoader.load(state.sheetId, {
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
-      tabNames: CONFIG.TABS.map(function (t) { return t + suffix; })
+      tabNames: CONFIG.TABS.map(function (t) { return t + suffix; }).concat([CONFIG.VERSION_TAB])
     }).then(function (res) {
+      state.versions = SheetLoader.versions(res.tabs);
       res.tabs.forEach(function (t) {
         if (t.name.slice(-suffix.length) !== suffix || !t.csv) return;
         var words = parseWords(t.csv);

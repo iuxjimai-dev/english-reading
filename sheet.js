@@ -198,6 +198,33 @@ var SheetLoader = (function () {
     }).map(function (x) { return x.t; });
   }
 
+  // 「版本設定」分頁：欄位「冊別」「版本」（「備註」不用）→ { 七上: '康軒', ... }
+  // 沒有這個分頁、欄位對不起來、或讀取失敗，都回傳空的 {}，網站照常只顯示冊別
+  function versions(tabs, tabName) {
+    tabName = tabName || (typeof CONFIG !== 'undefined' && CONFIG.VERSION_TAB) || '版本設定';
+    var out = {};
+    var tab = (tabs || []).filter(function (t) { return t && t.name === tabName && t.csv; })[0];
+    if (!tab) return out;
+    var table = parseCSV(tab.csv), hi = -1, bi = -1, vi = -1;
+    for (var i = 0; i < Math.min(5, table.length); i++) {
+      var head = table[i].map(function (c) { return String(c).trim(); });
+      if (head.indexOf('冊別') >= 0 && head.indexOf('版本') >= 0) { hi = i; bi = head.indexOf('冊別'); vi = head.indexOf('版本'); break; }
+    }
+    if (hi < 0) return out;
+    table.slice(hi + 1).forEach(function (r) {
+      var b = String(r[bi] || '').trim(), v = String(r[vi] || '').trim();
+      if (b && v && !out[b]) out[b] = v;
+    });
+    return out;
+  }
+
+  // 畫面上顯示的冊別名稱：「七上・康軒版」；沒有填版本就只顯示「七上」
+  function bookLabel(name, map) {
+    var v = map && map[name];
+    if (!v) return name;
+    return name + '・' + (/版$/.test(v) ? v : v + '版');
+  }
+
   var MESSAGES = {
     private: '這份試算表還沒有開放共用。請老師打開試算表，點右上角「共用」，把「一般存取權」改成「知道連結的任何人」＋「檢視者」。',
     notfound: '找不到這份試算表，網址可能貼錯了，或試算表已經被刪除。',
@@ -217,6 +244,8 @@ var SheetLoader = (function () {
     errorMessage: errorMessage,
     parseCSV: parseCSV,
     tableToData: tableToData,
-    parseHtmlview: parseHtmlview
+    parseHtmlview: parseHtmlview,
+    versions: versions,
+    bookLabel: bookLabel
   };
 })();

@@ -56,7 +56,7 @@
     btn.disabled = true;
     btn.textContent = '⏳ 讀取中…';
     $('#checkResult').innerHTML = '<p class="hint">正在讀取試算表，請稍等…</p>';
-    SheetLoader.load(id, { timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS, tabNames: CONFIG.TABS })
+    SheetLoader.load(id, { timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS, tabNames: CONFIG.TABS.concat([CONFIG.VERSION_TAB]) })
       .then(function (res) { report(id, res); }, function (err) {
         var causes = CAUSES[err.code] || CAUSES.http;
         showFail('<p class="big">❌ 讀不到這份試算表</p><p>可能的原因：</p><ul><li>' + causes.join('</li><li>') + '</li></ul>');
@@ -67,7 +67,15 @@
   function report(id, res) {
     var usable = SheetLoader.usableTabs(res.tabs, CONFIG.TABS);
     var notes = [];
+    var vers = SheetLoader.versions(res.tabs), hasVerTab = res.tabs.some(function (t) { return t.name === CONFIG.VERSION_TAB && t.csv; });
+    if (hasVerTab && !Object.keys(vers).length) notes.push('「' + esc(CONFIG.VERSION_TAB) + '」分頁找不到「冊別」「版本」這兩個欄位，或還沒有填，學生頁面只會顯示冊別。');
+    Object.keys(vers).forEach(function (b) {
+      if (!usable.some(function (t) { return t.name === b; }) && !res.tabs.some(function (t) { return t.name === b + CONFIG.WORD_TAB_SUFFIX; })) {
+        notes.push('「' + esc(CONFIG.VERSION_TAB) + '」填了「' + esc(b) + '」，但試算表裡沒有這一冊的句子或單字分頁（名稱要完全一樣）。');
+      }
+    });
     res.tabs.forEach(function (t) {
+      if (t.name === CONFIG.VERSION_TAB) return;   // 課本版本，不是句子分頁
       if (t.rows.length) {
         if (CONFIG.TABS.indexOf(t.name) < 0) notes.push('分頁「' + esc(t.name) + '」不是標準的冊別名稱（' + esc(CONFIG.TABS.join('、')) + '），學生頁面會照原名顯示，排在最後面。');
       } else if (t.error) {
@@ -107,13 +115,13 @@
       var l = lessonCount(t.rows);
       totalLessons += l;
       totalRows += t.rows.length;
-      return '<tr><td>' + esc(t.name) + '</td><td>' + l + ' 課</td><td>' + t.rows.length + ' 句</td></tr>';
+      return '<tr><td>' + esc(t.name) + '</td><td>' + (vers[t.name] ? esc(SheetLoader.bookLabel(t.name, vers).split('・')[1]) : '<span class="hint">（沒填）</span>') + '</td><td>' + l + ' 課</td><td>' + t.rows.length + ' 句</td></tr>';
     }).join('');
     $('#checkResult').innerHTML =
       '<div class="result-box ok">' +
         '<p class="big">✅ 讀取成功' + (res.title ? '：《' + esc(res.title) + '》' : '') + '</p>' +
         '<p>共 <b>' + usable.length + '</b> 冊、<b>' + totalLessons + '</b> 課、<b>' + totalRows + '</b> 句</p>' +
-        '<table class="summary"><thead><tr><th>冊別</th><th>課數</th><th>句數</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+        '<table class="summary"><thead><tr><th>冊別</th><th>版本</th><th>課數</th><th>句數</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
         (notes.length ? '<p class="hint">ℹ️ ' + notes.join('<br>ℹ️ ') + '</p>' : '') +
       '</div>';
 
@@ -121,7 +129,7 @@
     var sel = $('#tabSelect');
     var def = usable.some(function (t) { return t.name === CONFIG.DEFAULT_TAB; }) ? CONFIG.DEFAULT_TAB : usable[0].name;
     sel.innerHTML = usable.map(function (t) {
-      return '<option value="' + esc(t.name) + '"' + (t.name === def ? ' selected' : '') + '>' + esc(t.name) + '</option>';
+      return '<option value="' + esc(t.name) + '"' + (t.name === def ? ' selected' : '') + '>' + esc(SheetLoader.bookLabel(t.name, vers)) + '</option>';
     }).join('');
     $('#linkSection').hidden = false;
     updateLink();

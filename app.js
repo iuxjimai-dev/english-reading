@@ -64,6 +64,7 @@
     sheetTitle: '',
     usingSample: false,
     tabs: [],              // 有句子的冊別分頁
+    versions: {},          // 課本版本 { 七上: '康軒' }（「版本設定」分頁，畫面顯示用）
     tab: null,             // 目前的冊別
     rows: [],              // 目前冊別的句子
     lessons: [],
@@ -80,6 +81,8 @@
   if (!MODES.some(function (m) { return m.id === state.settings.mode; }) || !window.PracticeModes) state.settings.mode = 'read';
 
   function tabName() { return state.tab ? state.tab.name : ''; }
+  // 畫面上顯示的冊別（加上課本版本）；進度、網址、MP3 路徑都還是用原本的分頁名稱
+  function bookLabel(name) { return SheetLoader.bookLabel(name, state.versions); }
   function progKey(r) { return state.sheetId + '|' + tabName() + '|' + r.lesson + '_' + r.id; }
   function useAudioFiles() { return state.isDefault && !state.usingSample; }
   function audioUrl(r) {
@@ -524,7 +527,7 @@
   }
 
   function updateTitle(where) {
-    if (where === undefined) where = state.tab ? state.tab.name + (state.current ? ' ' + state.current : '') : '';
+    if (where === undefined) where = state.tab ? bookLabel(state.tab.name) + (state.current ? ' ' + state.current : '') : '';
     var name = siteName();
     $('#siteName').textContent = name;
     $('#where').textContent = where ? '｜' + where : '';
@@ -557,7 +560,7 @@
     box.hidden = false;
     box.innerHTML = state.tabs.map(function (t) {
       var on = state.tab && state.tab.name === t.name;
-      return '<button type="button" class="book" data-book="' + esc(t.name) + '" aria-pressed="' + on + '">' + esc(t.name) + '</button>';
+      return '<button type="button" class="book" data-book="' + esc(t.name) + '" aria-pressed="' + on + '">' + esc(bookLabel(t.name)) + '</button>';
     }).join('');
   }
 
@@ -697,7 +700,7 @@
     if (wantLesson) {
       var w = String(wantLesson).trim().toLowerCase();
       lesson = state.lessons.filter(function (l) { return l.toLowerCase() === w; })[0] || null;
-      if (!lesson) notice('🔍「' + esc(tab.name) + '」裡找不到「' + esc(wantLesson) + '」這一課，先顯示最新的一課。', { id: 'lesson' });
+      if (!lesson) notice('🔍「' + esc(bookLabel(tab.name)) + '」裡找不到「' + esc(wantLesson) + '」這一課，先顯示最新的一課。', { id: 'lesson' });
     }
     renderBooks();
     selectLesson(lesson || state.lessons[state.lessons.length - 1], !!updateUrl);
@@ -705,7 +708,7 @@
 
   function bookButtons() {
     return state.tabs.map(function (t) {
-      return '<button type="button" class="book" data-book="' + esc(t.name) + '">' + esc(t.name) + '</button>';
+      return '<button type="button" class="book" data-book="' + esc(t.name) + '">' + esc(bookLabel(t.name)) + '</button>';
     }).join('');
   }
 
@@ -837,6 +840,7 @@
   /* ---------------- 啟動 ---------------- */
   function start(result) {
     state.sheetTitle = result.title || '';
+    state.versions = SheetLoader.versions(result.tabs);
     state.tabs = SheetLoader.usableTabs(result.tabs, CONFIG.TABS);
     if (!state.tabs.length) {
       showFatal('📭 試算表裡還沒有句子',
@@ -895,7 +899,7 @@
     }
     SheetLoader.load(state.sheetId, {
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
-      tabNames: CONFIG.TABS.concat([params.get('tab') || ''])
+      tabNames: CONFIG.TABS.concat([params.get('tab') || '', CONFIG.VERSION_TAB])
     }).then(start, function (err) {
       console.warn('讀取試算表失敗：', err);
       if (state.isDefault) { startWithSample(err.code); return; }
