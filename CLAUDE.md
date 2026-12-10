@@ -1,7 +1,7 @@
 # 專案背景（給 Claude 看的）
 
 國中英文課文朗讀練習網站。學生用手機開啟，聽示範、點單字聽發音、用語音辨識檢查朗讀、錄音自己聽。
-另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」）、「單字對戰」遊戲（`battle.html`，見下方「單字對戰」），以及打魔王前先學單字的「單字練習」（`vocab.html`，見下方「單字練習」）。網址加 `?class=1` 是課堂模式（見下方「課堂模式」）。
+另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」）、「單字對戰」遊戲（`battle.html`，見下方「單字對戰」），以及打魔王前先學單字的「單字練習」（`vocab.html`，見下方「單字練習」）。課堂模式（教室大螢幕用）可以用按鈕切換或網址 `?class=1`（見下方「課堂模式」）。
 使用者是國中英文老師，不是工程師。
 
 - 網站：https://iuxjimai-dev.github.io/english-reading/
@@ -85,12 +85,14 @@
 - 圖示一律 `icons.js`（新增了 star0、mic、stop、check、cards、match、next、school、calendar），不要用表情符號。
 - `window.VocabPractice` 是給測試用的（`_run()`、`_state`、`exampleFor`、`pickPairs`）。測試：假試算表含「七上」句子＋「七上單字」（含認識字彙、不是必背、太短的字），`SpeechRecognition` 換成依 `window.__srNext` 回傳文字的假物件，依 `_run().q.answer`、`_run().sp` 作答；測完整學習流程、星星數、沒有語音辨識、今日複習排序、單字卡、配對紀錄、對戰加星、課堂模式、360×640～1920×1080 版面、釘住。
 
-## 課堂模式（網址 `?class=1`）
+## 課堂模式
 
-- `WordKit.CLASS_MODE`。三個頁面都會 `WordKit.showClassBadge()`（右下角 `.class-badge`，對戰／練習中移到上方中間；樣式在 `style.css`）。
+- `WordKit.CLASS_MODE` 在載入時決定：網址 `class=1` → 開（`CLASS_FROM_URL`，不改裝置設定）；`class=0` → 關，並刪掉 `enReadingPractice.classMode.v1`；沒帶 → 看 `enReadingPractice.classMode.v1` 是不是 `'1'`（這台裝置記住的）。
+- 開關：`WordKit.mountClassToggle(host)` 放一個 `#classToggle`（朗讀頁頁尾 `#classToggleHost`、對戰和單字練習選課畫面最下面）。開啟時 `confirmBox`（頁面內的 `#cmDialog`，**不用 alert／confirm**，Esc、點背景可關）顯示「這台裝置要切換成課堂模式嗎？課堂模式適合教室大螢幕：不記錄個人熟練度，紀錄是本班共用的。」確定後寫入 `classMode.v1='1'`，拿掉網址的 `class` 參數再重新載入。關閉：右下角 `#classBadge`（現在是按鈕）或開著的 `#classToggle` → 確認框「關閉課堂模式」→ 刪掉設定、拿掉網址 `class` 再重新載入。對戰／練習中（`in-battle`、`in-practice`）標籤 `pointer-events: none`。切換**只動 `classMode.v1`**，個人紀錄和 `class.v1` 都不能清。
+- 三個頁面都會 `WordKit.showClassBadge()`（右下角 `.class-badge`，對戰／練習中移到上方中間；樣式在 `style.css`）。
 - 不累積熟練度：`Stars.add` 在課堂模式直接不寫入。單字練習的選課畫面不顯示星星和今日複習，改顯示 `#classNote`。
 - 紀錄另外存在 `enReadingPractice.class.v1`＝`{ battle: { best: {...} }, match: { best: {...} } }`，key 格式和個人紀錄相同，畫面顯示「本班紀錄」。以後加「隱藏魔王」之類的解鎖，也要存在這裡（例如 `unlocks`），和個人的分開。寫入前先 `WordKit.classStore()` 重新讀，避免蓋掉另一頁寫的。
-- 連結要帶著 `class=1`：一律用 `WordKit.link(url)` 包起來（朗讀頁的 `#battleLink`、`#vocabLink`，對戰頁的返回和 `#vocabLink`，單字練習的返回、`#battleLink`、「去打魔王！」）。朗讀頁 `setUrl` 只改 tab／lesson，所以 class 會保留。
+- 網址 `class=1` 開的課堂模式，連結要帶著 `class=1`（用開關開的不用帶，`link` 只在 `CLASS_FROM_URL` 時加）：一律用 `WordKit.link(url)` 包起來（朗讀頁的 `#battleLink`、`#vocabLink`，對戰頁的返回和 `#vocabLink`，單字練習的返回、`#battleLink`、「去打魔王！」）。朗讀頁 `setUrl` 只改 tab／lesson，所以 class 會保留。
 
 ## 網址參數（`index.html`）
 
@@ -116,6 +118,7 @@
 - `enReadingPractice.wordStars.v1`：單字熟練度星星（見「單字練習」）。
 - `enReadingPractice.vocab.v1`、`enReadingPractice.vocab.settings.v1`：單字練習的配對紀錄、設定。
 - `enReadingPractice.class.v1`：課堂模式的本班紀錄（對戰、配對），和個人紀錄分開。
+- `enReadingPractice.classMode.v1`：這台裝置是否記住課堂模式（`'1'`）。
 - 改了 `CONFIG.SHEET_ID`，學生在舊試算表的進度不會帶過去。改 key 的格式前，要先寫好搬移舊資料的程式。
 
 ## MP3

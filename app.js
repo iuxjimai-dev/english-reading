@@ -886,7 +886,10 @@
   };
 
   function init() {
-    if (window.WordKit) WordKit.showClassBadge();   // 課堂模式（?class=1）的小標籤
+    if (window.WordKit) {   // 課堂模式：右下角小標籤、頁尾的開關
+      WordKit.showClassBadge();
+      WordKit.mountClassToggle(document.getElementById('classToggleHost'));
+    }
     renderModes();
     applySettings();
     setupVoices();

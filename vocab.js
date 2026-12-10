@@ -963,6 +963,7 @@
     detectFlexGap();
     Icons.fill();
     K.showClassBadge();
+    K.mountClassToggle($('#classToggleHost'));
     applySound();
     bindSetup();
     bindPage();

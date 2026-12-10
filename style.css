@@ -487,6 +487,34 @@ table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark);
   position: fixed; right: 8px; bottom: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 60;
   display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 99px;
   background: rgba(31, 54, 45, .88); color: #f5e27a; border: 2px solid #f5e27a;
-  font-size: .8rem; font-weight: 800; pointer-events: none;
+  font-size: .8rem; font-weight: 800; cursor: pointer; min-height: 32px; font-family: inherit;
 }
 .class-badge .ic { width: 1.1em; height: 1.1em; margin-right: 4px; flex: none; }
+/* 對戰、練習中不能點（避免誤觸中斷） */
+body.in-battle .class-badge, body.in-practice .class-badge { pointer-events: none; min-height: 0; }
+
+/* 「課堂模式」開關按鈕 */
+.class-toggle-row { text-align: center; margin: 14px 0 4px; }
+.class-toggle {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 16px; border-radius: 99px;
+  border: 2px dashed rgba(243, 240, 230, .55); background: rgba(0, 0, 0, .15); color: #f3f0e6; font-size: .95rem; font-weight: 700; font-family: inherit; cursor: pointer;
+}
+.class-toggle .ic { width: 1.2em; height: 1.2em; flex: none; }
+.class-toggle.on { border-style: solid; border-color: #d9b52f; background: #fff9db; color: #1f362d; }
+
+/* 頁面內的確認框 */
+.cm-dialog {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 100;
+  background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.cm-card {
+  width: 100%; max-width: 460px; max-height: 90%; overflow-y: auto; background: #fffdf4; color: #2a2a2a;
+  border-radius: 16px; padding: 18px 16px 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+.cm-msg { margin: 0 0 16px; font-size: 1.15rem; line-height: 1.6; font-weight: 700; }
+.cm-msg .ic { width: 1.3em; height: 1.3em; vertical-align: -.25em; margin-right: 4px; color: #2c4a3e; }
+.cm-actions { display: flex; gap: 10px; }
+.cm-btn { flex: 1 1 0; min-height: 52px; border-radius: 12px; font-size: 1.05rem; font-weight: 800; font-family: inherit; cursor: pointer; }
+.cm-cancel { border: 3px solid #2c4a3e; background: #fff; color: #2c4a3e; }
+.cm-ok { border: 3px solid #1f362d; background: #2c4a3e; color: #f5e27a; }
+.no-flexgap .cm-actions > * + * { margin-left: 10px; }

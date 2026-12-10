@@ -134,30 +134,105 @@ var WordKit = (function () {
     return out;
   }
 
-  /* ================= 課堂模式（網址 ?class=1） ================= */
-  // 教室共用的大螢幕：不累積個人的熟練度，紀錄改存成「本班紀錄」，和學生自己手機上的分開
+  /* ================= 課堂模式 ================= */
+  // 教室共用的大螢幕：不累積個人的熟練度，紀錄改存成「本班紀錄」，和學生自己手機上的分開。
+  // 開啟方式：網址 ?class=1（只有這次，連結會一直帶著），或按「課堂模式」開關（這台裝置記住，存在 CLASS_ON_KEY）。
+  // 網址 ?class=0 強制關閉，並清掉這台裝置記住的設定。切換只改這個開關，個人紀錄和本班紀錄都不會動。
+  var CLASS_ON_KEY = 'enReadingPractice.classMode.v1';
+  var CLASS_FROM_URL = false;
   var CLASS_MODE = (function () {
-    try { return new URLSearchParams(location.search).get('class') === '1'; } catch (e) { return false; }
+    var v = null;
+    try { v = new URLSearchParams(location.search).get('class'); } catch (e) { /* 忽略 */ }
+    if (v === '1') { CLASS_FROM_URL = true; return true; }
+    if (v === '0') { try { localStorage.removeItem(CLASS_ON_KEY); } catch (e) { /* 忽略 */ } return false; }
+    try { return localStorage.getItem(CLASS_ON_KEY) === '1'; } catch (e) { return false; }
   })();
 
-  // 網址加上 class=1（課堂模式時），在頁面之間切換才不會跑回個人模式
+  // 網址用 ?class=1 開的課堂模式：連到其他頁面時加上 class=1，才不會跑回個人模式
+  // （用開關開的不用加，這台裝置本來就記住了）
   function link(url) {
-    if (!CLASS_MODE) return url;
+    if (!CLASS_MODE || !CLASS_FROM_URL) return url;
     var hash = '', i = url.indexOf('#');
     if (i >= 0) { hash = url.slice(i); url = url.slice(0, i); }
     if (/[?&]class=1(&|$)/.test(url)) return url + hash;
     return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'class=1' + hash;
   }
 
-  // 右下角的「課堂模式」小標籤
+  function icon(name) { return typeof Icons !== 'undefined' ? Icons.svg(name) + ' ' : ''; }
+  function escHtml(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // 頁面內的確認框（不用 alert／confirm）
+  function confirmBox(msg, okText, cancelText, onOk) {
+    var old = document.getElementById('cmDialog');
+    if (old) old.parentNode.removeChild(old);
+    var back = document.createElement('div');
+    back.id = 'cmDialog';
+    back.className = 'cm-dialog';
+    back.innerHTML = '<div class="cm-card scrollable" role="dialog" aria-modal="true" aria-labelledby="cmMsg">' +
+      '<p id="cmMsg" class="cm-msg">' + icon('school') + escHtml(msg) + '</p>' +
+      '<div class="cm-actions"><button type="button" class="cm-btn cm-cancel" id="cmCancel">' + escHtml(cancelText) + '</button>' +
+      '<button type="button" class="cm-btn cm-ok" id="cmOk">' + escHtml(okText) + '</button></div></div>';
+    var prev = document.activeElement;
+    function close() {
+      document.removeEventListener('keydown', onKey, true);
+      if (back.parentNode) back.parentNode.removeChild(back);
+      if (prev && prev.focus) { try { prev.focus(); } catch (e) { /* 忽略 */ } }
+    }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    back.addEventListener('click', function (e) { if (e.target === back) close(); });
+    document.body.appendChild(back);
+    back.querySelector('#cmCancel').addEventListener('click', close);
+    back.querySelector('#cmOk').addEventListener('click', function () { close(); onOk(); });
+    document.addEventListener('keydown', onKey, true);
+    back.querySelector('#cmOk').focus();
+  }
+
+  // 切換後重新整理這一頁（網址的 class 參數拿掉，以這台裝置的設定為準）
+  function reloadWithout() {
+    try {
+      var u = new URL(location.href);
+      u.searchParams.delete('class');
+      location.replace(u.toString());
+    } catch (e) { location.reload(); }
+  }
+  function turnOn() {
+    try { localStorage.setItem(CLASS_ON_KEY, '1'); } catch (e) { /* 忽略 */ }
+    reloadWithout();
+  }
+  function turnOff() {
+    try { localStorage.removeItem(CLASS_ON_KEY); } catch (e) { /* 忽略 */ }
+    reloadWithout();
+  }
+  var ON_MSG = '這台裝置要切換成課堂模式嗎？課堂模式適合教室大螢幕：不記錄個人熟練度，紀錄是本班共用的。';
+  var OFF_MSG = '要關閉課堂模式，恢復成個人模式嗎？（本班紀錄和個人紀錄都會保留）';
+  function askOn() { confirmBox(ON_MSG, '切換成課堂模式', '取消', turnOn); }
+  function askOff() { confirmBox(OFF_MSG, '關閉課堂模式', '取消', turnOff); }
+
+  // 「課堂模式」開關按鈕，放進 host（選課畫面或頁尾）
+  function mountClassToggle(host) {
+    if (!host || host.querySelector('.class-toggle')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'class-toggle' + (CLASS_MODE ? ' on' : '');
+    b.id = 'classToggle';
+    b.setAttribute('aria-pressed', String(CLASS_MODE));
+    b.innerHTML = icon('school') + '<span>課堂模式：<b>' + (CLASS_MODE ? '開' : '關') + '</b></span>';
+    b.title = CLASS_MODE ? '按一下關閉課堂模式' : '教室大螢幕用：不記錄個人熟練度，紀錄是本班共用的';
+    b.addEventListener('click', function () { if (CLASS_MODE) askOff(); else askOn(); });
+    host.appendChild(b);
+  }
+
+  // 右下角的「課堂模式」小標籤：點了可以關閉課堂模式
   function showClassBadge() {
     if (!CLASS_MODE || document.getElementById('classBadge')) return;
-    var b = document.createElement('div');
+    var b = document.createElement('button');
+    b.type = 'button';
     b.id = 'classBadge';
     b.className = 'class-badge';
-    b.setAttribute('role', 'note');
-    b.innerHTML = (typeof Icons !== 'undefined' ? Icons.svg('school') + ' ' : '') + '課堂模式';
-    b.title = '課堂模式：不記錄個人熟練度，紀錄是本班共用的';
+    b.innerHTML = icon('school') + '課堂模式';
+    b.title = '課堂模式：不記錄個人熟練度，紀錄是本班共用的。點一下可以關閉';
+    b.setAttribute('aria-label', '課堂模式（點一下可以關閉）');
+    b.addEventListener('click', askOff);
     document.body.appendChild(b);
   }
 
@@ -267,7 +342,7 @@ var WordKit = (function () {
     closeness: closeness, zhMeanings: zhMeanings, distractors: distractors,
     shuffle: shuffle, rand: rand, naturalSort: naturalSort, lessonLabel: lessonLabel, norm: norm,
     loadJSON: loadJSON, saveJSON: saveJSON,
-    CLASS_MODE: CLASS_MODE, link: link, showClassBadge: showClassBadge, classStore: classStore, saveClassStore: saveClassStore,
+    CLASS_MODE: CLASS_MODE, CLASS_FROM_URL: CLASS_FROM_URL, link: link, showClassBadge: showClassBadge, mountClassToggle: mountClassToggle, askClassOn: askOn, askClassOff: askOff, classStore: classStore, saveClassStore: saveClassStore,
     Stars: Stars, starsHtml: starsHtml, wordKey: wordKey,
     makeSpeaker: makeSpeaker
   };

@@ -1019,6 +1019,7 @@
   function init() {
     Icons.fill();
     WordKit.showClassBadge();
+    WordKit.mountClassToggle($('#classToggleHost'));
     applySound();
     applyCompact();
     applyFs();
