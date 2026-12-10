@@ -35,7 +35,7 @@
   var params = new URLSearchParams(location.search);
   var rawSheet = params.get('sheet');
   var sheetId = rawSheet ? SheetLoader.extractSheetId(rawSheet) : CONFIG.SHEET_ID;
-  var bset = Object.assign({ hero: 'knight', sound: true, easy: false, mustOnly: false, lastBook: {} }, loadJSON(BSET_KEY, {}));
+  var bset = Object.assign({ hero: 'knight', sound: true, easy: false, mustOnly: false, compact: false, lastBook: {} }, loadJSON(BSET_KEY, {}));
   if (!bset.lastBook || typeof bset.lastBook !== 'object') bset.lastBook = {};
   var store = loadJSON(BEST_KEY, { best: {} });
   if (!store.best) store.best = {};
@@ -424,7 +424,81 @@
     if (HAS_DVH) return;
     document.body.style.height = document.body.classList.contains('in-battle') ? window.innerHeight + 'px' : '';
   }
-  window.addEventListener('resize', fitHeight);
+
+  /* ---------- 畫面不夠高時自動精簡（fit-1：戰鬥區只剩血條和小頭像；fit-2：字變小；fit-3：再更小） ---------- */
+  var fitLevel = 0;
+  function setFit(level) {
+    fitLevel = level;
+    for (var i = 1; i <= 3; i++) document.body.classList.toggle('fit-' + i, level >= i);
+  }
+  function tooTall() {
+    var b = $('#battle');
+    return b.scrollHeight > b.clientHeight + 1;
+  }
+  // reset＝畫面大小變了，重新從頭判斷；否則只會更精簡，不會在題目之間忽大忽小
+  function autoFit(reset) {
+    document.body.classList.toggle('compact', !!bset.compact);
+    if (!document.body.classList.contains('in-battle')) { setFit(0); return; }
+    var min = bset.compact ? 2 : 0, lv = reset ? min : Math.max(min, fitLevel);
+    setFit(lv);
+    // 戰鬥區被擠得太扁（角色看不清楚）也改用小頭像
+    if (lv === 0 && (tooTall() || $('#arena').clientHeight < 150)) setFit(lv = 1);
+    while (lv < 3 && tooTall()) setFit(++lv);
+  }
+  var resizeTimer = 0;
+  function onResize() {
+    fitHeight();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { autoFit(true); if (!$('#infoPanel').hidden) renderInfo(); }, 60);
+  }
+  window.addEventListener('resize', onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { if (!$('#infoPanel').hidden) renderInfo(); });
+
+  /* ---------- 縮小畫面、全螢幕 ---------- */
+  function applyCompact() {
+    var b = $('#compactBtn');
+    b.setAttribute('aria-pressed', String(!!bset.compact));
+    b.title = bset.compact ? '恢復大小' : '縮小畫面';
+    b.innerHTML = '🔍<span class="lbl">&nbsp;' + (bset.compact ? '恢復大小' : '縮小畫面') + '</span>';
+    autoFit(true);
+  }
+  var FS_OK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  function applyFs() {
+    var b = $('#fsBtn'), on = !!fsElement();
+    b.hidden = !FS_OK;
+    b.title = on ? '結束全螢幕' : '全螢幕';
+    b.innerHTML = (on ? '🗗' : '⛶') + '<span class="lbl">&nbsp;' + (on ? '結束全螢幕' : '全螢幕') + '</span>';
+  }
+  function toggleFs() {
+    var d = document, el = d.documentElement;
+    try {
+      var p = fsElement() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d)
+        : (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) { /* 瀏覽器不讓全螢幕就算了 */ }
+  }
+
+  /* ---------- 畫面資訊（給老師拍照回報） ---------- */
+  function renderInfo() {
+    var vv = window.visualViewport, de = document.documentElement, r = function (n) { return Math.round(n * 100) / 100; };
+    var rows = [
+      ['視窗', window.innerWidth + ' × ' + window.innerHeight],
+      ['網頁可用', de.clientWidth + ' × ' + de.clientHeight],
+      ['visualViewport', vv ? r(vv.width) + ' × ' + r(vv.height) + '，scale ' + r(vv.scale) + '，位移 ' + r(vv.offsetLeft) + ', ' + r(vv.offsetTop) : '不支援'],
+      ['devicePixelRatio', String(r(window.devicePixelRatio || 1))],
+      ['螢幕', screen.width + ' × ' + screen.height + (screen.orientation ? '（' + screen.orientation.type + '）' : '')],
+      ['觸控點數', String(navigator.maxTouchPoints || 0)],
+      ['縮小畫面', (bset.compact ? '開' : '關') + '，自動精簡等級 ' + fitLevel],
+      ['全螢幕', fsElement() ? '是' : (FS_OK ? '否' : '不支援')],
+      ['時間', new Date().toLocaleString('zh-TW')],
+      ['userAgent', navigator.userAgent]
+    ];
+    $('#infoList').innerHTML = rows.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('');
+  }
+  function openInfo() { renderInfo(); $('#infoPanel').hidden = false; $('#infoClose').focus(); }
+  function closeInfo() { $('#infoPanel').hidden = true; }
+  function infoOpen() { return !$('#infoPanel').hidden; }
 
   var g = null;
 
@@ -433,6 +507,7 @@
     // 對戰畫面剛好一個螢幕高、不捲動
     document.body.classList.toggle('in-battle', id === 'battle');
     fitHeight();
+    autoFit(true);
     window.scrollTo(0, 0);
   }
 
@@ -621,6 +696,7 @@
     $('#reveal').hidden = true;
     g.q = q;
     g.locked = false;
+    autoFit(false);
     $('#qCount').textContent = '第 ' + g.qIndex + ' 題';
     if (type === 'listen') say(w.en);
     startTimer(type === 'listen' ? CONFIG.BATTLE_SECONDS + CONFIG.BATTLE_LISTEN_BONUS_SECONDS : CONFIG.BATTLE_SECONDS);
@@ -635,7 +711,7 @@
     var fill = $('#timerFill');
     function frame(now) {
       if (g.timer !== t) return;
-      if (!document.hidden) {
+      if (!document.hidden && !infoOpen()) {
         t.left -= now - t.at;
         var s = Math.ceil(t.left / 1000);
         if (s < t.lastTick && s <= 3 && s > 0) Snd.play('tick');
@@ -853,7 +929,8 @@
   /* ================= 啟動 ================= */
   function applySound() {
     var b = $('#soundBtn');
-    b.textContent = bset.sound ? '🔊 音效開' : '🔇 音效關';
+    b.innerHTML = (bset.sound ? '🔊' : '🔇') + '<span class="lbl">&nbsp;' + (bset.sound ? '音效開' : '音效關') + '</span>';
+    b.title = bset.sound ? '音效開' : '音效關';
     b.setAttribute('aria-pressed', String(!!bset.sound));
   }
 
@@ -872,7 +949,16 @@
       bset.sound = !bset.sound; saveJSON(BSET_KEY, bset); applySound();
       if (bset.sound) Snd.play('attack', 1);
     });
+    $('#compactBtn').addEventListener('click', function () { bset.compact = !bset.compact; saveJSON(BSET_KEY, bset); applyCompact(); });
+    $('#fsBtn').addEventListener('click', toggleFs);
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) { document.addEventListener(ev, function () { applyFs(); onResize(); }); });
+    $('#infoBtn').addEventListener('click', openInfo);
+    $('#infoClose').addEventListener('click', closeInfo);
+    $('#infoPanel').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeInfo(); });
+    // iPhone Safari 不一定遵守 touch-action，另外擋掉兩指縮放
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
     document.addEventListener('keydown', function (e) {
+      if (infoOpen()) { if (e.key === 'Escape') closeInfo(); return; }
       if ($('#battle').hidden || !g || g.locked) return;
       var n = { '1': 0, '2': 1, '3': 2, '4': 3 }[e.key];
       if (n !== undefined) { var b = $all('.opt')[n]; if (b) answer(b); }
@@ -894,6 +980,8 @@
 
   function init() {
     applySound();
+    applyCompact();
+    applyFs();
     bindSetup();
     bindBattle();
     if (HAS_TTS) speechSynthesis.getVoices();

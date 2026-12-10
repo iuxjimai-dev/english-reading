@@ -237,6 +237,83 @@ body.in-battle #battleNotice { display: none; }
   .prompt { min-height: 110px; }
   .arena { max-height: 520px; }
 }
+/* ---------- 標題列按鈕 ---------- */
+.head-tools { flex: 0 0 auto; display: flex; gap: 6px; }
+.battle-head h1 { min-width: 0; }
+.head-btn[aria-pressed="true"]#compactBtn { background: var(--chalk); color: var(--board-dark); border-color: var(--chalk); }
+/* 窄螢幕只留圖示 */
+@media (max-width: 720px) {
+  .head-tools .lbl { display: none; }
+  .head-tools .head-btn { justify-content: center; min-width: 44px; font-size: 1.1rem; }
+}
+@media (max-width: 420px) { #backLink .lbl { display: none; } #backLink { min-width: 44px; justify-content: center; } }
+body.in-battle .battle-head h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- 畫面資訊 ---------- */
+.info-btn {
+  flex: 0 0 auto; width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  border: 1px solid rgba(243, 240, 230, .3); background: transparent; color: rgba(243, 240, 230, .55);
+  font-size: 1.05rem; line-height: 1;
+}
+.info-panel { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.info-panel[hidden] { display: none; }
+.info-card { background: var(--paper); color: var(--ink); border-radius: 16px; padding: 14px 16px; width: min(560px, 100%); max-height: 100%; overflow: auto; }
+.info-card h2 { margin: 0 0 4px; font-size: 1.2rem; color: var(--board-dark); }
+.info-tip { margin: 0 0 8px; color: var(--ink-soft); font-size: .95rem; }
+.info-list { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; font-size: 1rem; }
+.info-list dt { font-weight: 700; color: var(--board); white-space: nowrap; }
+.info-list dd { margin: 0; font-family: var(--en); word-break: break-all; }
+.info-close { width: 100%; justify-content: center; margin: 0; }
+
+/* ---------- 畫面不夠高時（battle.js 的 autoFit 依序加上 fit-1、fit-2、fit-3） ---------- */
+/* fit-1：戰鬥區只剩名字、血條和小頭像 */
+body.fit-1 .arena { flex: 0 0 auto; min-height: 0; max-height: none; padding: 6px 10px; gap: 90px; align-items: center; background: linear-gradient(180deg, #24443a 0%, #2c4a3e 100%); }
+body.fit-1 .fighter { flex-direction: row; align-items: center; gap: 8px; }
+body.fit-1 .boss-side { flex-direction: row-reverse; }
+body.fit-1 .sprite, body.fit-1 .sprite.boss.big { flex: 0 0 auto; width: 48px; height: 48px; max-width: none; }
+body.fit-1 .hp { flex: 1 1 auto; min-width: 0; font-size: .9rem; }
+body.fit-1 .boss-side .hp { text-align: right; }
+body.fit-1 .combo, body.fit-1 .combo.lv2, body.fit-1 .combo.lv3, body.fit-1 .combo.lv4 { top: 50%; translate: 0 -50%; font-size: 1.1rem; }
+body.fit-1 .banner { font-size: 1.5rem; }
+body.fit-1 .pop { font-size: 1.6rem; }
+body.fit-1 .pop.big { font-size: 2rem; }
+/* fit-2（也是「縮小畫面」）：字和按鈕變小，選項至少 44px 高 */
+body.fit-2 .battle-head { padding-top: calc(3px + env(safe-area-inset-top)); padding-bottom: 3px; border-bottom-width: 4px; }
+body.fit-2 .battle-head h1 { font-size: 1rem; }
+body.fit-2 .head-btn { min-height: 36px; padding: 2px 8px; }
+body.fit-2 .battle { gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+body.fit-2 .status-row .quit-btn { min-height: 36px; padding: 4px 12px; }
+body.fit-2 .qbox { padding: 6px 10px 8px; border-radius: 12px; }
+body.fit-2 .qtype { font-size: 1rem; margin-bottom: 2px; }
+body.fit-2 .prompt { min-height: 0; gap: 2px 10px; }
+body.fit-2 .prompt .word { font-size: 2.2rem; }
+body.fit-2 .prompt .word.zh { font-size: 1.9rem; }
+body.fit-2 .prompt .hint { font-size: 1.05rem; }
+body.fit-2 .say-btn { min-width: 44px; min-height: 44px; font-size: 1.25rem; }
+body.fit-2 .say-btn.big { width: 56px; height: 56px; font-size: 1.6rem; }
+body.fit-2 .options { gap: 8px; margin-top: 6px; }
+body.fit-2 .opt { min-height: 48px; padding: 4px 6px; font-size: 1.25rem; border-radius: 12px; }
+body.fit-2 .options.letters .opt { font-size: 1.8rem; }
+body.fit-2 .reveal { font-size: 1.1rem; padding: 6px 10px; top: 4px; }
+/* fit-3：再更精簡 */
+body.fit-3 .battle-head h1 .where { display: none; }
+body.fit-3 .arena { padding: 4px 10px; }
+body.fit-3 .sprite, body.fit-3 .sprite.boss.big { width: 38px; height: 38px; }
+body.fit-3 .hpnum { display: none; }
+body.fit-3 .qtype { font-size: .9rem; margin: 0; }
+body.fit-3 .prompt .word { font-size: 1.7rem; }
+body.fit-3 .prompt .word.zh { font-size: 1.5rem; }
+body.fit-3 .prompt .hint { font-size: .95rem; }
+body.fit-3 .say-btn.big { width: 48px; height: 48px; font-size: 1.4rem; animation: none; }
+body.fit-3 .opt { min-height: 44px; padding: 2px 6px; font-size: 1.1rem; }
+body.fit-3 .options { gap: 6px; }
+body.fit-3 .options.letters .opt { font-size: 1.5rem; }
+/* 「縮小畫面」時選課畫面也精簡一點 */
+body.compact .setup-card { padding: 10px 12px 12px; margin: 8px 0; }
+body.compact .hero-card .hero-img svg { width: 56px; height: 70px; }
+body.compact .boss-preview .boss-img svg { width: 72px; height: 72px; }
+body.compact .start-btn { min-height: 52px; font-size: 1.2rem; }
+
 @media (prefers-reduced-motion: reduce) {
   .sprite, .sprite.hero, .sprite.boss, .arena, .say-btn.big { animation: none !important; }
 }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW">
+<html lang="zh-Hant-TW" class="no-zoom">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -28,9 +28,13 @@
 </head>
 <body class="battle-page">
   <header class="board battle-head">
-    <a id="backLink" class="head-btn" href="index.html">← 朗讀練習</a>
+    <a id="backLink" class="head-btn" href="index.html" aria-label="回朗讀練習">←<span class="lbl">&nbsp;朗讀練習</span></a>
     <h1><span>⚔️ 單字對戰</span><span id="where" class="where"></span></h1>
-    <button type="button" id="soundBtn" class="head-btn" aria-pressed="true">🔊 音效開</button>
+    <div class="head-tools">
+      <button type="button" id="compactBtn" class="head-btn" aria-pressed="false" title="縮小畫面">🔍<span class="lbl">&nbsp;縮小畫面</span></button>
+      <button type="button" id="fsBtn" class="head-btn" title="全螢幕" hidden>⛶<span class="lbl">&nbsp;全螢幕</span></button>
+      <button type="button" id="soundBtn" class="head-btn" aria-pressed="true" title="音效">🔊<span class="lbl">&nbsp;音效開</span></button>
+    </div>
   </header>
 
   <div id="battleNotice" class="notice warn battle-notice" hidden></div>
@@ -79,6 +83,7 @@
       <span id="qCount" class="q-count"></span>
       <div id="timerBar" class="timer" aria-hidden="true"><i id="timerFill"></i></div>
       <button type="button" id="quitBtn" class="quit-btn">🏳️ 離開</button>
+      <button type="button" id="infoBtn" class="info-btn" aria-label="畫面資訊" title="畫面資訊">ⓘ</button>
     </div>
     <div class="qbox">
       <div id="question" class="question" aria-live="polite"></div>
@@ -89,6 +94,16 @@
 
   <!-- 結算 -->
   <section id="result" class="screen result" hidden></section>
+
+  <!-- 畫面資訊（給老師拍照回報問題） -->
+  <div id="infoPanel" class="info-panel" hidden>
+    <div class="info-card" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+      <h2 id="infoTitle">ⓘ 畫面資訊</h2>
+      <p class="info-tip">畫面顯示不正常時，把這個視窗拍照，回報問題時一起附上。</p>
+      <dl id="infoList" class="info-list"></dl>
+      <button type="button" id="infoClose" class="big-btn info-close">關閉</button>
+    </div>
+  </div>
 
   <script src="config.js"></script>
   <script src="sheet.js"></script>

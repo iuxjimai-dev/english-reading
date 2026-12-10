@@ -5,6 +5,9 @@
 (function () {
   'use strict';
 
+  // 禁止兩指縮放（CSS 的 touch-action 之外，iPhone Safari 另外擋）
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var HAS_TTS = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
   var STORE_KEY = 'enReadingPractice.v2';           // 進度：{ best: { "試算表ID|冊別|課次_編號": 最高分 } }

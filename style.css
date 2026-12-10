@@ -40,6 +40,11 @@ body {
 button, select { font: inherit; color: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
+/* 朗讀頁面、單字對戰（<html class="no-zoom">）：禁止兩指縮放和點兩下放大，仍然可以上下左右捲動 */
+html.no-zoom, html.no-zoom body { touch-action: pan-x pan-y; }
+html.no-zoom a, html.no-zoom button, html.no-zoom input, html.no-zoom select, html.no-zoom textarea,
+html.no-zoom label, html.no-zoom summary, html.no-zoom [role="button"] { touch-action: manipulation; }
+
 /* 標題：黑板 + 木框 */
 .board {
   text-align: center;
