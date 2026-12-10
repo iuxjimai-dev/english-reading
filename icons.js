@@ -60,6 +60,10 @@ var Icons = (function () {
     mystery: '<g stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" fill="#2a1747" stroke="#b78cff" stroke-width="1.6"/>' +
       '<path d="M9.2 9.3a2.9 2.9 0 115 2c-1 .9-2.2 1.4-2.2 3" fill="none" stroke="#f5e27a" stroke-width="2.2"/><circle cx="12" cy="17.6" r="1.2" fill="#f5e27a"/></g>',
     lock: '<g ' + S + '><rect x="5" y="10.5" width="14" height="10" rx="2" fill="currentColor" fill-opacity=".2"/><path d="M8 10.5V8a4 4 0 018 0v2.5M12 14.5v2.5"/></g>',
+    duo: '<g ' + S + '><circle cx="7.5" cy="8" r="3" fill="#e05a4f" stroke="#7a1c16"/><path d="M2.5 19c0-3.2 2.2-5.5 5-5.5s5 2.3 5 5.5z" fill="#e05a4f" stroke="#7a1c16"/>' +
+      '<circle cx="16.5" cy="8" r="3" fill="#4a8fd9" stroke="#1f4f80"/><path d="M11.5 19c0-3.2 2.2-5.5 5-5.5s5 2.3 5 5.5z" fill="#4a8fd9" stroke="#1f4f80"/></g>',
+    rotate: '<g ' + S + '><rect x="7" y="2.5" width="10" height="17" rx="2" transform="rotate(-90 12 11)"/><path d="M5 19.5a8 8 0 0 0 9 2.5M14 22l.2-2.6L11.6 19"/></g>',
+    keyboard: '<g ' + S + '><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8 14h8"/></g>',
     bolt: '<path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6z" fill="#ffd23f" stroke="#a87800" stroke-width="1.3" stroke-linejoin="round"/>'
   };
 

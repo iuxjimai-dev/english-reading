@@ -45,6 +45,12 @@
 
   <!-- 選課 -->
   <section id="setup" class="screen setup" hidden>
+    <div class="setup-card mode-card">
+      <div id="modePick" class="mode-pick" role="group" aria-label="模式">
+        <button type="button" class="mode-btn" data-mode="solo" aria-pressed="true"><i data-ic="sword"></i> 單人打魔王</button>
+        <button type="button" class="mode-btn" data-mode="duel" aria-pressed="false"><i data-ic="duo"></i> 雙人搶答</button>
+      </div>
+    </div>
     <div class="setup-card">
       <h2>1. 選冊別和課次</h2>
       <div id="bookPick" class="books pick-books" role="group" aria-label="冊別"></div>
@@ -67,22 +73,64 @@
         <small>和朗讀練習頁面用同一個設定</small>
       </div>
     </div>
-    <div class="setup-card">
+    <div class="setup-card solo-only">
       <h2>2. 選你的角色</h2>
       <div id="heroPick" class="hero-pick" role="group" aria-label="角色"></div>
     </div>
-    <div class="setup-card vs-card">
+    <div class="setup-card vs-card solo-only">
       <div id="bossPreview" class="boss-preview"></div>
       <p id="bestInfo" class="best-info"></p>
       <button type="button" id="startBtn" class="start-btn"><i data-ic="sword"></i> 開始對戰</button>
       <div id="hiddenEntry" class="hidden-entry" hidden></div>
     </div>
-    <div id="badgeCard" class="setup-card badge-card" hidden>
+    <div id="badgeCard" class="setup-card badge-card solo-only" hidden>
       <h2><i data-ic="badge"></i> 這一冊的徽章 <span id="badgeCount" class="badge-count"></span></h2>
       <div id="badgeShelf" class="badge-shelf"></div>
       <p id="badgeNote" class="badge-note"></p>
     </div>
+    <div class="setup-card duel-card duel-only">
+      <h2>2. 兩位玩家</h2>
+      <div class="duel-players">
+        <div class="player-box red">
+          <label for="redName"><b>紅方</b> 暱稱（可以不填）</label>
+          <input type="text" id="redName" maxlength="8" placeholder="紅方" autocomplete="off">
+          <div id="redHeroes" class="mini-heroes" role="group" aria-label="紅方的角色"></div>
+        </div>
+        <div class="player-box blue">
+          <label for="blueName"><b>藍方</b> 暱稱（可以不填）</label>
+          <input type="text" id="blueName" maxlength="8" placeholder="藍方" autocomplete="off">
+          <div id="blueHeroes" class="mini-heroes" role="group" aria-label="藍方的角色"></div>
+        </div>
+      </div>
+      <h3 class="handi-title">讓分（程度差比較多時使用）</h3>
+      <div id="handiPick" class="handi-pick" role="group" aria-label="讓分"></div>
+      <p class="duel-tips"><i data-ic="rotate"></i> 手機請橫放；兩人面對面，各按自己那一邊的選項，先答對的人攻擊對方。<br><i data-ic="keyboard"></i> 電腦鍵盤：紅方按 1 2 3 4，藍方按 7 8 9 0。</p>
+      <button type="button" id="duelStartBtn" class="start-btn duel-start"><i data-ic="duo"></i> 開始雙人搶答</button>
+    </div>
     <div id="classToggleHost" class="class-toggle-row"></div>
+  </section>
+
+  <!-- 雙人搶答 -->
+  <section id="duel" class="screen duel" hidden>
+    <div class="duel-bars">
+      <div class="dhp red"><b id="dName0"></b><div class="hpbar"><i id="dHp0"></i></div><span id="dHpNum0" class="hpnum"></span></div>
+      <div class="duel-mid">
+        <span id="dCount" class="q-count"></span>
+        <button type="button" id="dQuit" class="quit-btn"><i data-ic="flag"></i> 離開</button>
+      </div>
+      <div class="dhp blue"><b id="dName1"></b><div class="hpbar rtl"><i id="dHp1"></i></div><span id="dHpNum1" class="hpnum"></span></div>
+    </div>
+    <div class="duel-q">
+      <div id="dQuestion" class="question" aria-live="polite"></div>
+      <div id="dTimer" class="timer" aria-hidden="true"><i id="dTimerFill"></i></div>
+      <div id="dReveal" class="reveal" hidden aria-live="assertive"></div>
+    </div>
+    <div id="duelField" class="duel-field">
+      <div id="dSide0" class="duel-side red"><div id="dSprite0" class="dsprite left"></div><div id="dOpts0" class="dopts"></div></div>
+      <div id="dSide1" class="duel-side blue"><div id="dSprite1" class="dsprite right"></div><div id="dOpts1" class="dopts"></div></div>
+    </div>
+    <div id="dBanner" class="banner" hidden></div>
+    <div id="rotateHint" class="rotate-hint"><div><i data-ic="rotate"></i><p>請把手機橫放來雙人對戰</p></div></div>
   </section>
 
   <!-- 對戰 -->

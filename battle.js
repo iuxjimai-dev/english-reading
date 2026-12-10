@@ -591,6 +591,10 @@
     }
     $('#startBtn').disabled = !words.length;
     $('#bestInfo').innerHTML = bestHtml(false);
+    var duelMode = bset.mode === 'duel';
+    $('#setup').classList.toggle('duel', duelMode);
+    $all('.mode-btn').forEach(function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-mode') === 'duel') === duelMode)); });
+    renderDuelSetup();
     renderHidden();
     renderBadges();
     updateTitle(bookLabel(state.book.name) + ' ' + selLabel());
@@ -733,6 +737,7 @@
     document.body.classList.toggle('compact', !!bset.compact);
     clearSpriteSize();
     if (!document.body.classList.contains('in-battle')) { setFit(0); return; }
+    if ($('#battle').hidden) { setFit(0); duelFit(reset); return; }   // 雙人搶答有自己的精簡規則
     var min = bset.compact ? 2 : 0, lv = reset ? min : Math.max(min, fitLevel);
     setFit(lv);
     // 戰鬥區被擠得太扁（角色看不清楚）也改用小頭像
@@ -860,11 +865,13 @@
   var g = null;
 
   function show(id) {
-    ['setup', 'battle', 'result', 'loading'].forEach(function (s) { $('#' + s).hidden = s !== id; });
-    // 對戰畫面剛好一個螢幕高、不捲動
-    document.body.classList.toggle('in-battle', id === 'battle');
-    document.documentElement.classList.toggle('in-battle', id === 'battle');
-    if (id !== 'battle') hideFsHint();
+    ['setup', 'battle', 'duel', 'result', 'loading'].forEach(function (s) { $('#' + s).hidden = s !== id; });
+    // 對戰畫面（單人、雙人）剛好一個螢幕高、不捲動
+    var pin = id === 'battle' || id === 'duel';
+    document.body.classList.toggle('in-battle', pin);
+    document.documentElement.classList.toggle('in-battle', pin);
+    document.body.classList.toggle('in-duel', id === 'duel');
+    if (!pin) hideFsHint();
     fitHeight();
     autoFit(true);
     window.scrollTo(0, 0);
@@ -1283,6 +1290,403 @@
     $all('.say-word', r).forEach(function (b) { b.addEventListener('click', function () { say(last.wrong[+b.getAttribute('data-i')].en); }); });
   }
 
+  /* ================= 雙人搶答（同一台裝置，兩人面對面） ================= */
+  // 不累積熟練度、不記錄最快紀錄；題型只有看英文選中文、看中文選英文、聽發音選中文
+  var DUEL_KEYS = [['1', '2', '3', '4'], ['7', '8', '9', '0']];
+  var SIDE_NAME = ['紅方', '藍方'];
+  var dg = null;
+  var duelSet = bset.duel && typeof bset.duel === 'object' ? bset.duel : (bset.duel = {});
+  if (!Array.isArray(duelSet.players)) duelSet.players = [{ name: '', hero: 'knight' }, { name: '', hero: 'mage' }];
+  var handicap = 'none';   // 讓分每次打開頁面都從「不讓分」開始
+
+  function duelHeroKeys() { return HERO_ORDER.concat(heroUnlocked('guardian') ? ['guardian'] : []); }
+  function duelHero(i) {
+    var k = duelSet.players[i].hero, h = HEROES[k];
+    return h && (!h.locked || heroUnlocked(k)) ? h : HEROES[i ? 'mage' : 'knight'];
+  }
+  function duelName(i) { return (duelSet.players[i].name || '').trim() || SIDE_NAME[i]; }
+  function saveDuelSet() { saveJSON(BSET_KEY, bset); }
+
+  function renderDuelSetup() {
+    [0, 1].forEach(function (i) {
+      var box = $(i ? '#blueHeroes' : '#redHeroes'), cur = duelHero(i);
+      box.innerHTML = duelHeroKeys().map(function (k) {
+        return '<button type="button" class="mini-hero" data-p="' + i + '" data-hero="' + k + '" aria-pressed="' + (HEROES[k] === cur) + '" title="' + HEROES[k].name + '">' +
+          '<span class="hero-img">' + HEROES[k].svg + '</span><small>' + HEROES[k].name + '</small></button>';
+      }).join('');
+      var inp = $(i ? '#blueName' : '#redName');
+      if (document.activeElement !== inp) inp.value = duelSet.players[i].name || '';
+    });
+    var rate = Math.round(cfgNum(CONFIG.DUEL_HANDICAP_RATE, 0.3) * 100);
+    $('#handiPick').innerHTML = [['none', '不讓分'], ['red', '紅方血量 +' + rate + '%'], ['blue', '藍方血量 +' + rate + '%']].map(function (x) {
+      return '<button type="button" class="handi-btn handi-' + x[0] + '" data-h="' + x[0] + '" aria-pressed="' + (handicap === x[0]) + '">' + x[1] + '</button>';
+    }).join('');
+    $('#duelStartBtn').disabled = !selectedWords().length;
+  }
+
+  function bindDuelSetup() {
+    $('#modePick').addEventListener('click', function (e) {
+      var b = e.target.closest('.mode-btn'); if (!b) return;
+      bset.mode = b.getAttribute('data-mode') === 'duel' ? 'duel' : 'solo';
+      saveJSON(BSET_KEY, bset);
+      renderSetup();
+    });
+    ['#redHeroes', '#blueHeroes'].forEach(function (sel) {
+      $(sel).addEventListener('click', function (e) {
+        var b = e.target.closest('.mini-hero'); if (!b) return;
+        duelSet.players[+b.getAttribute('data-p')].hero = b.getAttribute('data-hero');
+        saveDuelSet(); renderDuelSetup(); Snd.play('attack', 1);
+      });
+    });
+    ['#redName', '#blueName'].forEach(function (sel, i) {
+      $(sel).addEventListener('input', function (e) { duelSet.players[i].name = e.target.value.slice(0, 8); saveDuelSet(); });
+    });
+    $('#handiPick').addEventListener('click', function (e) {
+      var b = e.target.closest('.handi-btn'); if (!b) return;
+      handicap = b.getAttribute('data-h'); renderDuelSetup();
+    });
+    $('#duelStartBtn').addEventListener('click', function () {
+      startDuel(selectedWords());
+      if (inBattle()) showFsHint();
+    });
+  }
+
+  // 手機直放時蓋一層「請橫放」，這時計時暫停、不能作答
+  var PORTRAIT_MQ = '(orientation: portrait) and (max-width: 599px)';
+  function rotateBlocked() { return !!(window.matchMedia && matchMedia(PORTRAIT_MQ).matches); }
+
+  function startDuel(words) {
+    if (!words.length) return;
+    Snd.ensure();
+    if (HAS_TTS) { try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* iPhone 要先喚醒語音 */ } }
+    var base = cfgNum(CONFIG.DUEL_HP, 100), rate = cfgNum(CONFIG.DUEL_HANDICAP_RATE, 0.3);
+    if (dg) { dg.over = true; duelStopTimer(); }
+    dg = {
+      words: words, queue: [], last: null, diff: bset.difficulty, q: null, qIndex: 0, resolved: true, over: false, timer: null, handicap: handicap,
+      p: [0, 1].map(function (i) {
+        var max = Math.round(base * (handicap === (i ? 'blue' : 'red') ? 1 + rate : 1));
+        return { name: duelName(i), hero: duelHero(i), hp: max, max: max, correct: 0, streak: 0, wrongQ: false, lockUntil: 0 };
+      })
+    };
+    [0, 1].forEach(function (i) {
+      var P = dg.p[i];
+      $('#dName' + i).textContent = SIDE_NAME[i] + (P.name !== SIDE_NAME[i] ? '・' + P.name : '');
+      $('#dSprite' + i).innerHTML = '<div class="dflip">' + P.hero.svg + '</div>';
+      $('#dSprite' + i).className = 'dsprite ' + (i ? 'right' : 'left');
+      $('#dSide' + i).className = 'duel-side ' + (i ? 'blue' : 'red');
+      $('#dOpts' + i).innerHTML = '';
+    });
+    $('#dQuestion').innerHTML = '';
+    $('#dReveal').hidden = true;
+    $('#dTimer').hidden = dg.diff === 'easy';
+    $('#dTimerFill').style.width = '100%';
+    $('#dCount').textContent = '';
+    $('#dQuit').innerHTML = Icons.svg('flag') + ' 離開';
+    $('#dQuit').classList.remove('confirm');
+    duelBars();
+    show('duel');
+    updateTitle(bookLabel(state.book.name) + ' ' + selLabel() + ' 雙人搶答');
+    Snd.play('start');
+    duelBanner(Icons.svg('duo') + ' 雙人搶答開始！', 'start');
+    var cur = dg;
+    setTimeout(function () { if (dg === cur && !cur.over) duelNext(); }, 900);
+  }
+
+  function duelBars() {
+    dg.p.forEach(function (P, i) {
+      var hp = Math.max(0, P.hp);
+      $('#dHp' + i).style.width = (hp / P.max * 100) + '%';
+      $('#dHp' + i).classList.toggle('low', hp / P.max <= 0.3);
+      $('#dHpNum' + i).textContent = hp + ' / ' + P.max;
+    });
+  }
+
+  function duelBanner(html, cls) {
+    var b = $('#dBanner');
+    b.innerHTML = html; b.className = 'banner ' + (cls || ''); b.hidden = false;
+    restart(b, 'show');
+    clearTimeout(duelBanner.t);
+    duelBanner.t = setTimeout(function () { b.hidden = true; }, 1100);
+  }
+
+  function duelWord() {
+    if (!dg.queue.length) {
+      var q = shuffle(dg.words);
+      if (q.length > 1 && q[0] === dg.last) q.push(q.shift());
+      dg.queue = q;
+    }
+    return (dg.last = dg.queue.shift());
+  }
+  function duelType() {
+    var c = [['en2zh', 3], ['zh2en', 2]];
+    if (HAS_TTS) c.push(['listen', 2]);
+    var t = c.reduce(function (s, x) { return s + x[1]; }, 0), r = Math.random() * t;
+    for (var i = 0; i < c.length; i++) { r -= c[i][1]; if (r < 0) return c[i][0]; }
+    return 'en2zh';
+  }
+  // 兩邊選項一樣、順序不一樣
+  function duelOrders(n) {
+    var idx = []; for (var i = 0; i < n; i++) idx.push(i);
+    var a = shuffle(idx), b = shuffle(idx), tries = 0;
+    while (n > 1 && b.join() === a.join() && tries++ < 20) b = shuffle(idx);
+    return [a, b];
+  }
+
+  function duelNext() {
+    if (!dg || dg.over) return;
+    var w = duelWord(), type = duelType(), q = { w: w, type: type };
+    var pool = state.book.words.concat(dg.words);
+    var field = type === 'zh2en' ? 'en' : 'zh';
+    q.answer = w[field];
+    q.options = shuffle(WordKit.distractors(w, field, 3, pool).concat(w[field]));
+    dg.qIndex++;
+    var pos = w.pos ? '<span class="pos">' + esc(w.pos) + '</span>' : '';
+    var box = $('#dQuestion');
+    if (type === 'zh2en') box.innerHTML = '<p class="qtype">' + Icons.svg('en') + ' 哪一個是這個意思？</p><div class="prompt"><span class="word zh">' + esc(w.zh) + '</span>' + pos + '</div>';
+    else if (type === 'listen') box.innerHTML = '<p class="qtype">' + Icons.svg('ear') + ' 聽發音，選出中文意思</p><div class="prompt listen"><button type="button" class="say-btn big" aria-label="再聽一次">' + Icons.svg('sound') + '</button><span class="replay-hint">點喇叭再聽一次</span></div>';
+    else box.innerHTML = '<p class="qtype">' + Icons.svg('book') + ' 這個單字是什麼意思？</p><div class="prompt"><span class="word" lang="en">' + esc(w.en) + '</span>' + pos +
+      '<button type="button" class="say-btn" aria-label="聽發音">' + Icons.svg('sound') + '</button></div>';
+    var orders = duelOrders(q.options.length);
+    q.orders = orders;
+    [0, 1].forEach(function (i) {
+      var P = dg.p[i]; P.wrongQ = false; P.lockUntil = 0;
+      var side = $('#dSide' + i);
+      side.classList.remove('locked', 'got', 'shake');
+      $('#dOpts' + i).className = 'dopts' + (type === 'zh2en' ? ' en' : '');
+      $('#dOpts' + i).innerHTML = orders[i].map(function (oi, k) {
+        return '<button type="button" class="dopt" data-p="' + i + '" data-i="' + oi + '"' + (type === 'zh2en' ? ' lang="en"' : '') + '>' +
+          '<kbd>' + DUEL_KEYS[i][k] + '</kbd><span>' + esc(q.options[oi]) + '</span></button>';
+      }).join('');
+    });
+    $('#dReveal').hidden = true;
+    $('#dCount').textContent = '第 ' + dg.qIndex + ' 題';
+    dg.q = q;
+    dg.resolved = false;
+    duelFit(false);
+    if (type === 'listen') say(w.en);
+    var sec = baseSeconds(dg.diff);
+    if (sec) duelStartTimer(type === 'listen' ? sec + CONFIG.BATTLE_LISTEN_BONUS_SECONDS : sec);
+  }
+
+  function duelStartTimer(sec) {
+    duelStopTimer();
+    var t = { total: sec * 1000, left: sec * 1000, at: performance.now(), raf: 0, lastTick: Math.ceil(sec) }, cur = dg;
+    dg.timer = t;
+    var fill = $('#dTimerFill');
+    function frame(now) {
+      if (dg !== cur || cur.timer !== t) return;
+      if (!document.hidden && !infoOpen() && !rotateBlocked()) {
+        t.left -= now - t.at;
+        var s = Math.ceil(t.left / 1000);
+        if (s < t.lastTick && s <= 3 && s > 0) Snd.play('tick');
+        t.lastTick = s;
+      }
+      t.at = now;
+      fill.style.width = Math.max(0, t.left / t.total * 100) + '%';
+      fill.classList.toggle('hurry', t.left < 3000);
+      if (t.left <= 0) { duelStopTimer(); duelNoWinner(true); return; }
+      t.raf = requestAnimationFrame(frame);
+    }
+    fill.style.width = '100%';
+    t.raf = requestAnimationFrame(frame);
+  }
+  function duelStopTimer() { if (dg && dg.timer) { cancelAnimationFrame(dg.timer.raf); dg.timer = null; } }
+
+  // 作答：pi＝哪一方（0 紅、1 藍），oi＝選項在 q.options 裡的位置
+  function duelAnswer(pi, oi, btn) {
+    if (!dg || dg.over || dg.resolved || !dg.q || rotateBlocked()) return;
+    var P = dg.p[pi], q = dg.q, now = Date.now();
+    if (!P || now < P.lockUntil || (btn && btn.disabled)) return;
+    btn = btn || $all('#dOpts' + pi + ' .dopt').filter(function (b) { return +b.getAttribute('data-i') === oi; })[0];
+    if (!btn) return;
+    if (norm(q.options[oi]) === norm(q.answer)) {
+      dg.resolved = true;
+      duelStopTimer();
+      stopSpeech();
+      P.correct++; P.streak++;
+      dg.p[1 - pi].streak = 0;
+      btn.classList.add('right');
+      $('#dSide' + pi).classList.add('got');
+      $all('#duelField .dopt').forEach(function (b) { b.disabled = true; });
+      var dmg = damageFor(P.streak), cur = dg;
+      duelAttack(pi, dmg).then(function () {
+        if (dg !== cur || cur.over) return;
+        if (cur.p[1 - pi].hp <= 0) return duelFinish(pi);
+        setTimeout(function () { if (dg === cur && !cur.over) duelNext(); }, 250);
+      });
+    } else {
+      P.wrongQ = true; P.streak = 0;
+      P.lockUntil = now + cfgNum(CONFIG.DUEL_LOCK_SECONDS, 1) * 1000;
+      btn.classList.add('wrong');
+      btn.disabled = true;
+      var side = $('#dSide' + pi);
+      side.classList.add('locked');
+      restart(side, 'shake');
+      Snd.play('wrong');
+      var cur2 = dg, until = P.lockUntil;
+      setTimeout(function () { if (dg === cur2 && P.lockUntil === until) side.classList.remove('locked'); }, until - now);
+      if (dg.p[0].wrongQ && dg.p[1].wrongQ) duelNoWinner(false);
+    }
+  }
+
+  // 兩人都答錯、或時間到：直接換下一題，雙方都不扣血
+  function duelNoWinner(timeUp) {
+    if (!dg || dg.resolved || dg.over) return;
+    dg.resolved = true;
+    duelStopTimer();
+    var q = dg.q, w = q.w, cur = dg;
+    $all('#duelField .dopt').forEach(function (b) {
+      b.disabled = true;
+      if (norm(q.options[+b.getAttribute('data-i')]) === norm(q.answer)) b.classList.add('right');
+    });
+    var r = $('#dReveal');
+    r.innerHTML = (timeUp ? Icons.svg('clock') + ' 時間到！' : '兩邊都答錯了！') + '<br>正確答案：<b lang="en">' + esc(w.en) + '</b> ' + (w.pos ? '<span class="pos">' + esc(w.pos) + '</span> ' : '') + esc(w.zh);
+    r.hidden = false;
+    var showMs = CONFIG.SHOW_ANSWER_SECONDS * 1000;
+    var spoken = wait(300).then(function () { return dg === cur && !cur.over ? say(w.en) : null; });
+    Promise.all([wait(showMs), Promise.race([spoken, wait(showMs + 2500)])]).then(function () {
+      if (dg === cur && !cur.over) duelNext();
+    });
+  }
+
+  function duelCenter(el) {
+    var a = $('#duel').getBoundingClientRect(), r = el.getBoundingClientRect();
+    return { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2, w: r.width, h: r.height };
+  }
+  function duelPop(text, at, cls) {
+    var d = document.createElement('div');
+    d.className = 'pop ' + (cls || '');
+    d.textContent = text;
+    d.style.left = at.x + 'px';
+    d.style.top = (at.y - at.h * 0.3) + 'px';
+    $('#duel').appendChild(d);
+    setTimeout(function () { d.remove(); }, 1100);
+  }
+  function duelAttack(pi, dmg) {
+    return new Promise(function (resolve) {
+      var me = $('#dSprite' + pi), foe = $('#dSprite' + (1 - pi)), P = dg.p[pi], combo = P.streak;
+      restart(me, 'atk');
+      Snd.play('attack', combo);
+      var from = duelCenter(me), to = duelCenter(foe), size = Math.min(110, 34 + combo * 8);
+      var p = document.createElement('div');
+      p.className = 'proj';
+      p.innerHTML = PROJ[P.hero.proj];
+      p.style.width = size + 'px'; p.style.height = size + 'px';
+      p.style.left = (from.x - size / 2) + 'px'; p.style.top = (from.y - size / 2) + 'px';
+      $('#duel').appendChild(p);
+      var dx = to.x - from.x, dy = to.y - from.y, dur = 360;
+      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (p.animate && !reduce) {
+        p.animate([
+          { transform: 'translate(0,0) rotate(0deg) scale(.6)' },
+          { transform: 'translate(' + dx + 'px,' + (dy - 30) + 'px) rotate(' + (P.hero.proj === 'chalk' ? 0 : 540) + 'deg) scale(1.1)' }
+        ], { duration: dur, easing: 'ease-in' });
+      }
+      setTimeout(function () {
+        p.remove();
+        if (!dg) return resolve();
+        var F = dg.p[1 - pi];
+        F.hp = Math.max(0, F.hp - dmg);
+        duelBars();
+        restart(foe, 'hurt');
+        Snd.play('hit', combo);
+        duelPop('-' + dmg, to, 'dmg' + (combo >= 3 ? ' big' : ''));
+        setTimeout(resolve, 450);
+      }, reduce ? 50 : dur);
+    });
+  }
+
+  function duelFinish(winner) {
+    if (!dg || dg.over) return;
+    dg.over = true;
+    duelStopTimer();
+    stopSpeech();
+    var W = dg.p[winner];
+    $('#dSprite' + (1 - winner)).classList.add('down');
+    $('#dSprite' + winner).classList.add('victory');
+    Snd.play('win');
+    duelBanner(Icons.svg('trophy') + ' ' + esc(W.name) + ' 獲勝！', 'win');
+    var last = dg;
+    setTimeout(function () { if (dg === last) renderDuelResult(last, winner); }, 1400);
+  }
+
+  function renderDuelResult(d, winner) {
+    var W = d.p[winner], r = $('#result');
+    r.innerHTML = '<div class="result-card duel-result">' +
+      '<h2 class="win">' + Icons.svg('trophy') + ' 勝利！</h2>' +
+      '<div class="duel-winner ' + (winner ? 'blue' : 'red') + '"><span class="hero-img">' + W.hero.svg + '</span>' +
+        '<span><small>' + SIDE_NAME[winner] + '</small><b>' + esc(W.name) + '</b> 獲勝！</span></div>' +
+      '<div class="stats duel-stats">' +
+        '<div class="red"><span>' + esc(d.p[0].name) + ' 答對</span><b>' + d.p[0].correct + ' 題</b></div>' +
+        '<div><span>一共</span><b>' + d.qIndex + ' 題</b></div>' +
+        '<div class="blue"><span>' + esc(d.p[1].name) + ' 答對</span><b>' + d.p[1].correct + ' 題</b></div></div>' +
+      (d.handicap !== 'none' ? '<p class="best">' + Icons.svg('note') + ' 這場' + SIDE_NAME[d.handicap === 'red' ? 0 : 1] + '血量 +' + Math.round(cfgNum(CONFIG.DUEL_HANDICAP_RATE, 0.3) * 100) + '%（讓分）。</p>' : '') +
+      '<div class="result-actions">' +
+        '<button type="button" class="big-btn" id="duelAgain">' + Icons.svg('repeat') + ' 再戰一場</button>' +
+        '<button type="button" class="big-btn ghost" id="duelSwap">' + Icons.svg('duo') + ' 交換位置再戰</button>' +
+        '<button type="button" class="big-btn ghost" id="toSetup">' + Icons.svg('books') + ' 換一課</button>' +
+      '</div></div>';
+    show('result');
+    $('#duelAgain').addEventListener('click', function () { handicap = d.handicap; startDuel(d.words); });
+    $('#duelSwap').addEventListener('click', function () {
+      duelSet.players.reverse();
+      saveDuelSet();
+      handicap = d.handicap === 'red' ? 'blue' : d.handicap === 'blue' ? 'red' : 'none';
+      startDuel(d.words);
+    });
+    $('#toSetup').addEventListener('click', function () { dg = null; renderSetup(); show('setup'); });
+  }
+
+  // 畫面太矮時精簡（duel-tight-1、duel-tight-2）
+  function duelFit(reset) {
+    var el = $('#duel'); if (!el || el.hidden) return;
+    var lv = reset ? 0 : (el.getAttribute('data-tight') | 0);
+    function set(n) { lv = n; el.setAttribute('data-tight', n); el.classList.toggle('tight-1', n >= 1); el.classList.toggle('tight-2', n >= 2); }
+    set(lv);
+    while (lv < 2 && el.scrollHeight > el.clientHeight + 1) set(lv + 1);
+  }
+
+  function bindDuel() {
+    var field = $('#duelField');
+    function press(target) {
+      var b = target && target.closest ? target.closest('.dopt') : null;
+      if (b) duelAnswer(+b.getAttribute('data-p'), +b.getAttribute('data-i'), b);
+    }
+    // 兩個人可能同時按：用 pointerdown／touchstart（每一根手指都算），不等 click
+    if (window.PointerEvent) {
+      field.addEventListener('pointerdown', function (e) { if (e.button > 0) return; press(e.target); });
+    } else {
+      field.addEventListener('touchstart', function (e) {
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i];
+          press(document.elementFromPoint(t.clientX, t.clientY) || t.target);
+        }
+        if (e.cancelable) e.preventDefault();
+      }, { passive: false });
+      field.addEventListener('mousedown', function (e) { press(e.target); });
+    }
+    // 用 Tab 移到按鈕再按 Enter（鍵盤操作）也可以
+    field.addEventListener('click', function (e) { if (e.detail === 0) press(e.target); });
+    $('#dQuestion').addEventListener('click', function (e) { if (e.target.closest('.say-btn') && dg && dg.q) say(dg.q.w.en); });
+    $('#dQuit').addEventListener('click', function () {
+      var b = $('#dQuit');
+      if (!b.classList.contains('confirm')) { b.classList.add('confirm'); b.textContent = '再按一次離開'; return; }
+      if (dg) { dg.over = true; duelStopTimer(); }
+      stopSpeech();
+      dg = null;
+      renderSetup();
+      show('setup');
+    });
+  }
+  function duelKey(key) {
+    if (!dg || $('#duel').hidden) return false;
+    for (var i = 0; i < 2; i++) {
+      var k = DUEL_KEYS[i].indexOf(key);
+      if (k >= 0) { var b = $all('#dOpts' + i + ' .dopt')[k]; if (b) duelAnswer(i, +b.getAttribute('data-i'), b); return true; }
+    }
+    return false;
+  }
+
   /* ================= 啟動 ================= */
   function applySound() {
     var b = $('#soundBtn');
@@ -1320,6 +1724,8 @@
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
     document.addEventListener('keydown', function (e) {
       if (infoOpen()) { if (e.key === 'Escape') closeInfo(); return; }
+      if (e.repeat) return;
+      if (duelKey(e.key)) return;
       if ($('#battle').hidden || !g || g.locked) return;
       var n = { '1': 0, '2': 1, '3': 2, '4': 3 }[e.key];
       if (n !== undefined) { var b = $all('.opt')[n]; if (b) answer(b); }
@@ -1348,6 +1754,8 @@
     applyFs();
     bindSetup();
     bindBattle();
+    bindDuelSetup();
+    bindDuel();
     setupVoices();
     if (rawSheet && !sheetId) {
       useSample('網址裡的試算表代碼看不懂。');
@@ -1379,5 +1787,5 @@
   window.BattleQuiz = {
     _snd: Snd, _words: function () { return g && g.words; }, _pool: function () { return state.book.words; }, _q: function () { return g && g.q; },
     closeness: closeness, distractors: distractors, zhMeanings: zhMeanings, spellSlots: spellSlots, spellable: spellable, makeSpell: makeSpell,
-    _g: function () { return g; }, _pickType: function (w) { return pickType(w); }, speedSeconds: speedSeconds, hiddenBossFor: hiddenBossFor, HIDDEN_TYPES: HIDDEN_TYPES, HEROES: HEROES };
+    _g: function () { return g; }, _dg: function () { return dg; }, _pickType: function (w) { return pickType(w); }, speedSeconds: speedSeconds, hiddenBossFor: hiddenBossFor, HIDDEN_TYPES: HIDDEN_TYPES, HEROES: HEROES };
 })();

@@ -457,3 +457,154 @@ body.fit-1 .arena.hidden-fight { background: linear-gradient(180deg, #160b2e 0%,
 /* ---------- 單字練習入口 ---------- */
 body.in-battle .vocab-link { display: none; }
 body.in-battle .class-badge { bottom: auto; top: 4px; top: calc(4px + env(safe-area-inset-top)); right: 50%; margin-right: -40px; font-size: .7rem; padding: 1px 7px; }
+
+/* ================= 雙人搶答 ================= */
+/* 選課畫面：模式選擇 */
+.mode-card { padding: 10px; }
+.mode-pick { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 8px; gap: 8px; }
+.mode-btn {
+  min-height: 56px; padding: 6px 8px; border-radius: 14px; border: 3px solid #b9cfc4; background: #fff;
+  color: var(--board-dark); font-size: 1.15rem; font-weight: 900;
+}
+.mode-btn .ic { width: 26px; height: 26px; vertical-align: -6px; }
+.mode-btn[aria-pressed="true"] { border-color: #d9b52f; background: var(--chalk); box-shadow: 0 0 0 3px rgba(245, 226, 122, .6); }
+.setup.duel .solo-only { display: none !important; }
+.setup:not(.duel) .duel-only { display: none !important; }
+.duel-players { display: grid; grid-template-columns: 1fr; grid-gap: 10px; gap: 10px; }
+@media (min-width: 560px) { .duel-players { grid-template-columns: 1fr 1fr; } }
+.player-box { border-radius: 14px; padding: 10px; border: 3px solid #e7b3ad; background: #fff3f1; }
+.player-box.blue { border-color: #a9c6ea; background: #eef5ff; }
+.player-box label { display: block; font-weight: 700; color: var(--ink-soft); margin-bottom: 4px; }
+.player-box.red label b { color: #c0392b; }
+.player-box.blue label b { color: #1f5fa8; }
+.player-box input { width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 2px solid #c9d3cf; font-size: 1.1rem; }
+.mini-heroes { display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: 6px; gap: 6px; margin-top: 8px; }
+.mini-hero {
+  display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 2px;
+  border-radius: 12px; border: 3px solid #d6e0da; background: #fff; color: var(--ink);
+}
+.mini-hero .hero-img svg { width: 44px; height: 55px; display: block; }
+.mini-hero small { font-size: .72rem; line-height: 1.2; }
+.mini-hero[aria-pressed="true"] { border-color: #d9b52f; background: #fff9db; }
+.handi-title { margin: 14px 0 6px; font-size: 1rem; color: var(--board-dark); }
+.handi-pick { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 6px; gap: 6px; }
+.handi-btn { min-height: 48px; padding: 4px; border-radius: 12px; border: 3px solid #b9cfc4; background: #fff; color: var(--board-dark); font-weight: 800; font-size: .95rem; }
+.handi-btn[aria-pressed="true"] { border-color: #d9b52f; background: var(--chalk); }
+.handi-btn.handi-red[aria-pressed="true"] { border-color: #c0392b; background: #ffe1dd; }
+.handi-btn.handi-blue[aria-pressed="true"] { border-color: #1f5fa8; background: #dcebff; }
+.duel-tips { margin: 12px 0; color: var(--ink-soft); font-weight: 700; font-size: .95rem; line-height: 1.6; }
+.duel-tips .ic { width: 20px; height: 20px; vertical-align: -5px; }
+.duel-start { background: #6a3fc9; border-color: #4a2a99; box-shadow: 0 5px 0 #2e1466; }
+.duel-start:active { box-shadow: 0 2px 0 #2e1466; }
+
+/* 對戰畫面：整個寬度，上面雙方血條 → 題目（正中間）→ 左紅右藍各自的角色和選項 */
+.screen.duel { max-width: none; margin: 0; }
+.duel {
+  position: relative; overflow: hidden;
+  flex: 1 1 auto; min-height: 0; width: 100%;
+  display: flex; flex-direction: column; padding: 6px 10px 8px;
+}
+.duel > * + * { margin-top: 6px; }
+.duel-bars { flex: 0 0 auto; display: flex; align-items: center; color: var(--chalk-white); }
+.dhp { flex: 1 1 0; min-width: 0; font-size: 1rem; font-size: clamp(.85rem, 1.8vw, 1.4rem); }
+.dhp b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dhp.red b { color: #ffb3ad; }
+.dhp.blue { text-align: right; }
+.dhp.blue b { color: #b3d4ff; }
+.dhp .hpbar { height: 14px; }
+.hpbar.rtl i { margin-left: auto; }
+.duel-mid { flex: 0 0 auto; display: flex; align-items: center; margin: 0 10px; }
+.duel-mid > * + * { margin-left: 8px; }
+.duel-q {
+  position: relative; flex: 0 0 auto; align-self: center; width: 100%; max-width: 900px;
+  background: var(--paper); color: var(--ink); border-radius: 16px; padding: 6px 12px 8px; text-align: center;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .18);
+}
+.duel-q .qtype { margin: 0; font-size: .95rem; }
+.duel-q .prompt { min-height: 0; }
+.duel-q .word { font-size: 2.2rem; font-size: clamp(1.6rem, 4.6vw, 4rem); }
+.duel-q .timer { height: 10px; margin-top: 4px; }
+.duel-q .reveal { top: 4px; }
+.duel-field { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+.duel-side {
+  flex: 1 1 0; min-width: 0; display: flex; align-items: stretch; padding: 8px; border-radius: 16px;
+  background: rgba(192, 57, 43, .22); border: 3px solid rgba(255, 140, 130, .55);
+}
+.duel-side.blue { flex-direction: row-reverse; background: rgba(31, 95, 168, .25); border-color: rgba(140, 190, 255, .55); margin-left: 12px; }
+.duel-side.got { border-color: #f5e27a; box-shadow: 0 0 0 3px rgba(245, 226, 122, .6); }
+.dsprite { flex: 0 0 24%; max-width: 170px; min-width: 0; display: flex; align-items: flex-end; justify-content: center; transform-origin: 50% 100%; }
+.dsprite .dflip { width: 100%; height: 100%; }
+.dsprite.right .dflip { transform: scaleX(-1); }
+.dsprite svg { width: 100%; height: 100%; display: block; }
+.dsprite.left.atk { animation: lunge-r .35s ease; }
+.dsprite.right.atk { animation: lunge-l .35s ease; }
+.dsprite.hurt { animation: hurt .45s ease; }
+.dsprite.victory { animation: jump .5s ease 3; }
+.dsprite.down { animation: down .8s ease forwards; }
+.dopts {
+  flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+  grid-gap: 8px; gap: 8px; margin-left: 8px;
+}
+.duel-side.blue .dopts { margin-left: 0; margin-right: 8px; }
+.dopt {
+  position: relative; min-height: 48px; min-width: 0; padding: 4px 6px 4px 22px; border-radius: 14px;
+  border: 3px solid #d6e0da; background: #fff; color: var(--ink);
+  font-size: 1.3rem; font-size: clamp(1rem, 2.6vw, 2.6rem); font-weight: 800; line-height: 1.15;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .15); word-break: break-word;
+}
+.dopts.en .dopt { font-family: var(--en); }
+.dopt kbd {
+  position: absolute; left: 4px; top: 4px; min-width: 18px; padding: 0 3px; border-radius: 5px;
+  background: #e8ecef; color: #55606a; font: 700 .7rem/1.4 var(--en); border: 1px solid #c3ccd3;
+}
+.dopt:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .15); }
+.dopt.right { background: var(--ok-bg); border-color: var(--ok); color: #13592a; }
+.dopt.wrong { background: #fff1db; border-color: #e0a050; color: #7a4300; }
+.dopt:disabled { opacity: 1; }
+.duel-side.locked .dopt { opacity: .5; }
+.duel-side.shake .dopts { animation: dshake .4s ease; }
+@keyframes dshake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+.duel .banner { border-radius: 0; }
+/* 大螢幕：按鈕更大、字更大 */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .dopt { min-height: 90px; border-radius: 18px; padding-left: 30px; }
+  .dopt kbd { font-size: .95rem; left: 6px; top: 6px; }
+  .dopts { grid-gap: 14px; gap: 14px; }
+  .duel-q .qtype { font-size: 1.2rem; }
+  .duel-q { padding: 10px 16px 12px; }
+  .duel-side { padding: 14px; }
+  .dhp .hpbar { height: 20px; }
+  .dopt { font-size: 2.4rem; font-size: clamp(1.6rem, 2.9vw, 4rem); }
+  .dopt kbd { font-size: 1.15rem; padding: 0 6px; }
+  .dsprite { max-width: 260px; }
+  .duel-mid .q-count { font-size: 1.2rem; }
+}
+/* 畫面太矮時 */
+.duel.tight-1 .dsprite { flex-basis: 18%; }
+.duel.tight-1 .duel-q .qtype { display: none; }
+.duel.tight-1 .duel-q .word { font-size: 1.6rem; }
+.duel.tight-1 .duel-q .say-btn.big { width: 48px; height: 48px; }
+.duel.tight-1 .replay-hint { display: none; }
+.duel.tight-2 .dsprite { display: none; }
+.duel.tight-2 .dopts { margin: 0; }
+.duel.tight-2 .dopt { min-height: 44px; font-size: 1rem; }
+.duel.tight-2 .duel-side { padding: 4px; }
+/* 手機直放：請橫放 */
+.rotate-hint {
+  display: none; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 20;
+  align-items: center; justify-content: center; text-align: center;
+  background: rgba(20, 40, 32, .96); color: var(--chalk); font-size: 1.4rem; font-weight: 900; padding: 20px;
+}
+.rotate-hint .ic { width: 96px; height: 96px; }
+@media (orientation: portrait) and (max-width: 599px) { .rotate-hint { display: flex; } }
+/* 結果 */
+.duel-winner { display: flex; align-items: center; justify-content: center; margin: 8px 0; font-size: 1.4rem; font-weight: 900; }
+.duel-winner > * + * { margin-left: 12px; }
+.duel-winner .hero-img svg { width: 90px; height: 112px; display: block; }
+.duel-winner small { display: block; font-size: .9rem; }
+.duel-winner.red small, .duel-winner.red b { color: #c0392b; }
+.duel-winner.blue small, .duel-winner.blue b { color: #1f5fa8; }
+.duel-stats .red { background: #ffe1dd; }
+.duel-stats .blue { background: #dcebff; }
+@media (prefers-reduced-motion: reduce) { .dsprite, .duel-side.shake .dopts { animation: none !important; } }
+body.in-duel #compactBtn { display: none; }
