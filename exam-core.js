@@ -320,8 +320,8 @@ var ExamCore = (function () {
     'begin began begun become became forget forgot understand understood draw drew drawn fall fell fallen feed fed fight fought hang hung hide hid ' +
     'lend lent light lit mean meant shake shook shine shone shoot shot steal stole stolen sweep swept wake woke bite bit blow blew dig dug beat bend bent ' +
     'lay laid lie lay rise rose ring rang seek sought sink sank spin spun stick stuck sting stung strike struck swing swung tear tore bear bore freeze froze ' +
-    'forgive forgave').split(' ');
-  var IRREG_NOUN = 'man men woman women child children foot feet tooth teeth mouse mice person people sheep fish deer goose geese ox leaf knife wife life wolf shelf half thief'.split(' ');
+    'forgive forgave spread slide slid hear heard broadcast burst deal dealt fit lead led').split(' ');
+  var IRREG_NOUN = 'man men woman women child children foot feet tooth teeth mouse mice person people sheep fish deer goose geese ox leaf knife wife life wolf shelf half thief scarf loaf'.split(' ');
   var NO_CHANGE = 'be am is are was were been being have has had do does did can could will would shall should may might must'.split(' ');
   function toSet(a) { var o = {}; a.forEach(function (x) { o[x] = 1; }); return o; }
   var IRREG_ED = toSet(IRREG), IRREG_S = toSet(IRREG_NOUN), NO_CHANGE_SET = toSet(NO_CHANGE);
@@ -361,26 +361,29 @@ var ExamCore = (function () {
     var out = [];
     hits.forEach(function (h, j) {
       var seg = note.slice(h.i + h.len, j + 1 < hits.length ? hits[j + 1].i : note.length);
-      (seg.match(/[A-Za-z][A-Za-z']*/g) || []).forEach(function (f) { out.push({ form: f, cat: h.cat }); });
+      var lead = /^[\s:：]*([A-Za-z][A-Za-z' ,，、／\/-]*)/.exec(seg);   // 「過去式 stole」可以，「did（過去式）」「過去式；Would…」不算
+      ((lead ? lead[1] : '').match(/[A-Za-z][A-Za-z']*/g) || []).forEach(function (f) { out.push({ form: f, cat: h.cat }); });
     });
     return out;
   }
   function isVerbPos(pos) { return posSet(pos).some(function (p) { return p === 'v' || p === 'vt' || p === 'vi' || p === 'phr' || p === 'phrv'; }); }
   var CVC = /^[^aeiou]*[aeiou][bcdfgklmnprstvz]$/;   // 一個音節、短母音＋子音結尾：stop → stopped
-  // 兩個音節以上、結尾是「一個母音＋子音」：要不要重複字尾看重音（visit → visited、begin → beginning），
-  // 只有確定不重複的結尾（-er、-en、-on…，美式拼法 travel → traveled）才加，其他不出
+  // 兩個音節以上、結尾是「一個母音＋子音」：要不要重複字尾看重音（visit → visited、prefer → preferred），
+  // STRESS_END（重音在最後）確定重複；確定不重複的結尾（-er、-en、-on…，美式拼法 travel → traveled）照加；其他不出
   var STRESS_END = toSet('prefer refer confer defer infer transfer deter occur admit commit permit submit emit omit regret forget upset begin control patrol compel expel propel rebel excel equip'.split(' '));
   function unsureDouble(w) {
-    if (STRESS_END[w]) return true;
+    if (STRESS_END[w]) return false;
     return !CVC.test(w) && /[^aeiou][aeiou][bcdfgklmnprstvz]$/.test(w) && (w.match(/[aeiou]+/g) || []).length >= 2 && !/(er|en|on|or|el|al|ol|ar|om|um|it|et)$/.test(w);
   }
   // 一個字照規則加字尾（cat：s／ed／ing）；不規則字、拼法不確定的回傳 null
   function inflectWord(word, cat) {
     var w = lc(word);
     if (!/^[a-z]+$/.test(w) || NO_CHANGE_SET[w]) return null;
+    var cv = w.replace(/^qu/, 'q');                   // quiz 的 u 不算母音：quizzes、quizzed
     if (cat === 'ed' && IRREG_ED[w]) return null;     // 不規則動詞：went、ate…
     if (cat === 's' && IRREG_S[w]) return null;       // 不規則名詞：children、feet…
     if (cat === 's') {
+      if (/[^aeiou][aeiou]z$/.test(cv)) return w + 'zes';   // quiz → quizzes
       if (/(s|x|z|ch|sh)$/.test(w)) return w + 'es';
       if (/[^aeiou]y$/.test(w)) return w.slice(0, -1) + 'ies';
       if (/o$|fe?$/.test(w)) return null;   // potato／photo、knife／roof 拼法不一定
@@ -390,14 +393,14 @@ var ExamCore = (function () {
     if (cat === 'ed') {
       if (/e$/.test(w)) return w + 'd';
       if (/[^aeiou]y$/.test(w)) return w.slice(0, -1) + 'ied';
-      if (CVC.test(w)) return w + w.slice(-1) + 'ed';
+      if (CVC.test(cv) || STRESS_END[w]) return w + w.slice(-1) + 'ed';
       return w + 'ed';
     }
     if (cat === 'ing') {
       if (/ie$/.test(w)) return w.slice(0, -2) + 'ying';
       if (/ee$/.test(w)) return w + 'ing';
       if (/e$/.test(w)) return w.slice(0, -1) + 'ing';
-      if (CVC.test(w)) return w + w.slice(-1) + 'ing';
+      if (CVC.test(cv) || STRESS_END[w]) return w + w.slice(-1) + 'ing';
       return w + 'ing';
     }
     return null;
@@ -447,7 +450,7 @@ var ExamCore = (function () {
     });
     parenForms(w.en).forEach(function (f) {
       var hit = looseForms(base).filter(function (x) { return x.form === lc(f); })[0];
-      cands.push({ form: f, cat: hit ? hit.cat : (/^n/.test(lc(w.pos)) ? 's' : 'irr'), base: base });
+      cands.push({ form: f, cat: hit ? hit.cat : (/^n/.test(lc(w.pos)) ? (pluralLike(base, f) ? 's' : '') : 'irr'), base: base });
     });
     noteForms(w.note).forEach(function (f) { cands.push({ form: f.form, cat: f.cat, base: base }); });
     for (var i = 0; i < cands.length; i++) {
@@ -455,6 +458,32 @@ var ExamCore = (function () {
       if (m) return { index: m.index, text: m.text, cat: cands[i].cat, base: cands[i].base };
     }
     return null;
+  }
+  function isNounPos(pos) { return posSet(pos).some(function (p) { return p === 'n'; }); }
+  // 不能加 -s 當複數的名詞：不可數、數字、月份星期這類大寫字、本來就是複數的字
+  var UNCOUNT = toSet(('advice air anger art bread butter cash cheese chalk coffee courage education electricity energy English Chinese ' +
+    'equipment fun furniture garbage gold grass health heat history homework honesty housework ice information ink juice knowledge ' +
+    'love luck luggage math meat milk money mud music news oil paper peace pollution pork progress rain rice salt sand science ' +
+    'silence silver snow soup steam success sugar tea traffic trash truth underwear water wealth weather weight wood beef gas ' +
+    'chess biology chemistry geography physics magic safety police hunger importance tofu flour corn popcorn pepper vinegar cereal ' +
+    'youth tonight yesterday today tomorrow midnight noon north south east west left right front fog blood attention seafood glue lettuce cabbage childhood friendship ' +
+    'table tennis ketchup flu thunder lightning pop music jazz humor bowling toast hair badminton golf tennis soccer baseball softball volleyball ' +
+    'P.E. PE fruit fish sheep deer jeans pants shorts pajamas glasses scissors chopsticks clothes sneakers sports shoes socks fries').split(' '));
+  function countable(x) {
+    var b = baseOf(x.en);
+    if (!b || /[A-Z]/.test(b) || UNCOUNT[lc(b)] || UNCOUNT[b]) return false;
+    if (/不可數|複數還是|複數通常還是/.test(x.note || '')) return false;
+    if (/(ies|ness|sses)$/.test(lc(b)) || /[^sui]s$/.test(lc(b))) return false;   // stairs、trousers 本來就是複數
+    return !/^(數字|顏色|國家與地區|稱謂|冠詞與限定詞|代名詞|疑問詞)$/.test(x.lesson || '');
+  }
+  // 名詞括號裡的字是不是不規則複數（children、men、wolves、teeth、people、mice、oxen）
+  function pluralLike(base, f) {
+    var b = lc(base), x = lc(f);
+    if (IRREG_S[b] && IRREG_S[x]) return true;
+    if (/man$/.test(b) && x === b.slice(0, -3) + 'men') return true;
+    if (/fe?$/.test(b) && x === b.replace(/fe?$/, 'ves')) return true;
+    if (/oo/.test(b) && x === b.replace('oo', 'ee')) return true;
+    return x === b + 'ren' || x === b + 'en';
   }
   function posSet(pos) { return lc(pos).replace(/\s/g, '').split(/[\/,、，&]/).filter(Boolean).map(function (p) { return p.replace(/\.$/, ''); }); }
   function samePos(a, b) { var A = posSet(a), B = posSet(b); return A.some(function (x) { return B.indexOf(x) >= 0; }); }
@@ -476,6 +505,18 @@ var ExamCore = (function () {
     var cands = pool.filter(function (x) {
       return x !== w && lc(x.en) !== lc(w.en) && samePos(x.pos, w.pos) && baseOf(x.en) && lc(baseOf(x.en)) !== lc(found.base);
     });
+    // 答案是 -ed／-ing：只挑動詞（rain 是 n./v.，不能挑到 noon 變成 nooning）
+    if (found.cat === 'ed' || found.cat === 'ing') cands = cands.filter(function (x) { return isVerbPos(x.pos); });
+    // 答案是 -s：名詞就挑可以加複數的名詞（不挑 information、eleven、December、jeans），動詞就挑動詞，兩種都是就挑兩種都是的字
+    if (found.cat === 's') {
+      var wn = isNounPos(w.pos), wv = isVerbPos(w.pos);
+      cands = cands.filter(function (x) {
+        var xn = isNounPos(x.pos), xv = isVerbPos(x.pos);
+        if (wn && wv ? !(xn && xv) : wn ? !xn : wv ? !xv : false) return false;
+        if (xn && xv && / /.test(baseOf(x.en))) return false;   // roller skate（n./v.）：不知道要變哪個字
+        return !wn || countable(x);
+      });
+    }
     var learned = cands.filter(isLearned), rest = cands.filter(function (x) { return !isLearned(x); });
     function pick(cat) {
       var out = [], seen = {};
