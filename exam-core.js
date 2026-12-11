@@ -141,10 +141,12 @@ var ExamCore = (function () {
   // stats: { 日期: { n: 新學字數, q: 練習題數, c: 答對題數, ck: 打卡, m: 熟記字數 } }
   function statDay(stu, d) {
     if (!stu.stats) stu.stats = {};
-    return stu.stats[d] || (stu.stats[d] = { n: 0, q: 0, c: 0, ck: 0, m: 0, sc: 0 });
+    return stu.stats[d] || (stu.stats[d] = { n: 0, q: 0, c: 0, ck: 0, m: 0, sc: 0, sq: 0 });
   }
   function tally(stu, today, ok) { var s = statDay(stu, today); s.q++; if (ok) s.c++; }
   function checkin(stu, today) { statDay(stu, today).ck = 1; }
+  // 快速篩選（含「這個我會」）的題數：另外算，不算進練習題數、答對率
+  function screenTally(stu, today) { statDay(stu, today).sq++; }
 
   /* ---------- 快速篩選（不用從 0 開始背） ---------- */
   // 一個主題裡、範圍內（基本字；開了進階才含進階）、還沒學過的字：課本字、其他
@@ -199,6 +201,7 @@ var ExamCore = (function () {
     var before = d.new.length;
     d.new = d.new.filter(function (k) { var r = stu.w[k]; return d.nd.indexOf(k) >= 0 || !r || !(r.sc || r.sx); });
     var gone = before - d.new.length;
+    if (gone) d.sc = 1;   // 今日任務被快速篩選改過：至少要做一個今日任務的字才算打卡
     if (gone && !d.pause && !d.comeback) moreNew(stu, words, today, tbSet, gone);
     return d;   // 打卡由畫面呼叫 checkDone
   }
@@ -211,7 +214,7 @@ var ExamCore = (function () {
     var have = {};
     d.new.forEach(function (k) { have[k] = 1; });
     var nk = d.pause || d.comeback ? null : newCandidates(stu, words, tbSet).filter(function (k) { return !have[k]; })[0] || null;
-    if (nk) d.new[i] = nk; else d.new.splice(i, 1);
+    if (nk) d.new[i] = nk; else { d.new.splice(i, 1); d.sc = 1; }
     return nk;
   }
 
@@ -283,6 +286,8 @@ var ExamCore = (function () {
   }
   function addDone(list, k) { if (list.indexOf(k) < 0) list.push(k); }
   function checkDone(d) {
+    // 只做快速篩選不算打卡：今日任務被篩選拿掉而變空時，要真的複習或學過一個字
+    if (d.sc && !d.rd.length && !d.nd.length) return false;
     var ok = d.rev.every(function (k) { return d.rd.indexOf(k) >= 0; }) && d.new.every(function (k) { return d.nd.indexOf(k) >= 0; });
     if (ok && !d.done) { d.done = true; return true; }   // 剛剛打卡成功
     return false;
@@ -652,14 +657,14 @@ var ExamCore = (function () {
   /* ---------- 月成績單 ---------- */
   function prevMonth(ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1; if (!m) { m = 12; y--; } return y + '-' + pad(m); }
   function monthStats(stu, ym) {
-    var o = { ym: ym, ck: 0, n: 0, m: 0, q: 0, c: 0, sc: 0, acc: null, wk: 0, wkBest: null, longest: 0, has: false, days: [] };
+    var o = { ym: ym, ck: 0, n: 0, m: 0, q: 0, c: 0, sc: 0, sq: 0, acc: null, wk: 0, wkBest: null, longest: 0, has: false, days: [] };
     var stats = stu.stats || {}, dates = {};
     Object.keys(stats).forEach(function (d) { if (d.slice(0, 7) === ym) dates[d] = 1; });
     Object.keys(stu.days || {}).forEach(function (d) { if (d.slice(0, 7) === ym) dates[d] = 1; });
     Object.keys(dates).sort().forEach(function (d) {
       var s = stats[d] || {}, done = !!(s.ck || (stu.days[d] && stu.days[d].done));
       o.has = true;
-      o.n += s.n || 0; o.m += s.m || 0; o.q += s.q || 0; o.c += s.c || 0; o.sc += s.sc || 0;
+      o.n += s.n || 0; o.m += s.m || 0; o.q += s.q || 0; o.c += s.c || 0; o.sc += s.sc || 0; o.sq += s.sq || 0;
       if (done) { o.ck++; o.days.push(d); }
     });
     var run = 0, prev = null;
@@ -695,7 +700,7 @@ var ExamCore = (function () {
     moreReview: moreReview, moreNew: moreNew, addDone: addDone, checkDone: checkDone, counts: counts,
     checkins: checkins, streak: streak, longest: longest, broken: broken, dayNumber: dayNumber,
     bookKeys: bookKeys, statDay: statDay, tally: tally, checkin: checkin,
-    topicLeft: topicLeft, screenPick: screenPick, screenPass: screenPass, screenMiss: screenMiss, screenPassed: screenPassed, screenFinish: screenFinish, screenCleanDay: screenCleanDay, swapNew: swapNew, SCREEN_N: SCREEN_N, SCREEN_PASS: SCREEN_PASS,
+    topicLeft: topicLeft, screenPick: screenPick, screenPass: screenPass, screenTally: screenTally, screenMiss: screenMiss, screenPassed: screenPassed, screenFinish: screenFinish, screenCleanDay: screenCleanDay, swapNew: swapNew, SCREEN_N: SCREEN_N, SCREEN_PASS: SCREEN_PASS,
     baseOf: baseOf, parenForms: parenForms, noteForms: noteForms, inflectWord: inflectWord, inflectPhrase: inflectPhrase, clozeFind: clozeFind, clozeQuestion: clozeQuestion, samePos: samePos, formFor: formFor,
     weekStart: weekStart, isWeekend: isWeekend, weeklyPick: weeklyPick, weekRecord: weekRecord, prevMonth: prevMonth, monthStats: monthStats, WEEKLY_N: WEEKLY_N, BOOK_PASS: BOOK_PASS,
     progress: progress, week: week, examYear: examYear, examDate: examDate, suggest: suggest, todayKeys: todayKeys, reviewKeys: reviewKeys

@@ -161,9 +161,10 @@
       ['最長連續', A.longest, B.longest, '天']
     ];
     // 快速篩選通過的字不算「新學字數」，另外一列（有篩選過才顯示、不比進步）
-    if (A.sc || B.sc) rows.splice(2, 0, ['快速篩選通過', A.sc, B.sc, '個', null, null, 'sc']);
+    if (A.sc || B.sc || A.sq || B.sq) rows.splice(2, 0, ['快速篩選', A, B, '', null, null, 'sc']);
     function cell(v, unit, best, has) {
       if (!has) return '—';
+      if (v && v.ym) return '測了 <b>' + v.sq + '</b> 題<br>通過 <b>' + v.sc + '</b> 個字';   // 快速篩選
       if (v == null) return '—';
       return '<b>' + v + '</b>' + unit + (best != null ? '<small>最高 ' + best + ' 分</small>' : '');
     }
@@ -534,12 +535,12 @@
       locked = true;
       var ok = norm(opts[+b.getAttribute('data-i')]) === norm(w.zh), s = stu(), t = today();
       $all('#qOpts .opt').forEach(function (x) { x.disabled = true; if (norm(opts[+x.getAttribute('data-i')]) === norm(w.zh)) x.classList.add('right'); });
-      E.tally(s, t, ok);
+      E.screenTally(s, t);   // 「這個我會」算快速篩選的題數
       if (ok) {
         Snd.play('ok');
         E.screenPass(s, k, t);
         var nk = E.swapNew(s, data.words, t, data.tb, k);
-        finishCheck(); save();
+        save();
         $('#qReveal').innerHTML = ic('sparkle') + ' 好厲害！這個字 7 天後複習時再確認。' + (nk ? '換下一個新字。' : '');
         $('#qReveal').hidden = false;
         say(w.en).then(function () { return wait(500); }).then(function () {
@@ -586,7 +587,7 @@
     var r = run, s = stu(), t = today();
     var res = E.screenFinish(s, r.first, r.rest, t);
     E.screenCleanDay(s, data.words, t, data.tb);
-    ensureDay(); finishCheck(); save();
+    ensureDay(); save();   // 只做快速篩選不會打卡（checkDone 會擋）
     Snd.play('done');
     var list = r.words.map(function (w, i) {
       var ok = r.first[keyOf(w)];
@@ -658,7 +659,8 @@
     var k = keyOf(item.w);
     if (!(k in run.first)) {
       run.first[k] = ok;
-      if (run.kind !== 'night') E.tally(stu(), today(), ok);   // 月成績單：練習題數、答對題數
+      if (run.kind === 'screen') E.screenTally(stu(), today());   // 快速篩選另外算
+      else if (run.kind !== 'night') E.tally(stu(), today(), ok);   // 月成績單：練習題數、答對題數（平常的學習、複習、每週挑戰）
       var g = run.onFirst(item.w, ok);
       if (g && g.grad) gradToast(item.w);
       save();
