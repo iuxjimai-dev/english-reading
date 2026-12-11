@@ -72,6 +72,13 @@
   <!-- 今天 -->
   <section id="home" class="screen" hidden>
     <div id="welcome" class="ex-msg" hidden></div>
+    <div id="screenAsk" class="setup-card ex-card ex-screen-ask" hidden>
+      <h2><i data-ic="target"></i> 你可能已經會很多字了！</h2>
+      <p class="ex-sub">要不要先花幾分鐘測一下？會的字就不用從頭背，答錯的字會放進錯題本慢慢練。</p>
+      <button type="button" id="screenYes" class="big-btn"><i data-ic="check"></i> 好，從簡單的主題開始</button>
+      <button type="button" id="screenNo" class="big-btn ghost">先跳過</button>
+      <p class="ex-soft-note">之後在「進度」的各主題，隨時都能測。</p>
+    </div>
     <div class="setup-card ex-card ex-today">
       <p class="ex-day" id="dayTitle"></p>
       <p class="ex-plan" id="planLine"></p>
@@ -145,6 +152,7 @@
     </div>
     <div class="setup-card ex-card">
       <h2><i data-ic="books"></i> 各主題</h2>
+      <p class="ex-sub">覺得某個主題的字大部分都會？按「我可能都會了，測一下」，答對的字就不用從頭背。</p>
       <div id="topicBars" class="ex-topics"></div>
     </div>
   </section>

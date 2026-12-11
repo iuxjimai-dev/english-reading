@@ -160,14 +160,16 @@
       ['每週挑戰', A.wk, B.wk, '次', A.wkBest, B.wkBest],
       ['最長連續', A.longest, B.longest, '天']
     ];
+    // 快速篩選通過的字不算「新學字數」，另外一列（有篩選過才顯示、不比進步）
+    if (A.sc || B.sc) rows.splice(2, 0, ['快速篩選通過', A.sc, B.sc, '個', null, null, 'sc']);
     function cell(v, unit, best, has) {
       if (!has) return '—';
       if (v == null) return '—';
       return '<b>' + v + '</b>' + unit + (best != null ? '<small>最高 ' + best + ' 分</small>' : '');
     }
     $('#rpTable').innerHTML = '<thead><tr><th></th><th>' + mon(ym) + '（本月）</th><th>' + mon(pm) + '</th></tr></thead><tbody>' + rows.map(function (r) {
-      var up = B.has && r[1] != null && r[2] != null && (r[1] > r[2] || (r[4] != null && r[1] === r[2] && r[4] > (r[5] == null ? -1 : r[5])));
-      return '<tr><th>' + r[0] + '</th><td class="now">' + cell(r[1], r[3], r[4], true) + (up ? '<span class="rp-up" aria-label="進步">' + ic('up') + '</span>' : '') + '</td><td>' + cell(r[2], r[3], r[5], B.has) + '</td></tr>';
+      var up = !r[6] && B.has && r[1] != null && r[2] != null && (r[1] > r[2] || (r[4] != null && r[1] === r[2] && r[4] > (r[5] == null ? -1 : r[5])));
+      return '<tr' + (r[6] ? ' class="rp-' + r[6] + '"' : '') + '><th>' + r[0] + '</th><td class="now">' + cell(r[1], r[3], r[4], true) + (up ? '<span class="rp-up" aria-label="進步">' + ic('up') + '</span>' : '') + '</td><td>' + cell(r[2], r[3], r[5], B.has) + '</td></tr>';
     }).join('') + '</tbody>';
     // 本月打卡小日曆
     var y = +ym.slice(0, 4), m = +ym.slice(5, 7), first = new Date(y, m - 1, 1).getDay(), n = new Date(y, m, 0).getDate(), h = '';
@@ -229,6 +231,7 @@
   function ensureDay() {
     var s = stu();
     day = E.ensureDay(s, data.words, today(), data.tb);
+    E.screenCleanDay(s, data.words, today(), data.tb);   // 快速篩選中途離開：已經篩過的字不再當今天的新字
     // 試算表改過、找不到的字就跳過
     ['rev', 'new'].forEach(function (f) { day[f] = day[f].filter(function (k) { return !!W(k); }); });
     E.checkDone(day);
@@ -282,6 +285,8 @@
     renderBookBox();
     renderWeeklyCard();
     $('#reportBtn').hidden = CLASS_MODE;
+    // 第一次使用（還沒學過任何字）：問要不要先快速篩選
+    $('#screenAsk').hidden = !(!CLASS_MODE && !s.screenAsked && !Object.keys(s.w).length && firstScreenTopic());
     var sg = E.suggest(s, data.words, t);
     $('#suggestLine').innerHTML = sg ? suggestText(sg) : ic('target') + ' 到「設定」選你的年級，看看每天背幾個字就能在會考前背完。';
     show('home');
@@ -354,6 +359,12 @@
     });
     $('#weeklyBtn').addEventListener('click', startWeekly);
     $('#reportBtn').addEventListener('click', function () { go('report'); });
+    $('#screenYes').addEventListener('click', function () { stu().screenAsked = 1; save(); var t = firstScreenTopic(); if (t) startScreen(t, true); else renderHome(); });
+    $('#screenNo').addEventListener('click', function () { stu().screenAsked = 1; save(); renderHome(); });
+    $('#topicBars').addEventListener('click', function (e) {
+      var b = e.target.closest('.tp-screen');
+      if (b) startScreen(data.topics[+b.getAttribute('data-t')], false);
+    });
     $('#reportBtn2').addEventListener('click', function () { go('report'); });
     $('#rpBack').addEventListener('click', function () { go(reportFrom); });
     $('#methodSeg').addEventListener('click', function (e) {
@@ -409,7 +420,7 @@
   function startNew() {
     var words = left(day.new, day.nd).map(W).filter(Boolean), groups = [];
     for (var i = 0; i < words.length; i += GROUP) groups.push(words.slice(i, i + GROUP));
-    run = { kind: 'new', title: '學新字', words: words, groups: groups, gi: 0, method: stu().set.method,
+    run = { kind: 'new', title: '學新字', words: words, groups: groups, gi: 0, method: stu().set.method, triedKnow: {},
       onFirst: function () {},
       onDone: function (w) { E.addDone(day.nd, keyOf(w)); finishCheck(); save(); },
       after: function () { if (stu().set.spell && run.group.some(K.spellable)) startSpell(); else nextGroup(); } };
@@ -496,7 +507,9 @@
       '<div class="meaning">' + posHtml(w) + '<span class="zh">' + esc(w.zh) + '</span></div>' +
       (w.note ? '<p class="note">' + esc(w.note) + '</p>' : '') +
       '<button type="button" class="round-btn" id="replay" aria-label="再聽一次">' + ic('sound') + '<span>再聽一次</span></button>' + exHtml(w) +
-      '</div><div class="stage-actions"><button type="button" class="big-btn" id="nextBtn">' + ic('next') + ' ' + (run.ii + 1 < n ? '下一個' : '我認識了，開始練習') + '</button></div>');
+      '</div><div class="stage-actions"><button type="button" class="big-btn" id="nextBtn">' + ic('next') + ' ' + (run.ii + 1 < n ? '下一個' : '我認識了，開始練習') + '</button>' +
+      (run.triedKnow[keyOf(w)] ? '' : '<button type="button" class="big-btn ghost know-btn" id="knowBtn">' + ic('check') + ' 這個我會</button>') + '</div>');
+    if ($('#knowBtn')) $('#knowBtn').addEventListener('click', function () { knowCheck(w); });
     $('#replay').addEventListener('click', function () { hush(); say(w.en); });
     bindEx(w);
     $('#nextBtn').addEventListener('click', function () {
@@ -505,6 +518,96 @@
       if (run.ii < n) showIntro(); else startPractice(run.group);
     });
     sayTwice(w.en);
+  }
+
+  // 「這個我會」：先考一題看英文選中文。答對 → 第 3 盒、換下一個新字（不算進今天的新字數）；答錯 → 繼續學這個字
+  function knowCheck(w) {
+    hush();
+    var k = keyOf(w), opts = shuffle(K.distractors(w, 'zh', 3, data.words).concat(w.zh)), locked = false;
+    run.triedKnow[k] = 1;
+    stage('<div class="learn-card quiz"><p class="step-tip">' + ic('check') + ' 真的會嗎？選出意思</p><div class="prompt"><span class="word" lang="en">' + esc(w.en) + '</span>' + posHtml(w) + '</div>' +
+      '<div class="options" id="qOpts">' + opts.map(function (o, i) { return '<button type="button" class="opt" data-i="' + i + '">' + esc(o) + '</button>'; }).join('') +
+      '</div><div class="gentle" id="qReveal" hidden></div></div><div class="stage-actions" id="knowAct"></div>');
+    var mine = run;
+    $('#qOpts').addEventListener('click', function (e) {
+      var b = e.target.closest('.opt'); if (!b || locked) return;
+      locked = true;
+      var ok = norm(opts[+b.getAttribute('data-i')]) === norm(w.zh), s = stu(), t = today();
+      $all('#qOpts .opt').forEach(function (x) { x.disabled = true; if (norm(opts[+x.getAttribute('data-i')]) === norm(w.zh)) x.classList.add('right'); });
+      E.tally(s, t, ok);
+      if (ok) {
+        Snd.play('ok');
+        E.screenPass(s, k, t);
+        var nk = E.swapNew(s, data.words, t, data.tb, k);
+        finishCheck(); save();
+        $('#qReveal').innerHTML = ic('sparkle') + ' 好厲害！這個字 7 天後複習時再確認。' + (nk ? '換下一個新字。' : '');
+        $('#qReveal').hidden = false;
+        say(w.en).then(function () { return wait(500); }).then(function () {
+          if (run !== mine) return;
+          var wi = run.words.indexOf(w);
+          if (nk && W(nk)) { run.group[run.ii] = W(nk); if (wi >= 0) run.words[wi] = W(nk); }
+          else { run.group.splice(run.ii, 1); if (wi >= 0) run.words.splice(wi, 1); }
+          if (!run.group.length) { run.groups.splice(run.gi, 1); run.gi--; return nextGroup(); }
+          if (run.ii >= run.group.length) startPractice(run.group); else showIntro();
+        });
+      } else {
+        Snd.play('soft');
+        b.classList.add('miss');
+        save();
+        $('#qReveal').innerHTML = '<b lang="en">' + esc(w.en) + '</b> ' + posHtml(w) + ' 是「' + esc(w.zh) + '」。沒關係，我們一起學它！';
+        $('#qReveal').hidden = false;
+        $('#knowAct').innerHTML = '<button type="button" class="big-btn" id="knowBack">' + ic('next') + ' 繼續學這個字</button>';
+        $('#knowBack').addEventListener('click', function () { if (run === mine) showIntro(); });
+        say(w.en);
+      }
+    });
+  }
+
+  /* ---------- 快速篩選：一個主題抽 10 題看英文選中文，不計時 ---------- */
+  function topicLeftN(topic) { return E.topicLeft(stu(), data.words, topic, data.tb).n; }
+  function firstScreenTopic() { for (var i = 0; i < data.topics.length; i++) if (topicLeftN(data.topics[i])) return data.topics[i]; return null; }
+  function nextScreenTopic(topic) {
+    for (var i = data.topics.indexOf(topic) + 1; i < data.topics.length; i++) if (topicLeftN(data.topics[i])) return data.topics[i];
+    return null;
+  }
+  function startScreen(topic, seq) {
+    var s = stu(), t = today(), pick = E.screenPick(s, data.words, topic, data.tb);
+    var words = pick.keys.map(W).filter(Boolean);
+    if (!words.length) return go('progress');
+    run = { kind: 'screen', title: '快速篩選・' + topic, topic: topic, seq: seq, rest: pick.rest, words: words, method: 'quiz',
+      onFirst: function (w, ok) { if (ok) E.screenPass(s, keyOf(w), t); else E.screenMiss(s, keyOf(w), t); }, onDone: function () {}, after: screenEnd };
+    show('practice');
+    run.queue = words.map(function (w) { return { w: w, type: 'en2zh' }; });
+    run.first = {}; run.doneN = 0; run.totalN = words.length;
+    nextItem();
+  }
+  function screenEnd() {
+    hush();
+    var r = run, s = stu(), t = today();
+    var res = E.screenFinish(s, r.first, r.rest, t);
+    E.screenCleanDay(s, data.words, t, data.tb);
+    ensureDay(); finishCheck(); save();
+    Snd.play('done');
+    var list = r.words.map(function (w, i) {
+      var ok = r.first[keyOf(w)];
+      return '<li><button type="button" class="say-word" data-i="' + i + '"><span class="ic-wrap">' + ic('sound') + '</span><b lang="en">' + esc(w.en) + '</b>' + posHtml(w) +
+        '<span class="zh">' + esc(w.zh) + '</span>' + (ok ? '<span class="mark good">' + ic('check') + ' 答對</span>' : '<span class="mark again">再練練</span>') + '</button></li>';
+    }).join('');
+    var msg = res.pass
+      ? '<p class="screen-pass">' + ic('sparkle') + ' 這個主題你大概都會了！之後複習時再確認</p>' + (res.added ? '<p>同主題另外 <b>' + res.added + '</b> 個沒抽到的字，也一起放進複習了。</p>' : '')
+      : '<p>答對的字 7 天後複習時再確認；答錯的字放進錯題本；這個主題其他的字照正常進度學。</p>';
+    var nt = r.seq ? nextScreenTopic(r.topic) : null, again = topicLeftN(r.topic);
+    var actions = (nt ? '<button type="button" class="big-btn" id="scNext">' + ic('next') + ' 測下一個主題（' + esc(nt) + '）</button>' : '') +
+      (!r.seq && again ? '<button type="button" class="big-btn ghost" id="scAgain">' + ic('repeat') + ' 再測這個主題（還沒學 ' + again + ' 個）</button>' : '') +
+      '<button type="button" class="big-btn' + (nt ? ' ghost' : '') + '" id="toHome">' + ic('home') + ' 回到今天</button>';
+    stage('<div class="result-card screen-result"><h2 class="win">' + ic('target') + ' ' + esc(r.topic) + ' 測完了</h2>' +
+      '<p class="ex-big">答對 <b>' + res.right + '</b> / ' + res.total + ' 題</p>' + msg +
+      '<ul class="wrong-list">' + list + '</ul><div class="result-actions">' + actions + '</div></div>');
+    setTop(r.title, '完成', 1);
+    $all('#stage .say-word').forEach(function (b) { b.addEventListener('click', function () { say(r.words[+b.getAttribute('data-i')].en); }); });
+    if ($('#scNext')) $('#scNext').addEventListener('click', function () { startScreen(nt, true); });
+    if ($('#scAgain')) $('#scAgain').addEventListener('click', function () { startScreen(r.topic, false); });
+    $('#toHome').addEventListener('click', quit);
   }
 
   // ② 練習：閃卡、自測、小測驗都一樣：第一次的結果算數（onFirst），答對才算完成（onDone），不熟的字等一下再出現
@@ -533,6 +636,7 @@
   }
   function practiceTop() {
     var base = run.kind === 'night' ? run.base : 0, total = run.kind === 'night' ? run.total : run.totalN;
+    if (run.kind === 'screen') return setTop(run.title, '第 ' + Math.min(run.doneN + 1, run.totalN) + ' / ' + run.totalN + ' 題', run.doneN / run.totalN);
     if (run.kind === 'weekly') {
       return setTop(run.title, run.retryPhase ? '再考一次答錯的題目・剩 ' + run.queue.length + ' 題' : '第 ' + Math.min(run.doneN + 1, run.totalN) + ' / ' + run.totalN + ' 題', run.retryPhase ? 1 : run.doneN / run.totalN);
     }
@@ -561,6 +665,7 @@
     }
     run.queue.shift();
     var again = { w: item.w, type: item.type === 'listen' || !HAS_TTS ? 'en2zh' : 'listen' };
+    if (run.kind === 'screen') { run.doneN++; return; }   // 快速篩選：每個字只考一次
     if (run.kind === 'weekly') {
       // 每週挑戰：每題只考一次，答錯的最後再考一次
       if (!run.retryPhase && !ok) run.retry.push(again);
@@ -669,7 +774,7 @@
     $all('#qOpts .opt').forEach(function (b) { b.disabled = true; if (norm(q.options[+b.getAttribute('data-i')]) === norm(q.answer)) b.classList.add('right'); });
     answered(q.item, ok);
     if (!ok) { btn.classList.add('miss'); Snd.play('soft'); } else Snd.play('ok');
-    var r = $('#qReveal'), again = run.kind === 'weekly' ? (run.retryPhase ? '' : '沒關係，最後會再考一次') : '沒關係，等一下會再出現一次';
+    var r = $('#qReveal'), again = run.kind === 'screen' ? '沒關係，這個字放進錯題本，之後會慢慢練' : run.kind === 'weekly' ? (run.retryPhase ? '' : '沒關係，最後會再考一次') : '沒關係，等一下會再出現一次';
     if (q.cz) {
       // 作答後：把答案填進句子、顯示翻譯、念整句
       $('#czBlank').textContent = q.answer;
@@ -796,9 +901,11 @@
       return '<div class="wk"><span>' + dateLabel(x.date).replace(/^\d+月/, '') + '</span><b>' + x.n + '</b></div>';
     }).join('');
     $('#topicBars').innerHTML = p.topics.map(function (t) {
+      var nl = topicLeftN(t.name), ti = data.topics.indexOf(t.name);
       var kp = t.total ? t.known / t.total * 100 : 0, lp = t.total ? (t.learned - t.known) / t.total * 100 : 0;
       return '<div class="tp"><div class="tp-head"><b>' + esc(t.name) + '</b><span>' + t.known + ' / ' + t.total + '</span></div>' +
-        '<div class="tp-bar"><i class="k" style="width:' + kp + '%"></i><i class="l" style="width:' + lp + '%"></i></div></div>';
+        '<div class="tp-bar"><i class="k" style="width:' + kp + '%"></i><i class="l" style="width:' + lp + '%"></i></div>' +
+        (nl && ti >= 0 ? '<button type="button" class="tp-screen" data-t="' + ti + '">' + ic('target') + '我可能都會了，測一下<small>（還沒學 ' + nl + ' 個）</small></button>' : '') + '</div>';
     }).join('');
   }
 

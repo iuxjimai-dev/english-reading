@@ -125,6 +125,15 @@
 .tp-bar i { display: inline-block; height: 100%; vertical-align: top; }
 .tp-bar .k { background: #4aa564; }
 .tp-bar .l { background: #9cc3ec; }
+/* 快速篩選 */
+.tp-screen { display: block; width: 100%; margin-top: 6px; min-height: 44px; padding: 8px 10px; border: 2px dashed #9cc3ec; border-radius: 12px; background: #f3f8fd; color: var(--board-dark); font: inherit; font-weight: 800; font-size: .95rem; text-align: left; cursor: pointer; }
+.tp-screen .ic { width: 1.1em; height: 1.1em; vertical-align: -.2em; margin-right: 4px; }
+.tp-screen small { font-weight: 600; color: var(--ink-soft); margin-left: 4px; }
+.ex-screen-ask .big-btn { display: block; width: 100%; margin-top: 10px; }
+.ex-screen-ask .ex-soft-note { display: block; margin-top: 8px; }
+.know-btn { margin-top: 10px; }
+.screen-pass { background: #eaf6ee; border-radius: 12px; padding: 10px 12px; color: var(--board-dark); font-weight: 800; }
+.rp-table tr.rp-sc th, .rp-table tr.rp-sc td { font-size: .88rem; }
 
 /* 單字表 */
 .ex-filters label { display: block; font-weight: 800; color: var(--board-dark); margin-bottom: 6px; }
