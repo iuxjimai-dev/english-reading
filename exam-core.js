@@ -7,8 +7,11 @@
  *  { v: 1, cur: 學生ID, students: { 學生ID: 學生 } }
  *  學生 = { name, created: 日期, last: 最後一次打開的日期,
  *           set: { daily, adv, spell, grade, focus, method },
- *           w: { 單字key: { b: 盒子 1~6, st: ''／'r'（需複習）／'k'（已學會）, due: 下次複習日, seen: 第一次學的日期, m: 1＝熟記 } },
- *           days: { 日期: { rev: [key], new: [key], rd: [複習做完的 key], nd: [新字學完的 key], night: 睡前看完幾個, done: 打卡, missed, pause, comeback } } }
+ *           w: { 單字key: { b: 盒子 1~6, st: ''／'r'（錯題本）／'k'（已學會）, due: 下次複習日, seen: 第一次學的日期, t: 上次作答日,
+ *                          m: 1＝熟記, md: 熟記的日期, x: 錯幾次, c: 在錯題本裡連續答對幾次 } },
+ *           days: { 日期: { rev: [key], new: [key], rd: [複習做完的 key], nd: [新字學完的 key], night: 睡前看完幾個, done: 打卡, missed, pause, comeback } },
+ *           stats: { 日期: { n: 新學字數, q: 練習題數, c: 答對題數, ck: 打卡, m: 熟記字數 } },
+ *           weeks: { 週一的日期: { best: 最高分, plays: 玩幾次, date: 第一次完成的日期, last } } }
  *  單字 key＝「英文小寫|詞性」，不分冊別。整個學生物件就是之後「備份碼」要存的內容。
  * ============================================================ */
 var ExamCore = (function () {
@@ -23,6 +26,8 @@ var ExamCore = (function () {
   var DAILY_DEFAULT = num(C.EXAM_DAILY_DEFAULT, 5);
   var KNOWN_BOX = 3, KNOWN_DAYS = 7;   // 自己按「已學會」：放到第 3 盒、7 天後複習
   var AUTO_KNOWN_BOX = 4;               // 小測驗一路答對到第 4 盒，自動算「已學會」
+  var BOOK_PASS = num(C.EXAM_BOOK_PASS, 2);   // 錯題本：連續答對幾次就畢業
+  var WEEKLY_N = num(C.EXAM_WEEKLY_COUNT, 20); // 每週挑戰幾題
 
   /* ---------- 日期（用本地時間的 YYYY-MM-DD） ---------- */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -59,7 +64,7 @@ var ExamCore = (function () {
   function emptyStore() { return { v: 1, cur: null, students: {} }; }
   function newStudent(name, today) {
     return { name: String(name || '').trim().slice(0, 20), created: today, last: '',
-      set: { daily: DAILY_DEFAULT, adv: false, spell: false, grade: 0, focus: '', method: 'quiz' }, w: {}, days: {} };
+      set: { daily: DAILY_DEFAULT, adv: false, spell: false, grade: 0, focus: '', method: 'quiz' }, w: {}, days: {}, stats: {}, weeks: {} };
   }
   function addStudent(store, name, today) {
     var id = 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
@@ -92,37 +97,53 @@ var ExamCore = (function () {
 
   // 第一次學到（出現過）：第 1 盒、明天複習；之後就不會再當成新字
   function learn(stu, key, today) {
-    if (!stu.w[key]) stu.w[key] = { b: 1, st: '', due: addDays(today, INTERVALS[0]), seen: today };
+    if (!stu.w[key]) { stu.w[key] = { b: 1, st: '', due: addDays(today, INTERVALS[0]), seen: today }; statDay(stu, today).n++; }
     return stu.w[key];
   }
-  // 小測驗、自測、閃卡的結果：答對往下一盒（第 6 盒再答對＝熟記），答錯回第 1 盒、改成「需複習」
+  // 測驗、自測、閃卡的結果（每一次練習只算第一次作答）：
+  // 答對往下一盒（第 6 盒再答對＝熟記）；答錯回第 1 盒、加進錯題本（st 'r'，x＝錯幾次）。
+  // 錯題本的字要「不同的兩次作答都答對」（連續 2 次）才畢業，回傳 { grad: true }。
   function grade(stu, key, ok, today) {
-    var r = stu.w[key] || learn(stu, key, today);
+    var r = stu.w[key] || learn(stu, key, today), out = { rec: r, grad: false, mastered: false };
     if (ok) {
-      if (r.b >= 6) r.m = 1; else r.b++;
-      if (r.st === 'r') r.st = '';
-      if (r.b >= AUTO_KNOWN_BOX) r.st = 'k';
+      if (r.b >= 6) { if (!r.m) { r.m = 1; r.md = today; statDay(stu, today).m++; out.mastered = true; } }
+      else r.b++;
+      if (r.st === 'r') {
+        r.c = (r.c || 0) + 1;
+        if (r.c >= BOOK_PASS) { r.st = ''; r.c = 0; out.grad = true; }
+      }
+      if (r.st !== 'r' && r.b >= AUTO_KNOWN_BOX) r.st = 'k';
       r.due = addDays(today, INTERVALS[r.b - 1]);
     } else {
-      r.b = 1; r.st = 'r'; r.m = 0;
+      r.b = 1; r.st = 'r'; r.m = 0; r.c = 0; r.x = (r.x || 0) + 1;
       r.due = addDays(today, INTERVALS[0]);
     }
     r.t = today;
-    return r;
+    return out;
   }
-  // 學生自己按：已學會 → 第 3 盒、7 天後；需複習 → 第 1 盒、今天就可以複習；都不選 → 只拿掉標記
+  // 學生自己按：已學會 → 第 3 盒、7 天後；需複習 → 加進錯題本、第 1 盒、今天就可以複習；都不選 → 只拿掉標記
   function mark(stu, key, what, today) {
     var r = stu.w[key];
     if (what === 'known') {
       r = r || (stu.w[key] = { seen: today });
-      r.b = Math.max(r.b || 0, KNOWN_BOX); r.st = 'k';
+      r.b = Math.max(r.b || 0, KNOWN_BOX); r.st = 'k'; r.c = 0;
       r.due = addDays(today, KNOWN_DAYS);
     } else if (what === 'review') {
       r = r || (stu.w[key] = { seen: today });
-      r.b = 1; r.st = 'r'; r.m = 0; r.due = today;
-    } else if (r) r.st = '';
+      r.b = 1; r.st = 'r'; r.m = 0; r.c = 0; r.due = today;
+    } else if (r) { r.st = ''; r.c = 0; }
     return r;
   }
+  function bookKeys(stu) { return Object.keys(stu.w).filter(function (k) { return stu.w[k].st === 'r'; }); }
+
+  /* ---------- 每天的統計（月成績單用） ---------- */
+  // stats: { 日期: { n: 新學字數, q: 練習題數, c: 答對題數, ck: 打卡, m: 熟記字數 } }
+  function statDay(stu, d) {
+    if (!stu.stats) stu.stats = {};
+    return stu.stats[d] || (stu.stats[d] = { n: 0, q: 0, c: 0, ck: 0, m: 0 });
+  }
+  function tally(stu, today, ok) { var s = statDay(stu, today); s.q++; if (ok) s.c++; }
+  function checkin(stu, today) { statDay(stu, today).ck = 1; }
 
   /* ---------- 今日任務 ---------- */
   function dueList(stu, words, today) {
@@ -280,7 +301,7 @@ var ExamCore = (function () {
     var target = addDays(date, -finishBefore()), tleft = diffDays(today, target);
     var remain = 0, seen = {};
     words.forEach(function (w) { var k = wordKey(w); if (!seen[k] && inScope(w, stu) && !stu.w[k]) { seen[k] = 1; remain++; } });
-    var review = Object.keys(stu.w).filter(function (k) { return stu.w[k].st === 'r'; }).length;
+    var review = bookKeys(stu).length;
     var out = { date: date, left: left, target: target, tleft: tleft, remain: remain, review: review, perDay: 0 };
     if (left <= 0) out.phase = 'over';
     else if (tleft <= 0) out.phase = 'final';
@@ -289,14 +310,267 @@ var ExamCore = (function () {
     return out;
   }
 
-  /* ---------- 單字對戰用：今天學的字、需複習的字 ---------- */
+  /* ---------- 例句填空 ---------- */
+  // 不規則動詞、名詞：不能自己加 -ed／-s，當干擾選項時要用備註寫的變化形，沒寫就不用
+  var IRREG = ('be am is are was were been go goes went gone do does did done have has had eat ate eaten see saw seen take took taken make made ' +
+    'come came get got give gave given run ran write wrote written buy bought think thought teach taught catch caught bring brought sing sang sung ' +
+    'swim swam swum drink drank drunk drive drove driven ride rode ridden speak spoke spoken break broke broken choose chose chosen fly flew flown ' +
+    'grow grew grown know knew known throw threw thrown wear wore worn win won sit sat stand stood sleep slept keep kept feel felt leave left meet met ' +
+    'read put cut hit let set hurt cost shut quit say said tell told sell sold find found hold held lose lost pay paid send sent spend spent build built ' +
+    'begin began begun become became forget forgot understand understood draw drew drawn fall fell fallen feed fed fight fought hang hung hide hid ' +
+    'lend lent light lit mean meant shake shook shine shone shoot shot steal stole stolen sweep swept wake woke bite bit blow blew dig dug beat bend bent ' +
+    'lay laid lie lay rise rose ring rang seek sought sink sank spin spun stick stuck sting stung strike struck swing swung tear tore bear bore freeze froze ' +
+    'forgive forgave').split(' ');
+  var IRREG_NOUN = 'man men woman women child children foot feet tooth teeth mouse mice person people sheep fish deer goose geese ox leaf knife wife life wolf shelf half thief'.split(' ');
+  var NO_CHANGE = 'be am is are was were been being have has had do does did can could will would shall should may might must'.split(' ');
+  function toSet(a) { var o = {}; a.forEach(function (x) { o[x] = 1; }); return o; }
+  var IRREG_ED = toSet(IRREG), IRREG_S = toSet(IRREG_NOUN), NO_CHANGE_SET = toSet(NO_CHANGE);
+  var NOTE_CAT = [['過去分詞', 'ed'], ['過去式', 'ed'], ['複數', 's'], ['比較級', 'er'], ['最高級', 'est'], ['現在分詞', 'ing'], ['動名詞', 'ing'], ['第三人稱單數', 's'], ['第三人稱', 's'], ['三單', 's']];
+  function lc(x) { return String(x || '').toLowerCase(); }
+  // 出題用的原形：括號拿掉；有 sb／sth／…／~ 的片語（be good at… 之類）太複雜，不出
+  function baseOf(en) {
+    var s = String(en || '').replace(/\([^)]*\)|（[^）]*）/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/\bsb\b|\bsth\b|…|\.\.\.|~|＿|_/.test(s)) return '';
+    if (!/^[A-Za-z][A-Za-z' -]*$/.test(s) || s.length < 2) return '';
+    return s;
+  }
+  // 括號裡的變化形：be (am, is, are…) → am, is, are
+  function parenForms(en) {
+    var out = [];
+    String(en || '').replace(/\(([^)]*)\)|（([^）]*)）/g, function (m, a, b) {
+      String(a || b).split(/[,，、\/;；]/).forEach(function (p) {
+        p = p.replace(/…|\.{2,}|\betc\.?/g, '').trim();
+        if (/^[A-Za-z][A-Za-z' -]*$/.test(p)) out.push(p);
+      });
+      return m;
+    });
+    return out;
+  }
+  // 備註寫的不規則形：「過去式 stole，過去分詞 stolen」→ [{ form: 'stole', cat: 'ed' }, …]
+  function noteForms(note) {
+    note = String(note || '');
+    var hits = [];
+    NOTE_CAT.forEach(function (kc) {
+      var i = -1;
+      while ((i = note.indexOf(kc[0], i + 1)) >= 0) {
+        if (hits.some(function (h) { return i >= h.i && i < h.i + h.len; })) continue;   // 「過去分詞」裡的「過去」不重算
+        hits.push({ i: i, len: kc[0].length, cat: kc[1] });
+      }
+    });
+    hits.sort(function (a, b) { return a.i - b.i; });
+    var out = [];
+    hits.forEach(function (h, j) {
+      var seg = note.slice(h.i + h.len, j + 1 < hits.length ? hits[j + 1].i : note.length);
+      (seg.match(/[A-Za-z][A-Za-z']*/g) || []).forEach(function (f) { out.push({ form: f, cat: h.cat }); });
+    });
+    return out;
+  }
+  function isVerbPos(pos) { return posSet(pos).some(function (p) { return p === 'v' || p === 'vt' || p === 'vi' || p === 'phr' || p === 'phrv'; }); }
+  var CVC = /^[^aeiou]*[aeiou][bcdfgklmnprstvz]$/;   // 一個音節、短母音＋子音結尾：stop → stopped
+  // 兩個音節以上、結尾是「一個母音＋子音」：要不要重複字尾看重音（visit → visited、begin → beginning），
+  // 只有確定不重複的結尾（-er、-en、-on…，美式拼法 travel → traveled）才加，其他不出
+  var STRESS_END = toSet('prefer refer confer defer infer transfer deter occur admit commit permit submit emit omit regret forget upset begin control patrol compel expel propel rebel excel equip'.split(' '));
+  function unsureDouble(w) {
+    if (STRESS_END[w]) return true;
+    return !CVC.test(w) && /[^aeiou][aeiou][bcdfgklmnprstvz]$/.test(w) && (w.match(/[aeiou]+/g) || []).length >= 2 && !/(er|en|on|or|el|al|ol|ar|om|um|it|et)$/.test(w);
+  }
+  // 一個字照規則加字尾（cat：s／ed／ing）；不規則字、拼法不確定的回傳 null
+  function inflectWord(word, cat) {
+    var w = lc(word);
+    if (!/^[a-z]+$/.test(w) || NO_CHANGE_SET[w]) return null;
+    if (cat === 'ed' && IRREG_ED[w]) return null;     // 不規則動詞：went、ate…
+    if (cat === 's' && IRREG_S[w]) return null;       // 不規則名詞：children、feet…
+    if (cat === 's') {
+      if (/(s|x|z|ch|sh)$/.test(w)) return w + 'es';
+      if (/[^aeiou]y$/.test(w)) return w.slice(0, -1) + 'ies';
+      if (/o$|fe?$/.test(w)) return null;   // potato／photo、knife／roof 拼法不一定
+      return w + 's';
+    }
+    if ((cat === 'ed' || cat === 'ing') && unsureDouble(w)) return null;
+    if (cat === 'ed') {
+      if (/e$/.test(w)) return w + 'd';
+      if (/[^aeiou]y$/.test(w)) return w.slice(0, -1) + 'ied';
+      if (CVC.test(w)) return w + w.slice(-1) + 'ed';
+      return w + 'ed';
+    }
+    if (cat === 'ing') {
+      if (/ie$/.test(w)) return w.slice(0, -2) + 'ying';
+      if (/ee$/.test(w)) return w + 'ing';
+      if (/e$/.test(w)) return w.slice(0, -1) + 'ing';
+      if (CVC.test(w)) return w + w.slice(-1) + 'ing';
+      return w + 'ing';
+    }
+    return null;
+  }
+  // 片語：動詞片語變第一個字（get up → got up），其他變最後一個字（ice cream → ice creams）
+  function inflectPhrase(base, cat, pos) {
+    var ws = String(base).split(' ');
+    if (ws.length === 1) return inflectWord(ws[0], cat);
+    var i = isVerbPos(pos) ? 0 : ws.length - 1, f = inflectWord(ws[i], cat);
+    if (!f) return null;
+    ws[i] = f;
+    return ws.join(' ');
+  }
+  // 找例句的時候用比較寬的規則（-s、-es、-ies、-ed、-d、-ied、重複字尾、-ing、去 e 加 ing、ie → ying）
+  function looseForms(word) {
+    var w = lc(word), out = [];
+    function add(f, cat) { if (f !== w && !out.some(function (o) { return o.form === f; })) out.push({ form: f, cat: cat }); }
+    add(w + 's', 's'); add(w + 'es', 's'); if (/[^aeiou]y$/.test(w)) add(w.slice(0, -1) + 'ies', 's');
+    add(w + 'ed', 'ed'); if (/e$/.test(w)) add(w + 'd', 'ed'); if (/[^aeiou]y$/.test(w)) add(w.slice(0, -1) + 'ied', 'ed');
+    if (/[bcdfgklmnprstvz]$/.test(w)) { add(w + w.slice(-1) + 'ed', 'ed'); add(w + w.slice(-1) + 'ing', 'ing'); }
+    add(w + 'ing', 'ing'); if (/[^e]e$/.test(w)) add(w.slice(0, -1) + 'ing', 'ing'); if (/ie$/.test(w)) add(w.slice(0, -2) + 'ying', 'ing');
+    return out;
+  }
+  function escRe(x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function findIn(sentence, form) {
+    var re = new RegExp('(^|[^A-Za-z\'-])(' + escRe(form).replace(/ /g, '\\s+') + ')(?![A-Za-z\'-])', 'i');
+    var m = re.exec(sentence);
+    return m ? { index: m.index + m[1].length, text: m[2] } : null;
+  }
+  // 在例句裡找目標字：原形 → 規則變化 → 括號裡的變化形 → 備註的不規則形。找不到回傳 null（不出填空題）
+  // 回傳 { index, text（句子裡實際的寫法）, cat（''＝原形、s、ed、ing、er、est、irr）, base }
+  function clozeFind(w) {
+    var sent = String(w.ex || ''), base = baseOf(w.en);
+    if (!sent || !base) return null;
+    var bases = [base];
+    if (/[\/／]/.test(w.en)) String(w.en).split(/\s*[\/／]\s*/).forEach(function (p) { var b = baseOf(p); if (b && bases.indexOf(b) < 0) bases.push(b); });
+    var cands = [];
+    bases.forEach(function (b) { cands.push({ form: b, cat: '', base: b }); });
+    bases.forEach(function (b) {
+      var ws = b.split(' ');
+      if (ws.length === 1) looseForms(b).forEach(function (f) { cands.push({ form: f.form, cat: f.cat, base: b }); });
+      else {
+        [0, ws.length - 1].forEach(function (i) {
+          looseForms(ws[i]).forEach(function (f) { var c = ws.slice(); c[i] = f.form; cands.push({ form: c.join(' '), cat: f.cat, base: b }); });
+        });
+      }
+    });
+    parenForms(w.en).forEach(function (f) {
+      var hit = looseForms(base).filter(function (x) { return x.form === lc(f); })[0];
+      cands.push({ form: f, cat: hit ? hit.cat : (/^n/.test(lc(w.pos)) ? 's' : 'irr'), base: base });
+    });
+    noteForms(w.note).forEach(function (f) { cands.push({ form: f.form, cat: f.cat, base: base }); });
+    for (var i = 0; i < cands.length; i++) {
+      var m = findIn(sent, cands[i].form);
+      if (m) return { index: m.index, text: m.text, cat: cands[i].cat, base: cands[i].base };
+    }
+    return null;
+  }
+  function posSet(pos) { return lc(pos).replace(/\s/g, '').split(/[\/,、，&]/).filter(Boolean).map(function (p) { return p.replace(/\.$/, ''); }); }
+  function samePos(a, b) { var A = posSet(a), B = posSet(b); return A.some(function (x) { return B.indexOf(x) >= 0; }); }
+  // 干擾選項套用和答案相同的變化；備註有寫這一類的不規則形就用備註的
+  function formFor(x, cat) {
+    var b = baseOf(x.en);
+    if (!b) return null;
+    if (!cat) return b;
+    var nf = noteForms(x.note).filter(function (f) { return f.cat === cat; })[0];
+    if (nf) return nf.form;
+    if (cat === 'irr' || cat === 'er' || cat === 'est') return null;
+    return inflectPhrase(b, cat, x.pos);
+  }
+  // 例句填空題的選項。pool：全部單字；isLearned(x)：學過了沒；rank(w, list, n)：照 WordKit.distractors 的規則挑出不太像的字（回傳單字物件）
+  // 先挑同詞性、學過的字（同主題優先），套用相同的字尾；套不了的字就跳過，湊不到 3 個就改用不需要變化的原形；還是不夠就不出（回傳 null）
+  function clozeQuestion(w, found, pool, isLearned, rank) {
+    if (!found) return null;
+    var answer = found.text, cap = /^[A-Z]/.test(answer) && found.index === 0;
+    var cands = pool.filter(function (x) {
+      return x !== w && lc(x.en) !== lc(w.en) && samePos(x.pos, w.pos) && baseOf(x.en) && lc(baseOf(x.en)) !== lc(found.base);
+    });
+    var learned = cands.filter(isLearned), rest = cands.filter(function (x) { return !isLearned(x); });
+    function pick(cat) {
+      var out = [], seen = {};
+      seen[lc(answer)] = 1;
+      [learned, rest].forEach(function (group) {
+        if (out.length >= 3 || !group.length) return;
+        rank(w, group, group.length).forEach(function (x) {
+          if (out.length >= 3) return;
+          var f = formFor(x, cat);
+          if (!f || seen[lc(f)]) return;
+          if (out.some(function (o) { return o.x && rank.close && rank.close(o.x, x) >= 2; })) return;
+          seen[lc(f)] = 1;
+          out.push({ x: x, f: f });
+        });
+      });
+      return out.length >= 3 ? out : null;
+    }
+    var ds = (found.cat === 'irr' ? null : pick(found.cat)) || (found.cat ? pick('') : null);
+    if (!ds) return null;
+    var opts = ds.map(function (d) { return d.f; });
+    if (cap) opts = opts.map(function (o) { return o.charAt(0).toUpperCase() + o.slice(1); });
+    return {
+      answer: answer, options: opts.concat(answer), cat: found.cat, base: found.base,
+      before: String(w.ex).slice(0, found.index), after: String(w.ex).slice(found.index + answer.length),
+      plain: ds[0].f === formFor(ds[0].x, '') && !!found.cat
+    };
+  }
+
+  /* ---------- 每週挑戰 ---------- */
+  function dow(d) { return new Date(parse(d)).getUTCDay(); }   // 0＝週日
+  function weekStart(d) { return addDays(d, -((dow(d) + 6) % 7)); }   // 這週的週一
+  function isWeekend(d) { var x = dow(d); return x === 0 || x === 6; }
+  // 題目：錯題本＋本週（週一～週日）學過的字；不到 20 個就用以前學過、最久沒練的字補
+  function weeklyPick(stu, words, today, n) {
+    n = n || WEEKLY_N;
+    var mon = weekStart(today), sun = addDays(mon, 6), have = {}, valid = {};
+    words.forEach(function (w) { valid[wordKey(w)] = 1; });
+    var book = [], week = [];
+    Object.keys(stu.w).forEach(function (k) {
+      if (!valid[k]) return;
+      var r = stu.w[k];
+      if (r.st === 'r') book.push(k);
+      else if (r.seen && r.seen >= mon && r.seen <= sun) week.push(k);
+    });
+    var main = book.concat(week).slice(0, n);
+    main.forEach(function (k) { have[k] = 1; });
+    var fill = Object.keys(stu.w).filter(function (k) { return valid[k] && !have[k]; })
+      .sort(function (a, b) { var x = stu.w[a].t || stu.w[a].seen || '', y = stu.w[b].t || stu.w[b].seen || ''; return x < y ? -1 : x > y ? 1 : 0; })
+      .slice(0, n - main.length);
+    return { keys: main.concat(fill), main: main.length, fill: fill.length, week: week.length, book: book.length };
+  }
+  function weekRecord(stu, today, score) {
+    var mon = weekStart(today);
+    if (!stu.weeks) stu.weeks = {};
+    var w = stu.weeks[mon], isBest = !w || score > w.best;
+    if (!w) w = stu.weeks[mon] = { best: score, plays: 0, date: today };
+    w.plays++;
+    if (score > w.best) w.best = score;
+    w.last = today;
+    return { rec: w, isBest: isBest };
+  }
+
+  /* ---------- 月成績單 ---------- */
+  function prevMonth(ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1; if (!m) { m = 12; y--; } return y + '-' + pad(m); }
+  function monthStats(stu, ym) {
+    var o = { ym: ym, ck: 0, n: 0, m: 0, q: 0, c: 0, acc: null, wk: 0, wkBest: null, longest: 0, has: false, days: [] };
+    var stats = stu.stats || {}, dates = {};
+    Object.keys(stats).forEach(function (d) { if (d.slice(0, 7) === ym) dates[d] = 1; });
+    Object.keys(stu.days || {}).forEach(function (d) { if (d.slice(0, 7) === ym) dates[d] = 1; });
+    Object.keys(dates).sort().forEach(function (d) {
+      var s = stats[d] || {}, done = !!(s.ck || (stu.days[d] && stu.days[d].done));
+      o.has = true;
+      o.n += s.n || 0; o.m += s.m || 0; o.q += s.q || 0; o.c += s.c || 0;
+      if (done) { o.ck++; o.days.push(d); }
+    });
+    var run = 0, prev = null;
+    o.days.forEach(function (d) { run = prev && diffDays(prev, d) === 1 ? run + 1 : 1; o.longest = Math.max(o.longest, run); prev = d; });
+    if (o.q) o.acc = Math.round(o.c * 100 / o.q);
+    Object.keys(stu.weeks || {}).forEach(function (k) {
+      var w = stu.weeks[k];
+      if (String(w.date).slice(0, 7) !== ym) return;
+      o.has = true; o.wk++;
+      o.wkBest = Math.max(o.wkBest == null ? -1 : o.wkBest, w.best);
+    });
+    return o;
+  }
+
+  /* ---------- 單字對戰用：今天學的字、錯題本 ---------- */
   function todayKeys(stu, today) {
     var d = stu && stu.days[today];
     return d ? d.new.concat(d.rev) : [];
   }
   function reviewKeys(stu, today) {
     if (!stu) return [];
-    return Object.keys(stu.w).filter(function (k) { var r = stu.w[k]; return r.st === 'r' || (r.due && r.due <= today); });
+    return bookKeys(stu);   // 錯題本
   }
   function current(store) { return store && store.cur ? store.students[store.cur] : null; }
 
@@ -309,6 +583,9 @@ var ExamCore = (function () {
     dueList: dueList, newCandidates: newCandidates, makeDay: makeDay, ensureDay: ensureDay, refreshNew: refreshNew,
     moreReview: moreReview, moreNew: moreNew, addDone: addDone, checkDone: checkDone, counts: counts,
     checkins: checkins, streak: streak, longest: longest, broken: broken, dayNumber: dayNumber,
+    bookKeys: bookKeys, statDay: statDay, tally: tally, checkin: checkin,
+    baseOf: baseOf, parenForms: parenForms, noteForms: noteForms, inflectWord: inflectWord, inflectPhrase: inflectPhrase, clozeFind: clozeFind, clozeQuestion: clozeQuestion, samePos: samePos, formFor: formFor,
+    weekStart: weekStart, isWeekend: isWeekend, weeklyPick: weeklyPick, weekRecord: weekRecord, prevMonth: prevMonth, monthStats: monthStats, WEEKLY_N: WEEKLY_N, BOOK_PASS: BOOK_PASS,
     progress: progress, week: week, examYear: examYear, examDate: examDate, suggest: suggest, todayKeys: todayKeys, reviewKeys: reviewKeys
   };
 })();

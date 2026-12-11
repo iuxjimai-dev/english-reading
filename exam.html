@@ -92,6 +92,11 @@
         <button type="button" id="moreNewBtn" class="ex-link" hidden></button>
       </div>
     </div>
+    <div class="setup-card ex-card ex-weekly" id="weeklyCard">
+      <h2 id="weeklyTitle"></h2>
+      <p id="weeklyText" class="ex-sub"></p>
+      <button type="button" id="weeklyBtn" class="big-btn" hidden></button>
+    </div>
     <div class="setup-card ex-card">
       <h2><i data-ic="flame"></i> 每日打卡</h2>
       <div class="ex-streak">
@@ -104,7 +109,9 @@
     <div class="setup-card ex-card">
       <h2><i data-ic="chart"></i> 我的單字</h2>
       <div id="homeStats" class="ex-stats"></div>
+      <p id="bookBox" class="ex-book"></p>
       <p id="suggestLine" class="ex-sub"></p>
+      <button type="button" id="reportBtn" class="big-btn ghost"><i data-ic="medal"></i> 看月成績單</button>
     </div>
     <div id="classToggleHost" class="class-toggle-row"></div>
   </section>
@@ -125,6 +132,7 @@
       <h2><i data-ic="chart"></i> 我的進度</h2>
       <div id="progStats" class="ex-stats"></div>
       <p id="progMaster" class="ex-sub"></p>
+      <button type="button" id="reportBtn2" class="big-btn ghost"><i data-ic="medal"></i> 看月成績單</button>
     </div>
     <div class="setup-card ex-card">
       <h2><i data-ic="school"></i> 課本學過的字</h2>
@@ -141,6 +149,18 @@
     </div>
   </section>
 
+  <!-- 月成績單：一個手機畫面放得下，方便截圖 -->
+  <section id="report" class="screen" hidden>
+    <div class="rp-card">
+      <div class="rp-head"><span class="rp-app"><i data-ic="target"></i> 會考單字本</span><span class="rp-time" id="rpTime"></span></div>
+      <h2 class="rp-title"><span id="rpName"></span>・<span id="rpMonth"></span></h2>
+      <table class="rp-table" id="rpTable"></table>
+      <div class="rp-calwrap"><span class="rp-cal-t"><i data-ic="calendar"></i> 本月打卡</span><div class="rp-cal" id="rpCal"></div></div>
+      <p class="rp-tip"><i data-ic="sparkle"></i> 可以截圖給老師或家長看喔！</p>
+    </div>
+    <button type="button" id="rpBack" class="big-btn ghost rp-back"><i data-ic="back"></i> 回去</button>
+  </section>
+
   <!-- 單字表 -->
   <section id="list" class="screen" hidden>
     <div class="setup-card ex-card">
@@ -149,7 +169,7 @@
         <label>主題 <select id="lTopic"></select></label>
         <div id="lFilter" class="ex-seg small" role="group" aria-label="篩選">
           <button type="button" data-v="all"><b>全部</b></button>
-          <button type="button" data-v="review"><b>需複習</b></button>
+          <button type="button" data-v="review"><b>錯題本</b></button>
           <button type="button" data-v="known"><b>已學會</b></button>
           <button type="button" data-v="new"><b>還沒學</b></button>
         </div>

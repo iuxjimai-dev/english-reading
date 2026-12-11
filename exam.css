@@ -220,3 +220,72 @@
   .w-marks button { min-width: 56px; }
   .who-pick small { display: none; }
 }
+
+/* ---------- 例句填空 ---------- */
+.cloze { margin: 8px 0 4px; font-family: var(--en); font-size: 1.35rem; font-size: clamp(1.2rem, 4.8vw, 1.6rem); line-height: 1.6; color: var(--board-dark); text-align: center; }
+.cloze .blank { display: inline-block; min-width: 4.5em; padding: 0 4px; border-bottom: 3px solid #8fb3e0; color: transparent; text-align: center; }
+.cloze .blank.filled { color: #1d6b33; border-bottom-color: #4aa564; font-weight: 700; }
+.cloze .blank.filled-gentle { color: #5c4600; border-bottom-color: #e6c55a; background: #fff6d6; font-weight: 700; }
+.cloze-zh { margin: 0 0 6px; text-align: center; color: var(--ink-soft); font-size: 1rem; }
+.cloze-zh[hidden] { display: none; }
+.options.en-opts .opt { font-family: var(--en); }
+/* 答錯時的說明 */
+.gentle .ex-note, .gentle .ex-sent, .gentle .ex-sent-zh { display: block; margin-top: 6px; font-size: .95rem; line-height: 1.5; }
+.gentle .ex-note { color: #4d3d00; }
+.gentle .ex-note .ic { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+.gentle .ex-sent { font-family: var(--en); color: var(--board-dark); }
+.gentle .ex-sent-zh { color: var(--ink-soft); margin-top: 2px; }
+.gentle small { display: block; margin-top: 6px; }
+
+/* 錯題本畢業提示 */
+.grad-toast {
+  position: fixed; top: 64px; left: 50%; z-index: 90; width: 280px; margin-left: -140px; padding: 10px 14px; border-radius: 14px;
+  background: #e4f6e8; color: #1d6b33; border: 3px solid #4aa564; font-weight: 800; text-align: center; box-shadow: 0 6px 16px rgba(0, 0, 0, .25);
+}
+.grad-toast[hidden] { display: none; }
+.grad-toast .ic { width: 1.3em; height: 1.3em; vertical-align: -.25em; }
+.grad-toast b { font-family: var(--en); }
+
+/* 錯題本 */
+.ex-book { margin: 10px 0 4px; padding: 8px 10px; border-radius: 12px; background: #fff9db; color: #4d3d00; font-weight: 700; line-height: 1.6; }
+.ex-book .ic { width: 1.15em; height: 1.15em; vertical-align: -.22em; }
+.ex-book .ex-link { margin: 2px 6px 0 0; padding-left: 0; }
+.ex-soft-note { display: block; font-weight: 400; font-size: .9rem; color: var(--ink-soft); }
+.w-miss { flex: none; margin-right: 6px; padding: 1px 8px; border-radius: 99px; background: #fff6d6; color: #5c4600; font-size: .85rem; font-weight: 800; }
+
+/* 每週挑戰 */
+.ex-weekly h2 .ic { color: #b37400; }
+.weekly-result .wk-badge {
+  display: inline-block; margin: 4px auto 8px; padding: 8px 16px; border-radius: 99px; background: #fff3c4; border: 3px solid #e0b43a; color: #7a5200; font-weight: 900; font-size: 1.1rem;
+}
+.weekly-result .wk-badge .ic { width: 1.5em; height: 1.5em; vertical-align: -.35em; margin-right: 4px; }
+.weekly-result .ex-big .ic, .weekly-result p .ic { width: 1.15em; height: 1.15em; vertical-align: -.22em; color: #1d8a3a; }
+
+/* ---------- 月成績單（360×640 也放得下一整張） ---------- */
+body.on-report .battle-head { padding-top: 6px; padding-bottom: 6px; }
+#report { padding-top: 8px; }
+.rp-card { background: var(--paper); color: var(--ink); border-radius: 16px; padding: 10px 12px 8px; box-shadow: 0 6px 0 rgba(0, 0, 0, .18); max-width: 520px; margin: 0 auto; }
+.rp-head { display: flex; justify-content: space-between; align-items: center; font-size: .85rem; color: var(--ink-soft); }
+.rp-app { font-weight: 900; color: var(--board); }
+.rp-app .ic { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+.rp-title { margin: 4px 0 6px; font-size: 1.15rem; color: var(--board-dark); }
+.rp-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.rp-table th, .rp-table td { padding: 4px 4px; border-bottom: 1px solid #e3e7e4; text-align: center; line-height: 1.25; }
+.rp-table thead th { font-size: .82rem; color: var(--ink-soft); font-weight: 700; }
+.rp-table tbody th { text-align: left; font-weight: 800; color: var(--board-dark); white-space: nowrap; }
+.rp-table td.now { background: #fffbe6; }
+.rp-table td b { font-size: 1.15em; }
+.rp-table td small { display: block; font-size: .75rem; color: var(--ink-soft); }
+.rp-up .ic { width: 16px; height: 16px; margin-left: 3px; vertical-align: -3px; color: #1d8a3a; }
+.rp-calwrap { display: flex; align-items: flex-start; margin-top: 6px; }
+.rp-cal-t { flex: none; width: 74px; font-size: .82rem; font-weight: 800; color: var(--board-dark); }
+.rp-cal-t .ic { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+.rp-cal { flex: 1 1 auto; display: grid; grid-template-columns: repeat(7, 1fr); grid-gap: 2px; gap: 2px; max-width: 260px; }
+.rp-cal i { font-style: normal; height: 18px; line-height: 18px; border-radius: 5px; background: #f1f4f2; color: #8a8f8b; font-size: .7rem; text-align: center; }
+.rp-cal i.e { background: transparent; }
+.rp-cal i.on { background: #ffc96b; color: #6b3a00; font-weight: 800; }
+.rp-cal i.today { box-shadow: inset 0 0 0 2px var(--board); }
+.rp-tip { margin: 6px 0 0; text-align: center; font-weight: 800; color: #7a5200; font-size: .95rem; }
+.rp-tip .ic { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+.rp-back { display: flex; width: 100%; max-width: 520px; margin: 10px auto 0; justify-content: center; }
+.rp-back .ic { width: 1.2em; height: 1.2em; margin-right: 6px; }

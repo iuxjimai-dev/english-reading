@@ -483,8 +483,8 @@
   /* ================= 選課畫面 ================= */
   function currentBoss() { return bossFor(state.book, state.lessons, state.sel); }
 
-  /* ---------- 會考單字本：題目範圍「今天學的字」「需複習的字」（讀目前學生的會考單字本進度） ---------- */
-  var SPECIAL = { __today__: '今天學的字', __review__: '需複習的字' };
+  /* ---------- 會考單字本：題目範圍「今天學的字」「錯題本」（讀目前學生的會考單字本進度） ---------- */
+  var SPECIAL = { __today__: '今天學的字', __review__: '錯題本' };
   function examToday() { return window.__EXAM_TODAY || ExamCore.ymd(new Date()); }
   function examStudent() {
     if (typeof ExamCore === 'undefined' || WordKit.CLASS_MODE || !state.book || !WordKit.isExamBook(state.book.name)) return null;
