@@ -7,7 +7,7 @@
 var WordKit = (function () {
   'use strict';
 
-  var WCOLS = { lesson: '課次', id: '編號', en: '單字', pos: '詞性', zh: '中文', must: '必背', note: '備註' };
+  var WCOLS = { lesson: '課次', id: '編號', en: '單字', pos: '詞性', zh: '中文', must: '必背', note: '備註', ex: '例句', exZh: '例句翻譯' };
   var STARS_KEY = 'enReadingPractice.wordStars.v1';   // 熟練度：{ "試算表ID|冊別": { "單字|中文": { s: 0~4, t: 上次練習時間 } } }
   var CLASS_KEY = 'enReadingPractice.class.v1';       // 課堂模式的紀錄：{ battle: { best }, match: { best }, unlocks: {} }
   var MAX_STARS = 4;
@@ -43,7 +43,7 @@ var WordKit = (function () {
       if (!en || !zh) return;
       var lesson = g('lesson') || lastLesson || '全部';   // 課次留白就沿用上一列
       lastLesson = lesson;
-      out.push({ lesson: lesson, id: g('id') || String(n + 1), en: en, pos: g('pos'), zh: zh, must: isMust(g('must')), note: g('note') });
+      out.push({ lesson: lesson, id: g('id') || String(n + 1), en: en, pos: g('pos'), zh: zh, must: isMust(g('must')), note: g('note'), ex: g('ex'), exZh: g('exZh') });
     });
     return out;
   }
@@ -336,7 +336,16 @@ var WordKit = (function () {
     return { say: say, stop: stop, HAS_TTS: HAS_TTS };
   }
 
+  /* ================= 會考單字本 ================= */
+  // 「會考單字」分頁也以「單字」結尾，在單字練習、單字對戰會被當成一冊（冊別名稱「會考」），畫面上改叫「會考單字本」
+  var EXAM_TAB = (typeof CONFIG !== 'undefined' && CONFIG.EXAM_TAB) || '會考單字';
+  var WSUF = (typeof CONFIG !== 'undefined' && CONFIG.WORD_TAB_SUFFIX) || '單字';
+  var EXAM_BOOK = EXAM_TAB.slice(-WSUF.length) === WSUF ? EXAM_TAB.slice(0, -WSUF.length) : EXAM_TAB;
+  function isExamBook(name) { return name === EXAM_BOOK; }
+  function bookLabel(name, versions) { return isExamBook(name) ? '會考單字本' : SheetLoader.bookLabel(name, versions); }
+
   return {
+    EXAM_TAB: EXAM_TAB, EXAM_BOOK: EXAM_BOOK, isExamBook: isExamBook, bookLabel: bookLabel, confirmBox: confirmBox,
     parseWords: parseWords, isMust: isMust, recognizeOnly: recognizeOnly,
     spellSlots: spellSlots, spellable: spellable, letterSlots: letterSlots,
     closeness: closeness, zhMeanings: zhMeanings, distractors: distractors,

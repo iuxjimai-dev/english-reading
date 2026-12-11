@@ -1,7 +1,7 @@
 # 專案背景（給 Claude 看的）
 
 國中英文課文朗讀練習網站。學生用手機開啟，聽示範、點單字聽發音、用語音辨識檢查朗讀、錄音自己聽。
-另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」）、「單字對戰」遊戲（`battle.html`，見下方「單字對戰」），以及打魔王前先學單字的「單字練習」（`vocab.html`，見下方「單字練習」）、給導師早自修考單字的「單字小考小幫手」（`quiz.html`，見下方「單字小考小幫手」）。課堂模式（教室大螢幕用）可以用按鈕切換或網址 `?class=1`（見下方「課堂模式」）。
+另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」）、「單字對戰」遊戲（`battle.html`，見下方「單字對戰」），以及打魔王前先學單字的「單字練習」（`vocab.html`，見下方「單字練習」）、給導師早自修考單字的「單字小考小幫手」（`quiz.html`，見下方「單字小考小幫手」）、學生每天背會考單字的「會考單字本」（`exam.html`，見下方「會考單字本」）。課堂模式（教室大螢幕用）可以用按鈕切換或網址 `?class=1`（見下方「課堂模式」）。
 使用者是國中英文老師，不是工程師。
 
 - 網站：https://iuxjimai-dev.github.io/english-reading/
@@ -70,7 +70,7 @@
 - 打擊感：出招（`.atk`）、投射物（Web Animations API）、受擊閃爍（`.hurt`）、畫面震動（`.shake-1~3` 依連擊）、傷害數字（`.pop`）、連擊光圈（`.burst`）。音效全部用 Web Audio 即時合成（`Snd`），右上角可關閉。`prefers-reduced-motion` 會關掉大部分動畫。
 - 對戰畫面剛好一個螢幕高、不能捲動（`body.in-battle`：`height: 100dvh`，不支援時 `fitHeight()` 用 `innerHeight`；底部加 `env(safe-area-inset-bottom)`）。版面由上到下：標題列 → 戰鬥區 `.arena`（`flex: 1`，空間不夠時只縮它）→ 狀態列 `.status-row`（第幾題、計時條、離開）→ 題目和選項 `.qbox`（固定高度，永遠完整顯示）。**不要用 vh 算區塊高度**。答錯時的正確答案 `.reveal` 疊在題目上，不增加高度。聽發音的喇叭固定 68px（不超過 80px），只跳兩下，旁邊有「點喇叭再聽一次」。畫面不夠高時 `autoFit` 依序加 `body.fit-1`（戰鬥區只剩名字、血條和 48px 小頭像）、`fit-2`（字和按鈕變小，選項 48px）、`fit-3`（再更小，選項至少 44px）：判斷 `#battle` 的 `scrollHeight` 是否超過 `clientHeight`，戰鬥區被擠到 150px 以下也用 `fit-1`。換題時只會更精簡、不會變回去（避免忽大忽小），視窗大小改變（含全螢幕切換）才重新判斷。標題列「🔍 縮小畫面」（`bset.compact`，`body.compact`）＝至少 `fit-2`；「⛶ 全螢幕」用 Fullscreen API，不支援就隱藏。「離開」旁的 ⓘ 顯示視窗、visualViewport（含 scale）、devicePixelRatio、userAgent 等，打開時計時暫停。改版面後用 Playwright 測 960×470、1097×540、800×420、360×640、412×700、390×664、1366×768、1920×1080，確認選項、計時條、離開、ⓘ 都在畫面內、`scrollHeight` 不超過畫面。
 - 對戰時「釘住」（安卓 Chrome 單指一滑會讓網址列收起一半、頁面被推上去）：`show('battle')` 在 html、body 加 `in-battle`；`html.in-battle` 和 `body.in-battle` 都 `overflow: hidden; overscroll-behavior: none`，body 是 `position: fixed` 的容器，高度 `var(--app-h)`＝`fitHeight()` 依 `visualViewport.height × scale` 設定。`touchmove`（`passive: false`）在對戰中一律 `preventDefault`，`.scrollable`（ⓘ 面板 `.info-card`）除外，所以 body **不要**設 `touch-action: none`（會讓面板也不能捲）。`scroll`、`resize`、visualViewport 的 `resize`／`scroll` 發生時，`unscroll()` 把 scrollY 拉回 0，再 `fitHeight` + `autoFit(true)`。按「開始對戰」時 `showFsHint()`：支援全螢幕、還沒全螢幕、`bset.fsHintOff` 沒開才顯示，12 秒後自動收起。測試：完整版 Chromium＋CDP `Input.dispatchTouchEvent` 在對戰中滑動，確認 touchmove 的 `defaultPrevented`、scrollY 0、選項在畫面內；在 html 下加一個很高的元素再 `scrollTo(0, 100)`，確認會被拉回 0；`setViewportSize` 改高度模擬網址列；朗讀頁滑動要能捲、`scrollTo` 不會被拉回。
-- 禁止縮放：`index.html`、`battle.html`、`vocab.html` 的 `<html class="no-zoom">`，`style.css` 讓 html、body `touch-action: pan-x pan-y`、可點的元素 `manipulation`；另外擋 `gesturestart`（iPhone Safari）。老師專區沒有加。測試要用完整版 Chromium（`chromium.launch({channel:'chromium'})`）和 CDP `Input.dispatchTouchEvent` 送兩指觸控，headless shell 和 `synthesizePinchGesture` 沒有反應，量不出差別；拿掉 `no-zoom` 對照時兩指張開 scale 會變 5。
+- 禁止縮放：`index.html`、`battle.html`、`vocab.html`、`exam.html` 的 `<html class="no-zoom">`，`style.css` 讓 html、body `touch-action: pan-x pan-y`、可點的元素 `manipulation`；另外擋 `gesturestart`（iPhone Safari）。老師專區沒有加。測試要用完整版 Chromium（`chromium.launch({channel:'chromium'})`）和 CDP `Input.dispatchTouchEvent` 送兩指觸控，headless shell 和 `synthesizePinchGesture` 沒有反應，量不出差別；拿掉 `no-zoom` 對照時兩指張開 scale 會變 5。
 - 計時用 requestAnimationFrame，切到別的 App（`document.hidden`）時暫停。難度「輕鬆」不計時。
 - 聲音：`voices.js`（`EnVoices.list/pick/optionsHtml`）是朗讀頁和對戰頁共用的聲音清單和自動挑選規則。對戰頁選課畫面有 `#voiceSelect`，存到 `enReadingPractice.settings.v1` 的 `voiceURI`（讀出整個物件再改這一個欄位，不要蓋掉其他設定）。
 - 念單字（`say`，回傳 Promise）：`stopSpeech()` 先 `cancel()`，再等「`SPEAK_AFTER_CANCEL_MS`（100）和音效剩餘時間（`Snd.busyMs()`，最多 800）較大者」才 `speak()`；念的時候 `Snd.pause()`（`Snd.play` 不出聲、總音量 0），`onend`／`onerror`／逾時後 `Snd.resume()`。語速 `CONFIG.WORD_RATE`（0.8）。答錯：先播「答錯」和「被打」音效，300 毫秒後 `say`，正確答案至少顯示 `SHOW_ANSWER_SECONDS` 而且等念完（最多多等 2.5 秒）才換題。作答時先 `stopSpeech()`，出招音效才出得來。開戰時那個音量 0 的 `' '` 是喚醒 iPhone 語音用的，不算念單字。
@@ -101,6 +101,24 @@
 - 考試（`R`）：開始鍵先送音量 0 的 `' '` 喚醒語音、`wakeLock`；en：`readStep` 念 `QUIZ_REPEAT` 次（間隔 `QUIZ_GAP_SECONDS`，語速 `QUIZ_RATE`），再倒數 `QUIZ_ANSWER_SECONDS`（`tick` 每 100ms，`document.hidden` 或確認框開著時不動）後自動下一題。暫停保留倒數；再念一次＝念 1 次後重新倒數。`#run` 時 html、body 加 `in-quiz` 釘住（做法同對戰）。「結束」要按兩次。對答案用頁面內 `#qConfirm`。
 - 圖示用 `icons.js`（新增 play、pause、eye、left、right、shuffle、pencil），不用表情符號；CSS 不用 flex gap（用 margin）、clamp() 前先寫固定值。
 - `window.QuizHelper`（`_state`、`_R()`、`planFrom`、`rangeLabel`…）給測試用。測試：假試算表放真的七上、八上附錄 CSV，`config.js` 用 route 把秒數改短；測範圍文字、◀ ▶、next／fill／loop 在一課剩 1 個、剩 3 個時的範圍和再下一次、loop 的輪數和換課、隨機順序時答案順序＝念的順序（看中文也測）、上一題和再念一次念同一個字、念 3 次和念法、暫停、再念、自動換題、確認後才顯示答案、下次考＝重新打開的範圍、中途結束不推進、隨機複習、看中文、選班級、360×740／412×700／1920×1080。
+
+## 會考單字本（`exam.html`、`exam.js`、`exam.css`、`exam-core.js`）
+
+- 對象是普通班、低動機的學生：畫面簡單、一次一點點、回饋溫和（不用紅字、不責備）。入口：首頁 `#examLink`（`app.js` 的 `updateBattleLink` 用 `link('exam.html' + sheet)`）、單字練習和單字對戰標題列的 `#examLink`。
+- 資料：`CONFIG.EXAM_TAB`（「會考單字」）分頁，欄位同單字分頁再加 `例句`、`例句翻譯`（`parseWords` 回傳 `ex`、`exZh`）；`課次` 欄放**主題**，照試算表出現順序（不自然排序）。`中文` 空白的字 `parseWords` 本來就不收。`必背` 打勾＝基本 1200，留白＝進階 800。
+- 這個分頁也以「單字」結尾，所以單字練習、對戰把它當成冊別「會考」（`WordKit.EXAM_BOOK`），畫面名稱用 `WordKit.bookLabel` 改成「會考單字本」（`isExamBook` 時不自然排序課次）。三頁的 `tabNames` 都要加 `WordKit.EXAM_TAB`。
+- 課本出現過的字：每次打開都把所有其他「…單字」分頁 `parseWords` 後交給 `ExamCore.textbookSet`，比對用 `normEn`（小寫、去括號內容、去 `…`、只留字母 `' -`）＋ `variants`（整個、用 `/ ， ; ；` 切開的每一段），所以老師新增課本單字會自動更新。
+- `exam-core.js`（`ExamCore`，不碰畫面，Node 可 `require`）：日期 `ymd`／`addDays`／`diffDays`（字串 YYYY-MM-DD，用 UTC 算差）；單字 key `wordKey`＝`英文小寫|詞性小寫`（**不分冊別**）。
+  - 盒子：`learn`（第一次出現：b1、明天複習）、`grade(ok)`：答對 b+1，間隔 `EXAM_INTERVALS[b-1]`，b≥4 → `st:'k'`（已學會），第 6 盒再答對 `m:1`（熟記）；答錯 b1、`st:'r'`、明天。`mark('known')` → b=max(b,3)、7 天後；`mark('review')` → b1、今天；`mark('none')` → 清掉 st。`starsOf`：m→4，否則 `[0,0,1,2,3,3,4][b]`。
+  - 今日任務 `makeDay`／`ensureDay`：`missed`＝距離上次打開隔了幾天；到期字 `dueList`（due 早的先、盒子小的先）超過 `EXAM_REVIEW_MAX` → `pause`（只複習前 30 個、沒有新字）；`missed ≥ 2` → `comeback`（只複習 `EXAM_COMEBACK_REVIEW` 個、沒有新字）；新字 `newCandidates`＝（先學的主題）→ 課本字 → 其他，只挑沒出現過（`stu.w` 沒有）且 `inScope`（必背或開了進階）的字。一天的計畫建好就固定（`refreshNew` 只在新字還沒開始學時重挑）。`checkDone` 回傳 true＝剛打卡。
+  - 打卡：`days[日期].done`；`streak`（今天做完從今天算，否則從昨天算）、`longest`、`broken`（昨天沒打卡且有過紀錄）、`dayNumber`（今天以前有幾天的紀錄）。`progress`、`week`（未來 7 天，過期的算在今天）、`suggest`（`EXAM_DATE` 是九年級那屆，八年級 +1 年、七年級 +2 年；`perDay`＝ceil(剩下的字 / 剩下天數)）。對戰用 `todayKeys`、`reviewKeys`。
+- 紀錄 `enReadingPractice.exam.v1`＝`{ v:1, cur, students: { id: { name, created, last, set:{daily,adv,spell,grade,focus,method}, w:{key:{b,st,due,seen,m}}, days:{日期:{rev,new,rd,nd,night,done,missed,pause,comeback,due}} } } }`，和 `wordStars` 分開。之後要做「備份碼」就把一個學生物件序列化。`enReadingPractice.exam.device.v1`＝`{ a2hs: 1 }`（看過加入主畫面教學）。
+- `exam.js` 畫面：`#who`（問名字、換人、刪除用 `WordKit.confirmBox`）→ `#home`（今天、打卡月曆、統計、倒數建議）／`#progress`／`#list`（每頁 100 個，`[data-mark]` 互斥按鈕）／`#settings`，上方 `#examNav` 分頁、`#whoBtn` 目前學生。練習 `#practice` 版面和釘住做法同 vocab（`in-practice`）。`run.kind`：`review`（第一次作答 `grade`、`addDone(rd)`）、`new`（5 個一組：`intro` 念兩次＋例句、呼叫 `learn` → 選的方式練到全對 → 拼字挑戰（`set.spell`）；答對 `addDone(nd)`）、`night`（同一批新字用閃卡，`day.night`，不改盒子）、`free`（單字表的小測驗，`grade`）。方式 `cards`／`self`／`quiz`：第一次的結果算數，不熟的字插回去（閃卡插第 3 張後，其他放最後），全部答對才結束。小測驗 en2zh／listen 交錯，選項 `WordKit.distractors(w,'zh',3,全部會考單字)`（同主題優先）。
+- 換日用 `today()`＝`window.__EXAM_TODAY || ExamCore.ymd(new Date())`（測試用 addInitScript 設定）。
+- 紀錄不要不見：`INAPP` 正規式（LINE、FBAN/FBAV、Instagram、微信、KakaoTalk、Threads、TikTok）→ `#inappBar` 每次打開都顯示、可關；第一次（沒有 `device.v1.a2hs`、不是 standalone）顯示 `#a2hs` 教學，設定裡 `#a2hsBtn` 可再開；第一次 `save()` 時呼叫 `navigator.storage.persist()`。
+- 課堂模式：store 只放在記憶體（臨時學生「課堂模式」），不問名字、不跳教學、不寫 localStorage、不呼叫 persist。
+- 單字對戰：`battle.js` 的 `SPECIAL`（`__today__` 今天學的字、`__review__` 需複習的字）只在會考單字本＋非課堂模式＋有目前學生時出現（`.chip-special`，和主題互斥），用 `ExamCore.todayKeys`／`reviewKeys` 篩字；`battle.html` 載入 `exam-core.js`。
+- `window.ExamApp`（`_store()`、`_run()`、`_day()`、`_data`、`today`）給測試用。測試：假試算表「七上單字」（含 `Apple`、`child (children)`）＋「會考單字」4 主題 80 字（60 必背、有例句、一個沒中文）；Node 測盒子間隔、課本比對、12 天新字不重複、積壓 40 個、打卡和中斷；Playwright 測問名字、加入主畫面、課本字優先、打卡、睡前、第 2 天複習（自測）、中斷和回來訊息、單字表標記、進度、設定、多位學生和刪除、積壓暫停、FB／IG 提醒、standalone、課堂模式不寫入、對戰和單字練習的冊別名稱與特別範圍、360×640／1920×1080。
 
 ## 課堂模式
 
@@ -137,6 +155,7 @@
 - `enReadingPractice.vocab.v1`、`enReadingPractice.vocab.settings.v1`：單字練習的配對紀錄、設定。
 - `enReadingPractice.class.v1`：課堂模式的本班紀錄（對戰、配對），和個人紀錄分開。
 - `enReadingPractice.classMode.v1`：這台裝置是否記住課堂模式（`'1'`）。
+- `enReadingPractice.exam.v1`：會考單字本（學生→單字，見「會考單字本」）；`enReadingPractice.exam.device.v1`：這台裝置看過加入主畫面教學。
 - `enReadingPractice.quiz.v1`：單字小考每一班的下一次範圍（見「單字小考小幫手」）；`enReadingPractice.quiz.settings.v1`：上次用的班級、冊別、考法。
 - 改了 `CONFIG.SHEET_ID`，學生在舊試算表的進度不會帶過去。改 key 的格式前，要先寫好搬移舊資料的程式。
 
@@ -155,6 +174,7 @@
 | `battle.html` / `battle.js` / `battle.css` | 單字對戰 |
 | `vocab.html` / `vocab.js` / `vocab.css` | 單字練習（學習模式、單字卡、配對遊戲） |
 | `quiz.html` / `quiz.js` / `quiz.css` | 單字小考小幫手（導師早自修用） |
+| `exam.html` / `exam.js` / `exam.css` / `exam-core.js` | 會考單字本（`exam-core.js` 是規則，Node 可測） |
 | `words.js` | 單字共用程式（`WordKit`）：讀單字、選項規則、拼字挖空、念單字、熟練度、課堂模式；`index.html`、`battle.html`、`vocab.html` 都載入 |
 | `teacher.html` / `teacher.js` | 老師專區：讀取並檢查試算表、統計冊數課數句數、產生學生網址、複製網址、下載 QR Code（含檔名和冊別文字） |
 | `sheet.js` | 讀取試算表（`SheetLoader`）：`extractSheetId`、`copyUrl`、`load`、`usableTabs`、`errorMessage` |

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="no-zoom">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f362d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="會考單字本">
+  <meta name="description" content="會考單字本：每天一點點，複習加新字，慢慢把會考單字背起來。">
+  <title>會考單字本</title>
+  <script>
+    // 從 LINE 內建瀏覽器開啟時，改用手機預設瀏覽器開啟
+    (function () {
+      try {
+        if (/\bLine\//i.test(navigator.userAgent || '')) {
+          var u = new URL(location.href);
+          if (!u.searchParams.has('openExternalBrowser')) {
+            u.searchParams.set('openExternalBrowser', '1');
+            location.replace(u.toString());
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="battle.css">
+  <link rel="stylesheet" href="vocab.css">
+  <link rel="stylesheet" href="exam.css">
+</head>
+<body class="battle-page vocab-page exam-page">
+  <header class="board battle-head">
+    <a id="backLink" class="head-btn" href="index.html" aria-label="回朗讀練習"><i data-ic="back"></i><span class="lbl">&nbsp;朗讀練習</span></a>
+    <h1><span><i data-ic="target"></i> 會考單字本</span><span id="where" class="where"></span></h1>
+    <div class="head-tools">
+      <button type="button" id="whoBtn" class="head-btn who-btn" hidden><i data-ic="user"></i><span id="whoName"></span></button>
+    </div>
+  </header>
+
+  <!-- App 內建瀏覽器提醒 -->
+  <div id="inappBar" class="inapp-bar" role="alert" hidden>
+    <i data-ic="warn"></i><span>請點右上角，用 Chrome 或 Safari 打開，學習紀錄才不會不見</span>
+    <button type="button" id="inappClose" class="inapp-close" aria-label="關閉提醒"><i data-ic="close"></i></button>
+  </div>
+  <div id="examNotice" class="notice warn battle-notice" hidden></div>
+
+  <nav id="examNav" class="ex-nav" aria-label="會考單字本" hidden>
+    <button type="button" data-go="home"><i data-ic="home"></i><span>今天</span></button>
+    <button type="button" data-go="progress"><i data-ic="chart"></i><span>進度</span></button>
+    <button type="button" data-go="list"><i data-ic="list"></i><span>單字表</span></button>
+    <button type="button" data-go="settings"><i data-ic="gear"></i><span>設定</span></button>
+  </nav>
+
+  <section id="loading" class="screen"><p class="loading"><i data-ic="book"></i> 正在讀取單字…</p></section>
+
+  <!-- 誰在用 -->
+  <section id="who" class="screen" hidden>
+    <div class="setup-card ex-card">
+      <h2 id="whoTitle">你好！先告訴我你的名字</h2>
+      <p class="ex-sub" id="whoSub">名字或暱稱都可以，只會存在這支手機裡。</p>
+      <div id="whoList" class="who-list"></div>
+      <div class="who-add">
+        <input type="text" id="newName" maxlength="20" autocomplete="off" placeholder="名字或暱稱" aria-label="名字或暱稱">
+        <button type="button" id="addBtn" class="big-btn"><i data-ic="plus"></i> <span id="addLbl">開始</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 今天 -->
+  <section id="home" class="screen" hidden>
+    <div id="welcome" class="ex-msg" hidden></div>
+    <div class="setup-card ex-card ex-today">
+      <p class="ex-day" id="dayTitle"></p>
+      <p class="ex-plan" id="planLine"></p>
+      <div class="ex-bar" aria-hidden="true"><i id="planFill"></i></div>
+      <p id="pauseMsg" class="ex-soft" hidden></p>
+      <div class="ex-method">
+        <span>練習方式</span>
+        <div id="methodSeg" class="ex-seg" role="group" aria-label="練習方式">
+          <button type="button" data-v="cards"><i data-ic="cards"></i><b>閃卡</b></button>
+          <button type="button" data-v="self"><i data-ic="eye"></i><b>自測</b></button>
+          <button type="button" data-v="quiz"><i data-ic="check"></i><b>小測驗</b></button>
+        </div>
+      </div>
+      <button type="button" id="goBtn" class="big-btn ex-go"></button>
+      <button type="button" id="nightBtn" class="big-btn ghost ex-night" hidden></button>
+      <div class="ex-more">
+        <button type="button" id="moreRevBtn" class="ex-link" hidden></button>
+        <button type="button" id="moreNewBtn" class="ex-link" hidden></button>
+      </div>
+    </div>
+    <div class="setup-card ex-card">
+      <h2><i data-ic="flame"></i> 每日打卡</h2>
+      <div class="ex-streak">
+        <div><b id="streakN">0</b><span>連續天數</span></div>
+        <div><b id="bestN">0</b><span>最長紀錄</span></div>
+        <div><b id="monthN">0</b><span>這個月</span></div>
+      </div>
+      <div id="calendar" class="ex-cal"></div>
+    </div>
+    <div class="setup-card ex-card">
+      <h2><i data-ic="chart"></i> 我的單字</h2>
+      <div id="homeStats" class="ex-stats"></div>
+      <p id="suggestLine" class="ex-sub"></p>
+    </div>
+    <div id="classToggleHost" class="class-toggle-row"></div>
+  </section>
+
+  <!-- 練習中（和單字練習同一套版面） -->
+  <section id="practice" class="screen practice" hidden>
+    <div class="p-top">
+      <div class="p-title"><b id="pTitle"></b><span id="pSub"></span></div>
+      <button type="button" id="quitBtn" class="quit-btn"><i data-ic="flag"></i> 先休息</button>
+    </div>
+    <div id="pBar" class="p-bar" aria-hidden="true"><i id="pFill"></i></div>
+    <div id="stage" class="stage scrollable" aria-live="polite"></div>
+  </section>
+
+  <!-- 進度 -->
+  <section id="progress" class="screen" hidden>
+    <div class="setup-card ex-card">
+      <h2><i data-ic="chart"></i> 我的進度</h2>
+      <div id="progStats" class="ex-stats"></div>
+      <p id="progMaster" class="ex-sub"></p>
+    </div>
+    <div class="setup-card ex-card">
+      <h2><i data-ic="school"></i> 課本學過的字</h2>
+      <p id="tbLine" class="ex-big"></p>
+      <p class="ex-sub">學校教過的字也是會考單字，背起來都算數！</p>
+    </div>
+    <div class="setup-card ex-card">
+      <h2><i data-ic="calendar"></i> 未來 7 天要複習</h2>
+      <div id="weekBox" class="ex-week"></div>
+    </div>
+    <div class="setup-card ex-card">
+      <h2><i data-ic="books"></i> 各主題</h2>
+      <div id="topicBars" class="ex-topics"></div>
+    </div>
+  </section>
+
+  <!-- 單字表 -->
+  <section id="list" class="screen" hidden>
+    <div class="setup-card ex-card">
+      <h2><i data-ic="list"></i> 單字表</h2>
+      <div class="ex-filters">
+        <label>主題 <select id="lTopic"></select></label>
+        <div id="lFilter" class="ex-seg small" role="group" aria-label="篩選">
+          <button type="button" data-v="all"><b>全部</b></button>
+          <button type="button" data-v="review"><b>需複習</b></button>
+          <button type="button" data-v="known"><b>已學會</b></button>
+          <button type="button" data-v="new"><b>還沒學</b></button>
+        </div>
+      </div>
+      <p id="lCount" class="ex-sub"></p>
+      <button type="button" id="lPractice" class="big-btn ghost"><i data-ic="check"></i> 用小測驗練習這些字</button>
+      <ul id="wordList" class="ex-words"></ul>
+      <button type="button" id="lMore" class="big-btn ghost" hidden>顯示更多</button>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="settings" class="screen" hidden>
+    <div class="setup-card ex-card">
+      <h2><i data-ic="gear"></i> 學習設定</h2>
+      <div class="ex-field"><span>每天學幾個新字</span><div id="sDaily" class="ex-seg" role="group" aria-label="每天新字數"></div></div>
+      <label class="check"><input type="checkbox" id="sAdv"><span>加學進階 800 字（基本 1200 字之外的字）</span></label>
+      <label class="check"><input type="checkbox" id="sSpell"><span>拼字挑戰（學新字時多一關拼字；會考不考拼字，可以不開）</span></label>
+      <div class="ex-field"><span>先學某個主題</span><select id="sFocus"></select></div>
+    </div>
+    <div class="setup-card ex-card">
+      <h2><i data-ic="target"></i> 會考倒數</h2>
+      <div class="ex-field"><span>我現在幾年級</span><div id="sGrade" class="ex-seg" role="group" aria-label="年級">
+        <button type="button" data-v="7"><b>七年級</b></button>
+        <button type="button" data-v="8"><b>八年級</b></button>
+        <button type="button" data-v="9"><b>九年級</b></button>
+      </div></div>
+      <p id="sSuggest" class="ex-sub"></p>
+      <button type="button" id="sApply" class="big-btn ghost" hidden></button>
+    </div>
+    <div class="setup-card ex-card">
+      <h2><i data-ic="phone"></i> 紀錄不要不見</h2>
+      <p class="ex-sub">學習紀錄存在這支手機的瀏覽器裡。請固定用同一支手機、同一個瀏覽器（Chrome 或 Safari）打開，不要在 LINE 裡面直接打開。</p>
+      <button type="button" id="a2hsBtn" class="big-btn ghost"><i data-ic="home"></i> 怎麼加到手機主畫面</button>
+    </div>
+    <div class="setup-card ex-card" id="stuCard">
+      <h2><i data-ic="user"></i> 學生</h2>
+      <p class="ex-sub">一支手機可以給好幾個人用，每個人的進度分開記。</p>
+      <button type="button" id="sWho" class="big-btn ghost"><i data-ic="user"></i> 換人、新增或刪除學生</button>
+    </div>
+  </section>
+
+  <!-- 加入主畫面教學 -->
+  <div id="a2hs" class="cm-dialog" hidden>
+    <div class="cm-card a2hs-card scrollable">
+      <p class="cm-msg"><i data-ic="home"></i> 把會考單字本加到手機主畫面</p>
+      <p class="ex-sub">以後點主畫面的圖示就能打開，像 App 一樣，紀錄也比較不容易不見。</p>
+      <div class="a2hs-step">
+        <b>iPhone（Safari）</b>
+        <div class="a2hs-pics"><span class="pic"><i data-ic="share"></i><small>點下方的「分享」</small></span><span class="arrow">→</span><span class="pic"><i data-ic="plus"></i><small>選「加入主畫面」</small></span></div>
+      </div>
+      <div class="a2hs-step">
+        <b>安卓手機（Chrome）</b>
+        <div class="a2hs-pics"><span class="pic"><i data-ic="dots"></i><small>點右上角「⋮」選單</small></span><span class="arrow">→</span><span class="pic"><i data-ic="home"></i><small>選「加到主畫面」</small></span></div>
+      </div>
+      <p class="ex-sub">之後在「設定」也找得到這個說明。</p>
+      <div class="cm-actions"><button type="button" id="a2hsOk" class="cm-btn cm-ok">知道了</button></div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="sheet.js"></script>
+  <script src="icons.js"></script>
+  <script src="voices.js"></script>
+  <script src="words.js"></script>
+  <script src="exam-core.js"></script>
+  <script src="exam.js"></script>
+</body>
+</html>

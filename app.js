@@ -667,6 +667,8 @@
     a.href = link('battle.html' + qs);
     var v = document.getElementById('vocabLink');
     if (v) v.href = link('vocab.html' + qs);
+    var ex = document.getElementById('examLink');
+    if (ex) ex.href = link('exam.html' + (rawSheet && state.sheetId ? '?sheet=' + encodeURIComponent(state.sheetId) : ''));
     // 單字小考：只帶試算表（它自己的 class 參數是班級，不能加課堂模式的 class=1）
     var z = document.getElementById('quizLink');
     if (z) z.href = 'quiz.html' + (rawSheet && state.sheetId ? '?sheet=' + encodeURIComponent(state.sheetId) : '');

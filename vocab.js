@@ -154,6 +154,12 @@
     return list;
   }
   function exampleFor(w) {
+    if (w.ex) {   // 會考單字本：試算表有填「例句」就用它
+      var hit = null;
+      wordRegex(w.en).some(function (re) { var m = re.exec(w.ex); if (m) hit = { at: m.index + m[1].length, len: m[2].length }; return !!m; });
+      return { en: w.ex, zh: w.exZh, label: '例句',
+        html: hit ? esc(w.ex.slice(0, hit.at)) + '<mark>' + esc(w.ex.substr(hit.at, hit.len)) + '</mark>' + esc(w.ex.slice(hit.at + hit.len)) : esc(w.ex) };
+    }
     var rows = (state.book && state.book.sentences) || [];
     if (!rows.length) return null;
     var res = wordRegex(w.en), found = null;
@@ -183,7 +189,7 @@
     showNotice(ic('cards') + ' ' + reason + '<br>先用內建的 10 個範例單字練習。');
   }
   function showNotice(html) { var n = $('#vocabNotice'); n.innerHTML = html; n.hidden = false; }
-  function bookLabel(name) { return SheetLoader.bookLabel(name, state.versions); }
+  function bookLabel(name) { return K.bookLabel(name, state.versions); }
 
   /* ================= 選課畫面 ================= */
   function selectedWords() {
@@ -215,7 +221,7 @@
     var seen = {};
     state.lessons = [];
     book.words.forEach(function (w) { if (!seen[w.lesson]) { seen[w.lesson] = 1; state.lessons.push(w.lesson); } });
-    state.lessons.sort(naturalSort);
+    if (!K.isExamBook(book.name)) state.lessons.sort(naturalSort);   // 會考單字本的主題照試算表順序
     state.sel = [ALL];
     vset.lastBook[state.sheetId] = book.name;
     saveSet();
@@ -262,6 +268,7 @@
     updateTitle(bookLabel(state.book.name) + ' ' + selLabel());
     $('#backLink').href = pageUrl('index.html', false);
     $('#battleLink').href = battleUrl();
+    $('#examLink').href = K.link('exam.html' + (rawSheet ? '?sheet=' + encodeURIComponent(state.sheetId) : ''));
   }
   function reviewPool() {
     return state.book ? state.book.words.filter(function (w) { return !vset.mustOnly || w.must; }) : [];
@@ -424,7 +431,7 @@
       '<div class="meaning">' + posHtml(w) + '<span class="zh">' + esc(w.zh) + '</span></div>' + note +
       '<div class="card-stars">' + starNote(w) + '</div>' +
       '<button type="button" class="round-btn" id="replay" aria-label="再聽一次">' + ic('sound') + '<span>再聽一次</span></button>' +
-      (ex ? '<button type="button" class="example" id="exBtn"><span class="ex-label">' + ic('book') + ' 課文例句（點一下聽）</span><span class="ex-en" lang="en">' + ex.html + '</span>' +
+      (ex ? '<button type="button" class="example" id="exBtn"><span class="ex-label">' + ic('book') + ' ' + (ex && ex.label || '課文例句') + '（點一下聽）</span><span class="ex-en" lang="en">' + ex.html + '</span>' +
         (ex.zh ? '<span class="ex-zh">' + esc(ex.zh) + '</span>' : '') + '</button>' : '') +
       '</div>' +
       '<div class="stage-actions"><button type="button" class="big-btn" id="nextBtn">' + ic('next') + ' ' + (run.i + 1 < n ? '下一個' : '我認識了，開始練習') + '</button></div>');
@@ -973,7 +980,7 @@
     var suffix = CONFIG.WORD_TAB_SUFFIX;
     SheetLoader.load(state.sheetId, {
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
-      tabNames: CONFIG.TABS.map(function (t) { return t + suffix; }).concat(CONFIG.TABS, [CONFIG.VERSION_TAB])
+      tabNames: CONFIG.TABS.map(function (t) { return t + suffix; }).concat(CONFIG.TABS, [CONFIG.VERSION_TAB, K.EXAM_TAB])
     }).then(function (res) {
       state.versions = SheetLoader.versions(res.tabs);
       var sentences = {};

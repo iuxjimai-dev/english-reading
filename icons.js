@@ -71,6 +71,18 @@ var Icons = (function () {
     right: '<path ' + S + ' d="M9 5l7 7-7 7"/>',
     shuffle: '<g ' + S + '><path d="M3 7h3.5c4 0 5 10 9 10H21M3 17h3.5c1.6 0 2.7-1.6 3.6-3.6M13.9 9.6C14.8 8.2 15.8 7 17.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></g>',
     pencil: '<g ' + S + '><path d="M4 20l1-4.5L15.5 5a2 2 0 012.8 0l.7.7a2 2 0 010 2.8L8.5 19z" fill="currentColor" fill-opacity=".15"/><path d="M13.5 7l3.5 3.5M4 20l4.5-1"/></g>',
+    user: '<g ' + S + '><circle cx="12" cy="8" r="4" fill="currentColor" fill-opacity=".15"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></g>',
+    gear: '<g ' + S + '><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g>',
+    chart: '<g ' + S + '><path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="7" fill="currentColor" fill-opacity=".2"/><rect x="10.5" y="7" width="3" height="11" fill="currentColor" fill-opacity=".2"/><rect x="15.5" y="4" width="3" height="14" fill="currentColor" fill-opacity=".2"/></g>',
+    list: '<g ' + S + '><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></g>',
+    moon: '<path ' + S + ' d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" fill="currentColor" fill-opacity=".15"/>',
+    flame: '<path d="M12 2.5c1 3.5 5.5 5.5 5.5 11a5.5 5.5 0 01-11 0c0-2.6 1.3-4 2.5-5.5.3 2 1.3 3 2.3 3.3-.7-3 .1-6.2.7-8.8z" fill="#ff9f43" stroke="#c05a00" stroke-width="1.3" stroke-linejoin="round"/>',
+    share: '<g ' + S + '><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></g>',
+    dots: '<g fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></g>',
+    plus: '<path ' + S + ' d="M12 5v14M5 12h14"/>',
+    trash: '<g ' + S + '><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></g>',
+    home: '<g ' + S + '><path d="M3 11l9-7 9 7"/><path d="M5.5 9.5V20h13V9.5" fill="currentColor" fill-opacity=".15"/></g>',
+    phone: '<g ' + S + '><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></g>',
     bolt: '<path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6z" fill="#ffd23f" stroke="#a87800" stroke-width="1.3" stroke-linejoin="round"/>'
   };
 

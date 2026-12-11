@@ -483,8 +483,27 @@
   /* ================= 選課畫面 ================= */
   function currentBoss() { return bossFor(state.book, state.lessons, state.sel); }
 
+  /* ---------- 會考單字本：題目範圍「今天學的字」「需複習的字」（讀目前學生的會考單字本進度） ---------- */
+  var SPECIAL = { __today__: '今天學的字', __review__: '需複習的字' };
+  function examToday() { return window.__EXAM_TODAY || ExamCore.ymd(new Date()); }
+  function examStudent() {
+    if (typeof ExamCore === 'undefined' || WordKit.CLASS_MODE || !state.book || !WordKit.isExamBook(state.book.name)) return null;
+    return ExamCore.current(ExamCore.load());
+  }
+  function specialKeys(sel) {
+    var stu = examStudent();
+    if (!stu) return [];
+    return sel === '__today__' ? ExamCore.todayKeys(stu, examToday()) : ExamCore.reviewKeys(stu, examToday());
+  }
+  function isSpecial() { return !!SPECIAL[state.sel[0]]; }
+
   function selectedWords(src) {
     if (!state.book) return [];
+    if (isSpecial()) {
+      var set = {};
+      specialKeys(state.sel[0]).forEach(function (k) { set[k] = 1; });
+      return (src || state.book.words).filter(function (w) { return set[ExamCore.wordKey(w)]; });
+    }
     var all = state.sel[0] === ALL;
     return (src || state.book.words).filter(function (w) {
       return (all || state.sel.indexOf(w.lesson) >= 0) && (!bset.mustOnly || w.must);
@@ -500,7 +519,7 @@
   }
 
   // 只選一課時才有這一課的隱藏魔王
-  function oneLesson() { return state.sel.length === 1 && state.sel[0] !== ALL ? state.sel[0] : null; }
+  function oneLesson() { return state.sel.length === 1 && state.sel[0] !== ALL && !isSpecial() ? state.sel[0] : null; }
   function hiddenWords() {
     var l = oneLesson();
     return l && state.book ? state.book.words.filter(function (w) { return w.lesson === l; }) : [];
@@ -513,11 +532,12 @@
 
   function selLabel() {
     if (state.sel[0] === ALL) return '全部';
+    if (isSpecial()) return SPECIAL[state.sel[0]];
     return state.sel.slice().sort(naturalSort).join('、');
   }
 
   // 畫面上顯示的冊別（加上課本版本）；紀錄、網址還是用原本的冊別名稱
-  function bookLabel(name) { return SheetLoader.bookLabel(name, state.versions); }
+  function bookLabel(name) { return WordKit.bookLabel(name, state.versions); }
 
   function updateTitle(where) {
     document.title = '單字對戰' + (where ? '｜' + where : '');
@@ -536,7 +556,7 @@
     if (rawSheet) u.searchParams.set('sheet', state.sheetId);
     if (state.book && !state.usingSample) {
       u.searchParams.set('tab', state.book.name);
-      if (state.sel[0] !== ALL) u.searchParams.set('lesson', state.sel.join(','));
+      if (state.sel[0] !== ALL && !isSpecial()) u.searchParams.set('lesson', state.sel.join(','));
     }
     return WordKit.link(u.pathname.split('/').pop() + u.search);
   }
@@ -546,7 +566,7 @@
     var seen = {};
     state.lessons = [];
     book.words.forEach(function (w) { if (!seen[w.lesson]) { seen[w.lesson] = 1; state.lessons.push(w.lesson); } });
-    state.lessons.sort(naturalSort);
+    if (!WordKit.isExamBook(book.name)) state.lessons.sort(naturalSort);   // 會考單字本的主題照試算表順序
     state.sel = [ALL];
     bset.lastBook[state.sheetId] = book.name;
     saveJSON(BSET_KEY, bset);
@@ -564,6 +584,11 @@
       var mark = state.usingSample ? '' : bh.badges[l] ? Icons.svg('badge', 'chip-mark') : bh.unlocked[l] ? Icons.svg('mystery', 'chip-mark') : '';
       return '<button type="button" class="chip-l" data-lesson="' + esc(l) + '" aria-pressed="' + (state.sel.indexOf(l) >= 0) + '">' + esc(lessonLabel(l)) + mark + '</button>';
     }).join('');
+    if (examStudent()) {
+      chips = Object.keys(SPECIAL).map(function (k) {
+        return '<button type="button" class="chip-l chip-special" data-lesson="' + k + '" aria-pressed="' + (state.sel[0] === k) + '">' + SPECIAL[k] + '（' + specialKeys(k).length + '）</button>';
+      }).join('') + chips;
+    }
     $('#lessonPick').innerHTML = chips;
     $('#mustOnly').checked = !!bset.mustOnly;
     renderDiff();
@@ -600,6 +625,7 @@
     updateTitle(bookLabel(state.book.name) + ' ' + selLabel());
     $('#backLink').href = backUrl();
     $('#vocabLink').href = vocabUrl();
+    $('#examLink').href = WordKit.link('exam.html' + (rawSheet ? '?sheet=' + encodeURIComponent(state.sheetId) : ''));
   }
 
   // 難度按鈕和說明
@@ -671,8 +697,9 @@
       var b = e.target.closest('.chip-l'); if (!b) return;
       var l = b.getAttribute('data-lesson');
       if (l === ALL) state.sel = [ALL];
+      else if (SPECIAL[l]) state.sel = state.sel[0] === l ? [ALL] : [l];
       else {
-        var s = state.sel[0] === ALL ? [] : state.sel.slice(), k = s.indexOf(l);
+        var s = state.sel[0] === ALL || isSpecial() ? [] : state.sel.slice(), k = s.indexOf(l);
         if (k >= 0) s.splice(k, 1); else s.push(l);
         state.sel = s.length ? s : [ALL];
       }
@@ -1765,7 +1792,7 @@
     var suffix = CONFIG.WORD_TAB_SUFFIX;
     SheetLoader.load(state.sheetId, {
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
-      tabNames: CONFIG.TABS.map(function (t) { return t + suffix; }).concat(CONFIG.TABS, [CONFIG.VERSION_TAB])
+      tabNames: CONFIG.TABS.map(function (t) { return t + suffix; }).concat(CONFIG.TABS, [CONFIG.VERSION_TAB, WordKit.EXAM_TAB])
     }).then(function (res) {
       state.versions = SheetLoader.versions(res.tabs);
       res.tabs.forEach(function (t) {

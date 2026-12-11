@@ -27,6 +27,8 @@
   border: 3px dashed #b9cfc4; background: #fff; color: var(--board-dark); font-weight: 800; font-size: 1rem;
 }
 .chip-l[aria-pressed="true"] { border-style: solid; border-color: #d9b52f; background: var(--chalk); }
+.chip-l.chip-special { border-color: #8fb3e0; background: #eef4fb; }
+.chip-l.chip-special[aria-pressed="true"] { border-color: #2f6fb0; background: #cfe2f7; }
 .word-count { margin: 12px 0 4px; font-weight: 700; color: var(--board); }
 .word-count.warn { color: #7a4300; background: #fff1db; padding: 8px 10px; border-radius: 10px; }
 .toggles { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }

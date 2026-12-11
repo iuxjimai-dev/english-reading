@@ -481,6 +481,8 @@ table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark);
 .entries { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
 .vocab-entry { background: #2f6fb0; }
 .vocab-entry .ic { width: 22px; height: 22px; flex: none; }
+.exam-entry { background: #7b4fa0; }
+.exam-entry .ic { width: 22px; height: 22px; flex: none; }
 .quiz-entry { background: #8a5a2b; }
 .quiz-entry .ic { width: 22px; height: 22px; flex: none; }
 
