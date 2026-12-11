@@ -38,7 +38,7 @@
     cls: (params.get('class') || '').trim(),
     book: (params.get('book') || '').trim(),
     mode: params.get('mode') === 'zh' ? 'zh' : 'en',
-    end: params.get('end') === 'fill' ? 'fill' : 'next'
+    end: { fill: 'fill', loop: 'loop' }[params.get('end')] || 'next'
   };
 
   var state = { books: {}, versions: {}, words: [], lessons: [], base: null, plan: null, finished: null, rSel: [] };
@@ -92,10 +92,12 @@
 
   /* ================= 範圍（一次考 N 個字） ================= */
   // plan = { items: [{ i: 單字位置, r: 1＝複習補的 }], next: 下一次從哪個位置開始, wrapped: 整冊考完要從頭, kind: seq／manual／random, start }
-  function planFrom(start) {
+  // round：「本課從頭再輪」（end=loop）時這一課第幾輪，其他設定都是 1
+  function planFrom(start, round) {
     var W = state.words, items = [], next, i;
     if (!(start >= 0 && start < W.length)) start = 0;
     var L = state.lessons[W[start].li];
+    if (cfg.end === 'loop') return loopPlan(L, start, round || 1);
     if (cfg.end === 'next' || L.end - start >= N) {
       for (i = start; i < Math.min(W.length, start + N); i++) items.push({ i: i, r: 0 });
       next = start + items.length;
@@ -107,9 +109,30 @@
       shuffle(pool).slice(0, N - items.length).forEach(function (j) { items.push({ i: j, r: 1 }); });
       next = L.end;
     }
-    return { items: items, next: next >= W.length ? 0 : next, wrapped: next >= W.length, kind: 'seq', start: start };
+    return { items: items, next: next >= W.length ? 0 : next, wrapped: next >= W.length, kind: 'seq', start: start, round: 1, nextRound: 1 };
   }
-  // ◀：往前一段（沒有更前面就回傳 -1）
+  // 本課從頭再輪：剩下的字考完，不夠的從本課第 1 個字依序補；之後一直在這一課循環（第 2 輪、第 3 輪…）
+  // 每個字記住屬於第幾輪（n），畫面才寫得出「第 5 課（第 2 輪）1～4」
+  function loopPlan(L, start, round) {
+    var len = L.end - L.start, cnt = Math.min(N, len), off = start - L.start, items = [];
+    for (var j = 0; j < cnt; j++) items.push({ i: L.start + (off + j) % len, r: 0, n: round + Math.floor((off + j) / len) });
+    var endOff = off + cnt;
+    return { items: items, next: L.start + endOff % len, nextRound: round + Math.floor(endOff / len), wrapped: false, kind: 'seq', start: start, round: round };
+  }
+  // ◀：往前一段，回傳 { start, round }（沒有更前面就回傳 null）
+  function prevPlan(p) {
+    var start = p.start, round = p.round || 1;
+    if (cfg.end === 'loop') {
+      var L = state.lessons[state.words[start].li], len = L.end - L.start, off = start - L.start - Math.min(N, len);
+      while (off < 0 && round > 1) { off += len; round--; }
+      if (off >= 0) return { start: L.start + off, round: round };
+      if (L.start === 0) return null;
+      var P = state.lessons[state.words[L.start - 1].li];
+      return { start: P.start + Math.floor((P.end - P.start - 1) / N) * N, round: 1 };
+    }
+    var s = prevStart(start);
+    return s < 0 ? null : { start: s, round: 1 };
+  }
   function prevStart(start) {
     if (start <= 0) return -1;
     if (cfg.end === 'next') return Math.max(0, start - N);
@@ -121,14 +144,15 @@
   function manualPlan(from, to) {
     var items = [];
     for (var i = from; i <= to; i++) items.push({ i: i, r: 0 });
-    var next = to + 1;
-    return { items: items, next: next >= state.words.length ? 0 : next, wrapped: next >= state.words.length, kind: 'manual', start: from };
+    var next = to + 1, L = state.lessons[state.words[to].li];
+    if (cfg.end === 'loop' && next >= L.end) return { items: items, next: L.start, nextRound: 2, wrapped: false, kind: 'manual', start: from, round: 1 };
+    return { items: items, next: next >= state.words.length ? 0 : next, wrapped: next >= state.words.length, kind: 'manual', start: from, round: 1, nextRound: 1 };
   }
   function randomPlan(lessonIdx) {
     var pool = [];
     lessonIdx.forEach(function (li) { var L = state.lessons[li]; for (var i = L.start; i < L.end; i++) pool.push(i); });
     var items = shuffle(pool).slice(0, N).map(function (i) { return { i: i, r: 0 }; });
-    return { items: items, next: state.base.next, wrapped: false, kind: 'random', start: state.base.start, lessons: lessonIdx.slice() };
+    return { items: items, next: state.base.next, nextRound: state.base.nextRound, wrapped: false, kind: 'random', start: state.base.start, round: state.base.round, lessons: lessonIdx.slice() };
   }
 
   // 「第 5 課 31～32、第 6 課 1～3」；複習補的字只寫「第 5 課複習 3 個」
@@ -145,11 +169,11 @@
         revCount[w.lesson]++;
         return;
       }
-      var s = segs[segs.length - 1];
-      if (s && s.lesson === w.lesson && x.i === s.last + 1) { s.last = x.i; s.b = w.id; }
-      else segs.push({ lesson: w.lesson, a: w.id, b: w.id, last: x.i });
+      var s = segs[segs.length - 1], n = x.n || 1;
+      if (s && s.lesson === w.lesson && x.i === s.last + 1 && s.n === n) { s.last = x.i; s.b = w.id; }
+      else segs.push({ lesson: w.lesson, a: w.id, b: w.id, last: x.i, n: n });
     });
-    return segs.map(function (s) { return lessonName(s.lesson) + ' ' + (s.a === s.b ? s.a : s.a + '～' + s.b); })
+    return segs.map(function (s) { return lessonName(s.lesson) + (s.n > 1 ? '（第 ' + s.n + ' 輪）' : ' ') + (s.a === s.b ? s.a : s.a + '～' + s.b); })
       .concat(rev.map(function (l) { return lessonName(l) + '複習 ' + revCount[l] + ' 個'; })).join('、');
   }
 
@@ -158,8 +182,8 @@
   function serialize(p) {
     var W = state.words;
     return {
-      items: p.items.map(function (x) { return { k: W[x.i].key, r: x.r ? 1 : 0 }; }),
-      next: W[p.next] ? W[p.next].key : '', wrapped: !!p.wrapped, end: cfg.end
+      items: p.items.map(function (x) { return { k: W[x.i].key, r: x.r ? 1 : 0, n: x.n || 1 }; }),
+      next: W[p.next] ? W[p.next].key : '', wrapped: !!p.wrapped, end: cfg.end, round: p.round || 1, nextRound: p.nextRound || 1
     };
   }
   function restore(o) {
@@ -167,12 +191,12 @@
     var byKey = {};
     state.words.forEach(function (w) { if (!(w.key in byKey)) byKey[w.key] = w.i; });
     var items = [], ok = true;
-    o.items.forEach(function (x) { if (x.k in byKey) items.push({ i: byKey[x.k], r: x.r ? 1 : 0 }); else ok = false; });
+    o.items.forEach(function (x) { if (x.k in byKey) items.push({ i: byKey[x.k], r: x.r ? 1 : 0, n: x.n || 1 }); else ok = false; });
     var first = o.items.filter(function (x) { return !x.r; })[0];
     var start = first && first.k in byKey ? byKey[first.k] : 0;
     // 試算表改過、或「一課剩不到 5 個」的設定換了：從同一個位置重新算
-    if (!ok || o.end !== cfg.end || !(o.next in byKey) && o.next) return planFrom(start);
-    var p = { items: items, next: o.next ? byKey[o.next] : 0, wrapped: !!o.wrapped, kind: 'seq', start: start };
+    if (!ok || o.end !== cfg.end || !(o.next in byKey) && o.next) return planFrom(start, cfg.end === 'loop' ? o.round : 1);
+    var p = { items: items, next: o.next ? byKey[o.next] : 0, wrapped: !!o.wrapped, kind: 'seq', start: start, round: o.round || 1, nextRound: o.nextRound || 1 };
     return p;
   }
   function loadProgress() {
@@ -292,11 +316,22 @@
     $('#pGo').onclick = function () {
       var c = $('#pClass').value.trim();
       if (!c) { $('#pClass').focus(); $('#pClass').classList.add('need'); return; }
-      saveJSON(LAST_KEY, { cls: c, book: pick.book, mode: pick.mode, end: pick.end });
+      setLast({ cls: c, book: pick.book, mode: pick.mode, end: pick.end });
       location.href = quizUrl({ cls: c, book: pick.book, mode: pick.mode, end: pick.end });
     };
     $('#where').textContent = '';
     show('pick');
+  }
+  // 上次的設定（只改傳進來的欄位，不蓋掉播放順序等其他設定）
+  function setLast(o) {
+    var last = loadJSON(LAST_KEY, {}) || {};
+    Object.keys(o).forEach(function (k) { last[k] = o[k]; });
+    saveJSON(LAST_KEY, last);
+  }
+  function orderPref() { return (loadJSON(LAST_KEY, {}) || {}).order === 'seq' ? 'seq' : 'rand'; }
+  function renderOrder() {
+    var v = orderPref();
+    $all('#orderSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); });
   }
   function quizUrl(o) {
     var u = new URLSearchParams();
@@ -315,7 +350,17 @@
     if (p.kind === 'random') note += '・隨機複習不會改變進度';
     else if (p !== state.base) note += '・已經調整範圍（考完會從這裡往下接）';
     $('#todayNote').textContent = note;
-    $('#prevBtn').disabled = p.kind === 'random' || prevStart(p.start) < 0;
+    var loop = cfg.end === 'loop' && p.kind !== 'random';
+    $('#loopNote').hidden = !loop;
+    $('#nextLessonBtn').hidden = !loop;
+    if (loop) {
+      var L = state.lessons[state.words[p.start].li];
+      $('#loopNote').innerHTML = Icons.svg('repeat') + ' ' + esc(lessonName(L.name)) + '第 ' + (p.round || 1) + ' 輪';
+      var nl = state.lessons[state.words[p.start].li + 1];
+      $('#nextLessonBtn').innerHTML = Icons.svg('next') + ' 換到' + esc(nl ? lessonName(nl.name) : lessonName(state.lessons[0].name) + '（從頭）');
+    }
+    renderOrder();
+    $('#prevBtn').disabled = p.kind === 'random' || !prevPlan(p);
     $('#nextBtn').disabled = p.kind === 'random';
     $('#backToPlan').hidden = p === state.base;
     $('#ttsWarn').hidden = HAS_TTS || cfg.mode === 'zh';
@@ -345,8 +390,19 @@
   }
 
   function bindHome() {
-    $('#prevBtn').addEventListener('click', function () { var s = prevStart(state.plan.start); if (s >= 0) { state.plan = planFrom(s); renderHome(); } });
-    $('#nextBtn').addEventListener('click', function () { state.plan = planFrom(state.plan.next); renderHome(); });
+    $('#prevBtn').addEventListener('click', function () { var b = prevPlan(state.plan); if (b) { state.plan = planFrom(b.start, b.round); renderHome(); } });
+    $('#nextBtn').addEventListener('click', function () { state.plan = planFrom(state.plan.next, state.plan.nextRound); renderHome(); });
+    // 本課從頭再輪：換到下一課第 1 個字（最後一課再按回到第一課）
+    $('#nextLessonBtn').addEventListener('click', function () {
+      var li = state.words[state.plan.start].li + 1;
+      state.plan = planFrom(li < state.lessons.length ? state.lessons[li].start : 0, 1);
+      renderHome();
+    });
+    $('#orderSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      setLast({ order: b.getAttribute('data-v') });
+      renderOrder();
+    });
     $('#moreBtn').addEventListener('click', function () {
       var open = $('#morePanel').hidden;
       $('#morePanel').hidden = !open;
@@ -378,7 +434,17 @@
   /* ================= 考試 ================= */
   // R：phase＝read（念）／gap（兩次之間）／count（倒數作答）
   var R = null;
-  function curWord() { return state.words[R.plan.items[R.qi].i]; }
+  function curWord() { return state.words[R.seq[R.qi].i]; }
+  // 播放順序：開始時決定一次（R.seq），之後再念、上一題、對答案都照這個順序，不會重新打亂
+  function playOrder(items) {
+    var seq = items.slice();
+    if (orderPref() !== 'rand' || seq.length < 2) return seq;
+    for (var t = 0; t < 10; t++) {
+      seq = shuffle(items.slice());
+      if (seq.some(function (x, k) { return x !== items[k]; })) break;   // 盡量不要剛好和原本順序一樣
+    }
+    return seq;
+  }
 
   function startQuiz() {
     // iPhone、Chrome 要在使用者按下去的這一刻先「喚醒」語音，之後才念得出來
@@ -386,7 +452,7 @@
       try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* 忽略 */ }
     }
     keepAwake();
-    R = { plan: state.plan, qi: -1, phase: '', rep: 0, paused: false, token: 0, left: 0, total: ANSWER * 1000, at: Date.now(), gap: 0, iv: 0 };
+    R = { plan: state.plan, seq: playOrder(state.plan.items), order: orderPref(), qi: -1, phase: '', rep: 0, paused: false, token: 0, left: 0, total: ANSWER * 1000, at: Date.now(), gap: 0, iv: 0 };
     R.iv = setInterval(tick, 100);
     $('#quitBtn').textContent = '結束（不算考完）';
     $('#quitBtn').classList.remove('confirm');
@@ -409,8 +475,9 @@
   function goQuestion(k) {
     stopSteps();
     R.qi = k;
-    if (k >= R.plan.items.length) return finishQuiz();
-    var w = curWord(), n = R.plan.items.length;
+    if (k >= R.seq.length) return finishQuiz();
+    var w = curWord(), n = R.seq.length;
+    $('#backBtn').disabled = k === 0;
     $('#rCount').textContent = '第 ' + (k + 1) + ' 題／共 ' + n + ' 題';
     $('#rNo').textContent = '第 ' + (k + 1) + ' 題';
     $('#rZh').textContent = cfg.mode === 'zh' ? w.zh : '';
@@ -501,12 +568,12 @@
   }
 
   function finishQuiz() {
-    var p = R.plan;
+    var p = R.plan, seq = R.seq, order = R.order;
     endRun();
     // 考完才往下推進度；隨機複習不改進度
-    var next = p.kind === 'random' ? state.base : planFrom(p.next);
+    var next = p.kind === 'random' ? state.base : planFrom(p.next, p.nextRound);
     if (p.kind !== 'random') { saveProgress(next); state.base = next; }
-    state.finished = { plan: p, next: next };
+    state.finished = { plan: p, seq: seq, order: order, next: next };
     show('done');
   }
 
@@ -514,6 +581,7 @@
     $('#againBtn').addEventListener('click', againRead);
     $('#pauseBtn').addEventListener('click', togglePause);
     $('#skipBtn').addEventListener('click', function () { if (R && R.qi >= 0) goQuestion(R.qi + 1); });
+    $('#backBtn').addEventListener('click', function () { if (R && R.qi > 0) goQuestion(R.qi - 1); });
     $('#quitBtn').addEventListener('click', function () {
       var b = $('#quitBtn');
       if (!b.classList.contains('confirm')) { b.classList.add('confirm'); b.textContent = '再按一次結束（進度不會往下）'; return; }
@@ -526,6 +594,7 @@
       if (!R || $('#run').hidden || e.repeat) return;
       if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); togglePause(); }
       else if (e.key === 'ArrowRight') goQuestion(R.qi + 1);
+      else if (e.key === 'ArrowLeft' && R.qi > 0) goQuestion(R.qi - 1);
       else if (e.key === 'r' || e.key === 'R') againRead();
     });
     document.addEventListener('visibilitychange', function () { if (R && !document.hidden) keepAwake(); });
@@ -551,15 +620,17 @@
   function sayBtn(i) { return '<button type="button" class="q-say" data-i="' + i + '" aria-label="再聽一次">' + Icons.svg('sound') + '</button>'; }
 
   function renderAnswers() {
-    var f = state.finished, W = state.words, n = f.plan.items.length;
-    $('#ansBody').innerHTML = f.plan.items.map(function (x, k) {
+    var f = state.finished, W = state.words, n = f.seq.length;
+    // 照實際念（顯示）的順序，題號和學生考卷一樣
+    $('#ansBody').innerHTML = f.seq.map(function (x, k) {
       var w = W[x.i];
-      return '<tr><td class="a-no">' + (k + 1) + '</td><td class="a-en"><span lang="en">' + esc(w.en) + '</span>' + (HAS_TTS ? sayBtn(x.i) : '') + '</td>' +
+      return '<tr><td class="a-no">第 ' + (k + 1) + ' 題</td><td class="a-en"><span lang="en">' + esc(w.en) + '</span>' + (HAS_TTS ? sayBtn(x.i) : '') + '</td>' +
         '<td class="a-zh">' + esc(w.zh) + '</td><td class="a-pos">' + esc(w.pos) + '</td></tr>';
     }).join('');
     $('#scoreHint').innerHTML = Icons.svg('note') + (cfg.mode === 'zh'
       ? ' 配分：英文每題 ' + Math.round(100 / n) + ' 分'
       : ' 配分：英文、中文各 10 分' + (n === 5 ? '（滿分 100 分）' : '（每題 20 分）'));
+    $('#orderHint').textContent = f.order === 'rand' ? '這次是隨機順序，下面照實際念的順序排，可以直接對照考卷。' : '這次照順序念。';
     var nx = f.next;
     $('#nextRange').textContent = rangeLabel(nx);
     var notes = [];
@@ -596,7 +667,7 @@
     }
     var bk = buildBook(state.books[cfg.book]);
     state.words = bk.words; state.lessons = bk.lessons;
-    saveJSON(LAST_KEY, { cls: cfg.cls, book: cfg.book, mode: cfg.mode, end: cfg.end });
+    setLast({ cls: cfg.cls, book: cfg.book, mode: cfg.mode, end: cfg.end });
     state.base = loadProgress();
     state.plan = state.base;
     renderHome();

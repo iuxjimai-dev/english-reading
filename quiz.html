@@ -52,8 +52,9 @@
         <button type="button" data-v="zh"><b>看中文</b><small>畫面顯示中文，學生寫英文</small></button>
       </div></div>
       <div class="q-field"><span>一課剩不到 5 個字時</span><div id="pEnd" class="q-seg" role="group" aria-label="一課剩不到 5 個字時">
-        <button type="button" data-v="next"><b>接著考下一課</b><small>考下一課的前幾個字</small></button>
-        <button type="button" data-v="fill"><b>用本課複習補滿</b><small>下次從下一課第 1 個開始</small></button>
+        <button type="button" data-v="next"><b>接著考下一課</b><small>不夠的用下一課開頭的字補</small></button>
+        <button type="button" data-v="fill"><b>用本課複習補滿</b><small>不夠的從這課考過的字隨機抽，下次換下一課</small></button>
+        <button type="button" data-v="loop"><b>本課從頭再輪</b><small>不夠的從這課第 1 個字補，一直考這一課</small></button>
       </div></div>
       <button type="button" id="pGo" class="q-big q-start">確定</button>
       <p class="q-hint">建議把確定後的網址加入書籤，下次直接打開。</p>
@@ -69,8 +70,14 @@
         <p id="todayRange" class="q-range" aria-live="polite"></p>
         <button type="button" id="nextBtn" class="q-arrow" aria-label="往後一段"><i data-ic="right"></i></button>
       </div>
+      <p id="loopNote" class="q-loop" hidden></p>
       <p id="todayNote" class="q-sub"></p>
+      <button type="button" id="nextLessonBtn" class="q-mid ghost" hidden></button>
       <button type="button" id="backToPlan" class="q-mid ghost" hidden><i data-ic="repeat"></i> 回到原本的進度</button>
+      <div class="q-order"><span>播放順序</span><div id="orderSeg" class="q-seg q-seg-sm" role="group" aria-label="播放順序">
+        <button type="button" data-v="seq"><b>依序</b></button>
+        <button type="button" data-v="rand"><b>隨機</b></button>
+      </div></div>
       <button type="button" id="startBtn" class="q-big q-start"><i data-ic="play"></i> 開始</button>
       <p id="ttsWarn" class="q-warn" hidden></p>
     </div>
@@ -114,7 +121,10 @@
       <button type="button" id="pauseBtn" class="q-mid"><i data-ic="pause"></i> 暫停</button>
       <button type="button" id="skipBtn" class="q-mid"><i data-ic="next"></i> 下一題</button>
     </div>
-    <button type="button" id="quitBtn" class="q-link r-quit">結束（不算考完）</button>
+    <div class="r-links">
+      <button type="button" id="backBtn" class="q-link r-back"><i data-ic="left"></i> 上一題</button>
+      <button type="button" id="quitBtn" class="q-link r-quit">結束（不算考完）</button>
+    </div>
   </section>
 
   <!-- 考完了 -->
@@ -131,8 +141,9 @@
     <div class="setup-card q-card">
       <h2>答案</h2>
       <p id="scoreHint" class="q-score"></p>
+      <p id="orderHint" class="q-hint"></p>
       <table class="q-table">
-        <thead><tr><th>題</th><th>英文</th><th>中文</th><th>詞性</th></tr></thead>
+        <thead><tr><th>題號</th><th>英文</th><th>中文</th><th>詞性</th></tr></thead>
         <tbody id="ansBody"></tbody>
       </table>
     </div>

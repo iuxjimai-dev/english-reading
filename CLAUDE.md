@@ -93,12 +93,14 @@
 
 - 使用者是**不是英文老師的導師**，在教室電視或手機上操作：按鈕、字都要大，流程簡單。首頁 `#quizLink`（`app.js` 的 `updateBattleLink` 只帶 `sheet`，**不能用 `WordKit.link`**，因為 quiz 的 `class` 參數是班級，不是課堂模式）。老師專區 `#quizSection` 產生連結（`quizUrl()`，載入非預設試算表時加 `sheet=`）。
 - 資料：`冊別 + CONFIG.QUIZ_TAB_SUFFIX`（「八上附錄」）分頁，欄位 `課次、編號、單字、詞性、中文、念法`（前 5 列要有「單字」）。`parseQuiz`、`buildBook`：課次照**試算表出現順序**（七上的 Get Ready 在 L1 前，不能自然排序），同課依編號數字排；單字 key＝`課次#編號`。念的文字＝念法 || 單字。和「八上單字」分頁無關，不要混用。
-- 網址：`class`（班級，進度 key）、`book`、`mode`（en 念英文 3 次／zh 顯示中文＋詞性、不出聲）、`end`（next 跨課接著考／fill 本課剩不到 N 個時用本課已考過的字隨機補滿，`next` 跳到下一課開頭）、`sheet`。沒有 `class` → `#pick` 選班級（預填上次 `enReadingPractice.quiz.settings.v1` 或 `CONFIG.QUIZ_DEFAULT`），確定後轉到完整網址。
-- 範圍 `plan = { items: [{ i, r }], next, wrapped, kind: seq|manual|random, start }`：`planFrom(start)`、`prevStart`（◀）、`manualPlan`、`randomPlan`（不改進度）。`rangeLabel`：連續的字合併成「第 5 課 31～32、第 6 課 1～3」，複習補的字只寫「第 5 課複習 2 個」。
-- 進度 `enReadingPractice.quiz.v1`＝`{ "試算表ID|冊別|班級": { plan: { items: [{ k, r }], next: key, wrapped, end }, date } }`：**存的是下一次的完整範圍（含隨機抽到的複習字）**，所以答案頁的「下次考」和下次打開一定相同。只有走到「考完了」（`finishQuiz`）才寫入；中途結束不寫。`end` 改了或 key 找不到 → 從同一個位置重算。
+- 網址：`class`（班級，進度 key）、`book`、`mode`（en 念英文 3 次／zh 顯示中文＋詞性、不出聲）、`end`（next 跨課接著考／fill 本課剩不到 N 個時用本課已考過的字隨機補滿，`next` 跳到下一課開頭／loop 本課從頭再輪）、`sheet`。沒有 `class` → `#pick` 選班級（預填上次 `enReadingPractice.quiz.settings.v1` 或 `CONFIG.QUIZ_DEFAULT`），確定後轉到完整網址。
+- 範圍 `plan = { items: [{ i, r, n }], next, nextRound, wrapped, kind: seq|manual|random, start, round }`：`planFrom(start, round)`、`prevPlan(plan)`（◀，回傳 `{ start, round }`）、`manualPlan`、`randomPlan`（不改進度）。`rangeLabel`：連續的字合併成「第 5 課 31～32、第 6 課 1～3」，複習補的字只寫「第 5 課複習 2 個」，第 2 輪以後寫「第 5 課（第 2 輪）1～4」。
+- loop（`loopPlan`）：本課剩下的字＋從本課第 1 個依序補，每個字的 `n`＝第幾輪；`next`／`nextRound` 一直留在本課（不會自動換課）。比 N 個字少的課就整課考（Get Ready 4 個）。◀ 在本課往回、跨回上一輪；第 1 輪第 1 段再往前才到上一課最後一段。首頁 `#loopNote`「第 5 課第 2 輪」（`plan.round`）、`#nextLessonBtn`「換到第 6 課」（最後一課回到第一課）只在 loop 顯示。手動範圍選到課的最後一個字時，下一次從本課第 1 個、第 2 輪。
+- 播放順序（`#orderSeg`，`seq`／`rand`，預設 rand，存在 `enReadingPractice.quiz.settings.v1` 的 `order`；這個 key 用 `setLast` 只改部分欄位，不要整個蓋掉）：`startQuiz` 用 `playOrder(items)` 決定 `R.seq` 一次（隨機盡量不和原本順序相同），之後 `curWord`、上一題（`#backBtn`、←）、再念一次、`state.finished.seq`、答案表（「第 1 題…」）都照 `R.seq`。進度、範圍只看 `plan.items`，和順序無關。
+- 進度 `enReadingPractice.quiz.v1`＝`{ "試算表ID|冊別|班級": { plan: { items: [{ k, r, n }], next: key, wrapped, end, round, nextRound }, date } }`：**存的是下一次的完整範圍（含隨機抽到的複習字）**，所以答案頁的「下次考」和下次打開一定相同。只有走到「考完了」（`finishQuiz`）才寫入；中途結束不寫。`end` 改了或 key 找不到 → 從同一個位置重算。
 - 考試（`R`）：開始鍵先送音量 0 的 `' '` 喚醒語音、`wakeLock`；en：`readStep` 念 `QUIZ_REPEAT` 次（間隔 `QUIZ_GAP_SECONDS`，語速 `QUIZ_RATE`），再倒數 `QUIZ_ANSWER_SECONDS`（`tick` 每 100ms，`document.hidden` 或確認框開著時不動）後自動下一題。暫停保留倒數；再念一次＝念 1 次後重新倒數。`#run` 時 html、body 加 `in-quiz` 釘住（做法同對戰）。「結束」要按兩次。對答案用頁面內 `#qConfirm`。
 - 圖示用 `icons.js`（新增 play、pause、eye、left、right、shuffle、pencil），不用表情符號；CSS 不用 flex gap（用 margin）、clamp() 前先寫固定值。
-- `window.QuizHelper`（`_state`、`_R()`、`planFrom`、`rangeLabel`…）給測試用。測試：假試算表放真的七上、八上附錄 CSV，`config.js` 用 route 把秒數改短；測範圍文字、◀ ▶、next／fill、念 3 次和念法、暫停、再念、自動換題、確認後才顯示答案、下次考＝重新打開的範圍、中途結束不推進、隨機複習、看中文、選班級、360×740／412×700／1920×1080。
+- `window.QuizHelper`（`_state`、`_R()`、`planFrom`、`rangeLabel`…）給測試用。測試：假試算表放真的七上、八上附錄 CSV，`config.js` 用 route 把秒數改短；測範圍文字、◀ ▶、next／fill／loop 在一課剩 1 個、剩 3 個時的範圍和再下一次、loop 的輪數和換課、隨機順序時答案順序＝念的順序（看中文也測）、上一題和再念一次念同一個字、念 3 次和念法、暫停、再念、自動換題、確認後才顯示答案、下次考＝重新打開的範圍、中途結束不推進、隨機複習、看中文、選班級、360×740／412×700／1920×1080。
 
 ## 課堂模式
 

@@ -63,6 +63,15 @@
 .q-seg button[aria-pressed="true"] small { color: var(--chalk-white); }
 
 /* ---------- 首頁：今天考 ---------- */
+.q-loop {
+  display: inline-block; margin: 6px 0 0; padding: 4px 14px; border-radius: 99px; background: var(--chalk); color: var(--board-dark);
+  font-weight: 800; font-size: 1.15rem; font-size: clamp(1.1rem, 3.6vw, 1.6rem);
+}
+.q-loop .ic { width: 1.1em; height: 1.1em; vertical-align: -.18em; }
+.q-order { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; margin: 14px 0 0; }
+.q-order > span { margin-right: 10px; font-weight: 800; color: var(--board-dark); font-size: 1.1rem; }
+.q-seg-sm { flex: 0 1 auto; }
+.q-seg-sm button { flex: 0 0 auto; min-width: 96px; min-height: 52px; }
 .q-today { padding-top: 18px; }
 .q-range-row { display: flex; align-items: center; justify-content: space-between; }
 .q-range-row .q-range { flex: 1 1 auto; margin: 6px 8px; }
@@ -129,7 +138,11 @@ body.in-quiz #quizNotice { display: none; }
   font-size: 1.15rem; font-size: clamp(1.05rem, 3.8vw, 1.8rem); white-space: nowrap;
 }
 .r-actions .q-mid.on { background: var(--chalk); border-color: #d9b52f; }
-.r-quit { flex: 0 0 auto; margin-top: 2px; min-height: 44px; font-size: .95rem; opacity: .8; }
+.r-links { flex: 0 0 auto; display: flex; justify-content: center; align-items: center; margin-top: 2px; }
+.r-links .q-link { margin: 0 6px; min-height: 44px; font-size: .95rem; display: inline-flex; align-items: center; }
+.r-back .ic { width: 1.1em; height: 1.1em; margin-right: 2px; }
+.r-back:disabled { opacity: .3; cursor: default; }
+.r-quit { opacity: .8; }
 .r-quit.confirm { opacity: 1; color: #ffcf8a; }
 
 /* ---------- 考完、答案 ---------- */
@@ -138,9 +151,9 @@ body.in-quiz #quizNotice { display: none; }
 .q-score { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #fff3cd; color: #6b4420; font-weight: 800; font-size: 1.1rem; }
 .q-score .ic { width: 1.2em; height: 1.2em; vertical-align: -.2em; }
 .q-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 1.2rem; font-size: clamp(1.1rem, 3.6vw, 1.9rem); }
-.q-table th { padding: 6px; font-size: .75em; color: var(--ink-soft); border-bottom: 2px solid #b9cfc4; }
+.q-table th { white-space: nowrap; padding: 6px; font-size: .75em; color: var(--ink-soft); border-bottom: 2px solid #b9cfc4; }
 .q-table td { padding: 8px 6px; border-bottom: 1px solid #e3ebe6; vertical-align: middle; }
-.q-table td.a-no { width: 1.6em; font-weight: 800; color: var(--board); text-align: center; }
+.q-table td.a-no { width: 3.6em; white-space: nowrap; font-size: .8em; font-weight: 800; color: var(--board); text-align: center; }
 .q-table td.a-en { font-family: 'Andika', sans-serif; font-weight: 700; color: var(--board-dark); word-break: break-word; }
 .q-table td.a-zh { word-break: break-word; }
 .q-table td.a-pos { color: var(--ink-soft); font-size: .8em; white-space: nowrap; }

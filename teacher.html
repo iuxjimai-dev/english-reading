@@ -114,7 +114,8 @@
     <section class="card step" id="quizSection">
       <h2><span class="step-no">✏️</span>單字小考連結（給導師早自修考單字）</h2>
       <p class="hint">導師打開這個連結，電腦會念單字（或顯示中文），一次考 5 個字，考完對答案，下次自動接著考。單字來自試算表的「冊別＋附錄」分頁（例如「八上附錄」）。每一班用自己的連結，進度記在打開的那台裝置上。</p>
-      <p class="hint">「聽英文」：電腦念英文，學生寫英文和中文；「看中文」：畫面顯示中文和詞性，學生寫英文。「用本課複習補滿」：一課最後剩不到 5 個字時，用這一課考過的字隨機補到 5 個，下次從下一課第 1 個開始。</p>
+      <p class="hint">「聽英文」：電腦念英文，學生寫英文和中文；「看中文」：畫面顯示中文和詞性，學生寫英文。</p>
+      <p class="hint">一課最後剩不到 5 個字時：<br>・「接著考下一課」：不夠的用下一課開頭的字補，自動往下一課考。<br>・「用本課複習補滿」：不夠的從這課考過的字隨機抽，下次從下一課第 1 個字開始。<br>・「本課從頭再輪」：不夠的從這課第 1 個字依序補，之後一直在這課循環（第 2 輪、第 3 輪…），要換課時在小考頁按「換到下一課」。</p>
       <label class="field">
         <span>班級</span>
         <input id="qzClass" type="text" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="例如 809">
@@ -133,8 +134,9 @@
       <label class="field">
         <span>一課剩不到 5 個字時</span>
         <select id="qzEnd">
-          <option value="next">接著考下一課</option>
-          <option value="fill">用本課複習補滿</option>
+          <option value="next">接著考下一課（不夠的用下一課開頭補）</option>
+          <option value="fill">用本課複習補滿（下次換下一課）</option>
+          <option value="loop">本課從頭再輪（一直考這一課）</option>
         </select>
       </label>
       <label class="field">
