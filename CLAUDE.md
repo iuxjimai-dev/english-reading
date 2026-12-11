@@ -147,6 +147,7 @@
 
 - 預設試算表：`CONFIG.SITE_TITLE｜七上 L5`。
 - 其他老師的試算表：`試算表檔名｜七上 L5`，副標題改成「英文朗讀練習・老師的句子」。
+- 連結預覽（LINE、Facebook 分享）：讀的是 HTML 裡寫死的 `<title>`、`og:title`、`og:description`（不會執行 JavaScript，所以上面那些執行時改的標題不影響預覽）。`index.html` 的 `<title>`、`og:title`＝「國中英文練習：朗讀・單字・會考單字本」；`vocab`、`battle`、`quiz`、`exam` 的 `<title>` 保留各自的名稱，`og:title`＝「頁名｜國中英文練習：朗讀・單字・會考單字本」。五頁的 `og:description` 都是「課文朗讀、單字遊戲，加上會考 2000 單字本，用手機每天練一點。」（`index.html` 的 `description` 也是）。另有 `og:type`、`og:locale` zh_TW、`og:site_name`「國中英文練習」。改網站內容時記得一起看這裡。LINE、Facebook 會快取預覽，改完要等一段時間（Facebook 可用「分享偵錯工具」重新抓取）。
 
 ## 學生資料（localStorage）
 
