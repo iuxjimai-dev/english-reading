@@ -261,18 +261,32 @@ var ExamCore = (function () {
   }
 
   /* ---------- 會考倒數 ---------- */
-  function examDate(grade) {
-    var base = C.EXAM_DATE || '2027-05-15', y = +base.slice(0, 4);
-    var add = grade === 7 ? 2 : grade === 8 ? 1 : 0;
-    return (y + add) + base.slice(4);
+  // 學生那一屆的會考日期：8 月起算新學年；九年級考「學年結束那年」，八年級 +1 年、七年級 +2 年
+  function examYear(grade, today) {
+    var y = +today.slice(0, 4), m = +today.slice(5, 7);
+    return (m >= 8 ? y + 1 : y) + (grade === 7 ? 2 : grade === 8 ? 1 : 0);
   }
+  function examDate(grade, today) {
+    var y = examYear(grade, today), list = C.EXAM_DATES || [];
+    for (var i = 0; i < list.length; i++) if (String(list[i]).slice(0, 4) === String(y)) return String(list[i]);
+    return y + '-05-15';   // 沒列到的年份：用 5 月 15 日估算
+  }
+  function finishBefore() { var n = C.EXAM_FINISH_BEFORE_DAYS; return typeof n === 'number' && n >= 0 ? n : 30; }
+  // 會考倒數建議：用「離背完目標日的天數」算每天幾個新字（只算有中文、在範圍內、還沒學過的字）
+  // phase：learn＝建議每天背幾個；final＝目標日已過，進入總複習；done＝範圍都學過了；over＝會考已經過了
   function suggest(stu, words, today) {
     if (!stu.set.grade) return null;
-    var date = examDate(stu.set.grade), left = diffDays(today, date);
+    var date = examDate(stu.set.grade, today), left = diffDays(today, date);
+    var target = addDays(date, -finishBefore()), tleft = diffDays(today, target);
     var remain = 0, seen = {};
     words.forEach(function (w) { var k = wordKey(w); if (!seen[k] && inScope(w, stu) && !stu.w[k]) { seen[k] = 1; remain++; } });
-    if (left <= 0) return { date: date, left: left, remain: remain, perDay: 0 };
-    return { date: date, left: left, remain: remain, perDay: Math.ceil(remain / left) };
+    var review = Object.keys(stu.w).filter(function (k) { return stu.w[k].st === 'r'; }).length;
+    var out = { date: date, left: left, target: target, tleft: tleft, remain: remain, review: review, perDay: 0 };
+    if (left <= 0) out.phase = 'over';
+    else if (tleft <= 0) out.phase = 'final';
+    else if (!remain) out.phase = 'done';
+    else { out.phase = 'learn'; out.perDay = Math.ceil(remain / tleft); }
+    return out;
   }
 
   /* ---------- 單字對戰用：今天學的字、需複習的字 ---------- */
@@ -295,7 +309,7 @@ var ExamCore = (function () {
     dueList: dueList, newCandidates: newCandidates, makeDay: makeDay, ensureDay: ensureDay, refreshNew: refreshNew,
     moreReview: moreReview, moreNew: moreNew, addDone: addDone, checkDone: checkDone, counts: counts,
     checkins: checkins, streak: streak, longest: longest, broken: broken, dayNumber: dayNumber,
-    progress: progress, week: week, examDate: examDate, suggest: suggest, todayKeys: todayKeys, reviewKeys: reviewKeys
+    progress: progress, week: week, examYear: examYear, examDate: examDate, suggest: suggest, todayKeys: todayKeys, reviewKeys: reviewKeys
   };
 })();
 if (typeof module !== 'undefined') module.exports = ExamCore;

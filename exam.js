@@ -257,13 +257,28 @@
     return p;
   }
   function scopeName() { return stu().set.adv ? '基本＋進階單字' : '基本 1200 字'; }
+  function mdLabel(d) { return (+d.slice(5, 7)) + ' 月 ' + (+d.slice(8, 10)) + ' 日'; }
+  // 會考倒數：第一行同時寫會考和背完目標日，第二行是建議
   function suggestText(sg) {
-    if (sg.left <= 0) return ic('target') + ' 會考加油！已經背過的字，複習就是最好的準備。';
-    if (!sg.remain) return ic('trophy') + ' ' + scopeName() + '都學過了！接下來每天複習就好。';
-    return ic('target') + ' 離會考還有 <b>' + sg.left + '</b> 天：每天背 <b>' + sg.perDay + '</b> 個字，會考前就能把' + scopeName() + '背完（建議，不勉強）。';
+    if (sg.phase === 'over') return ic('target') + ' 會考加油！已經背過的字，複習就是最好的準備。';
+    var head = '<span class="ex-count">' + ic('target') + ' <span class="nw">距離會考還有 <b>' + sg.left + '</b> 天</span>・<span class="nw">建議 <b>' + mdLabel(sg.target) + '</b> 前背完</span></span>';
+    if (sg.phase === 'final') {
+      return head + ic('flag') + ' 進入總複習階段！新字不用再趕，' +
+        (sg.review ? '先把需複習的 <b>' + sg.review + '</b> 個字清掉，每清掉一個都是分數。<button type="button" class="ex-link go-review">' + ic('list') + ' 看需複習的字</button>' : '需複習的字都清掉了，太棒了！每天把到期的字複習完就好。');
+    }
+    if (sg.phase === 'done') return head + ic('trophy') + ' ' + scopeName() + '都學過了！接下來每天複習就好。';
+    return head + '每天背 <b>' + sg.perDay + '</b> 個字，就能在目標日前把' + scopeName() + '背完（建議，不勉強）。';
   }
 
+
   function bindHome() {
+    // 總複習階段的「看需複習的字」：打開單字表、篩選需複習
+    [$('#suggestLine'), $('#sSuggest')].forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        if (!e.target.closest('.go-review')) return;
+        listState.topic = ''; listState.filter = 'review'; go('list');
+      });
+    });
     $('#methodSeg').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       stu().set.method = b.getAttribute('data-v'); save(); renderHome();
@@ -657,7 +672,7 @@
     $('#sFocus').innerHTML = '<option value="">不指定（先學課本出現過的字）</option>' + data.topics.map(function (t) { return '<option value="' + esc(t) + '"' + (t === set.focus ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
     $all('#sGrade button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-v') === set.grade)); });
     var sg = E.suggest(s, data.words, today());
-    $('#sSuggest').innerHTML = sg ? suggestText(sg) + '<br><small>會考日期：' + esc(sg.date) + '</small>' : '選了年級，就會算出每天背幾個字可以在會考前背完。';
+    $('#sSuggest').innerHTML = sg ? suggestText(sg) + '<br><small>會考日期：' + esc(sg.date) + '（大約日期）・背完目標日：會考前 ' + E.diffDays(sg.target, sg.date) + ' 天</small>' : '選了年級，就會算出每天背幾個字可以在會考前背完。';
     var want = sg && sg.perDay ? (DAILY_OPTIONS.filter(function (n) { return n >= sg.perDay; })[0] || DAILY_OPTIONS[DAILY_OPTIONS.length - 1]) : 0;
     $('#sApply').hidden = !want || want === set.daily;
     $('#sApply').textContent = '改成每天 ' + want + ' 個新字';

@@ -48,6 +48,11 @@
 .ex-soft { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #eef4fb; color: #24456b; font-weight: 700; line-height: 1.55; }
 .ex-soft[hidden] { display: none; }
 
+/* 會考倒數 */
+.ex-count { display: block; margin-bottom: 4px; font-size: 1.05rem; font-weight: 800; color: var(--board-dark); }
+.ex-count .nw { white-space: nowrap; }
+.ex-sub .go-review { display: block; margin: 6px 0 0; padding-left: 0; }
+
 /* 今天的任務 */
 .ex-day { margin: 0; font-size: 1.3rem; font-size: clamp(1.2rem, 4.6vw, 1.5rem); font-weight: 900; color: var(--board-dark); }
 .ex-plan { margin: 6px 0 8px; font-size: 1.05rem; line-height: 1.6; }
