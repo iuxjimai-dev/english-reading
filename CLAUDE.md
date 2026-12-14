@@ -194,6 +194,7 @@
 | `vendor/qrcode.js` | qrcode-generator 2.0.4（MIT，Kazuhiko Arase），全域函式 `qrcode` |
 | `audio/` | 示範 MP3 |
 | `docs/project-instructions.md` | 給 claude.ai「專案」用的指示，負責選句、做講義、寫入試算表 |
+| `monster/index.html` | 答單字打怪：**完全獨立的單一檔案**（CSS、JS、SVG 都內嵌，不載入其他檔案、不讀試算表），要能雙擊用 file:// 開啟。單字在最上面的 `WORDS` 陣列、數值在 `GAME`。一局 10 題、3 條命、提示魔法 2 次、每隻怪物 3 題打倒後換下一隻；答完顯示學習卡，拼對才能下一題。不用表情符號，圖示用內嵌 SVG。 |
 
 `CONFIG.TEMPLATE_SHEET`（範本試算表，給「建立範本副本」按鈕）目前是空的，老師說之後會自己填。
 

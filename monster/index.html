@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>答單字打怪</title>
+<script>
+/* =====================================================================
+   單字資料：要換單字，只要改這個陣列（照同樣格式增加或刪除）。
+   每個單字的欄位：
+     word        英文單字
+     pos         詞性（例如 v.、n.、adj.）
+     zh          中文意思（正確答案）
+     wrong       3 個干擾選項（錯誤的中文）
+     mnemonic    諧音記憶口訣
+     collocation 常見搭配詞：en 英文、zh 中文
+     example     例句：en 英文、zh 中文
+   一局會從這裡隨機抽 10 個（不到 10 個就全部出）。
+   ===================================================================== */
+const WORDS = [
+  {
+    word: "discuss", pos: "v.", zh: "討論",
+    wrong: ["拒絕", "借入", "準備"],
+    mnemonic: "「迪斯卡斯」：迪斯和卡斯圍成一圈，熱烈地討論。",
+    collocation: { en: "discuss a problem", zh: "討論問題" },
+    example: { en: "We discuss the plan in class.", zh: "我們在課堂上討論這個計畫。" }
+  },
+  {
+    word: "reject", pos: "v.", zh: "拒絕",
+    wrong: ["歸還", "決定", "討論"],
+    mnemonic: "「瑞傑克特」：傑克被擋在門外，被拒絕了。",
+    collocation: { en: "reject an offer", zh: "拒絕提議" },
+    example: { en: "She rejected my idea.", zh: "她拒絕了我的想法。" }
+  },
+  {
+    word: "offer", pos: "v.", zh: "提供",
+    wrong: ["拒絕", "危險的", "歸還"],
+    mnemonic: "「噢佛」：噢，好佛心！免費提供點心給大家。",
+    collocation: { en: "offer help", zh: "提供幫助" },
+    example: { en: "He offered me some water.", zh: "他給了我一些水。" }
+  },
+  {
+    word: "borrow", pos: "v.", zh: "（向別人）借入",
+    wrong: ["歸還", "準備", "有名的"],
+    mnemonic: "「爸肉」：肚子餓，跟爸爸借一塊肉來吃。",
+    collocation: { en: "borrow a book from the library", zh: "向圖書館借書" },
+    example: { en: "Can I borrow your pen?", zh: "我可以借你的筆嗎？" }
+  },
+  {
+    word: "return", pos: "v.", zh: "歸還；返回",
+    wrong: ["提供", "決定", "舒適的"],
+    mnemonic: "「瑞疼」：書被弄破了，瑞很心疼地拿去歸還。",
+    collocation: { en: "return a book", zh: "還書" },
+    example: { en: "Please return the book by Friday.", zh: "請在星期五以前還書。" }
+  },
+  {
+    word: "decide", pos: "v.", zh: "決定",
+    wrong: ["討論", "準備", "拒絕"],
+    mnemonic: "「低賽」：運氣太低賽，只好丟銅板來決定。",
+    collocation: { en: "decide to + 動詞", zh: "決定做某事" },
+    example: { en: "I decided to study harder.", zh: "我決定更用功讀書。" }
+  },
+  {
+    word: "prepare", pos: "v.", zh: "準備",
+    wrong: ["提供", "決定", "危險的"],
+    mnemonic: "「普瑞配兒」：先準備好配料，才能開始煮。",
+    collocation: { en: "prepare for a test", zh: "準備考試" },
+    example: { en: "We prepare for the English test.", zh: "我們在準備英文考試。" }
+  },
+  {
+    word: "famous", pos: "adj.", zh: "有名的",
+    wrong: ["危險的", "舒適的", "討論"],
+    mnemonic: "「肥貓斯」：一隻肥貓上了電視，變得超有名！",
+    collocation: { en: "be famous for", zh: "因……而有名" },
+    example: { en: "Taiwan is famous for bubble tea.", zh: "台灣以珍珠奶茶聞名。" }
+  },
+  {
+    word: "dangerous", pos: "adj.", zh: "危險的",
+    wrong: ["有名的", "舒適的", "準備"],
+    mnemonic: "「單車惹事」：騎單車亂衝會惹事，很危險！",
+    collocation: { en: "a dangerous place", zh: "危險的地方" },
+    example: { en: "It is dangerous to swim here.", zh: "在這裡游泳很危險。" }
+  },
+  {
+    word: "comfortable", pos: "adj.", zh: "舒適的",
+    wrong: ["有名的", "危險的", "歸還"],
+    mnemonic: "「康福特寶」：康福特寶寶躺在軟軟的床上，好舒服。",
+    collocation: { en: "feel comfortable", zh: "感到舒服" },
+    example: { en: "This sofa is very comfortable.", zh: "這張沙發很舒服。" }
+  }
+];
+
+/* 遊戲設定（可以自己改數字） */
+const GAME = {
+  QUESTIONS: 10,     // 一局幾題
+  LIVES: 3,          // 主角幾條命
+  HINTS: 2,          // 提示魔法每局幾次
+  MONSTER_HP: 30,    // 每隻怪物的血量
+  DAMAGE: 10,        // 答對一題打掉多少血（30 血 ÷ 10 = 答對 3 題打倒一隻）
+  SPEECH_RATE: 0.85  // 念單字的速度（1 是正常速度）
+};
+</script>
+<style>
+  :root {
+    --bg1: #1d2a4d; --bg2: #3b4f86; --ground: #4f7a3a; --ground2: #3e6230;
+    --panel: #fffaf0; --ink: #2b2b3a; --accent: #ff8a3d; --good: #2e9e5b;
+    --soft: #5d7bd6; --gentle: #fff3c4;
+    --big: clamp(20px, 2.6vw, 34px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", sans-serif;
+    background: #12182e; color: var(--ink);
+    display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+  svg { display: block; }
+
+  /* ---------- 戰鬥場景 ---------- */
+  #scene {
+    position: relative; flex: 0 0 auto; height: 42vh; min-height: 220px; max-height: 460px;
+    background: linear-gradient(var(--bg1), var(--bg2) 70%);
+    overflow: hidden;
+  }
+  #scene::after { /* 地面 */
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26%;
+    background: linear-gradient(var(--ground), var(--ground2));
+    border-top: 4px solid #6c9a4c;
+  }
+  .star { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: .7; }
+  .moon { position: absolute; left: 46%; top: 16%; width: 54px; height: 54px; border-radius: 50%;
+          background: #fff4c2; box-shadow: 0 0 30px #fff4c2aa; }
+  .topbar {
+    position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; justify-content: space-between;
+    align-items: flex-start; padding: 10px 14px; color: #fff; font-size: clamp(16px, 2vw, 26px); font-weight: 700;
+  }
+  .lives { display: flex; }
+  .lives svg { width: clamp(26px, 3vw, 40px); height: clamp(26px, 3vw, 40px); margin-right: 4px; transition: transform .3s, opacity .3s; }
+  .lives svg.lost { opacity: .25; transform: scale(.8); }
+  .qcount { background: #0006; padding: 4px 12px; border-radius: 99px; }
+
+  .fighter {
+    position: absolute; z-index: 2; bottom: 12%; width: 30%; max-width: 260px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #heroBox { left: 8%; }
+  #monBox { right: 8%; }
+  .name { color: #fff; font-weight: 700; font-size: clamp(15px, 1.8vw, 24px); margin-bottom: 4px; text-shadow: 0 2px 0 #0008; }
+  .hpbar { width: 100%; height: clamp(12px, 1.4vw, 20px); background: #0007; border: 2px solid #fff; border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+  .hpfill { height: 100%; width: 100%; background: linear-gradient(#7df08f, #2fbf55); transition: width .5s ease; }
+  .hpfill.low { background: linear-gradient(#ffd36e, #f0a020); }
+  .sprite { width: 100%; height: clamp(100px, 20vh, 240px); }
+  .sprite svg { width: 100%; height: 100%; }
+
+  /* 動畫 */
+  .lunge-r { animation: lungeR .5s ease; }
+  .lunge-l { animation: lungeL .5s ease; }
+  .hurt { animation: hurt .5s ease; }
+  .die { animation: die .8s ease forwards; }
+  .appear { animation: appear .6s ease; }
+  .bob { animation: bob 2.4s ease-in-out infinite; }
+  @keyframes lungeR { 0%,100% { transform: translateX(0); } 40% { transform: translateX(80%); } }
+  @keyframes lungeL { 0%,100% { transform: translateX(0); } 40% { transform: translateX(-80%); } }
+  @keyframes hurt {
+    0%,100% { transform: translateX(0); filter: none; }
+    20% { transform: translateX(-10px); filter: brightness(2.2); }
+    40% { transform: translateX(10px); }
+    60% { transform: translateX(-6px); filter: brightness(2.2); }
+    80% { transform: translateX(4px); }
+  }
+  @keyframes die { to { transform: translateY(30px) scale(.4) rotate(20deg); opacity: 0; } }
+  @keyframes appear { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .fx { position: absolute; z-index: 4; pointer-events: none; }
+  .slash { width: 140px; height: 140px; animation: slash .45s ease forwards; }
+  @keyframes slash { from { opacity: 0; transform: scale(.4) rotate(-30deg); } 40% { opacity: 1; } to { opacity: 0; transform: scale(1.2) rotate(10deg); } }
+  .orb { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(#fff, #c070ff 45%, #6a1fb3);
+         box-shadow: 0 0 20px #c070ff; }
+  .pop { font-weight: 900; font-size: clamp(28px, 4vw, 52px); color: #fff; -webkit-text-stroke: 2px #c33;
+         animation: pop 1s ease forwards; }
+  .pop.heal { -webkit-text-stroke: 2px #2a7; }
+  @keyframes pop { from { transform: translateY(0) scale(.6); opacity: 0; } 20% { opacity: 1; transform: translateY(-10px) scale(1.1); } to { transform: translateY(-70px); opacity: 0; } }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 25% { transform: translate(6px, -3px); } 50% { transform: translate(-6px, 3px); } 75% { transform: translate(3px, 2px); } }
+
+  /* ---------- 題目區 ---------- */
+  #board {
+    flex: 1 1 auto; background: var(--panel); border-top: 6px solid #e4d2a8;
+    padding: clamp(12px, 2vw, 28px); display: flex; flex-direction: column; align-items: center;
+  }
+  .wordline { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; margin-bottom: clamp(10px, 1.6vw, 22px); }
+  .word { font-size: clamp(40px, 6vw, 84px); font-weight: 800; letter-spacing: 1px; margin-right: 14px; font-family: "Segoe UI", Arial, sans-serif; }
+  .pos { font-size: clamp(22px, 2.6vw, 36px); color: #6a6a80; margin-right: 16px; font-style: italic; }
+  .iconbtn {
+    display: inline-flex; align-items: center; border: none; border-radius: 16px; background: var(--soft); color: #fff;
+    font-size: var(--big); font-weight: 700; padding: 10px 18px; min-height: 56px; box-shadow: 0 4px 0 #3b56a8;
+  }
+  .iconbtn svg { width: 1.2em; height: 1.2em; margin-right: 8px; }
+  .iconbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #3b56a8; }
+  .iconbtn:disabled { background: #b8bcc8; box-shadow: 0 4px 0 #9196a3; cursor: default; }
+  .iconbtn.magic { background: #9b5de5; box-shadow: 0 4px 0 #6b38a8; }
+  .iconbtn.small { font-size: clamp(16px, 1.8vw, 24px); min-height: 44px; padding: 6px 14px; }
+
+  .options { display: grid; grid-template-columns: 1fr 1fr; grid-gap: clamp(10px, 1.4vw, 20px); width: 100%; max-width: 1100px; }
+  .opt {
+    position: relative; min-height: clamp(64px, 9vh, 110px); font-size: clamp(24px, 3.2vw, 44px); font-weight: 700;
+    border: 3px solid #d9cba6; border-radius: 20px; background: #fff; color: var(--ink);
+    box-shadow: 0 5px 0 #d9cba6; padding: 8px 12px 8px 52px; text-align: left;
+  }
+  .opt .key { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 50%;
+              background: #eee3c6; font-size: 18px; display: flex; align-items: center; justify-content: center; color: #7a6a44; }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #d9cba6; }
+  .opt.right { background: #d8f5e0; border-color: var(--good); box-shadow: 0 5px 0 var(--good); }
+  .opt.miss { background: #eef1f8; border: 3px dashed #8a9cc8; color: #7a7f95; box-shadow: none; }
+  .opt.gone { visibility: hidden; }
+  .opt:disabled { cursor: default; }
+  .tools { margin-top: clamp(12px, 1.8vw, 24px); }
+
+  /* ---------- 學習卡、開始、結束 ---------- */
+  .overlay {
+    position: fixed; z-index: 20; left: 0; right: 0; top: 0; bottom: 0; background: #0a0f22cc;
+    display: flex; align-items: center; justify-content: center; padding: 12px;
+  }
+  .overlay[hidden] { display: none; }
+  .card {
+    background: var(--panel); border-radius: 24px; width: 100%; max-width: 900px; max-height: 100%;
+    overflow-y: auto; padding: clamp(16px, 2.6vw, 36px); box-shadow: 0 10px 40px #0008;
+    animation: appear .35s ease;
+  }
+  .card h2 { margin: 0 0 6px; font-size: clamp(24px, 3vw, 40px); }
+  .card h2.ok { color: var(--good); }
+  .card h2.soft { color: #3b56a8; }
+  .card .cardword { display: flex; align-items: baseline; flex-wrap: wrap; margin: 6px 0 12px; }
+  .card .cardword .word { font-size: clamp(36px, 5vw, 70px); }
+  .card .cardword .zh { font-size: clamp(24px, 3vw, 40px); font-weight: 700; color: #b2541a; }
+  .row { display: flex; align-items: flex-start; background: #fff; border: 2px solid #eadcb8; border-radius: 16px;
+         padding: 12px 14px; margin-bottom: 10px; font-size: clamp(19px, 2.3vw, 30px); line-height: 1.5; }
+  .row .label { flex: 0 0 auto; background: var(--accent); color: #fff; border-radius: 10px; padding: 2px 10px;
+                font-size: .75em; font-weight: 700; margin-right: 12px; margin-top: 4px; }
+  .row .label.b { background: #2e9e8b; } .row .label.c { background: var(--soft); }
+  .row .text { flex: 1; }
+  .row .en { font-family: "Segoe UI", Arial, sans-serif; font-weight: 700; }
+  .row .zhsub { color: #6a6a80; font-size: .85em; }
+  .row .iconbtn { margin-left: 10px; flex: 0 0 auto; }
+  .spell { margin-top: 14px; background: var(--gentle); border-radius: 16px; padding: 14px; }
+  .spell label { display: block; font-size: clamp(19px, 2.3vw, 30px); font-weight: 700; margin-bottom: 8px; }
+  .spell input {
+    width: 100%; font-size: clamp(28px, 4vw, 52px); padding: 8px 16px; border-radius: 14px; border: 3px solid #d9cba6;
+    font-family: "Segoe UI", Arial, sans-serif; text-align: center; letter-spacing: 2px; outline: none; background: #fff;
+  }
+  .spell input:focus { border-color: var(--soft); }
+  .spell input.good { border-color: var(--good); background: #e9fbef; }
+  .spellmsg { min-height: 1.6em; margin-top: 6px; font-size: clamp(17px, 2vw, 26px); color: #5a6070; }
+  .spellmsg.good { color: var(--good); font-weight: 700; }
+  .cardbtns { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 14px; }
+  .cardbtns .iconbtn { margin-top: 6px; }
+  .bigbtn {
+    border: none; border-radius: 18px; background: var(--accent); color: #fff; font-size: clamp(24px, 3vw, 40px); font-weight: 800;
+    padding: 12px 32px; min-height: 64px; box-shadow: 0 5px 0 #c4621f; margin-top: 6px;
+  }
+  .bigbtn:disabled { background: #c9c9d2; box-shadow: 0 5px 0 #a5a5b0; cursor: default; }
+  .bigbtn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #c4621f; }
+  .center { text-align: center; }
+  .title { font-size: clamp(36px, 6vw, 80px); margin: 0 0 8px; color: #3b2a8a; }
+  .intro { font-size: clamp(18px, 2.2vw, 28px); line-height: 1.7; margin: 0 auto 16px; max-width: 700px; text-align: left; }
+  .result-num { font-size: clamp(30px, 4.5vw, 60px); font-weight: 800; margin: 10px 0; }
+  .wronglist { font-size: clamp(18px, 2.2vw, 28px); text-align: left; margin: 10px auto; max-width: 600px; }
+  .wronglist div { padding: 6px 12px; border-bottom: 1px dashed #d9cba6; }
+  .wronglist b { font-family: "Segoe UI", Arial, sans-serif; }
+
+  @media (max-width: 600px) {
+    .options { grid-template-columns: 1fr; }
+    .opt { min-height: 58px; }
+    #scene { height: 36vh; min-height: 210px; }
+    .sprite { height: clamp(90px, 17vh, 160px); }
+    .moon { width: 40px; height: 40px; }
+    .fighter { width: 38%; }
+    #heroBox { left: 4%; } #monBox { right: 4%; }
+    .row { flex-wrap: wrap; }
+    .row .iconbtn { margin: 8px 0 0 auto; }
+  }
+  @media (max-height: 760px) and (min-width: 601px) {
+    #scene { height: 40vh; min-height: 200px; }
+    .sprite { height: clamp(90px, 18vh, 200px); }
+    .opt { min-height: 60px; }
+    .wordline { margin-bottom: 8px; }
+    .tools { margin-top: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  }
+</style>
+</head>
+<body>
+
+<section id="scene">
+  <div class="moon"></div>
+  <div class="topbar">
+    <div class="lives" id="lives" aria-label="生命"></div>
+    <div class="qcount"><span id="qcount">第 1 / 10 題</span>・<span id="kills">打倒 0 隻</span></div>
+  </div>
+  <div class="fighter" id="heroBox">
+    <div class="name">小勇者</div>
+    <div class="hpbar"><div class="hpfill" id="heroHp"></div></div>
+    <div class="sprite bob" id="hero"></div>
+  </div>
+  <div class="fighter" id="monBox">
+    <div class="name" id="monName">怪物</div>
+    <div class="hpbar"><div class="hpfill" id="monHp"></div></div>
+    <div class="sprite bob" id="monster"></div>
+  </div>
+</section>
+
+<main id="board">
+  <div class="wordline">
+    <span class="word" id="word">word</span>
+    <span class="pos" id="pos">v.</span>
+    <button class="iconbtn" id="sayBtn" type="button"></button>
+  </div>
+  <div class="options" id="options"></div>
+  <div class="tools">
+    <button class="iconbtn magic" id="hintBtn" type="button"></button>
+  </div>
+</main>
+
+<!-- 開始畫面 -->
+<div class="overlay" id="startView">
+  <div class="card center">
+    <h1 class="title">答單字打怪</h1>
+    <div class="intro">
+      看英文單字，選出正確的中文意思。<br>
+      答對：小勇者攻擊怪物！答錯：怪物反擊，少 1 條命（共 3 條）。<br>
+      每題之後會出現「學習卡」，把單字拼一次才能進下一題。<br>
+      不計時，慢慢想沒關係。
+    </div>
+    <button class="bigbtn" id="startBtn" type="button">開始冒險</button>
+  </div>
+</div>
+
+<!-- 學習卡 -->
+<div class="overlay" id="cardView" hidden>
+  <div class="card" id="cardBody"></div>
+</div>
+
+<!-- 結束畫面 -->
+<div class="overlay" id="endView" hidden>
+  <div class="card center" id="endBody"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 小工具 ---------- */
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function shuffle(a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /* ---------- 圖示（不用表情符號，舊手機也看得到） ---------- */
+  const ICON = {
+    speaker: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 12a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/><path d="M14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
+    wand: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20 16 8l-2-2L2 18z"/><path d="M18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8zM21 10l.5 1.5L23 12l-1.5.5L21 14l-.5-1.5L19 12l1.5-.5zM10 1l.5 1.5L12 3l-1.5.5L10 5l-.5-1.5L8 3l1.5-.5z"/></svg>',
+    repeat: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>',
+    heart: '<svg viewBox="0 0 24 24"><path fill="#ff4d6d" stroke="#fff" stroke-width="1.5" d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4 6.8 4c2.2 0 3.6 1.3 5.2 3 1.6-1.7 3-3 5.2-3C21 4 23.2 8.2 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>'
+  };
+
+  /* ---------- 角色與怪物（原創簡單圖形） ---------- */
+  const HERO_SVG = `
+  <svg viewBox="0 0 200 200">
+    <ellipse cx="100" cy="190" rx="55" ry="8" fill="#0003"/>
+    <path d="M62 120 L40 175 L95 160 Z" fill="#e0484f"/>
+    <rect x="70" y="110" width="60" height="58" rx="16" fill="#3e7bd6"/>
+    <rect x="70" y="140" width="60" height="9" fill="#f2c14e"/>
+    <rect x="76" y="165" width="18" height="22" rx="6" fill="#5b3b23"/>
+    <rect x="106" y="165" width="18" height="22" rx="6" fill="#5b3b23"/>
+    <circle cx="100" cy="80" r="40" fill="#ffd9b5"/>
+    <path d="M58 76 Q60 34 100 34 Q140 34 142 76 Q128 58 100 58 Q72 58 58 76 Z" fill="#7a4a2a"/>
+    <circle cx="86" cy="84" r="6" fill="#2b2b3a"/><circle cx="116" cy="84" r="6" fill="#2b2b3a"/>
+    <circle cx="88" cy="82" r="2" fill="#fff"/><circle cx="118" cy="82" r="2" fill="#fff"/>
+    <path d="M92 100 Q101 108 110 100" stroke="#b0503a" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="76" cy="96" r="6" fill="#ff9e9e" opacity=".6"/><circle cx="126" cy="96" r="6" fill="#ff9e9e" opacity=".6"/>
+    <g transform="rotate(-35 150 125)">
+      <rect x="146" y="58" width="10" height="70" rx="3" fill="#dfe8f2" stroke="#8aa0b8" stroke-width="2"/>
+      <rect x="136" y="124" width="30" height="8" rx="3" fill="#f2c14e"/>
+      <rect x="147" y="131" width="8" height="16" rx="3" fill="#5b3b23"/>
+    </g>
+    <circle cx="134" cy="136" r="10" fill="#ffd9b5"/>
+  </svg>`;
+
+  const MONSTERS = [
+    { name: "果凍史萊姆", svg: `
+      <svg viewBox="0 0 200 200">
+        <ellipse cx="100" cy="188" rx="70" ry="9" fill="#0003"/>
+        <path d="M30 180 Q20 110 70 70 Q100 40 130 70 Q180 110 170 180 Z" fill="#7bd36b" stroke="#3f8f34" stroke-width="5"/>
+        <path d="M80 44 L72 14 L96 38 Z M120 44 L130 14 L106 38 Z" fill="#f2c14e" stroke="#b5892a" stroke-width="3"/>
+        <ellipse cx="78" cy="112" rx="14" ry="18" fill="#fff"/><ellipse cx="122" cy="112" rx="14" ry="18" fill="#fff"/>
+        <circle cx="82" cy="116" r="7" fill="#2b2b3a"/><circle cx="118" cy="116" r="7" fill="#2b2b3a"/>
+        <path d="M76 148 Q100 164 124 148" stroke="#2b5d24" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M88 152 l5 8 l5 -6 M106 154 l5 6 l5 -8" stroke="#fff" stroke-width="3" fill="none"/>
+        <ellipse cx="60" cy="95" rx="8" ry="14" fill="#fff" opacity=".35"/>
+      </svg>` },
+    { name: "眼球蝙蝠", svg: `
+      <svg viewBox="0 0 200 200">
+        <ellipse cx="100" cy="188" rx="50" ry="7" fill="#0003"/>
+        <path d="M70 100 Q30 60 6 80 Q24 92 20 110 Q40 100 46 118 Q58 104 70 116 Z" fill="#5a3a8a" stroke="#2e1a52" stroke-width="4"/>
+        <path d="M130 100 Q170 60 194 80 Q176 92 180 110 Q160 100 154 118 Q142 104 130 116 Z" fill="#5a3a8a" stroke="#2e1a52" stroke-width="4"/>
+        <circle cx="100" cy="105" r="45" fill="#8e6bd1" stroke="#2e1a52" stroke-width="5"/>
+        <circle cx="100" cy="98" r="26" fill="#fff"/>
+        <circle cx="96" cy="100" r="13" fill="#e0484f"/><circle cx="96" cy="100" r="6" fill="#2b2b3a"/>
+        <circle cx="92" cy="95" r="3" fill="#fff"/>
+        <path d="M80 132 l6 10 l6 -10 l6 10 l6 -10 l6 10 l6 -10" stroke="#fff" stroke-width="3" fill="none"/>
+        <path d="M78 64 L70 40 L90 60 Z M122 64 L130 40 L110 60 Z" fill="#5a3a8a" stroke="#2e1a52" stroke-width="3"/>
+      </svg>` },
+    { name: "石頭巨人", svg: `
+      <svg viewBox="0 0 200 200">
+        <ellipse cx="100" cy="190" rx="70" ry="8" fill="#0003"/>
+        <rect x="18" y="100" width="34" height="60" rx="14" fill="#8d8a96" stroke="#55525e" stroke-width="5"/>
+        <rect x="148" y="100" width="34" height="60" rx="14" fill="#8d8a96" stroke="#55525e" stroke-width="5"/>
+        <path d="M45 180 L40 90 Q42 50 100 46 Q158 50 160 90 L155 180 Z" fill="#a7a4b0" stroke="#55525e" stroke-width="5"/>
+        <path d="M70 70 l16 10 M130 70 l-16 10" stroke="#55525e" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="80" cy="96" r="10" fill="#ffcf3e"/><circle cx="120" cy="96" r="10" fill="#ffcf3e"/>
+        <rect x="74" y="128" width="52" height="14" rx="4" fill="#55525e"/>
+        <path d="M60 150 l20 6 M120 160 l22 -8 M95 60 l6 14" stroke="#7a7784" stroke-width="4"/>
+        <circle cx="100" cy="36" r="8" fill="#6fd6c8"/>
+        <path d="M100 28 L94 14 L106 14 Z" fill="#6fd6c8"/>
+      </svg>` }
+  ];
+
+  /* ---------- 語音（瀏覽器內建） ---------- */
+  let voice = null;
+  function pickVoice() {
+    if (!("speechSynthesis" in window)) return;
+    const vs = speechSynthesis.getVoices().filter((v) => /^en[-_]/i.test(v.lang));
+    voice = vs.find((v) => /en[-_]US/i.test(v.lang) && /Google|Samantha|Microsoft (Aria|Jenny|Zira)/i.test(v.name))
+         || vs.find((v) => /en[-_]US/i.test(v.lang)) || vs[0] || null;
+  }
+  if ("speechSynthesis" in window) {
+    pickVoice();
+    speechSynthesis.onvoiceschanged = pickVoice;
+  }
+  let speakToken = 0;
+  function speakOnce(text, rate) {
+    return new Promise((resolve) => {
+      if (!("speechSynthesis" in window)) return resolve();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      if (voice) u.voice = voice;
+      u.rate = rate || GAME.SPEECH_RATE;
+      let done = false;
+      const fin = () => { if (!done) { done = true; resolve(); } };
+      u.onend = fin; u.onerror = fin;
+      speechSynthesis.speak(u);
+      setTimeout(fin, 1500 + text.length * 180);
+    });
+  }
+  function speak(text, rate) {
+    speakToken++;
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    return speakOnce(text, rate);
+  }
+  async function speakThree(text, btn) {
+    const my = ++speakToken;
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    if (btn) btn.disabled = true;
+    for (let i = 0; i < 3; i++) {
+      if (my !== speakToken) break;
+      if (btn) btn.lastChild.textContent = `第 ${i + 1} 遍`;
+      await speakOnce(text);
+      await wait(450);
+    }
+    if (btn) { btn.disabled = false; btn.lastChild.textContent = "念三遍"; }
+  }
+
+  /* ---------- 遊戲狀態 ---------- */
+  let S = null;
+
+  function newGame() {
+    const list = shuffle(WORDS).slice(0, Math.min(GAME.QUESTIONS, WORDS.length));
+    S = {
+      list, idx: 0, lives: GAME.LIVES, hints: GAME.HINTS,
+      monIdx: 0, monHp: GAME.MONSTER_HP, kills: 0,
+      correct: 0, missed: [], answered: false, opts: []
+    };
+    drawLives();
+    spawnMonster(false);
+    drawQuestion();
+  }
+
+  function drawLives() {
+    let h = "";
+    for (let i = 0; i < GAME.LIVES; i++) h += ICON.heart.replace("<svg", `<svg class="${i < S.lives ? "" : "lost"}"`);
+    $("lives").innerHTML = h;
+    const fill = $("heroHp");
+    fill.style.width = (S.lives / GAME.LIVES * 100) + "%";
+    fill.classList.toggle("low", S.lives <= 1);
+  }
+
+  function spawnMonster(animate) {
+    const m = MONSTERS[S.monIdx % MONSTERS.length];
+    S.monHp = GAME.MONSTER_HP;
+    $("monName").textContent = m.name;
+    const el = $("monster");
+    el.innerHTML = m.svg;
+    el.classList.remove("die");
+    if (animate) { el.classList.remove("appear"); void el.offsetWidth; el.classList.add("appear"); }
+    drawMonHp();
+  }
+  function drawMonHp() {
+    const fill = $("monHp");
+    fill.style.width = Math.max(0, S.monHp / GAME.MONSTER_HP * 100) + "%";
+    fill.classList.toggle("low", S.monHp <= GAME.MONSTER_HP / 3);
+  }
+
+  function drawQuestion() {
+    const w = S.list[S.idx];
+    S.answered = false;
+    $("qcount").textContent = `第 ${S.idx + 1} / ${S.list.length} 題`;
+    $("kills").textContent = `打倒 ${S.kills} 隻`;
+    $("word").textContent = w.word;
+    $("pos").textContent = w.pos;
+    S.opts = shuffle([{ t: w.zh, ok: true }].concat(w.wrong.slice(0, 3).map((t) => ({ t, ok: false }))));
+    $("options").innerHTML = S.opts.map((o, i) =>
+      `<button class="opt" type="button" data-i="${i}"><span class="key">${i + 1}</span>${esc(o.t)}</button>`).join("");
+    drawHint();
+  }
+
+  function drawHint() {
+    const b = $("hintBtn");
+    b.innerHTML = `${ICON.wand}<span>提示魔法（剩 ${S.hints} 次）</span>`;
+    b.disabled = S.hints <= 0 || S.answered || S.usedHintThisQ === S.idx;
+  }
+
+  function useHint() {
+    if (S.hints <= 0 || S.answered || S.usedHintThisQ === S.idx) return;
+    S.hints--;
+    S.usedHintThisQ = S.idx;
+    const wrongIdx = shuffle(S.opts.map((o, i) => (o.ok ? -1 : i)).filter((i) => i >= 0)).slice(0, 2);
+    const btns = $("options").querySelectorAll(".opt");
+    wrongIdx.forEach((i) => { btns[i].classList.add("gone"); btns[i].disabled = true; });
+    magicSparkle();
+    drawHint();
+  }
+
+  async function answer(i) {
+    if (S.answered) return;
+    const btns = $("options").querySelectorAll(".opt");
+    if (btns[i].disabled) return;
+    S.answered = true;
+    drawHint();
+    btns.forEach((b) => (b.disabled = true));
+    const ok = S.opts[i].ok;
+    const rightIdx = S.opts.findIndex((o) => o.ok);
+    btns[rightIdx].classList.add("right");
+    if (ok) {
+      S.correct++;
+      await heroAttack();
+    } else {
+      btns[i].classList.add("miss");
+      S.missed.push(S.list[S.idx]);
+      await monsterAttack();
+    }
+    await wait(350);
+    showCard(ok);
+  }
+
+  /* ---------- 動畫 ---------- */
+  function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function centerOf(el) {
+    const r = el.getBoundingClientRect(), s = $("scene").getBoundingClientRect();
+    return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2 };
+  }
+  function fx(html, cls, x, y, ms) {
+    const d = document.createElement("div");
+    d.className = "fx " + cls;
+    d.innerHTML = html;
+    $("scene").appendChild(d);
+    d.style.left = (x - d.offsetWidth / 2) + "px";
+    d.style.top = (y - d.offsetHeight / 2) + "px";
+    setTimeout(() => d.remove(), ms);
+    return d;
+  }
+  function popNum(target, text, heal) {
+    const c = centerOf(target);
+    fx(esc(text), "pop" + (heal ? " heal" : ""), c.x, c.y - 40, 1000);
+  }
+  function magicSparkle() {
+    const c = centerOf($("hero"));
+    fx('<svg viewBox="0 0 100 100"><g fill="#d9b8ff"><path d="M50 5l8 30 30 8-30 8-8 30-8-30-30-8 30-8z"/></g></svg>', "slash", c.x, c.y - 30, 500);
+  }
+
+  async function heroAttack() {
+    const hero = $("heroBox"), mon = $("monster");
+    replay(hero, "lunge-r");
+    await wait(220);
+    const c = centerOf(mon);
+    fx('<svg viewBox="0 0 100 100"><path d="M10 85 Q50 50 92 8" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M22 92 Q58 58 95 26" stroke="#ffe27a" stroke-width="6" fill="none" stroke-linecap="round"/></svg>', "slash", c.x, c.y, 450);
+    replay(mon, "hurt");
+    replay($("scene"), "shake");
+    S.monHp -= GAME.DAMAGE;
+    popNum(mon, "-" + GAME.DAMAGE);
+    drawMonHp();
+    beep(660, 0.08); setTimeout(() => beep(880, 0.1), 80);
+    await wait(500);
+    if (S.monHp <= 0) {
+      S.kills++;
+      $("kills").textContent = `打倒 ${S.kills} 隻`;
+      mon.classList.add("die");
+      beep(520, 0.12); setTimeout(() => beep(780, 0.15), 120); setTimeout(() => beep(1040, 0.2), 240);
+      await wait(800);
+      S.needNewMonster = true;
+    }
+  }
+
+  async function monsterAttack() {
+    const monBox = $("monBox"), hero = $("hero");
+    replay(monBox, "lunge-l");
+    await wait(200);
+    const from = centerOf($("monster")), to = centerOf(hero);
+    const orb = fx("", "orb", from.x, from.y, 700);
+    if (orb.animate) {
+      orb.animate([{ transform: "translate(0,0)" }, { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px)` }],
+        { duration: 350, easing: "ease-in", fill: "forwards" });
+    }
+    await wait(350);
+    orb.remove();
+    replay(hero, "hurt");
+    replay($("scene"), "shake");
+    S.lives--;
+    popNum(hero, "-1");
+    drawLives();
+    beep(220, 0.15); setTimeout(() => beep(160, 0.2), 120);
+    await wait(500);
+  }
+
+  /* 簡單音效（Web Audio，不需要音檔） */
+  let actx = null;
+  function beep(freq, dur) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "triangle"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.12, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + dur);
+    } catch (e) { /* 不支援就安靜 */ }
+  }
+
+  /* ---------- 學習卡 ---------- */
+  function showCard(ok) {
+    const w = S.list[S.idx];
+    const last = S.lives <= 0 || S.idx >= S.list.length - 1;
+    $("cardBody").innerHTML = `
+      <h2 class="${ok ? "ok" : "soft"}">${ok ? "答對了！小勇者發動攻擊！" : "沒關係，這次記起來就好！"}</h2>
+      <div class="cardword">
+        <span class="word">${esc(w.word)}</span>
+        <span class="pos">${esc(w.pos)}</span>
+        <span class="zh">${esc(w.zh)}</span>
+      </div>
+      <div class="row"><span class="label">口訣</span><span class="text">${esc(w.mnemonic)}</span></div>
+      <div class="row"><span class="label b">搭配</span>
+        <span class="text"><span class="en">${esc(w.collocation.en)}</span><br><span class="zhsub">${esc(w.collocation.zh)}</span></span>
+        <button class="iconbtn small" type="button" data-say="col">${ICON.speaker}<span>聽</span></button></div>
+      <div class="row"><span class="label c">例句</span>
+        <span class="text"><span class="en">${esc(w.example.en)}</span><br><span class="zhsub">${esc(w.example.zh)}</span></span>
+        <button class="iconbtn small" type="button" data-say="ex">${ICON.speaker}<span>聽</span></button></div>
+      <div class="cardbtns">
+        <button class="iconbtn" type="button" id="threeBtn">${ICON.repeat}<span>念三遍</span></button>
+      </div>
+      <div class="spell">
+        <label for="spellInput">自己拼一次：把 <b>${esc(w.word)}</b> 打出來</label>
+        <input id="spellInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="latin">
+        <div class="spellmsg" id="spellMsg">打對了才能按「${last ? "看結果" : "下一題"}」</div>
+      </div>
+      <div class="cardbtns" style="justify-content:flex-end">
+        <button class="bigbtn" type="button" id="nextBtn" disabled>${last ? "看結果" : "下一題"}</button>
+      </div>`;
+    $("cardView").hidden = false;
+    $("cardBody").scrollTop = 0;
+    const input = $("spellInput");
+    input.addEventListener("input", () => {
+      const v = input.value.trim().toLowerCase();
+      const target = w.word.toLowerCase();
+      const good = v === target;
+      input.classList.toggle("good", good);
+      $("nextBtn").disabled = !good;
+      const msg = $("spellMsg");
+      msg.classList.toggle("good", good);
+      if (good) msg.textContent = "拼對了！按「" + (last ? "看結果" : "下一題") + "」繼續";
+      else if (v && !target.startsWith(v)) msg.textContent = "有一個字母不太對，再看一下上面的拼法";
+      else msg.textContent = `還差 ${Math.max(0, target.length - v.length)} 個字母`;
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !$("nextBtn").disabled) { e.preventDefault(); nextQuestion(); }
+    });
+    $("cardBody").querySelectorAll("[data-say]").forEach((b) =>
+      b.addEventListener("click", () => speak(b.dataset.say === "col" ? w.collocation.en.replace(/\+.*$/, "") : w.example.en)));
+    $("threeBtn").addEventListener("click", (e) => speakThree(w.word, e.currentTarget));
+    $("nextBtn").addEventListener("click", nextQuestion);
+    speak(w.word);
+    // 手機上自動跳出鍵盤會擋住學習卡，所以只在電腦上自動把游標放進輸入框
+    if (window.matchMedia("(pointer: fine)").matches) setTimeout(() => input.focus(), 300);
+  }
+
+  function nextQuestion() {
+    speakToken++;
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    $("cardView").hidden = true;
+    if (S.lives <= 0) return endGame(false);
+    S.idx++;
+    if (S.idx >= S.list.length) return endGame(true);
+    if (S.needNewMonster) { S.needNewMonster = false; S.monIdx++; spawnMonster(true); }
+    drawQuestion();
+  }
+
+  function endGame(survived) {
+    const total = S.list.length;
+    let title, msg;
+    if (!survived) {
+      title = "小勇者需要休息一下";
+      msg = "命用完了，但你已經學了好幾個單字！再挑戰一次吧。";
+    } else if (S.missed.length === 0) {
+      title = "完美通關！";
+      msg = "全部答對，太厲害了！";
+    } else {
+      title = "冒險完成！";
+      msg = "撐過全部 " + total + " 題，做得好！";
+    }
+    const answered = survived ? total : S.idx + 1;
+    $("endBody").innerHTML = `
+      <h1 class="title">${title}</h1>
+      <div class="intro center" style="text-align:center">${msg}</div>
+      <div class="result-num">答對 ${S.correct} / ${answered} 題・打倒 ${S.kills} 隻怪物</div>
+      ${S.missed.length ? `<div class="intro" style="text-align:center;margin-bottom:4px">再複習這幾個：</div>
+        <div class="wronglist">${S.missed.map((w) => `<div><b>${esc(w.word)}</b> ${esc(w.pos)} ${esc(w.zh)}</div>`).join("")}</div>` : ""}
+      <button class="bigbtn" type="button" id="againBtn">再玩一次</button>`;
+    $("endView").hidden = false;
+    $("againBtn").addEventListener("click", () => { $("endView").hidden = true; newGame(); });
+  }
+
+  /* ---------- 事件 ---------- */
+  $("sayBtn").innerHTML = `${ICON.speaker}<span>聽發音</span>`;
+  $("sayBtn").addEventListener("click", () => S && speak(S.list[S.idx].word));
+  $("hintBtn").addEventListener("click", useHint);
+  $("options").addEventListener("click", (e) => {
+    const b = e.target.closest(".opt");
+    if (b) answer(Number(b.dataset.i));
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!S || !$("cardView").hidden || !$("endView").hidden || !$("startView").hidden) return;
+    if (e.key >= "1" && e.key <= "4") answer(Number(e.key) - 1);
+    else if (e.key === " ") { e.preventDefault(); speak(S.list[S.idx].word); }
+  });
+  $("startBtn").addEventListener("click", () => {
+    $("startView").hidden = true;
+    beep(1, 0.01); // 喚醒音效（手機需要先按一下才能出聲）
+    speak(S.list[S.idx].word);
+  });
+
+  // 背景星星
+  for (let i = 0; i < 30; i++) {
+    const s = document.createElement("div");
+    s.className = "star";
+    s.style.left = Math.random() * 100 + "%";
+    s.style.top = Math.random() * 60 + "%";
+    s.style.opacity = (0.3 + Math.random() * 0.7).toFixed(2);
+    $("scene").appendChild(s);
+  }
+  $("hero").innerHTML = HERO_SVG;
+  newGame();
+})();
+</script>
+</body>
+</html>
