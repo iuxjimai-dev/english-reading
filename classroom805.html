@@ -493,6 +493,52 @@ body.pos-on #joy, body.pos-on footer, body.pos-on article { display: none !impor
   #posQuiz .pq-q { font-size: 17px; }
   #posQuiz .pq-choice { min-height: 38px; margin: 3px 0; font-size: 15px; }
 }
+/* ===== 計分計時、小遊戲（英文尋寶、找找看、收集挑戰）===== */
+#posQuiz .pq-clock { color: #8a5a12; font-weight: bold; white-space: nowrap; }
+#posQuiz input { -webkit-user-select: text; user-select: text; }
+#posQuiz .g-name { display: block; margin: 8px 0 6px; font-size: 13px; color: #4b6a63; }
+#posQuiz .g-input { display: block; width: 100%; height: 42px; margin-top: 3px; border: 2px solid #bfe0d3; border-radius: 10px; padding: 0 10px; font-size: 17px; color: #123a31; background: #fff; }
+#posQuiz .g-input:focus { outline: none; border-color: #3fa57f; }
+#posQuiz .g-score { background: #eef6f2; border-radius: 12px; padding: 8px 12px; margin: 6px 0 8px; }
+#posQuiz .g-score b { font-size: 24px; color: #123a31; }
+#posQuiz .g-who { font-size: 15px; font-weight: bold; color: #3b6b8f; }
+#posQuiz .g-sub { font-size: 13px; color: #5f7a73; margin-top: 3px; }
+#posQuiz .g-prompt { font-size: 22px; font-weight: bold; color: #123a31; margin: 2px 0; line-height: 1.3; }
+#posQuiz .g-msg { font-size: 16px; font-weight: bold; margin: 4px 0 2px; }
+#posQuiz .g-msg.good { color: #13734c; }
+#posQuiz .g-msg.soft { color: #3b6b8f; }
+#posQuiz .g-opts { display: flex; flex-wrap: wrap; margin: 2px -3px 4px; }
+#posQuiz .g-opts button { flex: 1 1 28%; margin: 3px; }
+#posQuiz .g-opts button small { display: block; font-weight: normal; font-size: 12px; color: #557068; }
+#posQuiz .g-opts button.on { background: #a2f1cd; color: #123a31; }
+#posQuiz .g-game { display: block; width: 100%; text-align: left; margin: 6px 0; }
+#posQuiz .g-game small { display: block; font-weight: normal; font-size: 13px; color: #557068; margin-top: 2px; }
+#posQuiz .g-word { font: bold 26px/1.4 Consolas, "Courier New", monospace; letter-spacing: 1px; margin: 6px 0; color: #123a31; word-break: break-all; }
+#posQuiz .g-word .slot { display: inline-block; min-width: 0.9em; border-bottom: 3px solid #3fa57f; text-align: center; color: #b06a00; }
+#posQuiz .g-word .slot.cur { background: #fff1bf; }
+#posQuiz .g-letters { display: flex; flex-wrap: wrap; margin: 0 -3px; }
+#posQuiz .g-letters button { min-width: 48px; font-size: 21px; margin: 3px; }
+#posQuiz button:disabled { opacity: 0.35; }
+#posQuiz .g-bag { font-size: 14px; color: #4b6a63; }
+#posQuiz .g-list div { display: flex; align-items: center; border-top: 1px solid #15342b1f; padding: 3px 0; font-size: 15px; }
+#posQuiz .g-list div span { flex: 1; }
+#posQuiz .g-list div em { font-style: normal; font-size: 12px; color: #6a827c; margin-left: 6px; }
+#posQuiz .g-list button { min-height: 34px; padding: 0 10px; margin: 0 0 0 6px; }
+body.game-on footer, body.game-on article, body.game-on #devices, body.game-on #roles { display: none !important; }
+#posQuiz.g-bar { top: 78px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: 440px; max-width: 94vw; max-height: 42vh; padding: 8px 12px; }
+#posQuiz.g-bar .pq-row button { min-height: 38px; padding: 4px 10px; }
+@media (pointer: coarse), (max-width: 950px) {
+  #posQuiz.g-bar { top: 52px; }
+}
+@media (max-width: 650px) {
+  #posQuiz.g-bar { top: 57px; left: 8px; right: 8px; transform: none; width: auto; max-width: none; max-height: 36vh; max-height: 36dvh; }
+  #posQuiz .g-prompt { font-size: 19px; }
+}
+@media (max-height: 500px) {
+  #posQuiz.g-bar { top: 50px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: 420px; max-width: 58vw; max-height: 52vh; max-height: 52dvh; padding: 6px 10px; }
+  #posQuiz .g-prompt { font-size: 17px; }
+  #posQuiz .g-letters button { min-width: 40px; min-height: 36px; font-size: 18px; }
+}
 </style></head><body>
 <canvas id="view"></canvas><div id="labels"></div>
 <header><strong><b>805</b> 虛擬教室</strong><nav><button id="walk" class="active">第一人稱</button><button id="third">第三人稱</button><button id="topview">立體俯瞰</button><select id="place" aria-label="指定位置"><option value="">指定位置 ▾</option></select></nav>
@@ -640,6 +686,103 @@ function free(x, z) {
       x > a - 0.138 && x < b + 0.138 && z > c - 0.138 && z < d + 0.138,
   );
 }
+// ===== 前門、後門（往教室內開，點門可以開關）=====
+// k = -1 是前門（靠黑板），k = 1 是後門。門軸在靠牆角那一側。
+// DOOR_OPEN_DEG：打開的角度。前門會碰到旁邊的小書架、後門會碰到掃把，所以不開到 90 度。
+// 之後要從門走到走廊或其他空間，可以從 doors 陣列接（每扇門有 item、open、angle）。
+const DOOR_OPEN_DEG = { front: 52, back: 60 };
+const doors = [];
+function makeDoor(k) {
+  const it = item("door", 3.92, 1.32, k * 4.145);
+  const d = {
+    k,
+    item: it,
+    name: k < 0 ? "front" : "back",
+    open: false,
+    angle: 0,
+    max: ((k < 0 ? DOOR_OPEN_DEG.front : DOOR_OPEN_DEG.back) * Math.PI) / 180,
+    hinge: [3.885, k * 4.675],
+    len: 1.06,
+    pivot: new T.Group(),
+    boxes: [],
+  };
+  it.door = d;
+  d.pivot.position.set(d.hinge[0], 0, d.hinge[1]);
+  group(layer).add(d.pivot);
+  const part = (color, x, y, along, w, h, depth) => {
+    const m = new T.Mesh(
+      cube,
+      new T.MeshStandardMaterial({ color, roughness: 0.78 }),
+    );
+    m.position.set(x, y, -k * along);
+    m.scale.set(w, h, depth);
+    m.userData.obj = it;
+    d.pivot.add(m);
+    pieces.push(m);
+  };
+  part(0xf3eee0, 0.03, 1.225, 0.53, 0.045, 2.42, 1.06); // 門板
+  part(0xa6bdbb, 0.03, 1.78, 0.53, 0.055, 1, 0.84); // 門上的玻璃窗
+  part(0x242c31, 0.03, 1.04, 0.96, 0.15, 0.1, 0.09); // 門把（兩面都有）
+  for (let i = 0; i < 4; i++) {
+    const b = [0, 0, 0, 0];
+    bounds.push(b);
+    d.boxes.push(b);
+  }
+  doors.push(d);
+  setDoor(d, 0);
+  return d;
+}
+// 門板上距離門軸 t 公尺的點（地面座標 x, z）
+function doorPoint(d, t) {
+  return [
+    d.hinge[0] - t * Math.sin(d.angle),
+    d.hinge[1] - d.k * t * Math.cos(d.angle),
+  ];
+}
+function setDoor(d, angle) {
+  d.angle = angle;
+  d.pivot.rotation.y = d.k * angle;
+  // 前門打開時會經過講台上方，門跟著微微抬高，不會卡進講台。
+  if (d.k < 0) d.pivot.position.y = 0.155 * Math.min(1, angle / d.max);
+  d.boxes.forEach((b, i) => {
+    const [px, pz] = doorPoint(d, 0.13 + i * 0.27);
+    b[0] = b[1] = px;
+    b[2] = b[3] = pz;
+  });
+  const [cx, cz] = doorPoint(d, d.len / 2);
+  d.item.at.set(cx, 1.32, cz);
+}
+function toggleDoor(a) {
+  const d = a && a.door;
+  if (!d) return;
+  d.open = !d.open;
+  if (d.raf) return;
+  let last = performance.now();
+  const step = (t) => {
+    const dt = Math.min(0.05, (t - last) / 1000),
+      goal = d.open ? d.max : 0;
+    last = t;
+    const next =
+      d.angle < goal
+        ? Math.min(goal, d.angle + dt * 1.9)
+        : Math.max(goal, d.angle - dt * 1.9);
+    setDoor(d, next);
+    dirty = true;
+    d.raf = next === goal ? 0 : requestAnimationFrame(step);
+  };
+  d.raf = requestAnimationFrame(step);
+}
+// 第三人稱鏡頭用：這個點是不是碰到門板
+function doorBlocks(u, v) {
+  return doors.some((d) => {
+    const [ex, ez] = doorPoint(d, d.len),
+      [hx, hz] = d.hinge,
+      wx = ex - hx,
+      wz = ez - hz,
+      t = clamp(((u - hx) * wx + (v - hz) * wz) / (wx * wx + wz * wz), 0, 1);
+    return Math.hypot(u - hx - wx * t, v - hz - wz * t) < 0.1;
+  });
+}
 const white = 0xf3eee0,
   metal = 0xb7b9af,
   black = 0x242c31,
@@ -755,11 +898,7 @@ for (let s of [-1, 1]) {
     if (s > 0) {
       wall(k * 4.85, 0.3);
       wall(k * 4.15, 1.1, 1.12, 3.04);
-      item("door", 4.52, 1.32, k * 4.69);
-      block(4.54, 1.22, k * 4.69, 1.1, 2.44, 0.06, white);
-      block(4.54, 1.78, k * 4.65, 0.88, 1, 0.04, 0xa6bdbb);
-      block(4.98, 1.04, k * 4.59, 0.09, 0.1, 0.14, black);
-      solid(4.54, k * 4.69, 1.1, 0.1);
+      makeDoor(k);
       for (let z of [3.6, 4.7]) block(4, 1.25, k * z, 0.23, 2.5, 0.05, metal);
     }
   }
@@ -1868,7 +2007,7 @@ function followCam(dt) {
       u > 5.76 ||
       Math.abs(v) > 4.87 ||
       (Math.abs(u - 4) < 0.34 && (Math.abs(v) < 3.69 || Math.abs(v) > 4.57)) ||
-      (u > 4 && u < 5.18 && Math.abs(v) > 4.54) ||
+      doorBlocks(u, v) ||
       (Math.abs(u - 0.15) < 1.14 && v < -4.11) ||
       (u < -3.15 && v < -3.18) ||
       (Math.abs(u + 1.83) < 0.58 && Math.abs(v + 3.39) < 0.43) ||
@@ -2223,6 +2362,7 @@ function pick(a) {
       Math.hypot(a.at.x - x, a.at.z - z) < 0.98
     )
       reachTime = 0.58;
+    if (a.door) return toggleDoor(a);
     operate(a.id);
   }
 }
@@ -2320,7 +2460,8 @@ equip = (dt) => {
 };
 $("#extra").innerHTML =
   "<p>點前方觸控螢幕或右上角的螢幕鍵開關機。開機後顯示裝置時間和英文問候。</p>" +
-  "<p>前後門內側的白色開關都能控制電燈。兩門間柱子上的藍色開關控制吊扇和壁扇。</p>";
+  "<p>前後門內側的白色開關都能控制電燈。兩門間柱子上的藍色開關控制吊扇和壁扇。</p>" +
+  "<p>點前門或後門可以開門、關門（門往教室內開）。</p>";
 </script><script>// 物件 ID: [英文名稱, 中文意思, 英文例句]
 const words = {
   ac: ["air conditioner", "冷氣機", "The air conditioner is above the window."],
@@ -2431,8 +2572,10 @@ highlight = (a) => {
       });
       if (change) m.instanceColor.needsUpdate = true;
     } else if (o && (o === current || o === a)) {
-      if (!m.userData.base) m.userData.base = m.material.color.clone();
-      m.material.color.copy(o === a ? tint : m.userData.base);
+      // 原色記在材質上：同一個材質給好幾片用時（例如吊扇葉片）才不會記成亮色
+      const mu = m.material.userData;
+      if (!mu.base) mu.base = m.material.color.clone();
+      m.material.color.copy(o === a ? tint : mu.base);
     }
   }
   current = a;
@@ -2500,6 +2643,13 @@ study = (a) => {
     add("button", seated ? "起身" : "坐到這個座位", () =>
       seated ? stand() : sit(a.seat),
     );
+  if (a.door) {
+    add("hr", "");
+    const b = add("button", a.door.open ? "關門" : "開門", () => {
+      toggleDoor(a);
+      b.textContent = a.door.open ? "關門" : "開門";
+    });
+  }
   if (a.id.endsWith("Switch") || a.id === "screen") {
     const b = add("button", actionText(a.id), () => operate(a.id));
     b.id = "action";
@@ -2704,7 +2854,51 @@ for (const q of POS_QUESTIONS) posZh[q.name] = q.zh;
 const pq = {
   box: null, on: false, list: [], i: 0, score: 0, q: null, type: "A",
   choices: [], answered: false, marks: new Map(), history: [],
+  ms: 0, t0: null, // 作答時間：只算題目出現到按下答案，看解答的時間不算
 };
+// ===== 計分計時（方位題和小遊戲共用）=====
+// 名字和「這次最佳」只放在記憶體，重新整理網頁就清掉，不存在裝置裡。
+const gameInfo = { name: "", best: {} };
+const gSec = (ms) => (ms / 1000).toFixed(1);
+let clockFn = null; // 目前要顯示的計時文字
+setInterval(() => {
+  if (!clockFn || !pq.box || pq.box.hidden) return;
+  const t = clockFn();
+  for (const e of pq.box.querySelectorAll(".pq-clock")) e.textContent = t;
+}, 200);
+// 名字欄（可以不填）
+function gNameBox(parent) {
+  const wrap = pqEl("label", "g-name", null, parent);
+  pqEl("span", "", "名字或組別（可不填）", wrap);
+  const inp = pqEl("input", "g-input", null, wrap);
+  inp.maxLength = 16;
+  inp.value = gameInfo.name;
+  inp.setAttribute("autocomplete", "off");
+  inp.oninput = () => (gameInfo.name = inp.value.trim());
+  for (const ev of ["keydown", "keyup"])
+    inp.addEventListener(ev, (e) => e.stopPropagation()); // 打字時不要讓角色走動
+  return inp;
+}
+// 成績卡：先比 main（答對題數或得分），同分再比秒數（少的贏）
+function gScoreCard(key, main, mainText, ms, extra) {
+  const card = pqEl("div", "g-score");
+  pqEl("div", "g-who", gameInfo.name || "（沒有填名字）", card);
+  const line = pqEl("div", "", null, card);
+  pqEl("b", "", mainText, line);
+  if (ms != null) pqEl("span", "", "　作答 " + gSec(ms) + " 秒", line);
+  if (extra) pqEl("div", "g-sub", extra, card);
+  const old = gameInfo.best[key];
+  const better = !old || main > old.main || (main === old.main && ms != null && ms < old.ms);
+  if (better) gameInfo.best[key] = { main, ms, text: mainText };
+  if (old)
+    pqEl(
+      "div",
+      "g-sub",
+      better ? "比這次的最佳紀錄還好！" : "這次打開網頁後的最佳：" + old.text + (old.ms != null ? "・" + gSec(old.ms) + " 秒" : ""),
+      card,
+    );
+  return card;
+}
 const pqCap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function pqObjs(spec) {
   let list = items.filter((a) => a.id === spec.id);
@@ -2738,8 +2932,9 @@ function pqMark(next) {
       });
       if (change) m.instanceColor.needsUpdate = true;
     } else if (o && (old.has(o) || next.has(o))) {
-      if (!m.userData.base) m.userData.base = m.material.color.clone();
-      m.material.color.copy(next.get(o) || m.userData.base);
+      const mu = m.material.userData;
+      if (!mu.base) mu.base = m.material.color.clone();
+      m.material.color.copy(next.get(o) || mu.base);
     }
   }
   pq.marks = next;
@@ -2901,7 +3096,9 @@ function pqQuestionText(q, type) {
 }
 function pqTop() {
   const top = pqEl("div", "pq-top");
-  pqEl("span", "", "第 " + (pq.i + 1) + " / " + pq.list.length + " 題　答對 " + pq.score, top);
+  pqEl("span", "", "第 " + (pq.i + 1) + " / " + pq.list.length + " 題　答對 " + pq.score + "　", top).append(
+    Object.assign(document.createElement("span"), { className: "pq-clock" }),
+  );
   pqBtn("中文提示", () => pq.box.classList.toggle("zh-on"), "", top);
   pqBtn("✕", pqStop, "", top);
 }
@@ -2919,6 +3116,8 @@ function pqIntro() {
     if (tag) pqEl("em", "", tag, d);
   }
   pqEl("div", "pq-note", "課本的 on the corner of 是「在街角」，教室裡用 in the corner of。");
+  gNameBox();
+  pqEl("div", "pq-note", "會計時：只算看題目到按答案的時間，看解答不算。先比答對題數，同分再比秒數。");
   pqBtn("開始（" + POS_ROUND + " 題）", pqStart, "pq-primary");
   pqMark(new Map());
 }
@@ -2927,6 +3126,9 @@ function pqStart() {
   pq.i = 0;
   pq.score = 0;
   pq.history = [];
+  pq.ms = 0;
+  clockFn = () =>
+    gSec(pq.ms + (pq.answered || pq.t0 == null ? 0 : performance.now() - pq.t0)) + " 秒";
   pqAsk();
 }
 function pqAsk() {
@@ -2934,6 +3136,7 @@ function pqAsk() {
   pq.q = q;
   pq.type = type;
   pq.answered = false;
+  pq.t0 = performance.now();
   pq.box.replaceChildren();
   pqTop();
   const [en, zh] = pqQuestionText(q, type);
@@ -2969,6 +3172,8 @@ function pqAsk() {
 function pqAnswer(o, btn) {
   if (pq.answered) return;
   pq.answered = true;
+  if (pq.t0 != null) pq.ms += performance.now() - pq.t0;
+  pq.t0 = null;
   const q = pq.q;
   if (o.ok) pq.score++;
   pq.history.push({ q, ok: o.ok });
@@ -3011,7 +3216,8 @@ function pqEnd() {
   const top = pqEl("div", "pq-top");
   pqEl("span", "", "", top);
   pqBtn("✕", pqStop, "", top);
-  pqEl("h2", "", "答對 " + pq.score + " 題（共 " + pq.list.length + " 題）");
+  pqEl("h2", "", "方位題成績");
+  gScoreCard("pos", pq.score, "答對 " + pq.score + " / " + pq.list.length + " 題", pq.ms, "先比答對題數，同分再比秒數，秒數少的贏。");
   pqEl("p", "", pq.score === pq.list.length ? "全部答對，太厲害了！" : "把下面的句子念一念，再玩一輪會更熟。");
   const list = pqEl("div", "pq-list");
   for (const { q } of pq.history) {
@@ -3025,6 +3231,13 @@ function pqEnd() {
   pqBtn("結束", pqStop, "", row);
   pq.box.scrollTop = 0;
 }
+document.addEventListener("visibilitychange", () => {
+  if (!pq.on || !pq.q || pq.answered) return;
+  if (document.hidden) {
+    if (pq.t0 != null) pq.ms += performance.now() - pq.t0;
+    pq.t0 = null;
+  } else pq.t0 = performance.now();
+});
 function pqOpen() {
   pq.on = true;
   mode = 3;
@@ -3082,7 +3295,717 @@ function pqTap(a) {
   $("#extra").innerHTML +=
     "<p>「方位題」用教室裡真實的位置練習 next to、across from、in front of、between、near 等片語（八上 L6）。</p>";
 }
-</script></body></html>
+</script>
+<!-- 小遊戲：英文尋寶、找找看、收集挑戰（2026-12 加入）。題目在 FIND_WORDS、HIDE_ITEMS、HIDE_SPOTS、COLLECT_STYLES -->
+<script>"use strict";
+// ===== 小遊戲：英文尋寶、找找看、收集挑戰 =====
+// 按右下角「小遊戲」進入。三個遊戲都用教室裡的東西出題。
+// 東西的代號、英文、中文在最前面的 words（「物件 ID」那一段）。下面的陣列都可以自己改。
+
+// --- 英文尋寶：看或聽英文，在教室裡點出那個東西 ---
+// 會出題的東西（words 的代號）。不想考哪個就刪掉那一個。
+const FIND_WORDS = [
+  "blackboard", "door", "window", "curtain", "fan", "wallfan", "fanSwitch",
+  "lightSwitch", "light", "locker", "bulletin", "broom", "dustpan", "trash",
+  "recycling", "bookshelf", "office", "teacher", "screen", "bottle",
+  "pencilCase", "panel", "bag", "book", "jacket", "ac", "desk", "chair",
+];
+// 難度：en 顯示英文、zh 顯示中文（三種難度都會念出英文）
+const FIND_LEVELS = [
+  { key: "easy", label: "簡單", note: "英文＋中文＋聲音", en: true, zh: true },
+  { key: "normal", label: "普通", note: "英文＋聲音", en: true, zh: false },
+  { key: "hard", label: "挑戰", note: "只有聲音", en: false, zh: false },
+];
+const FIND_COUNTS = [5, 10]; // 一輪幾題（可選）
+
+// --- 找找看：東西藏在教室裡，讀英文句子把它找出來 ---
+// 藏起來的東西。name 是句子裡的寫法，plural: true 表示句子用 are。
+const HIDE_ITEMS = [
+  { id: "phone", name: "the teacher's phone", zh: "老師的手機", word: ["phone", "手機"] },
+  { id: "lunchbox", name: "my lunch box", zh: "我的便當", word: ["lunch box", "便當"] },
+  { id: "keys", name: "the classroom keys", zh: "教室的鑰匙", plural: true, word: ["keys", "鑰匙"] },
+  { id: "remote", name: "the remote control", zh: "冷氣遙控器", word: ["remote control", "遙控器"] },
+];
+// 藏的地方：where 接在句子後面，zh 是中文，at 是位置 [x, 高度, z]，
+// ref 是句子裡提到的東西（按第二次「提示」會標成藍色）。
+// 要新增地方，位置要放在桌面、地板這些看得到的平面上。
+const HIDE_SPOTS = [
+  { where: "on the lectern", zh: "在講桌上", at: [-1.7, 1.26, -3.5], ref: [{ id: "teacher" }] },
+  { where: "next to the trash can", zh: "在垃圾桶旁邊", at: [2.1, 0, 4.18], ref: [{ id: "trash" }] },
+  { where: "under the blackboard", zh: "在黑板下方", at: [2.2, 0.15, -4.66], ref: [{ id: "blackboard" }] },
+  { where: "on the bookshelf near the front door", zh: "在前門附近的書架上", at: [3.08, 1.182, -4.6],
+    ref: [{ id: "bookshelf", near: [3.08, -4.63] }, { id: "door", near: [4, -4.2] }] },
+  { where: "in front of the lockers", zh: "在置物櫃前面", at: [-0.9, 0, 4.12], ref: [{ id: "locker" }] },
+  { where: "under the window", zh: "在窗戶下方", at: [-3.76, 0, 1.4], ref: [{ id: "window", near: [-4, 2.2] }] },
+  { where: "in front of the interactive display", zh: "在互動式觸控螢幕前面", at: [0.15, 0.15, -3.92], ref: [{ id: "screen" }] },
+  { where: "between the lectern and the bookshelf", zh: "在講桌和書架之間", at: [-2.78, 0.15, -3.75],
+    ref: [{ id: "teacher" }, { id: "bookshelf", near: [-3.3, -4] }] },
+];
+const HIDE_ROUND = 5; // 一輪幾題
+
+// --- 收集挑戰：限時內點東西答題，答對收進背包 ---
+// pts 每答對一樣得幾分，sec 一輪幾秒
+const COLLECT_STYLES = [
+  { key: "choice", label: "選擇", pts: 1, sec: 60, note: "從 4 個英文選 1 個" },
+  { key: "blank", label: "挖空", pts: 2, sec: 90, note: "用字母按鈕補上缺的字母" },
+  { key: "spell", label: "全拼", pts: 3, sec: 120, note: "自己打出整個英文" },
+];
+const COLLECT_SKIP = ["floor", "wall", "ceiling"]; // 不出題的東西
+
+// ===== 以下是程式 =====
+const G = {
+  on: false, kind: null, btn: null, marks: new Map(), props: null,
+  findLevel: "normal", findCount: 5, style: "choice",
+  list: [], i: 0, score: 0, ms: 0, t0: null, log: [], round: false,
+  tries: 0, hint: 0, busy: false, timer: 0, tick: 0,
+};
+const gWrong = new T.Color(0xb9a4ff); // 點錯的東西閃一下（淡紫色）
+const THE_IDS = ["floor", "wall", "ceiling", "office"];
+const gSay = (text, rate) => pqSay(text, rate);
+// 英文名稱加冠詞：只有一個的用 the，很多個的用 a / an
+function gNoun(id) {
+  const n = words[id][0];
+  if (THE_IDS.includes(id) || /'s\b/.test(n) || items.filter((a) => a.id === id).length === 1)
+    return "the " + n;
+  return (/^[aeiou]/i.test(n) ? "an " : "a ") + n;
+}
+function gMark(next) {
+  const old = G.marks;
+  for (const m of pieces) {
+    const { list, obj: o } = m.userData;
+    if (list) {
+      let change = false;
+      list.forEach(({ obj, c }, i) => {
+        if (!obj || (!old.has(obj) && !next.has(obj))) return;
+        m.setColorAt(i, next.get(obj) || c);
+        change = true;
+      });
+      if (change) m.instanceColor.needsUpdate = true;
+    } else if (o && (old.has(o) || next.has(o))) {
+      const mu = m.material.userData;
+      if (!mu.base) mu.base = m.material.color.clone();
+      m.material.color.copy(next.get(o) || mu.base);
+    }
+  }
+  G.marks = next;
+  dirty = true;
+}
+function gFlash(a, color) {
+  const m = new Map(G.marks);
+  m.set(a, color);
+  gMark(m);
+  setTimeout(() => {
+    if (G.marks.get(a) !== color) return;
+    const n = new Map(G.marks);
+    n.delete(a);
+    gMark(n);
+  }, 1200);
+}
+function gPanel(bar) {
+  pq.box.hidden = false;
+  pq.box.classList.toggle("g-bar", !!bar);
+  pq.box.classList.remove("zh-on");
+  pq.box.replaceChildren();
+  pq.box.scrollTop = 0;
+}
+function gTopRow(text, clock) {
+  const top = pqEl("div", "pq-top");
+  const sp = pqEl("span", "", text, top);
+  if (clock) pqEl("span", "pq-clock", clockFn ? clockFn() : "", sp);
+  pqBtn("✕", gStop, "", top);
+  return top;
+}
+function gChoose(label, list, cur, onPick) {
+  pqEl("div", "g-sub", label);
+  const row = pqEl("div", "g-opts");
+  for (const o of list) {
+    const b = pqBtn(o.label, () => {
+      onPick(o);
+      for (const x of row.children) x.classList.toggle("on", x === b);
+    }, o.key === cur ? "on" : "", row);
+    if (o.note) pqEl("small", "", o.note, b);
+  }
+}
+function gStartRow(start, back) {
+  const row = pqEl("div", "pq-row");
+  pqBtn("開始", start, "pq-primary", row);
+  pqBtn(back ? "換設定" : "回小遊戲", back || gMenu, "", row);
+  if (back) pqBtn("回小遊戲", gMenu, "", row);
+  return row;
+}
+// 計時：找東西的時間才算，答對後看結果的時間不算
+const gClock = () => gSec(G.ms + (G.t0 == null ? 0 : performance.now() - G.t0)) + " 秒";
+function gStopClock() {
+  if (G.t0 != null) G.ms += performance.now() - G.t0;
+  G.t0 = null;
+}
+document.addEventListener("visibilitychange", () => {
+  if (!G.on || !G.round) return;
+  if (document.hidden) {
+    if (G.t0 != null) {
+      gStopClock();
+      G.paused = true;
+    }
+  } else if (G.paused) {
+    G.paused = false;
+    G.t0 = performance.now();
+  }
+});
+function gEndRound() {
+  clearTimeout(G.timer);
+  clearInterval(G.tick);
+  G.tick = 0;
+  G.round = false;
+  G.running = false;
+  G.busy = false;
+  G.t0 = null;
+  G.paused = false;
+  G.q = null;
+  clockFn = null;
+  gMark(new Map());
+  if (layers.hide) layers.hide.visible = false;
+  dirty = true;
+}
+function gOpen() {
+  pqClose();
+  window.speechSynthesis?.cancel();
+  mode = 4;
+  closeCard();
+  tags.replaceChildren();
+  for (const b of $("#learn").children) b.classList.toggle("active", b === G.btn);
+  document.body.classList.add("game-on");
+  G.on = true;
+  gMenu();
+}
+function gClose() {
+  if (!G.on) return;
+  G.on = false;
+  gEndRound();
+  G.kind = null;
+  window.speechSynthesis?.cancel();
+  pq.box.classList.remove("g-bar");
+  if (!pq.on) pq.box.hidden = true; // 換到方位題時，面板留給方位題用
+  document.body.classList.remove("game-on");
+  dirty = true;
+}
+function gStop() {
+  gClose();
+  $("#learn").children[0].click();
+}
+function gMenu() {
+  gEndRound();
+  G.kind = null;
+  gPanel(false);
+  gTopRow("小遊戲");
+  pqEl("h2", "", "小遊戲");
+  pqEl("p", "", "在教室裡走一走、看一看，用英文找東西。三種遊戲都會計分。");
+  gNameBox();
+  const game = (title, desc, fn) => pqEl("small", "", desc, pqBtn(title, fn, "g-game"));
+  game("英文尋寶", "看英文或聽英文，點出那個東西。", gFindSetup);
+  game("找找看", "東西被藏起來了，讀英文句子把它找出來。", gHideSetup);
+  game("收集挑戰", "限時內點教室裡的東西答題，答對就收進背包。", gCollectSetup);
+}
+// 點到教室裡的東西
+function gTap(a) {
+  if (!G.on) return;
+  if (G.kind === "find" && G.round) return gFindTap(a);
+  if (G.kind === "hide" && G.round) return gHideTap(a);
+  if (G.kind === "collect" && G.running) return gCollectTap(a);
+  const w = words[a.id];
+  if (w) {
+    notice(w[0] + "　" + w[1]);
+    gSay(w[0]);
+  }
+}
+function gNext(ask, end) {
+  G.i++;
+  if (G.i < G.list.length) ask();
+  else end();
+}
+function gResultRow(list, en, zh, note, say) {
+  const d = pqEl("div", "", null, list);
+  pqEl("span", "", en + "　" + zh, d);
+  if (note) pqEl("em", "", note, d);
+  pqBtn("▶", () => gSay(say || en), "", d);
+}
+
+// ===== 英文尋寶 =====
+const gLevel = () => FIND_LEVELS.find((l) => l.key === G.findLevel) || FIND_LEVELS[0];
+function gFindSetup() {
+  gEndRound();
+  G.kind = "find";
+  gPanel(false);
+  gTopRow("英文尋寶");
+  pqEl("h2", "", "英文尋寶");
+  pqEl("p", "", "看英文或聽英文，在教室裡找到那個東西，點它一下。站在哪裡點都可以，點錯了會告訴你點到的是什麼。");
+  gChoose("難度", FIND_LEVELS, G.findLevel, (o) => (G.findLevel = o.key));
+  gChoose("題數", FIND_COUNTS.map((n) => ({ key: n, label: n + " 題" })), G.findCount, (o) => (G.findCount = o.key));
+  gNameBox();
+  pqEl("div", "pq-note", "第一次就點對、沒用提示才算答對。計時只算找東西的時間。先比答對題數，同分再比秒數。");
+  gStartRow(gFindStart);
+}
+function gFindStart() {
+  gEndRound();
+  G.kind = "find";
+  G.list = pqShuffle(FIND_WORDS.filter((id) => words[id] && items.some((a) => a.id === id))).slice(0, G.findCount);
+  G.i = 0;
+  G.score = 0;
+  G.ms = 0;
+  G.log = [];
+  G.round = true;
+  clockFn = gClock;
+  go("教室中央");
+  gFindAsk();
+}
+const gFindLine = (id) => "Find " + gNoun(id) + ".";
+function gFindAsk() {
+  G.target = G.list[G.i];
+  G.tries = 0;
+  G.hint = 0;
+  G.busy = false;
+  gMark(new Map());
+  G.t0 = performance.now();
+  gFindBar();
+  gSay(gFindLine(G.target));
+}
+function gFindBar(msg, cls) {
+  const id = G.target,
+    lv = gLevel();
+  gPanel(true);
+  gTopRow("第 " + (G.i + 1) + " / " + G.list.length + " 題　答對 " + G.score + "　", true);
+  pqEl("div", "g-prompt", lv.en || G.hint || G.busy ? gFindLine(id) : "請聽英文，找出這個東西");
+  if (lv.zh || G.hint || G.busy) pqEl("div", "g-sub", "找出：" + words[id][1]);
+  if (msg) pqEl("div", "g-msg " + (cls || ""), msg);
+  if (!G.busy) {
+    const row = pqEl("div", "pq-row");
+    pqBtn("▶ 再聽一次", () => gSay(gFindLine(id)), "", row);
+    if (!G.hint) pqBtn("提示", gFindHint, "", row);
+  }
+  pqEl("div", "pq-status", "");
+}
+function gFindHint() {
+  G.hint = 1;
+  gMark(new Map(pqObjs({ id: G.target }).map((a) => [a, pqGold])));
+  gFindBar("亮黃色的就是，點它一下。", "soft");
+}
+function gFindTap(a) {
+  if (G.busy || !words[a.id]) return;
+  const [en, zh] = words[a.id];
+  if (a.id === G.target) {
+    G.busy = true;
+    gStopClock();
+    const ok = !G.tries && !G.hint;
+    if (ok) G.score++;
+    G.log.push({ id: a.id, ok, tries: G.tries, hint: G.hint });
+    gMark(new Map([[a, pqGold]]));
+    gFindBar((ok ? "答對了！" : "找到了！") + en + "　" + zh, "good");
+    gSay(en);
+    G.timer = setTimeout(() => gNext(gFindAsk, gFindEnd), 1600);
+  } else {
+    G.tries++;
+    const line = "That's " + gNoun(a.id) + ". Try again!";
+    gFlash(a, gWrong);
+    gFindBar(line + "（" + zh + "）", "soft");
+    gSay(line);
+  }
+}
+function gFindEnd() {
+  const lv = gLevel(),
+    log = G.log,
+    n = G.list.length;
+  gEndRound();
+  gPanel(false);
+  gTopRow("英文尋寶");
+  pqEl("h2", "", "英文尋寶成績");
+  gScoreCard("find-" + lv.key + "-" + n, G.score, "答對 " + G.score + " / " + n + " 題", G.ms,
+    "難度：" + lv.label + "。先比答對題數，同分再比秒數，秒數少的贏。");
+  const list = pqEl("div", "g-list");
+  for (const r of log)
+    gResultRow(list, words[r.id][0], words[r.id][1], r.ok ? "一次就找到" : r.hint ? "用了提示" : "點錯 " + r.tries + " 次");
+  pqEl("div", "pq-status", "");
+  const row = pqEl("div", "pq-row");
+  pqBtn("再玩一輪", gFindStart, "pq-primary", row);
+  pqBtn("換難度", gFindSetup, "", row);
+  pqBtn("回小遊戲", gMenu, "", row);
+}
+
+// ===== 找找看 =====
+// 藏起來的東西（用簡單的形狀做的，只在找找看時出現）
+const PROP_SHAPES = {
+  phone(part) {
+    part(0xd8483f, 0, 0.008, 0, 0.09, 0.016, 0.17);
+    part(0x1d2430, 0, 0.0165, 0.004, 0.078, 0.002, 0.148);
+  },
+  lunchbox(part) {
+    part(0x3f7fd0, 0, 0.04, 0, 0.22, 0.08, 0.16);
+    part(0xf0b43c, 0, 0.087, 0, 0.226, 0.016, 0.166);
+    part(0xf6f1e4, 0, 0.06, 0, 0.03, 0.122, 0.172);
+  },
+  keys(part) {
+    part(0xc9ccd1, 0, 0.005, 0, 1, 1, 1, new T.TorusGeometry(0.032, 0.006, 6, 20).rotateX(Math.PI / 2));
+    part(0xd8b45a, 0.06, 0.005, 0.012, 0.075, 0.007, 0.024);
+    part(0xb9c0c8, 0.05, 0.005, -0.028, 0.065, 0.007, 0.022);
+    part(0xe8553d, -0.075, 0.008, 0, 0.09, 0.014, 0.06);
+  },
+  remote(part) {
+    part(0xf2f2ee, 0, 0.012, 0, 0.06, 0.024, 0.2);
+    part(0xd9473c, 0, 0.0245, 0.065, 0.022, 0.003, 0.022);
+    part(0x4a90d9, 0, 0.0245, -0.01, 0.036, 0.003, 0.07);
+  },
+};
+function gMakeProps() {
+  if (G.props) return;
+  G.props = {};
+  const saved = layer;
+  layer = "hide";
+  const grp = group("hide");
+  for (const p of HIDE_ITEMS) {
+    words[p.id] = [p.word[0], p.word[1], ""];
+    const it = item(p.id, 0, -50, 0);
+    const root = new T.Group();
+    grp.add(root);
+    const part = (color, x, y, z, w, h, d, geo = cube) => {
+      const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color, roughness: 0.6 }));
+      m.position.set(x, y, z);
+      m.scale.set(w, h, d);
+      m.userData.obj = it;
+      root.add(m);
+      pieces.push(m);
+    };
+    (PROP_SHAPES[p.id] || PROP_SHAPES.phone)(part);
+    // 東西很小，外面包一顆看不見的球，比較好點到
+    const hb = new T.Mesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ visible: false }));
+    hb.position.y = 0.05;
+    hb.userData.obj = it;
+    root.add(hb);
+    pieces.push(hb);
+    root.position.set(0, -50, 0);
+    G.props[p.id] = { root, item: it };
+  }
+  layer = saved;
+  grp.visible = false;
+}
+function gHideSetup() {
+  gEndRound();
+  G.kind = "hide";
+  gPanel(false);
+  gTopRow("找找看");
+  pqEl("h2", "", "找找看");
+  pqEl("p", "", "東西被藏在教室裡。讀英文句子，找到它就點它一下。");
+  pqEl("div", "pq-note", "句子裡會用到：on、under、next to、in front of、near、between … and …");
+  gNameBox();
+  pqEl("div", "pq-note", "「提示」第一次顯示中文，第二次把句子裡提到的東西標成藍色。沒用提示、第一次就點對才算答對。計時只算找的時間。");
+  gStartRow(gHideStart);
+}
+function gHideStart() {
+  gEndRound();
+  G.kind = "hide";
+  gMakeProps();
+  const spots = pqShuffle(HIDE_SPOTS.slice()).slice(0, Math.min(HIDE_ROUND, HIDE_SPOTS.length));
+  const things = [];
+  while (things.length < spots.length) things.push(...pqShuffle(HIDE_ITEMS.slice()));
+  G.list = spots.map((spot, k) => ({ spot, item: things[k] }));
+  G.i = 0;
+  G.score = 0;
+  G.ms = 0;
+  G.log = [];
+  G.round = true;
+  clockFn = gClock;
+  layers.hide.visible = true;
+  go("教室中央");
+  gHideAsk();
+}
+const gHideLine = (q) => pqCap(q.item.name) + (q.item.plural ? " are " : " is ") + q.spot.where + ".";
+const gHideZh = (q) => q.item.zh + q.spot.zh + "。";
+function gHideAsk() {
+  const q = (G.q = G.list[G.i]);
+  G.tries = 0;
+  G.hint = 0;
+  G.busy = false;
+  for (const id in G.props) {
+    G.props[id].root.position.set(0, -50, 0);
+    G.props[id].item.at.set(0, -50, 0);
+  }
+  const P = G.props[q.item.id],
+    [px, py, pz] = q.spot.at;
+  P.root.position.set(px, py, pz);
+  P.root.rotation.y = Math.random() * Math.PI * 2;
+  P.item.at.set(px, py + 0.05, pz);
+  gMark(new Map());
+  G.t0 = performance.now();
+  gHideBar();
+  gSay(gHideLine(q));
+}
+function gHideBar(msg, cls) {
+  const q = G.q;
+  gPanel(true);
+  gTopRow("第 " + (G.i + 1) + " / " + G.list.length + " 題　答對 " + G.score + "　", true);
+  pqEl("div", "g-prompt", gHideLine(q));
+  if (G.hint >= 1 || G.busy) pqEl("div", "g-sub", gHideZh(q));
+  if (msg) pqEl("div", "g-msg " + (cls || ""), msg);
+  const row = pqEl("div", "pq-row");
+  pqBtn("▶ 聽句子", () => gSay(gHideLine(q)), "", row);
+  if (G.busy) pqBtn(G.i + 1 < G.list.length ? "下一題" : "看成績", () => gNext(gHideAsk, gHideEnd), "pq-primary", row);
+  else if (G.hint < 2) pqBtn(G.hint ? "再一個提示" : "提示", gHideHint, "", row);
+  pqEl("div", "pq-status", "");
+}
+function gHideHint() {
+  G.hint++;
+  if (G.hint >= 2) {
+    const m = new Map();
+    for (const s of G.q.spot.ref) for (const a of pqObjs(s)) m.set(a, pqBlue);
+    gMark(m);
+  }
+  gHideBar(G.hint >= 2 ? "藍色的是句子裡提到的東西，東西就在它附近。" : "", "soft");
+}
+function gHideTap(a) {
+  if (G.busy || !words[a.id]) return;
+  const q = G.q;
+  if (a.id === q.item.id) {
+    G.busy = true;
+    gStopClock();
+    const ok = !G.tries && !G.hint;
+    if (ok) G.score++;
+    G.log.push({ q, ok, tries: G.tries, hint: G.hint });
+    gMark(new Map([[a, pqGold]]));
+    gHideBar(ok ? "答對了！你讀懂了這個句子。" : "找到了！", "good");
+    gSay(gHideLine(q));
+  } else {
+    G.tries++;
+    const line = "That's " + gNoun(a.id) + ". Try again!";
+    gFlash(a, gWrong);
+    gHideBar(line + "（" + words[a.id][1] + "）再讀一次句子。", "soft");
+    gSay(line);
+  }
+}
+function gHideEnd() {
+  const log = G.log,
+    n = G.list.length;
+  gEndRound();
+  gPanel(false);
+  gTopRow("找找看");
+  pqEl("h2", "", "找找看成績");
+  gScoreCard("hide", G.score, "答對 " + G.score + " / " + n + " 題", G.ms, "先比答對題數，同分再比秒數，秒數少的贏。");
+  const list = pqEl("div", "g-list");
+  for (const r of log) {
+    const d = pqEl("div", "", null, list);
+    pqEl("span", "", gHideLine(r.q), d);
+    pqEl("em", "", r.ok ? "一次就找到" : r.hint ? "用了提示" : "點錯 " + r.tries + " 次", d);
+    pqBtn("▶", () => gSay(gHideLine(r.q)), "", d);
+  }
+  pqEl("div", "pq-status", "");
+  const row = pqEl("div", "pq-row");
+  pqBtn("再玩一輪", gHideStart, "pq-primary", row);
+  pqBtn("回小遊戲", gMenu, "", row);
+}
+
+// ===== 收集挑戰 =====
+const gStyle = () => COLLECT_STYLES.find((s) => s.key === G.style) || COLLECT_STYLES[0];
+function gCollectSetup() {
+  gEndRound();
+  G.kind = "collect";
+  gPanel(false);
+  gTopRow("收集挑戰");
+  pqEl("h2", "", "收集挑戰");
+  pqEl("p", "", "按開始後倒數計時。點教室裡的東西就會出一題，答對就收進背包。每樣東西只能答一次。");
+  gChoose("作答方式（越難分數越多、時間也越長）", COLLECT_STYLES.map((s) => ({
+    key: s.key, label: s.label, note: s.pts + " 分・" + s.sec + " 秒",
+  })), G.style, (o) => (G.style = o.key));
+  pqEl("div", "pq-note", COLLECT_STYLES.map((s) => s.label + "：" + s.note).join("。") + "。");
+  gNameBox();
+  pqEl("div", "pq-note", "比得分，分數高的贏（同一種作答方式比）。");
+  gStartRow(gCollectStart);
+}
+function gCollectStart() {
+  gEndRound();
+  G.kind = "collect";
+  const st = gStyle();
+  const hidden = HIDE_ITEMS.map((p) => p.id);
+  G.pool = Object.keys(words).filter(
+    (id) => !COLLECT_SKIP.includes(id) && !hidden.includes(id) && items.some((a) => a.id === id),
+  );
+  G.done = new Map();
+  G.bag = [];
+  G.missed = [];
+  G.points = 0;
+  G.left = st.sec * 1000;
+  G.last = performance.now();
+  G.running = true;
+  G.round = false;
+  G.q = null;
+  clockFn = () => "剩 " + Math.ceil(G.left / 1000) + " 秒";
+  G.tick = setInterval(gCollectTick, 100);
+  go("教室中央");
+  gCollectBar();
+}
+function gCollectTick() {
+  const now = performance.now();
+  if (G.running && !document.hidden) G.left -= now - G.last; // 切到別的 App 時暫停
+  G.last = now;
+  if (G.running && G.left <= 0) {
+    G.left = 0;
+    gCollectEnd();
+  }
+}
+function gCollectBar(msg, cls) {
+  G.q = null;
+  const st = gStyle();
+  gPanel(true);
+  gTopRow("收集挑戰（" + st.label + "）　", true);
+  pqEl("div", "g-bag", "背包 " + G.bag.length + " 樣　得分 " + G.points);
+  pqEl("div", "g-sub", "點教室裡的東西答題，答對就收進背包。");
+  if (msg) pqEl("div", "g-msg " + (cls || ""), msg);
+  pqEl("div", "pq-status", "");
+}
+function gCollectTap(a) {
+  if (!G.running || G.q || !words[a.id]) return;
+  if (!G.pool.includes(a.id)) return gCollectBar(words[a.id][0] + " 不出題，換別的東西點點看。", "soft");
+  if (G.done.has(a.id))
+    return gCollectBar(words[a.id][0] + "（" + words[a.id][1] + "）已經答過了，找別的東西。", "soft");
+  G.q = { id: a.id };
+  gMark(new Map([[a, pqGold]]));
+  gCollectAsk();
+}
+function gCollectAsk() {
+  const id = G.q.id,
+    [en, zh] = words[id],
+    st = gStyle();
+  gPanel(false);
+  gTopRow("背包 " + G.bag.length + " 樣　得分 " + G.points + "　", true);
+  pqEl("div", "g-sub", "你點的是黃色的東西，它的英文是？");
+  pqEl("div", "g-prompt", zh);
+  if (st.key === "choice") {
+    const others = pqShuffle(G.pool.filter((x) => x !== id)).slice(0, 3).map((x) => words[x][0]);
+    for (const o of pqShuffle([en, ...others])) pqBtn(o, () => gCollectCheck(o === en), "pq-choice");
+  } else if (st.key === "blank") gBlank(en);
+  else gSpell(en);
+  const row = pqEl("div", "pq-row");
+  pqBtn("跳過", () => gCollectCheck(false), "", row);
+  pqEl("div", "pq-status", "");
+}
+// 挖空：缺 1～4 個字母，用下面的字母按鈕依序補上（不用叫出手機鍵盤）
+function gBlank(en) {
+  const pos = [...en].map((c, i) => (/[a-z]/i.test(c) && i > 0 ? i : -1)).filter((i) => i >= 0);
+  const n = Math.max(1, Math.min(4, Math.round(pos.length / 3)));
+  const miss = pqShuffle(pos.slice()).slice(0, n).sort((a, b) => a - b);
+  const need = miss.map((i) => en[i].toLowerCase());
+  const got = [];
+  const word = pqEl("div", "g-word");
+  const draw = () => {
+    word.replaceChildren();
+    [...en].forEach((c, i) => {
+      const k = miss.indexOf(i);
+      if (k < 0) return word.append(c === " " ? " " : c);
+      const sp = document.createElement("span");
+      sp.className = "slot" + (k === got.length ? " cur" : "");
+      sp.textContent = got[k] || " ";
+      word.append(sp);
+    });
+  };
+  draw();
+  const extra = pqShuffle("abcdefghijklmnopqrstuvwxyz".split("").filter((c) => !need.includes(c))).slice(0, 3);
+  const box = pqEl("div", "g-letters");
+  for (const c of pqShuffle([...need, ...extra])) {
+    const b = pqBtn(c, () => {
+      if (got.length >= n || b.disabled) return;
+      got.push(c);
+      b.disabled = true;
+      draw();
+      if (got.length === n) gCollectCheck(got.every((g, k) => g === need[k]));
+    }, "", box);
+  }
+  pqBtn("← 退一格", () => {
+    if (!got.length) return;
+    const c = got.pop(),
+      b = [...box.children].find((x) => x.disabled && x.textContent === c);
+    if (b) b.disabled = false;
+    draw();
+  }, "", box);
+}
+// 全拼：大小寫、空格、連字號都不算錯
+const gNorm = (s) => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z']/g, "");
+function gSpell(en) {
+  const nw = en.split(/\s+/).length,
+    nl = en.replace(/[^a-z]/gi, "").length;
+  pqEl("div", "g-sub", (nw > 1 ? nw + " 個字、" : "") + nl + " 個字母，第一個字母是 " + en[0]);
+  const inp = pqEl("input", "g-input");
+  for (const [k, v] of [["autocomplete", "off"], ["autocapitalize", "off"], ["autocorrect", "off"], ["spellcheck", "false"], ["enterkeyhint", "done"]])
+    inp.setAttribute(k, v);
+  const submit = () => gCollectCheck(gNorm(inp.value) === gNorm(en));
+  inp.addEventListener("keydown", (e) => {
+    e.stopPropagation(); // 打字時不要讓角色走動
+    if (e.key === "Enter") submit();
+  });
+  inp.addEventListener("keyup", (e) => e.stopPropagation());
+  pqBtn("確定", submit, "pq-primary");
+  setTimeout(() => inp.focus(), 60);
+}
+function gCollectCheck(ok) {
+  if (!G.running || !G.q || G.q.checked) return;
+  G.q.checked = true;
+  const id = G.q.id,
+    [en, zh] = words[id],
+    st = gStyle();
+  G.done.set(id, ok);
+  gSay(en);
+  if (ok) {
+    G.bag.push(id);
+    G.points += st.pts;
+    gMark(new Map());
+    gCollectBar("收進背包！" + en + "　+" + st.pts + " 分", "good");
+    return;
+  }
+  G.missed.push(id);
+  gPanel(false);
+  gTopRow("背包 " + G.bag.length + " 樣　得分 " + G.points + "　", true);
+  pqEl("div", "g-msg soft", "答案是：");
+  pqEl("div", "g-prompt", en);
+  pqEl("div", "g-sub", zh);
+  const row = pqEl("div", "pq-row");
+  pqBtn("▶ 再聽一次", () => gSay(en), "", row);
+  pqBtn("繼續找", () => {
+    gMark(new Map());
+    gCollectBar();
+  }, "pq-primary", row);
+  pqEl("div", "pq-status", "");
+}
+function gCollectEnd() {
+  if (G.kind !== "collect" || !G.running) return;
+  const st = gStyle(),
+    bag = G.bag,
+    missed = G.missed,
+    points = G.points;
+  gEndRound();
+  window.speechSynthesis?.cancel();
+  gPanel(false);
+  gTopRow("收集挑戰");
+  pqEl("h2", "", "時間到！");
+  gScoreCard("collect-" + st.key, points, "得分 " + points + " 分", null,
+    "作答方式：" + st.label + "（每樣 " + st.pts + " 分、" + st.sec + " 秒），背包 " + bag.length + " 樣。比得分，分數高的贏。");
+  const list = pqEl("div", "g-list");
+  for (const id of bag) gResultRow(list, words[id][0], words[id][1], "收進背包");
+  for (const id of missed) gResultRow(list, words[id][0], words[id][1], "再記一下");
+  pqEl("div", "pq-status", "");
+  const row = pqEl("div", "pq-row");
+  pqBtn("再玩一次", gCollectStart, "pq-primary", row);
+  pqBtn("換作答方式", gCollectSetup, "", row);
+  pqBtn("回小遊戲", gMenu, "", row);
+}
+
+{
+  const btn = document.createElement("button");
+  btn.textContent = "小遊戲";
+  G.btn = btn;
+  for (const b of $("#learn").children) b.addEventListener("click", gClose);
+  $("#learn").append(btn);
+  btn.onclick = gOpen;
+  const prevStudy = study;
+  study = (a) => (mode === 4 ? gTap(a) : prevStudy(a));
+  $("#extra").innerHTML +=
+    "<p>「小遊戲」有英文尋寶、找找看、收集挑戰三種，都會計分。點東西不用走到旁邊，看得到就能點。</p>";
+}
+</script>
+</body></html>
 <!-- The MIT License
 
 Copyright © 2010-2023 three.js authors
