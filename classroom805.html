@@ -415,6 +415,84 @@ select {
 
 @media(max-width:760px){#devices{top:57px}}
 @media(max-width:355px){#devices button{padding:0 4px;font-size:12px}#roles button{padding:0 5px}}
+
+/* ===== 方位題（L6）===== */
+#posQuiz {
+  position: fixed;
+  right: 16px;
+  bottom: 81px;
+  width: 380px;
+  max-width: 94vw;
+  max-height: calc(100vh - 160px);
+  max-height: calc(100dvh - 160px);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  background: #fffffafb;
+  color: #163732;
+  border-radius: 16px;
+  box-shadow: 0 3px 15px #0a201e40;
+  padding: 14px 16px;
+  z-index: 5;
+  user-select: none;
+}
+#posQuiz[hidden] { display: none; }
+body.pos-on #joy, body.pos-on footer, body.pos-on article { display: none !important; }
+#posQuiz h2 { margin: 0 0 6px; font-size: 20px; }
+#posQuiz p { margin: 4px 0 8px; line-height: 1.5; font-size: 15px; }
+#posQuiz button {
+  background: #dfefe9;
+  color: #194b40;
+  height: auto;
+  min-height: 42px;
+  margin: 3px 0;
+  padding: 6px 12px;
+  font-size: 15px;
+  line-height: 1.3;
+  border-radius: 11px;
+}
+#posQuiz button:hover { background: #bfe8d8; }
+#posQuiz .pq-top { display: flex; align-items: center; margin-bottom: 4px; font-size: 14px; color: #4b6a63; }
+#posQuiz .pq-top span { flex: 1; }
+#posQuiz .pq-top button { min-height: 34px; padding: 0 12px; margin: 0 0 0 6px; }
+#posQuiz .pq-q { font-size: 21px; font-weight: bold; margin: 4px 0 2px; color: #123a31; }
+#posQuiz .pq-zh { font-size: 14px; color: #5f7a73; margin-bottom: 6px; }
+#posQuiz .pq-choice { display: block; width: 100%; text-align: left; font-size: 17px; min-height: 48px; margin: 6px 0; }
+#posQuiz .pq-choice small { display: none; font-weight: normal; font-size: 13px; color: #557068; margin-top: 2px; }
+#posQuiz.zh-on .pq-choice small { display: block; }
+#posQuiz .pq-choice.ok { background: #bff0d6; color: #0f4a32; }
+#posQuiz .pq-choice.miss { background: #f1f5f4; color: #56706a; outline: 2px dashed #8fb0c6; outline-offset: -3px; }
+#posQuiz .pq-row { display: flex; flex-wrap: wrap; margin: 0 -3px; }
+#posQuiz .pq-row button { margin: 3px; flex: 1 1 auto; }
+#posQuiz .pq-msg { font-size: 17px; font-weight: bold; margin: 2px 0 6px; }
+#posQuiz .pq-msg.good { color: #13734c; }
+#posQuiz .pq-msg.soft { color: #3b6b8f; }
+#posQuiz .pq-sent { display: flex; flex-wrap: wrap; margin: 4px -3px 6px; }
+#posQuiz .pq-chunk { margin: 3px; padding: 6px 9px; border-radius: 10px; background: #eef6f2; text-align: center; }
+#posQuiz .pq-chunk b { display: block; color: #123a31; font-size: 17px; }
+#posQuiz .pq-chunk.key { background: #fff1bf; }
+#posQuiz .pq-chunk span { display: block; font-size: 13px; color: #5f7a73; margin-top: 2px; }
+#posQuiz .pq-phr { display: flex; flex-wrap: wrap; margin: 4px -3px 8px; }
+#posQuiz .pq-phr div { margin: 3px; padding: 4px 8px; border-radius: 9px; background: #eef6f2; font-size: 14px; }
+#posQuiz .pq-phr em { font-style: normal; font-size: 11px; background: #a2f1cd; color: #123a31; border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+#posQuiz .pq-note { font-size: 12px; color: #6a827c; }
+#posQuiz .pq-list div { display: flex; align-items: center; border-top: 1px solid #15342b1f; padding: 3px 0; font-size: 15px; }
+#posQuiz .pq-list div span { flex: 1; }
+#posQuiz .pq-list button { min-height: 34px; padding: 0 10px; margin: 0 0 0 6px; }
+#posQuiz .pq-status { font-size: 13px; color: #9e4922; }
+#posQuiz .pq-primary { background: #a2f1cd; color: #123a31; }
+@media (pointer: coarse), (max-width: 950px) {
+  #posQuiz { right: 8px; bottom: 56px; padding: 10px 12px; }
+}
+@media (max-width: 650px) {
+  #posQuiz { left: 8px; right: 8px; width: auto; max-width: none; max-height: 48vh; max-height: 48dvh; }
+  #posQuiz .pq-q { font-size: 19px; }
+  #posQuiz .pq-choice { min-height: 44px; margin: 5px 0; font-size: 16px; }
+}
+@media (max-height: 500px) {
+  #posQuiz { left: auto; right: 8px; width: 330px; max-width: 48vw; bottom: 52px; max-height: calc(100vh - 64px); max-height: calc(100dvh - 64px); padding: 8px 10px; }
+  #posQuiz .pq-q { font-size: 17px; }
+  #posQuiz .pq-choice { min-height: 38px; margin: 3px 0; font-size: 15px; }
+}
 </style></head><body>
 <canvas id="view"></canvas><div id="labels"></div>
 <header><strong><b>805</b> 虛擬教室</strong><nav><button id="walk" class="active">第一人稱</button><button id="third">第三人稱</button><button id="topview">立體俯瞰</button><select id="place" aria-label="指定位置"><option value="">指定位置 ▾</option></select></nav>
@@ -2498,6 +2576,512 @@ renderLabels = () => {
     tags.append(b);
   }
 };
+</script>
+<!-- 方位題（八上 L6）：題目在 POS_QUESTIONS -->
+<script>"use strict";
+// ===== 方位題（八上 L6）=====
+// 用教室裡物件的真實位置出題。題目資料在 POS_QUESTIONS，片語表在 POS_PHRASES。
+// 每題：t 目標物件、r 參考物件（near 用來挑同名物件中的那一個）、
+// stand 站的位置 [x, z]（over: true 表示用俯瞰看）、
+// where 正確位置、wrong 兩個錯的位置、chunks 整句的語塊（英文、中文）、
+// avoid 是反過來問時不能當錯誤選項的東西，b: false 表示這題不出「反過來問：什麼東西在…」（答案不只一個時）。
+const POS_PHRASES = [
+  ["next to", "在…旁邊", "L6"],
+  ["across from", "在…對面", "L6"],
+  ["in front of", "在…前面", "L6"],
+  ["between … and …", "在…和…之間", "L6"],
+  ["near", "在…附近", "L6"],
+  ["in the corner of", "在…的角落", ""],
+  ["above", "在…上方", ""],
+  ["under", "在…下方", ""],
+];
+const POS_ROUND = 8; // 一輪幾題
+const POS_QUESTIONS = [
+  {
+    t: { id: "screen" }, name: "the interactive display", zh: "互動式觸控螢幕",
+    r: [{ id: "blackboard" }], stand: [0.66, -0.6], phrase: "in front of", b: false,
+    where: ["in front of the blackboard", "在黑板前面"],
+    wrong: [["behind the blackboard", "在黑板後面"], ["above the blackboard", "在黑板上方"]],
+    chunks: [["The interactive display", "互動式觸控螢幕"], ["is in front of", "在…前面"], ["the blackboard.", "黑板"]],
+  },
+  {
+    t: { id: "teacher" }, name: "the lectern", zh: "教師講桌",
+    r: [{ id: "screen" }], stand: [0.66, 0.6], phrase: "next to", b: false,
+    where: ["next to the interactive display", "在互動式觸控螢幕旁邊"],
+    wrong: [["behind the interactive display", "在互動式觸控螢幕後面"], ["above the interactive display", "在互動式觸控螢幕上方"]],
+    chunks: [["The lectern", "教師講桌"], ["is next to", "在…旁邊"], ["the interactive display.", "互動式觸控螢幕"]],
+  },
+  {
+    t: { id: "blackboard" }, name: "the blackboard", zh: "黑板",
+    r: [{ id: "bulletin" }], over: true, phrase: "across from",
+    avoid: ["the interactive display", "the lectern", "the bookshelf"],
+    where: ["across from the bulletin board", "在布告欄對面"],
+    wrong: [["next to the bulletin board", "在布告欄旁邊"], ["under the bulletin board", "在布告欄下方"]],
+    chunks: [["The blackboard", "黑板"], ["is across from", "在…對面"], ["the bulletin board.", "布告欄"]],
+  },
+  {
+    t: { id: "bulletin" }, name: "the bulletin board", zh: "布告欄",
+    r: [{ id: "locker" }], stand: [0.66, 0.6], phrase: "above",
+    where: ["above the lockers", "在置物櫃上方"],
+    wrong: [["under the lockers", "在置物櫃下方"], ["next to the door", "在門旁邊"]],
+    chunks: [["The bulletin board", "布告欄"], ["is above", "在…上方"], ["the lockers.", "置物櫃"]],
+  },
+  {
+    t: { id: "locker" }, name: "the lockers", zh: "置物櫃", plural: true,
+    r: [{ id: "bulletin" }], stand: [0.66, 0.6], phrase: "under",
+    where: ["under the bulletin board", "在布告欄下方"],
+    wrong: [["above the bulletin board", "在布告欄上方"], ["in front of the blackboard", "在黑板前面"]],
+    chunks: [["The lockers", "置物櫃"], ["are under", "在…下方"], ["the bulletin board.", "布告欄"]],
+  },
+  {
+    t: { id: "dustpan" }, name: "the dustpan", zh: "畚箕",
+    r: [{ id: "trash" }, { id: "broom" }], stand: [1.4, 3.85], phrase: "between",
+    where: ["between the trash can and the broom", "在垃圾桶和掃把之間"],
+    wrong: [["under the trash can", "在垃圾桶下方"], ["across from the broom", "在掃把對面"]],
+    chunks: [["The dustpan", "畚箕"], ["is between", "在…之間"], ["the trash can", "垃圾桶"], ["and the broom.", "和掃把"]],
+  },
+  {
+    t: { id: "trash" }, name: "the trash can", zh: "垃圾桶",
+    r: [{ id: "locker", near: [1.5, 4.45] }], stand: [0.66, 1.5], phrase: "next to", b: false,
+    where: ["next to the lockers", "在置物櫃旁邊"],
+    wrong: [["above the lockers", "在置物櫃上方"], ["in front of the blackboard", "在黑板前面"]],
+    chunks: [["The trash can", "垃圾桶"], ["is next to", "在…旁邊"], ["the lockers.", "置物櫃"]],
+  },
+  {
+    t: { id: "panel" }, name: "the electrical panel", zh: "配電箱",
+    r: [{ id: "recycling" }], stand: [-0.66, 0.6], phrase: "above",
+    where: ["above the recycling bins", "在資源回收桶上方"],
+    wrong: [["under the recycling bins", "在資源回收桶下方"], ["next to the blackboard", "在黑板旁邊"]],
+    chunks: [["The electrical panel", "配電箱"], ["is above", "在…上方"], ["the recycling bins.", "資源回收桶"]],
+  },
+  {
+    t: { id: "recycling" }, name: "the recycling bins", zh: "資源回收桶", plural: true,
+    r: [{ id: "panel" }], stand: [-0.66, 0.6], phrase: "under",
+    where: ["under the electrical panel", "在配電箱下方"],
+    wrong: [["above the electrical panel", "在配電箱上方"], ["next to the teacher's desk", "在導師辦公桌旁邊"]],
+    chunks: [["The recycling bins", "資源回收桶"], ["are under", "在…下方"], ["the electrical panel.", "配電箱"]],
+  },
+  {
+    t: { id: "bookshelf", near: [-3.3, -4] }, name: "the bookshelf", zh: "書架",
+    r: [], stand: [0.66, -1.3], phrase: "in the corner of", b: false,
+    where: ["in the corner of the classroom", "在教室的角落"],
+    wrong: [["on the teacher's desk", "在導師辦公桌上"], ["under the blackboard", "在黑板下方"]],
+    chunks: [["The bookshelf", "書架"], ["is in the corner of", "在…的角落"], ["the classroom.", "教室"]],
+  },
+  {
+    t: { id: "ac", near: [-3.7, -2.27] }, name: "the air conditioner", zh: "冷氣機",
+    r: [{ id: "window", near: [-4, -2.2] }], stand: [1.98, -0.6], phrase: "above",
+    where: ["above the window", "在窗戶上方"],
+    wrong: [["under the window", "在窗戶下方"], ["next to the trash can", "在垃圾桶旁邊"]],
+    chunks: [["The air conditioner", "冷氣機"], ["is above", "在…上方"], ["the window.", "窗戶"]],
+  },
+  {
+    t: { id: "wallfan" }, name: "the wall fan", zh: "壁掛式電風扇",
+    r: [{ id: "fanSwitch" }], stand: [-1.98, 0.3], phrase: "above",
+    where: ["above the fan switch", "在電風扇開關上方"],
+    wrong: [["under the fan switch", "在電風扇開關下方"], ["next to the bookshelf", "在書架旁邊"]],
+    chunks: [["The wall fan", "壁掛式電風扇"], ["is above", "在…上方"], ["the fan switch.", "電風扇開關"]],
+  },
+  {
+    t: { id: "office" }, name: "the teacher's desk", zh: "導師辦公桌",
+    r: [{ id: "door", near: [4.5, 4.7] }], stand: [0.66, 0.9], phrase: "near", b: false,
+    where: ["near the back door", "在後門附近"],
+    wrong: [["near the blackboard", "在黑板附近"], ["under the window", "在窗戶下方"]],
+    chunks: [["The teacher's desk", "導師辦公桌"], ["is near", "在…附近"], ["the back door.", "後門"]],
+  },
+  {
+    t: { id: "lightSwitch", near: [3.84, -3.38] }, name: "the light switch", zh: "電燈開關",
+    r: [{ id: "door", near: [4.5, -4.7] }], stand: [0.66, -1.4], phrase: "next to", b: false,
+    where: ["next to the front door", "在前門旁邊"],
+    wrong: [["on the ceiling", "在天花板上"], ["under the teacher's desk", "在導師辦公桌下方"]],
+    chunks: [["The light switch", "電燈開關"], ["is next to", "在…旁邊"], ["the front door.", "前門"]],
+  },
+];
+// 每題的中文標籤：英文全名對中文
+const posZh = {};
+for (const q of POS_QUESTIONS) posZh[q.name] = q.zh;
+
+const pq = {
+  box: null, on: false, list: [], i: 0, score: 0, q: null, type: "A",
+  choices: [], answered: false, marks: new Map(), history: [],
+};
+const pqCap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+function pqObjs(spec) {
+  let list = items.filter((a) => a.id === spec.id);
+  if (spec.near && list.length > 1) {
+    const [nx, nz] = spec.near;
+    const d = (a) => Math.hypot(a.at.x - nx, a.at.z - nz);
+    const best = Math.min(...list.map(d));
+    list = list.filter((a) => d(a) < best + 0.6);
+  }
+  return list;
+}
+function pqCenter(objs) {
+  const c = new T.Vector3();
+  if (!objs.length) return c;
+  for (const a of objs) c.add(a.at);
+  return c.multiplyScalar(1 / objs.length);
+}
+// 目標用黃色，參考物件用藍色；和「英文學習」的綠色標示分開處理。
+const pqGold = new T.Color(0xffd23f),
+  pqBlue = new T.Color(0x63b8ff);
+function pqMark(next) {
+  const old = pq.marks;
+  for (const m of pieces) {
+    const { list, obj: o } = m.userData;
+    if (list) {
+      let change = false;
+      list.forEach(({ obj, c }, i) => {
+        if (!obj || (!old.has(obj) && !next.has(obj))) return;
+        m.setColorAt(i, next.get(obj) || c);
+        change = true;
+      });
+      if (change) m.instanceColor.needsUpdate = true;
+    } else if (o && (old.has(o) || next.has(o))) {
+      if (!m.userData.base) m.userData.base = m.material.color.clone();
+      m.material.color.copy(next.get(o) || m.userData.base);
+    }
+  }
+  pq.marks = next;
+  dirty = true;
+}
+function pqShow(target, refs) {
+  const next = new Map();
+  if (refs) for (const s of pq.q.r) for (const a of pqObjs(s)) next.set(a, pqBlue);
+  if (target) for (const a of pqObjs(pq.q.t)) next.set(a, pqGold);
+  pqMark(next);
+}
+// 依面板擋住的範圍，算出畫面上空著的地方（NDC 座標）。
+function pqFreeSpot() {
+  const r = pq.box.getBoundingClientRect();
+  let sx = innerWidth / 2,
+    sy = innerHeight / 2;
+  if (r.width >= innerWidth * 0.6) {
+    const top = innerWidth < 650 ? 100 : 70;
+    sy = (top + Math.max(top + 60, r.top)) / 2;
+  } else {
+    sx = Math.max(80, r.left) / 2;
+    sy = (60 + innerHeight - 50) / 2;
+  }
+  return [
+    clamp((sx / innerWidth) * 2 - 1, -0.7, 0.7),
+    clamp(1 - (sy / innerHeight) * 2, -0.6, 0.75),
+  ];
+}
+// 牛頓法微調鏡頭，讓目標落在空著的地方。
+function pqSolve(point, get, set) {
+  const [nx, ny] = pqFreeSpot();
+  const f = (p) => {
+    set(p);
+    camera();
+    const v = point.clone().project(cam);
+    return [v.x - nx, v.y - ny];
+  };
+  let p = get();
+  for (let k = 0; k < 8; k++) {
+    const e = f(p);
+    if (Math.abs(e[0]) + Math.abs(e[1]) < 0.01) break;
+    const h = 0.002,
+      a = f([p[0] + h, p[1]]),
+      b = f([p[0], p[1] + h]);
+    const j11 = (a[0] - e[0]) / h, j21 = (a[1] - e[1]) / h,
+      j12 = (b[0] - e[0]) / h, j22 = (b[1] - e[1]) / h,
+      det = j11 * j22 - j12 * j21;
+    if (!isFinite(det) || Math.abs(det) < 1e-6) break;
+    let d0 = (j22 * e[0] - j12 * e[1]) / det,
+      d1 = (-j21 * e[0] + j11 * e[1]) / det;
+    const s = Math.max(1, Math.abs(d0) / 0.6, Math.abs(d1) / 0.6);
+    p = [p[0] - d0 / s, p[1] - d1 / s];
+  }
+  set(p);
+}
+function pqFrame() {
+  const q = pq.q;
+  if (!q) return;
+  // 鏡頭對準目標和參考物件兩者的中間
+  const tC = pqCenter(pqObjs(q.t)),
+    refs = q.r.flatMap(pqObjs),
+    point = refs.length ? tC.clone().add(pqCenter(refs)).multiplyScalar(0.5) : tC;
+  if (q.over) {
+    third = false;
+    perspective(true);
+    az = Math.PI / 2;
+    el = 0.98;
+    aim.set(0, 0.9, 0);
+    pqSolve(
+      point,
+      () => [aim.x, aim.z],
+      ([u, v]) => aim.set(clamp(u, -5, 5), 0.9, clamp(v, -6, 6)),
+    );
+  } else {
+    third = false;
+    seated = null;
+    [x, z] = q.stand;
+    perspective(false);
+    const dir = point.clone().sub(new T.Vector3(x, 1.6, z));
+    yaw = Math.atan2(-dir.x, -dir.z);
+    pitch = -Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+    pqSolve(
+      point,
+      () => [yaw, pitch],
+      ([u, v]) => {
+        yaw = u;
+        pitch = clamp(v, -1.4, 1.4);
+      },
+    );
+  }
+  $("#walk").classList.toggle("active", !over);
+  dirty = true;
+}
+// 念英文（和學習卡分開，避免找不到狀態欄）
+function pqSay(text, rate = 0.9) {
+  const st = pq.box.querySelector(".pq-status");
+  const syn = window.speechSynthesis;
+  if (!syn || !window.SpeechSynthesisUtterance) {
+    if (st) st.textContent = "此瀏覽器未提供語音功能。";
+    return;
+  }
+  try {
+    syn.cancel();
+    const u = new SpeechSynthesisUtterance(text),
+      voices = syn.getVoices(),
+      voice = voices.find((v) => /^en[-_]US/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : "en-US";
+    u.rate = rate;
+    u.onerror = (e) => {
+      if (st && !["canceled", "interrupted"].includes(e.error))
+        st.textContent = "無法播放，請確認裝置已安裝英文語音並開啟音量。";
+    };
+    if (st) st.textContent = "";
+    syn.speak(u);
+  } catch (e) {
+    if (st) st.textContent = "無法播放，請確認裝置的語音設定。";
+  }
+}
+function pqEl(tag, cls, text, parent) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  (parent || pq.box).append(e);
+  return e;
+}
+function pqBtn(text, fn, cls, parent) {
+  const b = pqEl("button", cls, text, parent);
+  b.onclick = fn;
+  return b;
+}
+function pqShuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+// 一輪：先放每個 L6 片語各一題，再隨機補滿。
+function pqPick() {
+  const pool = pqShuffle(POS_QUESTIONS.slice()),
+    out = [];
+  for (const [ph, , tag] of POS_PHRASES) {
+    if (!tag) continue;
+    const key = ph.split(" …")[0];
+    const q = pool.find((a) => a.phrase === key && !out.includes(a));
+    if (q) out.push(q);
+  }
+  for (const q of pool) if (out.length < POS_ROUND && !out.includes(q)) out.push(q);
+  return pqShuffle(out).map((q) => ({ q, type: q.b !== false && Math.random() < 0.4 ? "B" : "A" }));
+}
+function pqSentence(q) {
+  return q.chunks.map((c) => c[0]).join(" ");
+}
+function pqQuestionText(q, type) {
+  if (type === "A")
+    return [(q.plural ? "Where are " : "Where is ") + q.name + "?", q.zh + "在哪裡？"];
+  return ["What is " + q.where[0] + "?", "什麼東西" + q.where[1] + "？"];
+}
+function pqTop() {
+  const top = pqEl("div", "pq-top");
+  pqEl("span", "", "第 " + (pq.i + 1) + " / " + pq.list.length + " 題　答對 " + pq.score, top);
+  pqBtn("中文提示", () => pq.box.classList.toggle("zh-on"), "", top);
+  pqBtn("✕", pqStop, "", top);
+}
+function pqIntro() {
+  pq.box.replaceChildren();
+  pq.box.classList.remove("zh-on");
+  const top = pqEl("div", "pq-top");
+  pqEl("span", "", "", top);
+  pqBtn("✕", pqStop, "", top);
+  pqEl("h2", "", "方位題");
+  pqEl("p", "", "看教室裡亮起來的東西，選出它在哪裡。黃色是要找的東西，藍色是旁邊的東西。");
+  const ph = pqEl("div", "pq-phr");
+  for (const [en, zh, tag] of POS_PHRASES) {
+    const d = pqEl("div", "", en + "　" + zh, ph);
+    if (tag) pqEl("em", "", tag, d);
+  }
+  pqEl("div", "pq-note", "課本的 on the corner of 是「在街角」，教室裡用 in the corner of。");
+  pqBtn("開始（" + POS_ROUND + " 題）", pqStart, "pq-primary");
+  pqMark(new Map());
+}
+function pqStart() {
+  pq.list = pqPick();
+  pq.i = 0;
+  pq.score = 0;
+  pq.history = [];
+  pqAsk();
+}
+function pqAsk() {
+  const { q, type } = pq.list[pq.i];
+  pq.q = q;
+  pq.type = type;
+  pq.answered = false;
+  pq.box.replaceChildren();
+  pqTop();
+  const [en, zh] = pqQuestionText(q, type);
+  pqEl("div", "pq-q", en);
+  pqEl("div", "pq-zh", zh);
+  let opts;
+  if (type === "A") {
+    opts = pqShuffle([q.where, ...q.wrong].map((w, k) => ({ en: w[0], zh: w[1], ok: k === 0 })));
+  } else {
+    const others = pqShuffle(
+      [...new Set(POS_QUESTIONS.map((a) => a.name))].filter(
+        (n) => n !== q.name && !q.where[0].includes(n.replace("the ", "")) && !(q.avoid || []).includes(n),
+      ),
+    ).slice(0, 2);
+    opts = pqShuffle([q.name, ...others].map((n, k) => ({ en: n, zh: posZh[n], ok: k === 0 })));
+  }
+  pq.choices = opts;
+  for (const o of opts) {
+    const b = pqBtn("", () => pqAnswer(o, b), "pq-choice");
+    b.textContent = o.en;
+    pqEl("small", "", o.zh, b);
+    o.btn = b;
+  }
+  const row = pqEl("div", "pq-row");
+  pqBtn("▶ 聽題目", () => pqSay(en), "", row);
+  pqBtn("看位置", () => { pqFrame(); }, "", row);
+  pqEl("div", "pq-status", "");
+  pq.box.scrollTop = 0;
+  pqShow(type === "A", type === "B");
+  pqFrame();
+  pqSay(en);
+}
+function pqAnswer(o, btn) {
+  if (pq.answered) return;
+  pq.answered = true;
+  const q = pq.q;
+  if (o.ok) pq.score++;
+  pq.history.push({ q, ok: o.ok });
+  const pickedWrong = !o.ok && o.en;
+  pq.box.replaceChildren();
+  pqTop();
+  const [en] = pqQuestionText(q, pq.type);
+  pqEl("div", "pq-zh", en);
+  if (o.ok) pqEl("div", "pq-msg good", "答對了！");
+  else {
+    pqEl("div", "pq-msg soft", "再看一次，答案在下面。");
+    pqEl("div", "pq-zh", "你選的是：" + pickedWrong);
+  }
+  const sent = pqEl("div", "pq-sent");
+  q.chunks.forEach(([a, b], k) => {
+    const c = pqEl("div", "pq-chunk" + (k === 1 || (q.phrase === "between" && k === 3) ? " key" : ""), null, sent);
+    pqEl("b", "", a, c);
+    pqEl("span", "", b, c);
+  });
+  const s = pqSentence(q);
+  const row = pqEl("div", "pq-row");
+  pqBtn("▶ 正常", () => pqSay(s, 1), "", row);
+  pqBtn("▶ 慢速", () => pqSay(s, 0.68), "", row);
+  pqBtn(pq.i + 1 < pq.list.length ? "下一題" : "看結果", pqNext, "pq-primary", row);
+  pqEl("div", "pq-status", "");
+  pq.box.scrollTop = 0;
+  pqShow(true, true);
+  pqFrame();
+  pqSay(s);
+}
+function pqNext() {
+  pq.i++;
+  if (pq.i < pq.list.length) pqAsk();
+  else pqEnd();
+}
+function pqEnd() {
+  pq.q = null;
+  pqMark(new Map());
+  pq.box.replaceChildren();
+  const top = pqEl("div", "pq-top");
+  pqEl("span", "", "", top);
+  pqBtn("✕", pqStop, "", top);
+  pqEl("h2", "", "答對 " + pq.score + " 題（共 " + pq.list.length + " 題）");
+  pqEl("p", "", pq.score === pq.list.length ? "全部答對，太厲害了！" : "把下面的句子念一念，再玩一輪會更熟。");
+  const list = pqEl("div", "pq-list");
+  for (const { q } of pq.history) {
+    const d = pqEl("div", "", null, list);
+    pqEl("span", "", pqSentence(q), d);
+    pqBtn("▶", () => pqSay(pqSentence(q)), "", d);
+  }
+  pqEl("div", "pq-status", "");
+  const row = pqEl("div", "pq-row");
+  pqBtn("再玩一輪", pqStart, "pq-primary", row);
+  pqBtn("結束", pqStop, "", row);
+  pq.box.scrollTop = 0;
+}
+function pqOpen() {
+  pq.on = true;
+  mode = 3;
+  closeCard();
+  tags.replaceChildren();
+  document.body.classList.add("pos-on");
+  pq.box.hidden = false;
+  pqIntro();
+  dirty = true;
+}
+function pqClose() {
+  if (!pq.on) return;
+  pq.on = false;
+  pq.q = null;
+  window.speechSynthesis?.cancel();
+  pqMark(new Map());
+  pq.box.hidden = true;
+  document.body.classList.remove("pos-on");
+  dirty = true;
+}
+function pqStop() {
+  pqClose();
+  $("#learn").children[0].click();
+}
+// 方位題模式下點物件：顯示並念出單字。
+function pqTap(a) {
+  const w = words[a.id];
+  if (!w) return;
+  notice(w[0] + "　" + w[1]);
+  if (pq.box) pqSay(w[0]);
+}
+{
+  pq.box = document.createElement("div");
+  pq.box.id = "posQuiz";
+  pq.box.hidden = true;
+  document.body.append(pq.box);
+  for (const b of $("#learn").children) b.addEventListener("click", pqClose);
+  const btn = document.createElement("button");
+  btn.textContent = "方位題";
+  $("#learn").append(btn);
+  btn.onclick = () => {
+    for (const a of $("#learn").children) a.classList.toggle("active", a === btn);
+    pqOpen();
+  };
+  const baseStudy = study;
+  study = (a) => (mode === 3 ? pqTap(a) : baseStudy(a));
+  const baseResize = onresize;
+  let lastW = innerWidth;
+  onresize = () => {
+    baseResize();
+    // 只有轉向或視窗變寬變窄才重新對準，網址列伸縮不動鏡頭
+    if (pq.on && pq.q && innerWidth !== lastW) pqFrame();
+    lastW = innerWidth;
+  };
+  $("#extra").innerHTML +=
+    "<p>「方位題」用教室裡真實的位置練習 next to、across from、in front of、between、near 等片語（八上 L6）。</p>";
+}
 </script></body></html>
 <!-- The MIT License
 
