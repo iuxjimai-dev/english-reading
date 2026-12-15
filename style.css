@@ -487,6 +487,38 @@ table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark);
 .quiz-entry .ic { width: 22px; height: 22px; flex: none; }
 .classroom-entry { background: #2c7a6b; }
 .classroom-entry .ic { width: 22px; height: 22px; flex: none; }
+.read-entry { background: #b8522f; }
+.monster-entry { background: #4b5bb0; }
+.teacher-entry { background: #5d6b63; }
+.read-entry .ic, .monster-entry .ic, .teacher-entry .ic { width: 22px; height: 22px; flex: none; }
+
+/* ===== 首頁入口：依用途分成四區 ===== */
+.hub {
+  display: grid; grid-template-columns: 1fr; grid-gap: 10px; gap: 10px;
+  max-width: 720px; margin: 14px auto 0; text-align: left;
+}
+.hub-group {
+  padding: 8px 10px 10px; border-radius: 12px;
+  background: rgba(0, 0, 0, .18); border: 2px solid rgba(243, 240, 230, .22);
+}
+.hub-title {
+  margin: 0; font-size: 1.05rem; font-weight: 900; letter-spacing: .06em; color: var(--chalk);
+}
+.hub-note { margin-left: 8px; font-size: .8rem; font-weight: 400; letter-spacing: 0; color: var(--chalk-white); opacity: .75; }
+.hub-btns { display: flex; flex-wrap: wrap; margin: 0 -4px; }
+.hub .battle-entry {
+  margin: 8px 4px 0; min-height: 46px; padding: 6px 14px; font-size: 1rem; border-width: 2px;
+}
+/* 老師專區：學生比較不會用到，顏色淡一點、按鈕小一點 */
+.hub-teacher { background: transparent; border-style: dashed; }
+.hub-teacher .battle-entry { min-height: 40px; font-size: .9rem; padding: 4px 12px; box-shadow: 0 3px 0 rgba(0, 0, 0, .2); }
+.hub-teacher .battle-entry .ic { width: 18px; height: 18px; }
+@media (min-width: 640px) {
+  .hub { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 360px) {
+  .hub .battle-entry { padding: 6px 11px; font-size: .95rem; }
+}
 
 /* 課堂模式（網址 ?class=1）右下角的小標籤，三個頁面共用 */
 .class-badge {

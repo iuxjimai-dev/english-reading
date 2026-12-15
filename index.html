@@ -36,16 +36,39 @@
     <h1><span id="siteName">英文朗讀練習</span><span id="where" class="where"></span></h1>
     <p class="sub" id="subTitle">Read it aloud! 聽、念、錄，一句一句練</p>
     <div id="books" class="books" role="group" aria-label="冊別" hidden></div>
-    <div class="entries">
-      <a id="vocabLink" class="battle-entry vocab-entry" href="vocab.html"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="14" rx="2" fill="currentColor" fill-opacity=".2"/><path d="M8 3.5h11a2 2 0 012 2V18"/></g></svg> 單字練習</a>
-      <a id="battleLink" class="battle-entry" href="battle.html">⚔️ 單字對戰</a>
-      <a id="examLink" class="battle-entry exam-entry" href="exam.html"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h7a2 2 0 012 2V20a2 2 0 00-2-2H4z" fill="currentColor" fill-opacity=".2"/><path d="M20 4.5h-7a2 2 0 00-2 2V20a2 2 0 012-2h7z"/></g></svg> 會考單字本</a>
-      <a id="classroomLink" class="battle-entry classroom-entry" href="classroom805.html"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 4l9 6.5V20H3z" fill="currentColor" fill-opacity=".2"/><rect x="7" y="11" width="10" height="5" rx="1"/><path d="M10 20v-2h4v2"/></g></svg> 805 虛擬教室</a>
-      <a id="quizLink" class="battle-entry quiz-entry" href="quiz.html"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="currentColor" fill-opacity=".2"/><path d="M14 7l3 3"/></g></svg> 單字小考（導師用）</a>
+    <div class="hub">
+      <section class="hub-group hub-daily" aria-label="每天練">
+        <h2 class="hub-title">每天練<span class="hub-note">課本句子和單字</span></h2>
+        <div class="hub-btns">
+          <a id="readLink" class="battle-entry read-entry" href="#readStart"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" fill-opacity=".2"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></g></svg> 朗讀課文</a>
+          <a id="vocabLink" class="battle-entry vocab-entry" href="vocab.html"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="14" rx="2" fill="currentColor" fill-opacity=".2"/><path d="M8 3.5h11a2 2 0 012 2V18"/></g></svg> 單字練習</a>
+        </div>
+      </section>
+      <section class="hub-group hub-exam" aria-label="考前衝刺">
+        <h2 class="hub-title">考前衝刺<span class="hub-note">會考 2000 單字</span></h2>
+        <div class="hub-btns">
+          <a id="examLink" class="battle-entry exam-entry" href="exam.html"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h7a2 2 0 012 2V20a2 2 0 00-2-2H4z" fill="currentColor" fill-opacity=".2"/><path d="M20 4.5h-7a2 2 0 00-2 2V20a2 2 0 012-2h7z"/></g></svg> 會考單字本</a>
+        </div>
+      </section>
+      <section class="hub-group hub-play" aria-label="玩著學">
+        <h2 class="hub-title">玩著學<span class="hub-note">用遊戲記單字</span></h2>
+        <div class="hub-btns">
+          <a id="battleLink" class="battle-entry" href="battle.html">⚔️ 單字對戰</a>
+          <a id="monsterLink" class="battle-entry monster-entry" href="monster/"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5L20.5 3.5 20.5 9.5 10 20l-6-6z" fill="currentColor" fill-opacity=".2"/><path d="M7 13l4 4M4 20l3-3"/></g></svg> 答單字打怪</a>
+          <a id="classroomLink" class="battle-entry classroom-entry" href="classroom805.html"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 4l9 6.5V20H3z" fill="currentColor" fill-opacity=".2"/><rect x="7" y="11" width="10" height="5" rx="1"/><path d="M10 20v-2h4v2"/></g></svg> 805 虛擬教室</a>
+        </div>
+      </section>
+      <section class="hub-group hub-teacher" aria-label="老師專區">
+        <h2 class="hub-title">老師專區<span class="hub-note">導師、老師用</span></h2>
+        <div class="hub-btns">
+          <a id="quizLink" class="battle-entry quiz-entry" href="quiz.html"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="currentColor" fill-opacity=".2"/><path d="M14 7l3 3"/></g></svg> 單字小考（導師用）</a>
+          <a id="teacherLink" class="battle-entry teacher-entry" href="teacher.html"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5" fill="currentColor" fill-opacity=".2"/><path d="M5 20a7 7 0 0114 0"/></g></svg> 用自己的試算表</a>
+        </div>
+      </section>
     </div>
   </header>
 
-  <nav class="sticky" aria-label="課次">
+  <nav class="sticky" id="readStart" aria-label="課次">
     <div id="tabs" class="tabs" role="tablist"></div>
     <div class="progress">
       <span id="progressText">已通過 0 / 0</span>
@@ -78,7 +101,6 @@
   <footer>
     <p>💡 點英文單字（或分段跟讀的段落）可以聽發音</p>
     <p>🎤「我來念」需要網路；建議用 Chrome（Android）或 Safari（iPhone）開啟</p>
-    <p><a href="teacher.html" id="teacherLink">👩‍🏫 老師專區：用自己的試算表</a></p>
     <div id="classToggleHost" class="class-toggle-row"></div>
   </footer>
 
