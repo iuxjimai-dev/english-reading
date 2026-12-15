@@ -412,6 +412,9 @@ select {
     width: 20px;
   }
 }
+
+@media(max-width:760px){#devices{top:57px}}
+@media(max-width:355px){#devices button{padding:0 4px;font-size:12px}#roles button{padding:0 5px}}
 </style></head><body>
 <canvas id="view"></canvas><div id="labels"></div>
 <header><strong><b>805</b> 虛擬教室</strong><nav><button id="walk" class="active">第一人稱</button><button id="third">第三人稱</button><button id="topview">立體俯瞰</button><select id="place" aria-label="指定位置"><option value="">指定位置 ▾</option></select></nav>
@@ -419,7 +422,7 @@ select {
 <div id="roles"><button id="boy">男生</button><button id="girl">女生</button></div><section id="devices"></section><aside id="learn"></aside>
 <div id="dot"></div><div id="joy"><i></i></div>
 <footer>WASD 移動　·　拖曳環視　·　點課桌入座</footer>
-<article hidden></article><dialog><button onclick="this.parentNode.close()">✕</button><h2>探索 805</h2><p>第三人稱可切換男生、女生。拖曳轉身，鏡頭會跟著角色走。靠牆時鏡頭會拉近，想仔細看開關時也可切換第一人稱。</p>
+<article hidden></article><dialog><button onclick="this.parentNode.close()">✕</button><h2>探索 805</h2><p>指定位置選「導師辦公桌」可近看後門旁的辦公桌。點桌面或椅子入座，按第三人稱看坐姿。</p><p>第三人稱可切換男生、女生。拖曳轉身，鏡頭會跟著角色走。靠牆時鏡頭會拉近，想仔細看開關時也可切換第一人稱。</p>
 <p>拖曳畫面環視，按 WASD 或方向鍵走動。手機用左下搖桿移動，右手拖曳轉頭。點課桌可入座，移動即可起身。</p>
 <p>俯瞰時拖曳旋轉，滾輪縮放，右鍵拖曳平移。手機用雙指捏合及平移。↺ 回前門。</p><div id="extra"></div></dialog>
 <div id="error">正在載入教室…</div>
@@ -440,13 +443,23 @@ const T = THREE,
   scene = new T.Scene(),
   cam = new T.PerspectiveCamera(68, 1, 0.035, 85);
 scene.background = new T.Color(0xd9edfa);
-const sky = new T.HemisphereLight(0xfffaff, 0xffedd7, 1.56),
-  sun = new T.DirectionalLight(0xfff8ea, 1.52);
+const sky = new T.HemisphereLight(0xfffaff, 0xffedd7, 0.78),
+  sun = new T.DirectionalLight(0xfff8ea, 0.76);
 sun.position.set(-6, 6, 2);
 scene.add(sky, sun);
-const bounce = new T.DirectionalLight(0xddefff, 0.72);
+const bounce = new T.DirectionalLight(0xddefff, 0.36);
 bounce.position.set(4, 1, -2);
 scene.add(bounce);
+// 室內以原有光照的一半起始。窗外共用獨立材質，抵銷室內光源變化。
+const exterior = new T.MeshStandardMaterial({ roughness: 0.78 });
+function setBrightness(level) {
+  const factor = 0.5 + 0.5 * level;
+  sky.intensity = 1.56 * factor;
+  sun.intensity = 1.52 * factor;
+  bounce.intensity = 0.72 * factor;
+  exterior.color.setScalar(1 / factor);
+}
+setBrightness(0);
 const cube = new T.BoxGeometry(),
   round = new T.CylinderGeometry(0.5, 0.5, 1, 20),
   plain = new T.MeshStandardMaterial({ roughness: 0.78 });
@@ -526,7 +539,11 @@ function block(
 // 按牆面、幾何與材質合批。保留每一個實例的單字及座位索引。
 function bake() {
   for (const { layer, geo, mat, list } of batches.values()) {
-    const mesh = new T.InstancedMesh(geo, mat, list.length);
+    const mesh = new T.InstancedMesh(
+      geo,
+      layer === "outside" ? exterior : mat,
+      list.length,
+    );
     mesh.userData.list = list;
     list.forEach((a, i) => {
       mesh.setMatrixAt(i, a.matrix);
@@ -751,16 +768,57 @@ block(
 );
 item("screen", 0.15, 1.58, -4.25);
 block(0.15, 1.6, -4.36, 2.04, 1.2, 0.105, black);
-block(
-  0.15,
-  1.6,
-  -4.3,
-  1.97,
-  1.13,
-  0.02,
-  0x19202b,
-  new T.MeshStandardMaterial({ roughness: 0.28 }),
-);
+// 互動顯示器：省電待機、開機首頁。每分鐘才重畫時鐘。
+const homeTexture = texture(1024, 576, () => {});
+const displaySurface = new T.MeshBasicMaterial({ color: 0x151b24 });
+const statusLED = new T.MeshBasicMaterial({ color: 0xed6241 });
+let powered = false;
+function drawHome() {
+  const g = homeTexture.image.getContext("2d");
+  const bg = g.createLinearGradient(0, 520, 980, 20);
+  bg.addColorStop(0, "#122796");
+  bg.addColorStop(0.54, "#2184dc");
+  bg.addColorStop(1, "#91dce4");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 1024, 576);
+  for (const [r, c] of [
+    [450, "#bee6ff72"],
+    [370, "#4840cb"],
+    [326, "#ffabc0"],
+    [254, "#de3771"],
+  ]) {
+    g.fillStyle = c;
+    g.beginPath();
+    g.ellipse(760, -28, r * 1.27, r, -0.44, 0, 7);
+    g.fill();
+  }
+  g.textAlign = "center";
+  g.fillStyle = "#ffffff";
+  g.font = "bold 29px Arial";
+  g.fillText("805   /   ENGLISH", 512, 87);
+  g.font = "108px Arial";
+  g.fillText(new Date().toTimeString().slice(0, 5), 512, 220);
+  g.fillStyle = "#102964b8";
+  g.beginPath();
+  g.roundRect(158, 296, 708, 152, 34);
+  g.fill();
+  g.fillStyle = "white";
+  g.font = "bold 48px Arial";
+  g.fillText("Welcome to Class 805!", 512, 365);
+  g.font = "30px Arial";
+  g.fillText("Let's learn English together.", 512, 413);
+  homeTexture.needsUpdate = true;
+}
+function setPower(value) {
+  powered = value;
+  if (powered) drawHome();
+  displaySurface.map = powered ? homeTexture : null;
+  displaySurface.color.set(powered ? 0xffffff : 0x151b24);
+  displaySurface.needsUpdate = true;
+  statusLED.color.set(powered ? 0x68ebba : 0xed6241);
+}
+block(0.15, 1.6, -4.3, 1.97, 1.13, 0.02, 0xffffff, displaySurface);
+block(1.077, 1.017, -4.302, 0.033, 0.012, 0.013, 0xffffff, statusLED);
 for (let x of [-0.33, 0.63]) {
   block(x, 0.73, -4.4, 0.048, 1.05, 0.05, black);
   block(x, 0.24, -4.4, 0.08, 0.06, 0.63, black);
@@ -797,12 +855,47 @@ function shelf(x, z, w, h) {
   }
   solid(x, z, w, 0.4);
 }
-shelf(-3.46, -4.66, 0.79, 2.25);
+// 窗邊內嵌書櫃朝向講桌，層板長邊沿教室前後延伸。
+item("bookshelf", -3.29, 1.46, -4.01);
+solid(-3.56, -4.04, 0.52, 1.54);
+block(-3.705, 1.33, -4.04, 0.055, 2.66, 1.55, 0xddd4c4);
+for (let z of [-4.79, -3.29]) block(-3.54, 1.33, z, 0.52, 2.66, 0.075, white);
+block(-3.54, 2.55, -4.04, 0.53, 0.25, 1.55, white);
+block(-3.53, 0.43, -4.04, 0.47, 0.86, 1.45, 0xede6da);
+for (let y of [0.87, 1.34, 1.8, 2.36])
+  block(-3.53, y, -4.04, 0.51, 0.044, 1.49, 0xceb08b, wood);
+for (let i = 0; i < 24; i++) {
+  const row = Math.floor(i / 12),
+    pile = Math.floor((i % 12) / 4),
+    a = i % 4;
+  block(
+    -3.48,
+    0.913 + row * 0.47 + a * 0.044,
+    -4.49 + pile * 0.45,
+    0.32,
+    0.042,
+    0.364,
+    [0x71878d, white, 0xe0cc95, white][i % 4],
+    plain,
+    rand() * 0.12,
+  );
+}
+for (let i = 0; i < 4; i++)
+  block(
+    -3.669,
+    2.13,
+    -4.53 + i * 0.33,
+    0.016,
+    0.126,
+    0.111,
+    [0xe99f99, 0xe5c674, 0xedcf85, 0xdca0aa][i],
+  );
+
 shelf(3.08, -4.63, 0.64, 1.16);
 layer = "rear";
 item("bulletin", 0, 1.8, 4.9);
-block(-0.62, 1.72, 4.94, 5.35, 1.46, 0.09, metal);
-block(-0.62, 1.72, 4.88, 5.26, 1.38, 0.04, green);
+block(0.05, 1.72, 4.94, 4.0, 1.46, 0.09, metal);
+block(0.05, 1.72, 4.88, 3.91, 1.38, 0.04, green);
 for (let i = 0; i < 7; i++) {
   block(
     1.81 - (i % 4) * 0.26,
@@ -828,49 +921,93 @@ for (let i = 0; i < 7; i++) {
     );
 }
 layer = "main";
-solid(-0.62, 4.73, 5.36, 0.54);
-shade(-0.62, 4.52, 3.5, 0.52);
+solid(0.05, 4.73, 4.0, 0.54);
+shade(0.05, 4.52, 2.45, 0.52);
 item("locker", 0, 0.53, 4.46);
-block(-0.62, 0.46, 4.73, 5.36, 0.91, 0.5, metal);
-for (let i = 0; i < 12; i++)
+block(0.05, 0.46, 4.73, 4.0, 0.91, 0.5, metal);
+for (let i = 0; i < 11; i++)
   for (let y of [0.25, 0.67]) {
-    let x = 1.83 - i * 0.445;
+    let x = 1.865 - i * 0.363;
     item("locker", x, y, 4.45);
     block(
       x,
       y,
       4.46,
-      0.432,
+      0.352,
       0.41,
       0.04,
       [0xf6ce43, 0x5d9ee3, 0x9fce53, 0xf98839, 0xf6c727, 0xff7023][
         Math.floor(i / 2)
       ],
     );
-    block(x + 0.13, y, 4.426, 0.045, 0.085, 0.028, black);
+    block(x + 0.109, y, 4.426, 0.045, 0.085, 0.028, black);
     for (let k = -1; k <= 1; k++)
       block(x, y + 0.112 + k * 0.019, 4.435, 0.104, 0.009, 0.01, 0x645843);
   }
+// 後牆由教室內看向右依序為灰櫃、四個回收籃及右側牆柱。
+const lastLocker = -2.13;
+item("locker", lastLocker, 0.67, 4.45);
+block(lastLocker, 0.46, 4.73, 0.356, 0.91, 0.5, metal);
+for (let y of [0.25, 0.67]) {
+  block(lastLocker, y, 4.46, 0.344, 0.41, 0.04, 0xdddeda);
+  block(lastLocker + 0.111, y, 4.428, 0.043, 0.084, 0.026, 0x505253);
+}
+solid(-2.13, 4.73, 0.36, 0.54);
+const labels805 = ["其他類", "寶特瓶", "紙類", "塑膠"];
 for (let i = 0; i < 4; i++) {
-  let x = -3.54 + i * 0.39;
-  item("recycling", x, 0.33, 4.14);
-  block(x, 0.225, 4.14, 0.32, 0.45, 0.32, black, plain, 0, 0, round);
+  const x = -2.495 - i * 0.348,
+    z = 4.766,
+    trim = [0x2bba7f, 0x2bba7f, 0xe2bca1, 0x272632][i];
+  shade(x, z, 0.29, 0.34);
+  item("recycling", x, 0.34, z - 0.15);
+  block(x, 0.035, z, 0.312, 0.058, 0.33, black);
+  for (let s of [-1, 1]) {
+    block(x + s * 0.145, 0.236, z, 0.019, 0.42, 0.33, black);
+    block(x, 0.236, z + s * 0.154, 0.308, 0.42, 0.019, black);
+    block(x + s * 0.154, 0.46, z, 0.021, 0.035, 0.35, trim);
+    block(x, 0.46, z + s * 0.165, 0.326, 0.035, 0.021, trim);
+  }
+  for (let h = 0; h < 11; h++)
+    block(x, 0.075 + h * 0.028, z - 0.165, 0.303, 0.009, 0.005, 0x495055);
+  for (let j = -6; j <= 6; j++)
+    block(x + j * 0.022, 0.21, z - 0.169, 0.006, 0.286, 0.005, black);
+  block(x, 0.404, z - 0.174, 0.113, 0.032, 0.004, metal);
+  block(x, 0.403, z - 0.178, 0.098, 0.021, 0.004, 0x16181c);
+  if (i === 2)
+    for (let s of [-1, 1]) {
+      block(x + s * 0.139, 0.51, z, 0.021, 0.1, 0.301, trim);
+      block(x, 0.51, z + s * 0.14, 0.29, 0.1, 0.018, trim);
+    }
+  const sign = texture(128, 240, (g) => {
+    g.fillStyle = "#f7f4ef";
+    g.fillRect(0, 0, 128, 240);
+    g.fillStyle = "#272632";
+    g.font = 'bold 56px "Noto Sans CJK TC",sans-serif';
+    g.textAlign = "center";
+    [...labels805[i]].forEach((c, j) => g.fillText(c, 64, 66 + j * 72));
+  });
+  // 後牆用盒子背面，UV 已依觀者方向排列。
   block(
     x,
-    0.46,
-    4.14,
-    0.36,
-    0.045,
-    0.36,
-    i < 2 ? 0x3dba91 : 0xe3ba99,
-    plain,
-    0,
-    0,
-    round,
+    0.853,
+    4.976,
+    0.204,
+    0.38,
+    0.012,
+    0xffffff,
+    new T.MeshStandardMaterial({ map: sign }),
   );
-  block(x, 0.485, 4.14, 0.29, 0.01, 0.29, 0x16191a, plain, 0, 0, round);
 }
-solid(-2.96, 4.14, 1.57, 0.38);
+solid(-3.017, 4.76, 1.37, 0.38);
+layer = "rear";
+item("panel", -3.01, 2.15, 4.9);
+block(-3.01, 2.15, 4.954, 0.596, 0.743, 0.075, 0x797b77);
+block(-3.01, 2.15, 4.906, 0.548, 0.702, 0.027, 0xa5a69d);
+block(-2.803, 2.16, 4.884, 0.042, 0.119, 0.02, black);
+block(-2.803, 2.13, 4.868, 0.026, 0.029, 0.014, 0x933634);
+for (let xx of [-3.141, -2.896])
+  block(xx, 2.445, 4.887, 0.139, 0.026, 0.009, white);
+layer = "main";
 item("trash", 2.46, 0.4, 4.54);
 block(2.46, 0.32, 4.54, 0.52, 0.64, 0.52, 0x254ea8, plain, 0, 0, round);
 block(2.46, 0.62, 4.54, 0.57, 0.09, 0.57, white, plain, 0, 0, round);
@@ -888,7 +1025,7 @@ for (let row = 0; row < 5; row++)
   for (let col = 0; col < 5; col++) {
     if (row === 4 && (col === 0 || col === 4)) continue;
     const x = (col - 2) * 1.32 + (rand() - 0.5) * 0.08,
-      z = -2.18 + row * 1.23 + (rand() - 0.5) * 0.055,
+      z = -2.18 + row * (col === 4 ? 1.17 : 1.23) + (rand() - 0.5) * 0.055,
       n = seats.length + 1;
     const seat = { x, z, n };
     seats.push(seat);
@@ -946,6 +1083,42 @@ for (let row = 0; row < 5; row++)
       );
       block(x, 0.836, z - 0.05, 0.15, 0.005, 0.053, white, plain, r);
     }
+    // 使用固定的座位序號，所有裝置看到相同配置，並避開課本。
+    if ([1, 4, 7, 10, 12, 15, 18, 21].includes(n)) {
+      const bx = x - 0.247,
+        bz = z - 0.121,
+        c = [0x51898a, 0x89a6c8, 0xe2cbbc, 0x405a76][n % 4];
+      item("bottle", bx, 0.927, bz, { seat });
+      const cyl = (y, w, h, color) =>
+        block(bx, y, bz, w, h, w, color, plain, 0, 0, round);
+      cyl(0.896, 0.087, 0.213, 0xf0f0e7);
+      cyl(0.804, 0.09, 0.024, c);
+      cyl(0.981, 0.09, 0.026, c);
+      cyl(1.015, 0.075, 0.05, c);
+      cyl(1.045, 0.063, 0.014, white);
+      cyl(0.924, 0.088, 0.009, metal);
+      block(bx + 0.049, 1.009, bz, 0.026, 0.019, 0.024, c);
+      block(bx + 0.057, 0.972, bz, 0.011, 0.081, 0.022, c);
+    }
+    if ([1, 3, 6, 8, 10, 13, 16, 19, 21, 23].includes(n)) {
+      const cx = x + 0.237,
+        cz = z + 0.024,
+        c = [0x324049, 0x252932, 0x96445d, 0x35616b][n % 4];
+      item("pencilCase", cx, 0.845, cz, { seat });
+      for (let j of [-1, 0, 1])
+        block(
+          cx,
+          0.828,
+          cz + j * 0.079,
+          j ? 0.081 : 0.097,
+          0.074,
+          j ? 0.052 : 0.134,
+          c,
+        );
+      block(cx, 0.866, cz, 0.013, 0.005, 0.191, metal);
+      block(cx, 0.871, cz + 0.079, 0.019, 0.007, 0.034, 0xf5c78c);
+      block(cx, 0.829, cz + 0.107, 0.057, 0.023, 0.005, 0xceb795);
+    }
     item("chair", x, 0.84, z + 0.62, { seat });
     for (let a of [-1, 1]) {
       for (let b of [-1, 1])
@@ -976,7 +1149,7 @@ for (let row = 0; row < 5; row++)
         block(x + 0.357, 0.592, z + j * 0.09, 0.029, 0.149, 0.034, black);
     }
     if (n % 5 === 2) {
-      item("jacket", x, 0.71, z + 0.66);
+      item("jacket", x, 0.71, z + 0.66, { seat });
       for (let [y, h, c] of [
         [0.827, 0.12, black],
         [0.744, 0.05, white],
@@ -986,6 +1159,218 @@ for (let row = 0; row < 5; row++)
         block(x, y, z + 0.663, 0.33, h, 0.082, c);
     }
   }
+// 走廊側後門旁。辦公桌的椅子獨立於 23 個學生座位。
+const officeSeat = { x: 3.22, z: 2.97, office: true };
+{
+  const seat = officeSeat,
+    x = seat.x,
+    z = 2.88,
+    side = 2.505;
+  const cream = 0xc6c2ab,
+    frame = 0xaea992,
+    brown = 0xa36b42;
+  const info = { seat };
+  solid(x, z, 0.94, 0.62);
+  solid(side, z, 0.47, 0.64);
+  solid(x, seat.z + 0.45, 0.44, 0.42);
+  shade(x, 3.04, 0.77, 0.91);
+  shade(side, 2.92, 0.41, 0.64);
+  item("office", x, 0.815, z + 0.115, info);
+  // 圓角淺灰綠桌面、抽屜及兩側金屬腳架
+  const top = new T.Shape();
+  top.moveTo(-0.44, -0.31);
+  top.lineTo(0.44, -0.31);
+  top.quadraticCurveTo(0.47, -0.31, 0.47, -0.28);
+  top.lineTo(0.47, 0.28);
+  top.quadraticCurveTo(0.47, 0.31, 0.44, 0.31);
+  top.lineTo(-0.44, 0.31);
+  top.quadraticCurveTo(-0.47, 0.31, -0.47, 0.28);
+  top.lineTo(-0.47, -0.28);
+  top.quadraticCurveTo(-0.47, -0.31, -0.44, -0.31);
+  const board = new T.ExtrudeGeometry(top, {
+    depth: 0.035,
+    bevelThickness: 0.005,
+    bevelSize: 0.005,
+    bevelSegments: 2,
+    curveSegments: 4,
+  });
+  board.rotateX(-Math.PI / 2);
+  block(x, 0.772, z, 1, 1, 1, 0xbabfae, plain, 0, 0, board);
+  block(x, 0.686, z, 0.83, 0.15, 0.55, frame);
+  block(x, 0.687, z + 0.282, 0.8, 0.134, 0.021, cream);
+  block(
+    x,
+    0.717,
+    z + 0.301,
+    0.032,
+    0.032,
+    0.022,
+    metal,
+    plain,
+    0,
+    0,
+    new T.CylinderGeometry(0.5, 0.5, 1, 16).rotateX(Math.PI / 2),
+  );
+  block(x, 0.716, z + 0.315, 0.005, 0.012, 0.005, black);
+  for (let s of [-1, 1]) {
+    const xx = x + s * 0.394;
+    block(xx, 0.39, z, 0.05, 0.72, 0.268, frame);
+    block(xx, 0.06, z, 0.062, 0.066, 0.565, cream);
+    for (let k of [-1, 1])
+      block(xx, 0.018, z + k * 0.24, 0.058, 0.036, 0.064, black);
+  }
+  block(x, 0.425, z - 0.224, 0.79, 0.379, 0.04, cream);
+  // 窄木桌與開放式抽屜
+  item("desk", side, 0.78, z + 0.22, info);
+  block(side, 0.76, z, 0.47, 0.045, 0.64, brown, wood);
+  block(side, 0.59, z, 0.436, 0.027, 0.595, oak, wood);
+  for (let s of [-1, 1]) {
+    block(side, 0.16, z + s * 0.274, 0.41, 0.038, 0.039, brown, wood);
+    for (let t of [-1, 1])
+      block(
+        side + t * 0.193,
+        0.37,
+        z + s * 0.274,
+        0.042,
+        0.74,
+        0.042,
+        brown,
+        wood,
+      );
+  }
+  for (let i = 0; i < 3; i++)
+    block(
+      side,
+      0.619 + i * 0.028,
+      z,
+      0.33,
+      0.025,
+      0.45,
+      [0x718b78, white, 0x769889][i],
+      plain,
+      i * 0.054,
+    );
+  // 木椅面向黑板
+  const cz = seat.z + 0.45;
+  item("chair", x, 0.814, cz + 0.177, info);
+  for (let s of [-1, 1]) {
+    block(x + s * 0.195, 0.43, cz + 0.181, 0.038, 0.86, 0.041, brown, wood);
+    block(x + s * 0.195, 0.218, cz - 0.177, 0.038, 0.436, 0.041, brown, wood);
+    block(x + s * 0.195, 0.146, cz, 0.032, 0.036, 0.37, oak, wood);
+    block(x, 0.406, cz + s * 0.173, 0.412, 0.042, 0.038, brown, wood);
+  }
+  for (let i = -3; i <= 3; i++) {
+    block(x, 0.44, cz + 0.056 * i, 0.427, 0.035, 0.05, oak, wood);
+    for (let s of [-1, 1])
+      block(
+        x + s * 0.185,
+        0.458,
+        cz + 0.056 * i,
+        0.008,
+        0.002,
+        0.008,
+        black,
+        plain,
+        0,
+        0,
+        round,
+      );
+  }
+  for (let dy of [0.727, 0.818])
+    block(x, dy, cz + 0.18, 0.39, 0.053, 0.038, oak, wood);
+  block(x, 0.15, cz - 0.17, 0.383, 0.034, 0.034, brown, wood);
+  // 去識別化的作業本、課本、牛皮紙資料夾
+  function stack(cx, cy, cz, count, cover, thick) {
+    item("book", cx, cy + count * thick, cz, info);
+    for (let i = 0; i < count; i++) {
+      let a = 0.076 * Math.sin(i * 4),
+        ox = cx + 0.009 * Math.sin(i),
+        oz = cz + 0.013 * Math.cos(2 * i),
+        y = cy + i * thick;
+      block(
+        ox,
+        y + thick / 2,
+        oz,
+        0.229,
+        thick - 0.003,
+        0.297,
+        0xf4efd9,
+        plain,
+        a,
+      );
+      block(
+        ox,
+        y + thick - 0.0015,
+        oz,
+        0.235,
+        0.003,
+        0.305,
+        i === count - 1 ? cover : [0xeac54f, 0x9bc0cc, white][i % 3],
+        plain,
+        a,
+      );
+    }
+  }
+  stack(side, 0.783, z - 0.044, 9, 0x2f9cbd, 0.015);
+  stack(x + 0.296, 0.813, z - 0.103, 4, 0xf4ce59, 0.018);
+  block(x + 0.298, 0.89, z - 0.105, 0.154, 0.009, 0.199, 0xc69b5e, plain, 0.16);
+  block(
+    x + 0.298,
+    0.897,
+    z - 0.147,
+    0.155,
+    0.005,
+    0.104,
+    0xdbb679,
+    plain,
+    0.16,
+  );
+  for (let [px, pz, a, color] of [
+    [x - 0.301, z - 0.024, 0.66, 0x214ca7],
+    [x - 0.186, z + 0.17, -0.27, 0xab1e32],
+  ]) {
+    item("pen", px, 0.822, pz, info);
+    const part = (d, len, r, c) =>
+      block(
+        px + d * Math.sin(a),
+        0.822,
+        pz + d * Math.cos(a),
+        r,
+        r,
+        len,
+        c,
+        plain,
+        a,
+      );
+    part(0, 0.143, 0.013, white);
+    part(-0.061, 0.044, 0.014, color);
+    part(0.061, 0.024, 0.014, color);
+    part(0.08, 0.016, 0.006, black);
+  }
+  item("office", x - 0.117, 0.853, z - 0.168, info);
+  block(x - 0.119, 0.816, z - 0.178, 0.164, 0.005, 0.129, white, plain, 0.13);
+  block(
+    x - 0.115,
+    0.864,
+    z - 0.177,
+    0.086,
+    0.09,
+    0.004,
+    0xffeac5,
+    plain,
+    -0.15,
+  );
+  for (let i = 0; i < 3; i++)
+    block(
+      x - 0.14 + i * 0.023,
+      0.871,
+      z - 0.171 + i * 0.003,
+      0.014,
+      0.025,
+      0.003,
+      [0xdd7659, 0x67a68f, 0xe6b33c][i],
+    );
+}
 layer = "roof";
 const tube = new T.MeshStandardMaterial({
   color: 0xe6e9df,
@@ -1074,12 +1459,14 @@ for (let z of [-3.38, 0, 3.38]) {
 }
 // 窗戶上方的分離式冷氣
 layer = "west";
-item("ac", -3.7, 3.24, -2.27);
-block(-3.795, 3.24, -2.27, 0.285, 0.344, 1.42, 0xf9f8ee);
-block(-3.644, 3.145, -2.27, 0.025, 0.095, 1.32, 0x515859);
-for (let j = 0; j < 3; j++)
-  block(-3.622, 3.108 + j * 0.027, -2.27, 0.041, 0.009, 1.31, metal);
-block(-3.642, 3.25, -1.74, 0.018, 0.023, 0.081, 0x79938f);
+for (const center of [-2.27, 2.27]) {
+  item("ac", -3.7, 3.24, center);
+  block(-3.795, 3.24, center, 0.285, 0.344, 1.42, 0xf9f8ee);
+  block(-3.644, 3.145, center, 0.025, 0.095, 1.32, 0x515859);
+  for (let j = 0; j < 3; j++)
+    block(-3.622, 3.108 + j * 0.027, center, 0.041, 0.009, 1.31, metal);
+  block(-3.642, 3.25, center + 0.53, 0.018, 0.023, 0.081, 0x79938f);
+}
 bake();
 </script><script>"use strict";
 // 角色面向本地 -Z，肢體以肩、髖、膝為旋轉中心。
@@ -1156,40 +1543,94 @@ function createPupil(female) {
   shape(head, skin, 0, -0.018, -0.032, 0.55, 0.491, 0.49);
   shape(head, hair, 0, 0.051, 0.029, 0.589, 0.512, 0.528);
   shape(head, hair, 0, 0.11, -0.066, 0.558, 0.345, 0.434);
-  for (let i = -3; i <= 3; i++) {
-    const a = i * 0.38;
-    let lock = shape(
-      head,
-      hair,
-      0.216 * Math.sin(a),
-      0.12,
-      -0.209 * Math.cos(a),
-      0.137,
-      0.257 - 0.056 * Math.cos(i * 3),
-      0.112,
-    );
-    lock.rotation.z = 0.43 - i * 0.17;
-    const strand = shape(
-      head,
-      hair,
-      0.22 * Math.sin(a),
-      0.125,
-      0.208 * Math.cos(a),
-      0.156,
-      0.337,
-      0.138,
-    );
-    strand.rotation.z = 0.23 - i * 0.16;
-    strand.rotation.x = -0.24;
-  }
-  let pony = group(head, 0, 0.179, 0.222);
   if (female) {
-    shape(pony, hair, 0.066, -0.102, 0.104, 0.191, 0.368, 0.182).rotation.z =
-      0.46;
-    shape(pony, hair, 0.139, -0.236, 0.119, 0.137, 0.186, 0.139).rotation.z =
-      0.78;
-    shape(pony, 0x7ce6cf, 0.014, -0.002, 0.021, 0.187, 0.166, 0.121);
-  } else
+    // 齊瀏海、直髮與肩線相接。沿頭形鋪出一整片髮面，髮尾略微內彎。
+    const rows = [
+      [0.28, 0.146, 0.15],
+      [0.24, 0.209, 0.198],
+      [0.16, 0.283, 0.255],
+      [0.07, 0.305, 0.279],
+      [-0.035, 0.306, 0.28],
+      [-0.155, 0.306, 0.279],
+      [-0.232, 0.304, 0.275],
+      [-0.261, 0.298, 0.27],
+      [-0.27, 0.288, 0.26],
+      [-0.258, 0.271, 0.24],
+    ];
+    const verts = [],
+      faces = [],
+      cols = 96;
+    rows.forEach(([y, rx, rz], row) => {
+      for (let i = 0; i <= cols; i++) {
+        const angle = (i / cols - 0.5) * 4.57;
+        const blend = Math.min(1, row / 5);
+        const ripple =
+          blend * (0.002 * Math.cos(27 * angle) + 0.001 * Math.cos(47 * angle));
+        verts.push(
+          (rx + ripple) * Math.sin(angle),
+          y +
+            blend *
+              (0.004 * Math.cos(19 * angle) + 0.003 * Math.cos(31 * angle)),
+          0.021 + (rz + ripple) * Math.cos(angle),
+        );
+        if (row && i) {
+          const a = row * (cols + 1) + i;
+          faces.push(a - cols - 2, a - 1, a, a - cols - 2, a, a - cols - 1);
+        }
+      }
+    });
+    const bob = new T.BufferGeometry();
+    bob.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
+    bob.setIndex(faces);
+    bob.computeVertexNormals();
+    const cap = shape(head, hair, 0, 0, 0, 1, 1, 1, bob);
+    cap.material = cap.material.clone();
+    cap.material.side = T.DoubleSide;
+    for (const side of [-1, 1])
+      soft(head, hair, 0.231 * side, -0.079, -0.17, 0.058, 0.369, 0.058, 0.026);
+    for (let i = -6; i <= 6; i++) {
+      const a = i * 0.136;
+      const fringe = soft(
+        head,
+        hair,
+        0.276 * Math.sin(a),
+        0.115,
+        -0.265 * Math.cos(a),
+        0.056,
+        0.181 + 0.005 * Math.sin(i * 6),
+        0.049,
+        0.019,
+      );
+      fringe.rotation.y = -a;
+      fringe.rotation.x = -0.14;
+    }
+  } else {
+    for (let i = -3; i <= 3; i++) {
+      const a = i * 0.38;
+      let lock = shape(
+        head,
+        hair,
+        0.216 * Math.sin(a),
+        0.12,
+        -0.209 * Math.cos(a),
+        0.137,
+        0.257 - 0.056 * Math.cos(i * 3),
+        0.112,
+      );
+      lock.rotation.z = 0.43 - i * 0.17;
+      const strand = shape(
+        head,
+        hair,
+        0.22 * Math.sin(a),
+        0.125,
+        0.208 * Math.cos(a),
+        0.156,
+        0.337,
+        0.138,
+      );
+      strand.rotation.z = 0.23 - i * 0.16;
+      strand.rotation.x = -0.24;
+    }
     for (let i = -1; i <= 1; i++)
       shape(
         head,
@@ -1201,10 +1642,12 @@ function createPupil(female) {
         0.2,
         0.151,
       ).rotation.z = -0.99 + i * 0.23;
+  }
   shape(head, 0xa75149, 0, -0.097, -0.264, 0.041, 0.014, 0.012);
   const limbs = [];
   for (const s of [-1, 1]) {
-    shape(head, skin, s * 0.263, -0.043, -0.009, 0.088, 0.109, 0.08);
+    if (!female)
+      shape(head, skin, s * 0.263, -0.043, -0.009, 0.088, 0.109, 0.08);
     shape(head, 0x35283a, s * 0.097, -0.04, -0.261, 0.042, 0.064, 0.025);
     shape(head, sole, s * 0.097 - 0.004, -0.028, -0.274, 0.012, 0.015, 0.008);
     shape(head, 0xff998a, s * 0.16, -0.079, -0.221, 0.059, 0.029, 0.022);
@@ -1267,7 +1710,6 @@ function createPupil(female) {
     upper.rotation.x = sit ? -0.045 : -0.065 * weight;
     upper.scale.y = 1 + 0.006 * Math.sin(t * 2.8);
     head.rotation.z = 0.025 * Math.sin(phase) * weight;
-    pony.rotation.z = 0.34 + 0.28 * Math.sin(phase + 0.8) * weight;
     charm.rotation.z = 0.29 * Math.sin(phase + 0.5) * weight;
     pack.visible = !sit;
     for (const { s, arm, leg, knee } of limbs) {
@@ -1350,7 +1792,7 @@ function followCam(dt) {
       (Math.abs(u - 4) < 0.34 && (Math.abs(v) < 3.69 || Math.abs(v) > 4.57)) ||
       (u > 4 && u < 5.18 && Math.abs(v) > 4.54) ||
       (Math.abs(u - 0.15) < 1.14 && v < -4.11) ||
-      (u < -2.95 && v < -4.34) ||
+      (u < -3.15 && v < -3.18) ||
       (Math.abs(u + 1.83) < 0.58 && Math.abs(v + 3.39) < 0.43) ||
       (Math.abs(u - 3.08) < 0.43 && v < -4.29)
     ) {
@@ -1376,6 +1818,10 @@ function followCam(dt) {
 const spots = {
   教室前門: [2.38, -2.81, 2.35, 0.13],
   教室後門: [3.62, 4.07, 0.77, 0.14],
+  導師辦公桌: [2.01, 3.39, -1.17, 0.55],
+  教學螢幕: [0.65, -1.88, 0.21, -0.015],
+  窗邊書櫃: [-1.02, -3.925, 1.54, 0.15],
+  資源回收區: [-2.04, 1.91, 2.81, 0.115],
   教師講台: [-1.82, -3.94, 3.43, 0.14],
   學生座位區: [-0.68, 2.13, -0.08, 0.15],
   教室後方: [0.7, 3.98, 0.09, 0.14],
@@ -1436,7 +1882,7 @@ function perspective(value) {
   $("#dot").hidden = over || third;
   hint.textContent = over
     ? "拖曳旋轉　·　滾輪縮放　·　右鍵平移"
-    : "WASD 移動　·　拖曳環視　·　點課桌入座";
+    : "WASD 移動　·　拖曳環視　·　點桌椅入座";
   if (over) {
     fit();
     az = 0.62;
@@ -1449,6 +1895,8 @@ function perspective(value) {
   dirty = true;
 }
 function go(name = "教室前門") {
+  if (["導師辦公桌", "教學螢幕", "窗邊書櫃", "資源回收區"].includes(name))
+    third = false;
   [x, z, yaw, pitch] = spots[name];
   seated = null;
   place.value = "";
@@ -1459,7 +1907,7 @@ function sit(seat) {
   perspective(false);
   seated = seat;
   yaw = 0;
-  pitch = 0.07;
+  pitch = seat.office ? 0.32 : 0.07;
   hint.textContent = "已入座　·　移動或再點一次課桌起身";
 }
 place.onchange = () => place.value && go(place.value);
@@ -1530,6 +1978,12 @@ function stand() {
   if (!seated) return;
   let a = seated;
   seated = null;
+  if (a.office) {
+    x = 2.52;
+    z = 3.55;
+    perspective(false);
+    return;
+  }
   for (let side of [1, -1])
     if (free(a.x + side * 0.62, a.z)) {
       x = a.x + side * 0.62;
@@ -1720,13 +2174,14 @@ let lit = false,
   level = 0,
   speed = 0;
 $("#devices").innerHTML =
-  '<button id="lamp"></button><button id="wind"></button>';
+  '<button id="lamp"></button><button id="wind"></button><button id="displayPower"></button>';
 const lamp = $("#lamp"),
   wind = $("#wind");
 function sync() {
   for (const [button, on, name] of [
     [lamp, lit, "電燈"],
     [wind, spinning, "風扇"],
+    [$("#displayPower"), powered, "螢幕"],
   ]) {
     button.textContent = name + " " + (on ? "開" : "關");
     button.classList.toggle("active", on);
@@ -1743,6 +2198,7 @@ function sync() {
   dirty = true;
 }
 function actionText(id) {
+  if (id === "screen") return powered ? "關閉螢幕" : "開啟螢幕";
   return id === "lightSwitch"
     ? lit
       ? "關燈"
@@ -1754,9 +2210,19 @@ function actionText(id) {
 operate = (id) => {
   if (id === "lightSwitch") lit = !lit;
   else if (id === "fanSwitch") spinning = !spinning;
+  else if (id === "screen") setPower(!powered);
   else return;
   sync();
 };
+$("#displayPower").onclick = () => operate("screen");
+let lastMinute = -1;
+setInterval(() => {
+  if (powered && lastMinute !== new Date().getMinutes()) {
+    lastMinute = new Date().getMinutes();
+    drawHome();
+    dirty = true;
+  }
+}, 1000);
 lamp.onclick = () => operate("lightSwitch");
 wind.onclick = () => operate("fanSwitch");
 sync();
@@ -1765,7 +2231,7 @@ equip = (dt) => {
   if (level !== next) {
     level = next;
     tube.emissiveIntensity = level * 3;
-    sky.intensity = 1.56 + level * 1.65;
+    setBrightness(level);
     dirty = true;
   }
   speed = clamp(speed + dt * (spinning ? 1.1 : -0.62), 0, 1);
@@ -1775,6 +2241,7 @@ equip = (dt) => {
   }
 };
 $("#extra").innerHTML =
+  "<p>點前方觸控螢幕或右上角的螢幕鍵開關機。開機後顯示裝置時間和英文問候。</p>" +
   "<p>前後門內側的白色開關都能控制電燈。兩門間柱子上的藍色開關控制吊扇和壁扇。</p>";
 </script><script>// 物件 ID: [英文名稱, 中文意思, 英文例句]
 const words = {
@@ -1821,12 +2288,29 @@ const words = {
     "Put the empty bottle in the recycling bin.",
   ],
   bookshelf: ["bookshelf", "書架", "The books are on the bookshelf."],
-  teacher: [
+  office: [
     "teacher's desk",
-    "教師講桌",
-    "Please put your homework on the teacher's desk.",
+    "導師辦公桌",
+    "The teacher's desk is near the back door.",
   ],
-  screen: ["screen", "螢幕", "Look at the screen."],
+  pen: ["pen", "原子筆", "There are two pens on the desk."],
+  teacher: [
+    "lectern",
+    "教師講桌",
+    "The teacher is standing behind the lectern.",
+  ],
+  screen: [
+    "interactive display",
+    "互動式觸控螢幕",
+    "Touch the screen to turn on the interactive display.",
+  ],
+  bottle: ["water bottle", "水壺", "My water bottle is on my desk."],
+  pencilCase: ["pencil case", "鉛筆盒", "I keep my pens in my pencil case."],
+  panel: [
+    "electrical panel",
+    "配電箱",
+    "The electrical panel is above the recycling bins.",
+  ],
   floor: ["floor", "地板", "The floor is clean."],
   wall: ["wall", "牆壁", "There is a fan on the wall."],
   ceiling: ["ceiling", "天花板", "The lights hang from the ceiling."],
@@ -1933,12 +2417,12 @@ study = (a) => {
   msg.id = "audioStatus";
   if (!synth || !window.SpeechSynthesisUtterance)
     msg.textContent = "此瀏覽器未提供語音功能。";
-  if (a.seat || a.id.endsWith("Switch")) add("hr", "");
+  if (a.seat || a.id.endsWith("Switch") || a.id === "screen") add("hr", "");
   if (a.seat)
     add("button", seated ? "起身" : "坐到這個座位", () =>
       seated ? stand() : sit(a.seat),
     );
-  if (a.id.endsWith("Switch")) {
+  if (a.id.endsWith("Switch") || a.id === "screen") {
     const b = add("button", actionText(a.id), () => operate(a.id));
     b.id = "action";
     b.dataset.id = a.id;
