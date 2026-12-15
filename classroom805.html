@@ -752,9 +752,24 @@ function setDoor(d, angle) {
   const [cx, cz] = doorPoint(d, d.len / 2);
   d.item.at.set(cx, 1.32, cz);
 }
+// 人站在門板轉動會掃過的範圍裡：這時不開（關）門，免得門板穿過身體
+const DOOR_TOO_CLOSE = "離門太近了，先往後退一點再開門";
+function inDoorSwing(d, px, pz) {
+  const dx = px - d.hinge[0],
+    dz = pz - d.hinge[1],
+    r = Math.hypot(dx, dz);
+  if (r > d.len + 0.3) return false;
+  if (r < 0.3) return true;
+  const ang = Math.atan2(-dx, -d.k * dz); // 0＝門關著的方向，越大越往教室裡
+  return ang > -0.35 && ang < d.max + 0.35;
+}
 function toggleDoor(a) {
   const d = a && a.door;
   if (!d) return;
+  if (inDoorSwing(d, x, z)) {
+    notice(d.open ? "離門太近了，先往後退一點再關門" : DOOR_TOO_CLOSE);
+    return false;
+  }
   d.open = !d.open;
   if (d.raf) return;
   let last = performance.now();
