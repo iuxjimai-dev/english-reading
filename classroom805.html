@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>805 虛擬教室</title><style>* {
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>805 虛擬教室 A6.1</title><meta name="claude:search" content="A simple 3D school classroom you can walk around in first person, now with the hallway outside: sinks, a mop platform, the outside of a teachers' office and a restroom forecourt. Funny signs block the areas that are not open yet. It has English labels on objects, location (preposition) quiz questions and small vocabulary games for junior high students."><style>* {
   box-sizing: border-box;
   user-select: none;
 }
@@ -539,6 +539,19 @@ body.game-on footer, body.game-on article, body.game-on #devices, body.game-on #
   #posQuiz .g-prompt { font-size: 17px; }
   #posQuiz .g-letters button { min-width: 40px; min-height: 36px; font-size: 18px; }
 }
+#error{bottom:17%;max-width:88vw;text-align:center;line-height:1.5;background:#153733f5;color:#fff;font-weight:bold;padding:12px 18px;z-index:8}
+#quality{float:none;display:block;margin:8px 0}#place{cursor:pointer}
+@media(max-width:560px){#learn{max-width:calc(100vw - 12px);right:6px}#learn button{white-space:nowrap;font-size:12px;padding:0 6px}#devices button{font-size:12px;padding:0 5px}#roles button{padding:0 6px}footer{display:none}}
+@media(max-width:350px){#roles{top:102px}#learn button{font-size:11px;padding:0 4px}}
+@media(max-width:1250px){footer{display:none}}
+@media(min-width:951px) and (max-width:1150px){#devices{top:74px}}
+@media(max-width:850px){#devices{top:57px}}
+@media(pointer:coarse) and (min-width:951px){#devices{top:8px}}
+@media(max-height:440px){#joy{width:92px;height:92px;bottom:53px}}
+#error{display:flex;flex-direction:column;gap:1px;max-width:min(92vw,580px);padding:10px 18px;bottom:clamp(64px,14vh,125px);font-size:16px;line-height:1.35;text-wrap:balance}
+#error [lang=en]{color:#b6ffda;font-size:17px;font-weight:600}#error small{color:#ffe397;font-size:13px}
+@media(max-width:650px){#error{font-size:14px;bottom:26%;padding:9px 12px}#error [lang=en]{font-size:15px}}
+@media(max-height:470px){#error{bottom:55px;max-width:65vw;font-size:14px}#error [lang=en]{font-size:15px}}
 </style></head><body>
 <canvas id="view"></canvas><div id="labels"></div>
 <header><strong><b>805</b> 虛擬教室</strong><nav><button id="walk" class="active">第一人稱</button><button id="third">第三人稱</button><button id="topview">立體俯瞰</button><select id="place" aria-label="指定位置"><option value="">指定位置 ▾</option></select></nav>
@@ -546,11 +559,16 @@ body.game-on footer, body.game-on article, body.game-on #devices, body.game-on #
 <div id="roles"><button id="boy">男生</button><button id="girl">女生</button></div><section id="devices"></section><aside id="learn"></aside>
 <div id="dot"></div><div id="joy"><i></i></div>
 <footer>WASD 移動　·　拖曳環視　·　點課桌入座</footer>
-<article hidden></article><dialog><button onclick="this.parentNode.close()">✕</button><h2>探索 805</h2><p>指定位置選「導師辦公桌」可近看後門旁的辦公桌。點桌面或椅子入座，按第三人稱看坐姿。</p><p>第三人稱可切換男生、女生。拖曳轉身，鏡頭會跟著角色走。靠牆時鏡頭會拉近，想仔細看開關時也可切換第一人稱。</p>
+<article hidden></article><dialog><button onclick="this.parentNode.close()">✕</button><h2>探索 805 · A6.1</h2><p>從「指定位置」可到鏡子前、飲水機旁或電梯前。角色只在三樓活動。沿飲水機旁的綠旗往前，可走到邑山社大辦公室外的欄杆。碰到未開放區域時會出現中英雙語提示。按住飲水機出水，點各水龍頭獨立開關，水流 15 秒後停止。同一設備在 5 秒內連點 8 次會暫停 10 秒。電梯與樓梯只供認識方位。</p><button id="quality">鏡面反射</button><p>指定位置選「導師辦公桌」可近看後門旁的辦公桌。點桌面或椅子入座，按第三人稱看坐姿。</p><p>第三人稱可切換男生、女生。拖曳轉身，鏡頭會跟著角色走。靠牆時鏡頭會拉近，想仔細看開關時也可切換第一人稱。</p>
 <p>拖曳畫面環視，按 WASD 或方向鍵走動。手機用左下搖桿移動，右手拖曳轉頭。點課桌可入座，移動即可起身。</p>
 <p>俯瞰時拖曳旋轉，滾輪縮放，右鍵拖曳平移。手機用雙指捏合及平移。↺ 回前門。</p><div id="extra"></div></dialog>
-<div id="error">正在載入教室…</div>
-<script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<div id="error" role="status" aria-live="polite">正在載入教室…</div>
+<script>window.onerror = function () {
+  var e = document.getElementById("error");
+  e.hidden = false;
+  e.textContent = "教室載入或執行失敗，請更新瀏覽器並確認支援 WebGL。";
+};
+</script><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -561,9 +579,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 const $ = (s) => document.querySelector(s),
   canvas = $("#view"),
   err = $("#error");
+const low = location.search.includes("lite") || navigator.deviceMemory <= 2;
 err.textContent = "無法啟動 3D，請使用支援 WebGL 的瀏覽器並開啟硬體加速。";
 const T = THREE,
-  renderer = new T.WebGLRenderer({ canvas, antialias: true }),
+  renderer = new T.WebGLRenderer({ canvas, antialias: !low }),
   scene = new T.Scene(),
   cam = new T.PerspectiveCamera(68, 1, 0.035, 85);
 scene.background = new T.Color(0xd9edfa);
@@ -665,7 +684,9 @@ function bake() {
   for (const { layer, geo, mat, list } of batches.values()) {
     const mesh = new T.InstancedMesh(
       geo,
-      layer === "outside" ? exterior : mat,
+      layer === "outside" || (layer === "hall" && mat === plain)
+        ? exterior
+        : mat,
       list.length,
     );
     mesh.userData.list = list;
@@ -766,8 +787,13 @@ function inDoorSwing(d, px, pz) {
 function toggleDoor(a) {
   const d = a && a.door;
   if (!d) return;
+  if (!allow(d, "door", 620) || d.raf) return false;
   if (inDoorSwing(d, x, z)) {
-    notice(d.open ? "離門太近了，先往後退一點再關門" : DOOR_TOO_CLOSE);
+    notice(
+      d.open
+        ? ["退後一點再關門。", "Step back to close the door."]
+        : [DOOR_TOO_CLOSE, "Step back to open the door."],
+    );
     return false;
   }
   d.open = !d.open;
@@ -844,9 +870,8 @@ block(
   new T.MeshStandardMaterial({ map: floorMap }),
 );
 solid(-4.05, 0, 0.15, 12);
-solid(1, 5.05, 12, 0.12);
-solid(1, -5.05, 12, 0.12);
-solid(5.95, 0, 0.1, 11);
+solid(0, 5.05, 8.3, 0.12);
+solid(0, -5.05, 8.3, 0.12);
 layer = "roof";
 item("ceiling", 0, 3.6, 0);
 block(0, 3.68, 0, 8.2, 0.16, 10, white);
@@ -870,10 +895,16 @@ for (let s of [-1, 1]) {
   for (let k of [-1, 1]) {
     const mid = k * (s > 0 ? 1.7 : 2.2),
       len = s > 0 ? 2.88 : 3.88;
-    wall(mid, len, 0.89);
+    wall(mid, len, s > 0 ? 0.44 : 0.89);
     wall(mid, len, 0.64, 3.28);
     wall(k * (s > 0 ? 3.37 : 4.57), s > 0 ? 0.46 : 0.86);
     item("window", x, 1.9, mid);
+    if (s > 0) {
+      block(x, 0.667, mid, 0.012, 0.445, len, 0xffffff, glass);
+      for (let i = 0; i <= 4; i++)
+        block(x, 0.67, mid + len * (i / 4 - 0.5), 0.104, 0.45, 0.045, metal);
+      block(x, 0.45, mid, 0.104, 0.05, len, metal);
+    }
     block(x, 1.93, mid, 0.012, 2, len, 0xffffff, glass);
     block(x - s * 0.07, 0.89, mid, 0.36, 0.06, len, metal);
     for (let i = 0; i <= 4; i++)
@@ -919,16 +950,9 @@ for (let s of [-1, 1]) {
   }
 }
 layer = "outside";
-item("floor", 5, 0, 0);
-block(5, -0.08, 0, 2, 0.16, 17, 0xbab7ae);
-item("wall", 6, 0.6, 0);
-block(6, 0.5, 0, 0.16, 1, 17, 0xb8b8ac);
-block(6, 1, 0, 0.24, 0.07, 17, white);
-block(5, 3.54, 0, 2, 0.12, 17, white);
-for (let z = -8; z <= 8; z += 4) block(5.92, 1.8, z, 0.32, 3.6, 0.4, white);
 obj = null;
 for (let s of [-1, 1]) {
-  for (let y = -6; y < 7; y += 3.3) {
+  for (let y = -6; y < (s > 0 ? 3 : 7); y += 3.3) {
     block(s * 18, y, 0, 0.4, 3.3, 60, 0xf2ead9);
     block(s * 17.72, y + 0.25, 0, 0.2, 1.85, 60, 0x77929c);
     block(s * 17, y - 1, 0, 2, 0.18, 60, white);
@@ -936,22 +960,46 @@ for (let s of [-1, 1]) {
     for (let z = -30; z < 30; z += 1.3)
       block(s * 17.5, y, z, 0.25, 3.3, 0.13, white);
   }
-  block(s * 11, -4, 0, 15, 0.1, 70, 0x87ad65);
-  for (let i = 0; i < 60; i++)
+  block(s * 11, s > 0 ? -7.6 : -4, 0, 15, 0.1, 70, 0x87ad65);
+  for (let i = 0; i < 60; i++) {
+    // rand() 的次數不能變（後面的課桌位置也用同一串亂數）
+    const tx = s * (9 + rand() * 6),
+      ty = -2 + rand() * 2,
+      tz = rand() * 44 - 22,
+      r1 = rand(),
+      r2 = rand();
+    if (s > 0 && tz > 8.5) continue; // 空橋、停車場、廁所那一帶不放樹
+    // 走廊那一側（s > 0）：805 在 3 樓，地面比較低，樹也跟著放低
     block(
-      s * (9 + rand() * 6),
-      -2 + rand() * 2,
-      rand() * 44 - 22,
+      tx,
+      s > 0 ? ty - 3.6 : ty,
+      tz,
       2,
       2,
       2,
       [0x668746, 0x839e51, 0xacc875][i % 3],
       plain,
-      rand(),
-      rand(),
+      r1,
+      r2,
       foliage(),
     );
+  }
 }
+// 遠方多幾排樹（廁所走廊盡頭、空橋另一頭看得到）
+for (let i = 0; i < 26; i++)
+  block(
+    7 + (i % 13) * 1.6,
+    -5.2 + (i % 3) * 0.5,
+    39 + Math.floor(i / 13) * 3 + (i % 2),
+    2.4,
+    2.4,
+    2.4,
+    [0x668746, 0x839e51, 0xacc875][i % 3],
+    plain,
+    i,
+    i * 0.7,
+    foliage(),
+  );
 function foliage() {
   return (foliage.geo ??= new T.IcosahedronGeometry(0.55, 1));
 }
@@ -1699,6 +1747,1498 @@ for (const center of [-2.27, 2.27]) {
     block(-3.622, 3.108 + j * 0.027, center, 0.041, 0.009, 1.31, metal);
   block(-3.642, 3.25, center + 0.53, 0.018, 0.023, 0.081, 0x79938f);
 }
+const locks = new Map(),
+  gates = [],
+  mirrors = [],
+  streams = [],
+  outdoorMats = [];
+let pump,
+  fillId = null,
+  liftDisplay,
+  reflectOn = !low;
+// 中英成對。重訪同一区域時避免連續抽到同一句。
+const hints = {
+  toward806: [
+    [
+      "今天開放參觀的是 805，往回走就到囉！",
+      "Turn back to visit Classroom 805!",
+    ],
+    ["806 就在前面，今天先遠遠打個招呼吧！", "Wave to 806 from here!"],
+    [
+      "走廊還很長，今天就先探險到這裡。",
+      "Long hallway, short tour! Stop here for today.",
+    ],
+  ],
+  toward804: [
+    [
+      "前方教室正在上課，輕輕地往回走吧。",
+      "Class is in session. Turn back quietly.",
+    ],
+    [
+      "你走得比程式設計師還快！前面還沒做好。",
+      "You beat the coder! This part isn't ready yet.",
+    ],
+    [
+      "804、803 今天沒開放，回頭看看電梯吧！",
+      "804 and 803 are closed. Go back to the elevator!",
+    ],
+  ],
+  up: [
+    [
+      "四樓還沒解鎖，先逛逛三樓吧！",
+      "The fourth floor is locked. Explore this floor!",
+    ],
+    [
+      "樓上還沒蓋好，再給我們一點時間！",
+      "Upstairs isn't ready. Give us a little time!",
+    ],
+    [
+      "想更上一層樓？今天先練英文吧！",
+      "Want to move up? Let's practice English first!",
+    ],
+  ],
+  down: [
+    ["下樓？現在還沒放學喔！", "Going down? School isn't over yet!"],
+    ["二樓地圖下載進度……0%。", "Loading the second floor… 0%."],
+    ["今天的探險只在三樓喔！", "Stay on the third floor today!"],
+  ],
+  staff: [
+    [
+      "老師正在改考卷，你確定要進去嗎？",
+      "Teachers are grading tests. Still want to go in?",
+    ],
+    [
+      "想進去？先想想作業交了沒。",
+      "Want to go in? Did you hand in your homework?",
+    ],
+    ["教師專用區，門口見！", "Teachers only. See you at the door!"],
+  ],
+  college: [
+    [
+      "國中還沒畢業，就想念大學了？",
+      "Still in junior high, but ready for college?",
+    ],
+    [
+      "這麼愛學習！可惜辦公室今天沒開放。",
+      "Love to learn? Sorry, the office is closed.",
+    ],
+    [
+      "社大門口到了！今天的導覽到這裡。",
+      "Here's the college office! Our tour ends here.",
+    ],
+  ],
+  restroom: [
+    [
+      "探索到門口就好，留點隱私給大家吧！",
+      "Stop here, please. Everyone needs some privacy.",
+    ],
+    ["裡面不開放，來看看外面的鏡子吧！", "No entry. Try the mirror outside!"],
+    [
+      "今天只逛到門口。找到洗手台了嗎？",
+      "Stop at the door. Can you find the sink?",
+    ],
+  ],
+  rail: [
+    ["本校暫不提供飛行課程。", "No flying lessons here."],
+    ["風景很棒，站在欄杆這邊看就好。", "Great view! Stay on this side."],
+    ["這裡可以看風景，不能走捷徑喔！", "Enjoy the view. No shortcuts here!"],
+  ],
+  lift: [
+    ["今天電梯只停三樓。", "Third floor only today."],
+    ["想搭電梯？今天它休假。", "Need a ride? The elevator is off today."],
+    ["叮！你已經到三樓了。", "Ding! You're already on the third floor."],
+  ],
+};
+const jokes = {
+  door: ["你到底要進來還是出去？", "Are you coming in or going out?"],
+  lightSwitch: [
+    "同學，這裡是教室，不是夜店！",
+    "This is a classroom, not a dance club!",
+  ],
+  fanSwitch: ["風扇想申請退休了。", "The fan wants to retire."],
+  screen: ["資訊老師已經在路上了。", "The computer teacher is on the way."],
+  tap: [
+    "水費帳單正送往導師辦公桌。",
+    "The water bill is on its way to your teacher.",
+  ],
+  pump: [
+    "你要喝水，還是要灌溉農田？",
+    "Are you thirsty, or are you watering a farm?",
+  ],
+};
+const recent = new Map();
+function nextHint(key) {
+  const options = hints[key],
+    prev = recent.get(key);
+  let i = Math.floor(
+    Math.random() * (options.length - (prev === undefined ? 0 : 1)),
+  );
+  if (i >= prev) i++;
+  recent.set(key, i);
+  return options[i];
+}
+function allow(key, kind, delay) {
+  const now = performance.now(),
+    r = locks.get(key) || { times: [], next: 0, until: 0 };
+  locks.set(key, r);
+  if (now < r.until) return false;
+  r.times = r.times.filter((t) => now - t < 5000);
+  r.times.push(now);
+  if (r.times.length >= 8) {
+    r.times = [];
+    r.until = now + 10000;
+    notice(jokes[kind], true);
+    return false;
+  }
+  if (now < r.next) return false;
+  r.next = now + delay;
+  return true;
+}
+function gate(a, b, c, d, msg) {
+  bounds.push([a, b, c, d]);
+  gates.push({ a, b, c, d, msg, last: -Infinity });
+}
+function hallCheck(u, v) {
+  for (const g of gates) {
+    const inside = (a, b) =>
+      a > g.a - 0.138 && a < g.b + 0.138 && b > g.c - 0.138 && b < g.d + 0.138;
+    if (
+      (inside(u, z) || inside(x, v) || inside(u, v)) &&
+      performance.now() - g.last > 15000
+    ) {
+      g.last = performance.now();
+      notice(nextHint(g.msg));
+      break;
+    }
+  }
+}
+function flow(w, on) {
+  clearTimeout(w.timer);
+  w.on = on;
+  w.jet.visible = w.ring.visible = on;
+  if (on) w.timer = setTimeout(() => flow(w, false), 15000);
+  const btn = document.querySelector("#tapState");
+  if (btn && btn.dataset.index === String(streams.indexOf(w)))
+    btn.textContent = on ? "關水" : "開水";
+  dirty = true;
+}
+function toggleWater(a) {
+  if (allow(a.water, "tap", 800)) flow(a.water, !a.water.on);
+}
+
+{
+  layer = "hall";
+  const granite = 0x9f9e98,
+    terrazzo = 0xbab7ae,
+    slatColor = 0xdccf9c,
+    steel = 0xe0d7a6,
+    concrete = 0xaba89f,
+    tileColor = 0xd98a4c;
+  const flecks = new T.MeshBasicMaterial({
+      map: texture(512, 512, (g) => {
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 147000; i++) {
+          g.fillStyle = i % 4 ? "#20212520" : "#31261d32";
+          g.fillRect(rand() * 512, rand() * 512, 1, 1);
+        }
+      }),
+    }),
+    orangeTile = new T.MeshBasicMaterial({
+      map: texture(192, 320, (g) => {
+        g.fillStyle = "#d18c59";
+        g.fillRect(0, 0, 192, 320);
+        g.fillStyle = "#f0d5b1";
+        for (let i = 0; i <= 16; i++) {
+          g.fillRect(i * 20, 0, 1.4, 320);
+          g.fillRect(0, i * 20, 192, 1.4);
+        }
+      }),
+    });
+  function box(x0, x1, y0, y1, z0, z1, color, mat = plain) {
+    if (
+      mat === plain &&
+      color === granite &&
+      Math.max(x1 - x0, y1 - y0, z1 - z0) < 8
+    ) {
+      mat = flecks;
+      color = 0xb4b3af;
+    }
+    if (mat === plain && color === tileColor) {
+      mat = orangeTile;
+      color = 0xffffff;
+    }
+    block(
+      (x0 + x1) / 2,
+      (y0 + y1) / 2,
+      (z0 + z1) / 2,
+      x1 - x0,
+      y1 - y0,
+      z1 - z0,
+      color,
+      mat,
+    );
+  }
+  function solidBox(x0, x1, z0, z1) {
+    solid((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0);
+  }
+  // 牌子（canvas 文字貼圖，不受燈光影響）。lines：[文字, 字高比例, 顏色, 粗細]
+  function plate(
+    it,
+    x,
+    y,
+    z,
+    w,
+    h,
+    ry,
+    bg,
+    lines,
+    both = true,
+    frame = 0x59605f,
+  ) {
+    const W = Math.min(1024, Math.round(w * 300)),
+      H = Math.min(1024, Math.round(h * 300));
+    const tex = texture(W, H, (g) => {
+      g.fillStyle = bg;
+      g.fillRect(0, 0, W, H);
+      g.strokeStyle = "#00000022";
+      g.lineWidth = Math.max(3, H * 0.03);
+      g.strokeRect(
+        g.lineWidth / 2,
+        g.lineWidth / 2,
+        W - g.lineWidth,
+        H - g.lineWidth,
+      );
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      const total = lines.reduce((s, l) => s + l[1], 0);
+      let yy = (H - total * H) / 2;
+      for (const [t, size, color, weight] of lines) {
+        let px = size * H * 0.82;
+        const font = (p) =>
+          (weight || "bold") +
+          " " +
+          p +
+          'px Arial, "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+        g.font = font(px);
+        const mw = g.measureText(t).width;
+        if (mw > W * 0.9) px *= (W * 0.9) / mw;
+        g.font = font(px);
+        g.fillStyle = color || "#1f2b2a";
+        g.fillText(t, W / 2, yy + (size * H) / 2);
+        yy += size * H;
+      }
+    });
+    const mat = new T.MeshBasicMaterial({ map: tex }),
+      geo = new T.PlaneGeometry(w, h),
+      nx = Math.sin(ry),
+      nz = Math.cos(ry);
+    for (const side of both ? [1, -1] : [1]) {
+      const m = new T.Mesh(geo, mat);
+      m.rotation.y = ry + (side < 0 ? Math.PI : 0);
+      m.position.set(x + nx * side * 0.024, y, z + nz * side * 0.024);
+      m.userData.obj = it;
+      group("hall").add(m);
+      pieces.push(m);
+    }
+    const keep = obj;
+    obj = it;
+    block(x, y, z, w + 0.04, h + 0.04, 0.03, frame, plain, ry);
+    obj = keep;
+  }
+  // 欄杆：c 是欄杆中心線（x 或 z 固定），沿另一軸從 a 到 b。thin = 細鋼條（空地、空橋），否則是淡黃色直條板（走廊）。
+  function railing(axis, c, a, b, thin = false, skip = []) {
+    item(
+      "railing",
+      axis === "x" ? c : (a + b) / 2,
+      0.8,
+      axis === "x" ? (a + b) / 2 : c,
+    );
+    const along = (lo, hi, y0, y1, depth, color) =>
+      axis === "x"
+        ? box(c - depth / 2, c + depth / 2, y0, y1, lo, hi, color)
+        : box(lo, hi, y0, y1, c - depth / 2, c + depth / 2, color);
+    along(a, b, 0, 0.26, 0.27, granite);
+    along(a, b, 1.1, 1.16, thin ? 0.06 : 0.12, thin ? steel : slatColor);
+    const gap = thin ? 0.13 : 0.125,
+      wd = thin ? 0.03 : 0.09;
+    for (let t = a + gap / 2; t < b; t += gap) {
+      if (skip.some(([s0, s1]) => t > s0 && t < s1)) continue;
+      if (axis === "x")
+        block(
+          c,
+          0.68,
+          t,
+          thin ? 0.03 : 0.035,
+          0.84,
+          wd,
+          thin ? steel : slatColor,
+        );
+      else
+        block(
+          t,
+          0.68,
+          c,
+          wd,
+          0.84,
+          thin ? 0.03 : 0.035,
+          thin ? steel : slatColor,
+        );
+    }
+  }
+  function pillar(x, z, s = 0.45) {
+    item("pillar", x, 1.8, z);
+    box(x - s / 2, x + s / 2, 0, 3.6, z - s / 2, z + s / 2, granite);
+    solidBox(x - s / 2, x + s / 2, z - s / 2, z + s / 2);
+  }
+
+  // 洗手台（靠欄杆，水龍頭在欄杆那面）
+  function trough(z0, z1, tileEnd, faucets, x0 = 5.38, x1 = 5.95, face = -1) {
+    // face = -1：人站在 -x 那邊洗手；face = 1：人站在 +x 那邊（目前沒用到）
+    const sinkIt = item("sink", (x0 + x1) / 2, 0.82, (z0 + z1) / 2),
+      taps = [];
+    const zt0 = tileEnd > 0 ? z1 - 0.14 : z0,
+      zt1 = tileEnd > 0 ? z1 : z0 + 0.14,
+      b0 = tileEnd > 0 ? z0 : z0 + 0.14,
+      b1 = tileEnd > 0 ? z1 - 0.14 : z1;
+    box(x1 - 0.1, x1, 0, 1.02, b0, b1, concrete); // 靠欄杆的背板
+    box(x0, x1, 0.5, 0.58, b0, b1, concrete); // 水槽底
+    box(x0, x0 + 0.08, 0.58, 0.88, b0, b1, concrete); // 水槽前緣
+    box(x0 + 0.08, x1 - 0.1, 0.58, 0.6, b0 + 0.04, b1 - 0.04, 0x8f8c85); // 水槽裡面
+    box(
+      x0 + 0.08,
+      x1 - 0.12,
+      0,
+      0.5,
+      (b0 + b1) / 2 - 0.12,
+      (b0 + b1) / 2 + 0.12,
+      concrete,
+    ); // 中間支撐
+    box(x0, x1, 0, 1.0, zt0, zt1, tileColor); // 橘色小磁磚
+
+    box(x1 - 0.02, x1 + 0.12, 1.12, 1.18, z0, z1, 0xbfc3c0); // 上方扶手
+    solidBox(x0, x1, z0, z1);
+    for (const fz of faucets) {
+      taps.push(item("faucet", x1 - 0.17, 0.95, fz));
+      block(
+        x1 - 0.12,
+        0.95,
+        fz,
+        0.06,
+        0.06,
+        0.06,
+        0xc9ccca,
+        plain,
+        0,
+        0,
+        round,
+      );
+      block(x1 - 0.18, 0.93, fz, 0.12, 0.035, 0.035, 0xc9ccca);
+      block(x1 - 0.23, 0.9, fz, 0.03, 0.06, 0.03, 0xc9ccca);
+      block(x1 - 0.12, 1.0, fz, 0.025, 0.05, 0.08, 0x5c87b0);
+    }
+    obj = null;
+    addWater(
+      sinkIt,
+      taps,
+      faucets.map((fz) => [x1 - 0.23, fz]),
+      [x0 + 0.08, x1 - 0.1, b0 + 0.04, b1 - 0.04],
+    );
+  }
+  // 靠牆的洗手台（沿 x 方向，人站在 -z 那邊洗手），tile：橘磁磚在哪一端（-1 左端 x0、1 右端 x1、0 沒有）
+  function wallSink(x0, x1, zw, faucets, tile = 0) {
+    const sinkIt = item("sink", (x0 + x1) / 2, 0.82, zw - 0.28),
+      taps = [];
+    const a0 = tile < 0 ? x0 + 0.14 : x0,
+      a1 = tile > 0 ? x1 - 0.14 : x1;
+    box(a0, a1, 0, 1.02, zw - 0.1, zw, concrete); // 背板
+    box(a0, a1, 0.5, 0.58, zw - 0.57, zw, concrete); // 水槽底
+    box(a0, a1, 0.58, 0.88, zw - 0.57, zw - 0.49, concrete); // 前緣
+    box(a0 + 0.04, a1 - 0.04, 0.58, 0.6, zw - 0.49, zw - 0.1, 0x8f8c85);
+    box(
+      (a0 + a1) / 2 - 0.1,
+      (a0 + a1) / 2 + 0.1,
+      0,
+      0.5,
+      zw - 0.5,
+      zw - 0.1,
+      concrete,
+    );
+    if (tile) {
+      const t0 = tile < 0 ? x0 : x1 - 0.14,
+        t1 = tile < 0 ? x0 + 0.14 : x1;
+      box(t0, t1, 0, 1.0, zw - 0.57, zw, tileColor);
+      for (const y of [])
+        box(
+          t0 - 0.003,
+          t1 + 0.003,
+          y - 0.006,
+          y + 0.006,
+          zw - 0.575,
+          zw,
+          0xc77b40,
+        );
+    }
+    solidBox(x0, x1, zw - 0.57, zw);
+    for (const fx of faucets) {
+      taps.push(item("faucet", fx, 0.95, zw - 0.17));
+      block(
+        fx,
+        0.95,
+        zw - 0.12,
+        0.06,
+        0.06,
+        0.06,
+        0xc9ccca,
+        plain,
+        0,
+        0,
+        round,
+      );
+      block(fx, 0.93, zw - 0.18, 0.035, 0.035, 0.12, 0xc9ccca);
+      block(fx, 0.9, zw - 0.23, 0.03, 0.06, 0.03, 0xc9ccca);
+      block(fx, 1.0, zw - 0.12, 0.08, 0.05, 0.025, 0x5c87b0);
+    }
+    obj = null;
+    addWater(
+      sinkIt,
+      taps,
+      faucets.map((fx) => [fx, zw - 0.23]),
+      [a0 + 0.04, a1 - 0.04, zw - 0.49, zw - 0.1],
+    );
+    return sinkIt;
+  }
+  // 水流（開水時才看得到）。spouts：[x, z]，basinY：水槽底的高度
+  const waterMat = new T.MeshStandardMaterial({
+    color: 0x9fd4f2,
+    transparent: true,
+    opacity: 0.75,
+    roughness: 0.2,
+  });
+  function addWater(sink, faucets, spouts, pool) {
+    const groupId = streams.length;
+    spouts.forEach(([sx, sz], i) => {
+      const jet = new T.Mesh(round, waterMat),
+        ring = new T.Mesh(new T.TorusGeometry(0.054, 0.004, 5, 18), waterMat);
+      jet.scale.set(0.019, 0.28, 0.019);
+      jet.position.set(sx, 0.74, sz);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(sx, 0.607, sz);
+      group("hall").add(jet, ring);
+      jet.visible = ring.visible = false;
+      const w = { on: false, jet, ring };
+      streams.push(w);
+      faucets[i].water = w;
+      if (i === Math.floor(spouts.length / 2)) sink.water = w;
+    });
+  }
+
+  // 一間教室或辦公室面向走廊的牆（x 3.9～4.1）。doors：門中心 z；win：是否有玻璃（看得到裡面）
+  function roomFace(z0, z1, doorZs, it, see) {
+    obj = it;
+    // 外牆下半段磨石
+    const parts = [];
+    let s = z0;
+    for (const dz of doorZs.slice().sort((a, b) => a - b)) {
+      parts.push([s, dz - 0.55]);
+      s = dz + 0.55;
+    }
+    parts.push([s, z1]);
+    for (const [a, b] of parts) {
+      if (b - a < 0.05) continue;
+      obj = it;
+      if (b - a < 1.2) {
+        box(3.9, 4.1, 0, 3.6, a, b, white);
+        pier(a, b);
+        continue;
+      }
+      box(3.9, 4.1, 0, 0.445, a, b, white);
+      box(3.9, 4.1, 2.6, 3.6, a, b, white);
+      for (const end of [a, b - 0.2]) {
+        box(3.9, 4.1, 0.44, 2.6, end, end + 0.2, white);
+        pier(end, end + 0.2);
+      }
+      const mid = (a + b) * 0.5;
+      sill(a + 0.2, mid - 0.19);
+      sill(mid + 0.19, b - 0.2);
+      pier(mid - 0.19, mid + 0.19);
+      item("window", 4, 1.55, mid);
+      block(
+        4,
+        0.673,
+        mid,
+        0.015,
+        0.46,
+        b - a - 0.4,
+        see ? 0xffffff : 0x728c8f,
+        see ? glass : plain,
+      );
+      block(4.03, 0.46, mid, 0.06, 0.05, b - a - 0.4, metal);
+      for (let t of [a + 0.36, mid - 0.36, mid + 0.36, b - 0.36])
+        for (let k = -2; k <= 2; k++)
+          block(
+            3.947,
+            0.683,
+            t + k * 0.052,
+            0.052,
+            0.442,
+            0.056,
+            k % 2 ? 0x6ca795 : 0x9ecabc,
+          );
+      if (see) {
+        for (const edge of [a + 0.31, b - 0.31])
+          for (let k = 0; k < 5; k++)
+            block(
+              3.93,
+              1.75,
+              edge + (k - 2) * 0.067,
+              0.055,
+              1.65,
+              0.075,
+              k % 2 ? 0x689987 : 0x87b9ab,
+            );
+        for (const u of [1.26, 2.24])
+          block(4.033, u, (a + b) / 2, 0.065, 0.048, b - a - 0.4, metal);
+        box(3.91, 4.13, 0, 3.6, (a + b) / 2 - 0.21, (a + b) / 2 + 0.21, white);
+      }
+      if (see)
+        block(4.0, 1.75, (a + b) / 2, 0.012, 1.7, b - a - 0.4, 0xffffff, glass);
+      else box(3.99, 4.01, 0.9, 2.6, a + 0.2, b - 0.2, 0x6f8e98);
+      const n = Math.max(2, Math.round((b - a - 0.4) / 0.75));
+      for (let i = 0; i <= n; i++)
+        block(
+          4.03,
+          1.525,
+          a + 0.2 + ((b - a - 0.4) * i) / n,
+          0.06,
+          2.15,
+          0.04,
+          metal,
+        );
+      for (const y of [0.92, 2.58])
+        block(4.03, y, (a + b) / 2, 0.06, 0.04, b - a - 0.4, metal);
+    }
+    // 門：和 805 的門一樣（白色門板、上半有玻璃窗、黑色門把、兩邊金屬門框），只是打不開
+    for (const dz of doorZs) {
+      obj = it;
+      box(3.9, 4.1, 2.5, 3.6, dz - 0.55, dz + 0.55, white);
+      for (const s of [-1, 1])
+        block(4, 1.25, dz + s * 0.55, 0.23, 2.5, 0.05, metal);
+      block(4, 2.52, dz, 0.23, 0.05, 1.12, metal);
+      item("door", 4.0, 1.32, dz);
+      block(4.0, 1.225, dz, 0.045, 2.42, 1.06, white);
+      block(4.0, 1.78, dz, 0.055, 1, 0.84, 0xa6bdbb);
+      block(4.0, 1.04, dz - 0.43, 0.15, 0.1, 0.09, black);
+    }
+    obj = null;
+  }
+
+  // 固定日照與磨石子顆粒，走廊不跟著教室開關變暗
+  function pavement(x0, x1, z0, z1, side) {
+    const w = x1 - x0,
+      d = z1 - z0,
+      W = Math.ceil(w * 85),
+      H = Math.ceil(d * 85);
+    const map = texture(W, H, (g) => {
+      const im = g.createImageData(W, H);
+      for (let j = 0; j < H; j++)
+        for (let i = 0; i < W; i++) {
+          const x = x0 + (i / W) * w,
+            z = z0 + (j / H) * d,
+            u = x1 - x,
+            v = z - u * 0.43,
+            sunlit =
+              side &&
+              u < 2.5 &&
+              Math.abs(((v + 52) % 4.5) - 2.25) > 0.38 &&
+              !(u < 1.6 && Math.cos(v * 50.27) > 0.53);
+          let l =
+            (side ? 153 - u * 9 : 118 + Math.min(57, Math.abs(x - 1) * 7)) +
+            (sunlit ? 49 : 0) +
+            (rand() - 0.5) * 34 +
+            (rand() < 0.064 ? rand() * 96 - 48 : 0);
+          if (Math.abs((z + 32) % 1) < 0.012 || Math.abs((x + 32) % 1) < 0.012)
+            l *= 0.83;
+          im.data.set([l + 3, l + 1, l - 4, 255], 4 * (j * W + i));
+        }
+      g.putImageData(im, 0, 0);
+    });
+    const m = new T.MeshBasicMaterial({ map });
+    item("hallway", (x0 + x1) / 2, 0.01, (z0 + z1) / 2);
+    box(x0, x1, -0.16, 0, z0, z1, 0xffffff, m);
+  }
+  pavement(3.9, 6.25, -17.95, -3.05, true);
+  pavement(3.9, 7.55, -3.05, 13, true);
+  pavement(-2, 10.35, 13, 15.5, false);
+  pavement(4, 10.35, 15.5, 16, false);
+  pavement(4, 6.05, 16, 20.4, false);
+  pavement(4, 6.05, 20.4, 25.5, true);
+  pavement(-16, -2, 13, 15.5, true);
+  obj = null;
+  box(3.9, 6.22, -7.6, -0.16, -19.45, 13, 0xc3bfb5);
+  for (const y of [-3.8, 0, 3.76]) {
+    box(6.2, 7.55, y - 0.44, y - 0.16, -3.05, 13, white);
+    box(7.36, 7.55, y - 0.43, y, -3.05, 13, granite);
+    if (y)
+      for (let z = -3; z < 13; z += 0.17)
+        block(7.45, y + 0.52, z, 0.032, 1.04, 0.035, steel);
+    if (y) block(7.45, y + 1.06, 5, 0.07, 0.05, 16, steel);
+  }
+  box(4, 10.35, -7.6, -0.16, 13, 16.2, 0xb2ada1);
+  box(4, 6.05, -7.6, -0.16, 16.2, 25.5, 0xb2ada1);
+  item("ceiling", 5, 3.6, 2);
+  box(3.9, 6.25, 3.6, 3.76, -26.6, 13, white);
+  box(6.25, 7.53, 3.6, 3.76, -3.05, 13, white);
+  box(-16, 10.5, 3.6, 3.76, 13, 16.2, white);
+  box(4, 6.2, 3.6, 3.76, 16.2, 25.5, white);
+  box(5.78, 6.13, 3.19, 3.6, 20.4, 25.5, granite);
+  for (const v of [20.5, 21.94, 24.67, 25.38])
+    box(4.0, 6.08, 3.31, 3.6, v - 0.095, v + 0.095, white);
+  item("beam", 6, 3.35, 2);
+  box(5.8, 6.24, 3.18, 3.6, -26.6, 13, granite);
+  box(7.26, 7.55, 3.26, 3.6, -3.05, 13, granite);
+  box(6, 10.53, 3.22, 3.6, 12.85, 13.16, granite);
+  for (let z = -23; z < 25; z += 3.15) {
+    item("light", 5.05, 3.44, z);
+    block(5.05, 3.47, z, 0.264, 0.26, 0.264, 0x404749, plain, 0, 0, round);
+    block(5.05, 3.333, z, 0.205, 0.017, 0.205, 0xe5decd, plain, 0, 0, round);
+    obj = null;
+    block(4.49, 3.22, z, 0.34, 0.026, 0.037, metal);
+    block(4.38, 3.42, z, 0.016, 0.38, 0.016, metal);
+  }
+  for (let x of [4.38, 4.47, 4.56]) block(x, 3.28, 0, 0.062, 0.062, 50, white);
+
+  // ----- 805 外牆（磨石牆腳）和門牌 -----
+  // 走廊牆腳、內縮的下窗及兩邊凸柱。窗台前緣與柱面齊平。
+  function pier(a, b) {
+    item("pillar", 4.27, 1.45, (a + b) / 2);
+    box(4.1, 4.36, 0, 1.02, a, b, granite);
+    box(4.1, 4.36, 1.02, 3.6, a, b, white);
+    solidBox(4.1, 4.36, a, b);
+  }
+  function sill(a, b) {
+    const mid = (a + b) / 2;
+    item("windowsill", 4.21, 0.46, mid);
+    box(4.096, 4.345, 0, 0.41, a, b, granite);
+    box(4.01, 4.35, 0.41, 0.46, a, b, 0x807e79, flecks);
+    box(4.344, 4.352, 0.02, 0.072, a, b, 0x898681);
+    solidBox(4.09, 4.35, a, b);
+  }
+  for (const k of [-1, 1]) {
+    const c = k * 1.7;
+    sill(c - 1.44, c + 1.44);
+    pier(k * 3.35 - 0.21, k * 3.35 + 0.21);
+  }
+  pier(-0.26, 0.26);
+  for (const [a, b] of [
+    [-5.13, -4.74],
+    [4.74, 5.13],
+  ])
+    pier(a, b);
+  const classSign = item("classSign", 4.45, 2.72, -4.85);
+  box(4.1, 4.75, 2.92, 2.96, -4.87, -4.83, 0x7b8180);
+  plate(classSign, 4.45, 2.72, -4.85, 0.68, 0.32, 0, "#c59b67", [
+    ["805 教室", 0.52, "#513520"],
+    ["Classroom 805", 0.23, "#513520"],
+  ]);
+  obj = null;
+
+  const HALL_PILLARS = [-16.9, -12.4, -7.8, -5.4, -0.25, 5.2, 7.95, 12.95];
+  for (const pz of HALL_PILLARS) {
+    pillar(5.955, pz, 0.5);
+    item("beam", 5, 3.4, pz);
+    box(4.1, 6.15, 3.32, 3.6, pz - 0.16, pz + 0.16, white);
+    if (pz > -3) {
+      item("drainpipe", 6.27, 1.6, pz);
+      block(6.27, 1.8, pz, 0.103, 3.6, 0.103, white, plain, 0, 0, round);
+      solid(6.27, pz, 0.12, 0.12);
+      for (let h of [0.5, 2.55])
+        block(6.27, h, pz, 0.115, 0.045, 0.115, metal, plain, 0, 0, round);
+    }
+  }
+  for (const z of [13, 16.12]) {
+    item("pillar", 10.18, 1.8, z);
+    block(10.18, 0.12, z, 0.57, 15.5, 0.57, 0xb1b0a9, plain, 0, 0, round);
+    solid(10.18, z, 0.57, 0.57);
+  }
+  railing("x", 6.065, -17.93, -3.05);
+  railing("z", -3.05, 6, 7.48);
+  railing("x", 7.43, -3.05, 13);
+  solidBox(5.93, 6.2, -10, -3.05);
+  solidBox(5.93, 7.55, -3.15, -2.93);
+  gate(7.32, 7.6, -3.1, 12.98, "rail");
+  gate(3.8, 6.25, -9.2, -9, "toward806");
+  trough(-15.51, -13.61, 1, [-15.19, -14.66, -14.1]);
+  solidBox(6.35, 7.22, -2.91, -2.62);
+
+  // 拖把：靠在平台靠洗手台那一側的欄杆上（從走廊看得到）
+  for (const [mx, c] of [
+    [6.45, 0x3f7fb3],
+    [6.75, 0xc9463d],
+    [7.05, 0x5a9c57],
+  ]) {
+    item("mop", mx, 0.7, -2.76);
+    block(mx + 0.06, 0.66, -2.74, 0.03, 1.27, 0.03, c, plain, 0, -0.1);
+    block(mx, 0.07, -2.79, 0.26, 0.12, 0.2, 0xb7b3a8);
+    for (let k = -2; k <= 2; k++)
+      block(
+        mx + k * 0.05,
+        0.04,
+        -2.79,
+        0.035,
+        0.08,
+        0.24,
+        0xd2cec2,
+        plain,
+        k * 0.08,
+      );
+  }
+  obj = null;
+
+  // ----- 前門外的洗手台（三個水龍頭、橘色小磁磚）-----
+  trough(-5.1, -3.05, 1, [-4.6, -4.05, -3.5]);
+
+  // ----- 往 806 那邊（看得到、過不去）-----
+  const c806 = item("classroom", 4.0, 1.6, -10.5);
+  roomFace(-15.6, -5.16, [-6.4, -14.6], c806, false);
+  // 806 前門、遠端洗手台及通往 807 的轉角
+  plate(c806, 4.45, 2.72, -14.1, 0.66, 0.32, 0, "#c69e72", [
+    ["806 教室", 0.52, "#513520"],
+    ["Classroom 806", 0.23, "#513520"],
+  ]);
+  obj = null;
+  box(4.1, 4.75, 2.92, 2.96, -14.12, -14.08, metal);
+  box(1.1, 4.1, -0.16, 0, -17.9, -15.6, granite);
+  box(1.1, 4.1, 3.6, 3.76, -17.9, -15.6, white);
+  box(1.1, 4.1, 0, 3.6, -15.6, -15.47, white);
+  box(1, 1.1, 0, 3.6, -17.9, -15.6, 0x716e66);
+  box(1.1, 3.75, 0, 3.6, -18, -17.9, white);
+  item("sink", 4.3, 0.78, -17.46);
+  box(3.47, 4.97, 0.47, 0.57, -17.75, -17.23, concrete);
+  box(3.47, 4.97, 0.57, 0.8, -17.31, -17.23, concrete);
+  box(3.47, 4.97, 0.57, 1, -17.75, -17.68, concrete);
+  for (const u of [3.53, 4.91])
+    box(u - 0.06, u + 0.06, 0, 1, -17.75, -17.23, concrete);
+  for (const u of [3.87, 4.52]) {
+    item("faucet", u, 0.93, -17.55);
+    block(u, 0.94, -17.58, 0.041, 0.045, 0.21, metal);
+    block(u, 0.895, -17.49, 0.041, 0.091, 0.041, metal);
+    item("bucket", u, 0.18, -17.43);
+    block(
+      u,
+      0.18,
+      -17.43,
+      0.29,
+      0.36,
+      0.29,
+      u < 4 ? 0x505451 : 0xbf4957,
+      plain,
+      0,
+      0,
+      round,
+    );
+  }
+  item("railing", 5.16, 1.45, -17.87);
+  for (let u = 3.77; u < 6.18; u += 0.205)
+    block(u, 1.77, -17.87, 0.043, 3.54, 0.088, 0x837f72);
+  block(4.96, 0.08, -17.87, 2.45, 0.16, 0.11, granite);
+  item("staircase", 5.05, 1.71, -18.5);
+  for (let i = 0; i < 21; i++) {
+    const u = 7.09 - i * 0.265,
+      h = (i + 1) * 0.171;
+    block(u, h - 0.155, -18.62, 0.267, 0.31, 1.31, 0xa6a195);
+    block(u, h + 0.45, -18.03, 0.034, 0.91, 0.034, metal);
+  }
+  block(4.45, 2.8, -18.03, 6.54, 0.056, 0.055, metal, plain, 0, -0.573);
+  box(1.45, 5, 0, 4, -19.45, -19.32, 0x716d65);
+  obj = null;
+  solidBox(3.9, 4.1, -9.2, -5.16);
+  solidBox(3.9, 4.1, -10, -5.1);
+
+  // ----- 導師辦公室外面 -----
+  const office = item("teachersOffice", 4.45, 2.72, 5.75);
+  roomFace(5.16, 13.2, [6.6, 12.4], office, true);
+  for (const [v, c, h] of [
+    [8.88, 0x485448, 0.18],
+    [9.06, 0xecad35, 0.27],
+    [9.21, 0x759f97, 0.15],
+  ]) {
+    item("jar", 4.17, 0.46 + h / 2, v);
+    block(4.17, 0.46 + h / 2, v, 0.109, h, 0.109, c, plain, 0, 0, round);
+    block(4.17, 0.46 + h, v, 0.078, 0.041, 0.078, 0xe4dbc3, plain, 0, 0, round);
+    block(
+      4.17,
+      0.46 + h * 0.53,
+      v,
+      0.112,
+      0.058,
+      0.112,
+      0xe1e9db,
+      plain,
+      0,
+      0,
+      round,
+    );
+  }
+  obj = office;
+  box(4.1, 4.75, 2.92, 2.96, 5.73, 5.77, 0x7b8180);
+  plate(office, 4.45, 2.72, 5.75, 0.72, 0.36, 0, "#23344b", [
+    ["教師辦公室五", 0.43, "white"],
+    ["Teachers’ Office 5", 0.23, "#e3e8ed"],
+  ]);
+  solidBox(3.9, 4.1, 5.0, 13.2);
+  obj = null;
+
+  // 辦公室裡面（從窗戶看得到）
+  box(-3.9, 3.9, -0.02, 0.005, 5.16, 13.0, 0xcfcabf);
+  box(-4.0, -3.9, 0, 3.6, 5.16, 13.2, white);
+  box(-4.0, 4.1, 0, 3.6, 13.0, 13.2, white);
+  solidBox(-5, 4.1, 13.0, 13.2); // 辦公室後牆，也是另一條走廊的牆
+  for (const dx of [2.55, 0.45, -1.65])
+    for (const dz of [7.0, 9.1, 11.2]) {
+      box(dx - 0.6, dx + 0.6, 0.72, 0.76, dz - 0.7, dz + 0.7, 0xcfd3cc);
+      box(dx - 0.55, dx + 0.55, 0, 0.72, dz - 0.03, dz + 0.03, 0xaeb3ad);
+      for (const s of [-1, 1]) {
+        box(
+          dx - 0.02,
+          dx + 0.02,
+          0.98,
+          1.2,
+          dz + s * 0.35 - 0.24,
+          dz + s * 0.35 + 0.24,
+          0x23292d,
+        );
+        box(
+          dx - 0.09,
+          dx + 0.09,
+          0.76,
+          0.79,
+          dz + s * 0.35 - 0.12,
+          dz + s * 0.35 + 0.12,
+          0xf4f1e6,
+        );
+        block(dx + s * 0.8, 0.45, dz + 0.3 * s, 0.42, 0.08, 0.42, 0x34444b);
+        block(dx + s * 0.98, 0.72, dz + 0.3 * s, 0.06, 0.55, 0.42, 0x34444b);
+      }
+    }
+  box(-3.9, -3.5, 0, 1.9, 5.6, 12.6, 0xd8d0bd);
+  for (const lz of [7.0, 9.1, 11.2])
+    for (const lx of [-2, 0.5, 2.6])
+      box(lx - 0.6, lx + 0.6, 3.5, 3.56, lz - 0.12, lz + 0.12, 0xfffbec);
+  box(-4.0, 4.1, 3.6, 3.7, 5.16, 13.2, white);
+  // 辦公室前面的洗手台、水桶、小木桌椅
+  trough(5.57, 7.57, 1, [6.02, 6.57, 7.12]);
+  item("bucket", 5.5, 0.16, 6.17);
+  block(5.5, 0.16, 6.17, 0.32, 0.32, 0.32, 0xd8343a, plain, 0, 0, round);
+  block(5.5, 0.33, 6.17, 0.34, 0.03, 0.34, 0xb52b31, plain, 0, 0, round);
+  item("bucket", 5.52, 0.15, 7.07);
+  block(5.52, 0.15, 7.07, 0.3, 0.3, 0.3, 0xf2b3ae, plain, 0, 0, round);
+  item("table", 5.55, 0.72, 11.05);
+  box(5.3, 5.8, 0.68, 0.72, 10.83, 11.27, 0xb98552);
+  for (const a of [-1, 1])
+    for (const b of [-1, 1])
+      box(
+        5.55 + a * 0.21 - 0.02,
+        5.55 + a * 0.21 + 0.02,
+        0,
+        0.68,
+        11.05 + b * 0.18 - 0.02,
+        11.05 + b * 0.18 + 0.02,
+        0x9a6b40,
+      );
+  solidBox(5.3, 5.8, 10.83, 11.27);
+  item("chair", 5.5, 0.6, 11.75);
+  box(5.32, 5.7, 0.42, 0.46, 11.56, 11.94, 0xb98552);
+  for (const a of [-1, 1])
+    for (const b of [-1, 1])
+      box(
+        5.51 + a * 0.16 - 0.018,
+        5.51 + a * 0.16 + 0.018,
+        0,
+        b > 0 ? 0.88 : 0.42,
+        11.75 + b * 0.16 - 0.018,
+        11.75 + b * 0.16 + 0.018,
+        0x9a6b40,
+      );
+  box(5.33, 5.69, 0.62, 0.84, 11.9, 11.93, 0xb98552);
+  solidBox(5.3, 5.72, 11.55, 11.95);
+  obj = null;
+
+  // 面向 +z 時左側是 +x。站在三樓只能到第一階之前。
+  solidBox(-2, 4.15, 12.89, 13.22);
+  gate(-2.2, -2, 13, 15.6, "toward804");
+  gate(-2, -0.1, 15.5, 15.7, "down");
+  gate(-0.1, 2.24, 15.5, 15.7, "lift");
+  gate(2.24, 4, 15.5, 15.7, "up");
+  gate(3.84, 4.07, 15.5, 20.6, "up");
+  gate(3.91, 4.14, 6.05, 7.15, "staff");
+  gate(3.91, 4.14, 11.83, 12.96, "staff");
+  solidBox(3.9, 4.1, 5, 13.2);
+  item("wall", 1, 1.6, 13.23);
+  box(-2, 4.08, 0, 3.6, 13.2, 13.24, granite);
+  for (let x = -1.88; x < 4; x += 0.825)
+    block(x, 1.8, 13.245, 0.012, 3.6, 0.012, 0x524f48);
+  for (const [u, y, w, h] of [
+    [1.45, 1.71, 0.46, 0.67],
+    [0.975, 1.71, 0.47, 0.67],
+    [0.54, 0.69, 0.32, 0.44],
+    [0.19, 0.69, 0.32, 0.44],
+  ]) {
+    item("panel", u, y, 13.28);
+    block(u, y, 13.28, w, h, 0.074, 0xbac1b5);
+    block(u - w * 0.32, y, 13.33, 0.034, 0.088, 0.019, 0x4d5150);
+    block(u, y + h * 0.39, 13.323, 0.19, 0.035, 0.009, 0xaa5044);
+  }
+  item("hydrant", 2.22, 1, 13.32);
+  block(2.22, 1, 13.29, 0.58, 1.19, 0.09, white);
+  block(2.22, 1.28, 13.341, 0.55, 0.014, 0.015, metal);
+  for (let u of [2.06, 2.36]) block(u, 1.43, 13.36, 0.11, 0.11, 0.05, 0xdd2a20);
+  plate(
+    obj,
+    2.22,
+    1.1,
+    13.345,
+    0.39,
+    0.143,
+    0,
+    "#fff9ea",
+    [["出水口", 0.79, "#bd3024"]],
+    false,
+    white,
+  );
+  const lift = item("elevator", 1.06, 1.28, 15.52);
+  box(-0.12, 2.24, 0, 7.2, 15.66, 19.5, granite);
+  const brushed = new T.MeshStandardMaterial({
+    map: texture(128, 256, (g) => {
+      for (let j = 0; j < 256; j++) {
+        let c = Math.round(165 + 22 * Math.cos(0.064 * j) + rand() * 12);
+        g.fillStyle = "rgb(" + c + "," + c + "," + (c - 4) + ")";
+        g.fillRect(0, j, 128, 1);
+      }
+    }),
+    roughness: 0.42,
+  });
+  for (const s of [-1, 1]) {
+    block(1.06 + s * 0.263, 1.09, 15.638, 0.519, 2.18, 0.04, 0xffffff, brushed);
+    block(1.06 + s * 0.56, 1.12, 15.57, 0.08, 2.24, 0.19, metal);
+    plate(
+      lift,
+      1.06 + s * 0.563,
+      1.5,
+      15.455,
+      0.09,
+      0.17,
+      Math.PI,
+      "#24272a",
+      [["3", 0.77, "white"]],
+      false,
+    );
+  }
+  block(1.06, 2.22, 15.57, 1.17, 0.09, 0.19, metal);
+  for (let i = 0; i < 4; i++)
+    block(1.06, 0.005, 15.28 - i * 0.085, 1.31, 0.009, 0.043, 0x827969);
+  item("liftButton", 0.276, 1.32, 15.57);
+  block(0.276, 1.32, 15.604, 0.162, 0.8, 0.13, 0xc4c7c7);
+  for (const dy of [1.07, 1.24])
+    block(0.276, dy, 15.52, 0.09, 0.08, 0.035, 0x3f4447);
+  liftDisplay = new T.Mesh(
+    new T.BoxGeometry(0.14, 0.17, 0.025),
+    new T.MeshBasicMaterial({ color: 0x299578 }),
+  );
+  liftDisplay.position.set(0.276, 1.54, 15.52);
+  liftDisplay.userData.obj = obj;
+  pieces.push(liftDisplay);
+  group("hall").add(liftDisplay);
+  plate(
+    obj,
+    0.276,
+    1.54,
+    15.49,
+    0.11,
+    0.14,
+    Math.PI,
+    "#242d30",
+    [["3", 0.87, "#ffb38c"]],
+    false,
+  );
+  for (const side of [1, -1]) {
+    const cx = 1.06 + side * 1.99,
+      edge = cx + side * 0.75;
+    const flight = item("stairs", cx, side * 0.72, 16.66);
+    for (let i = 0; i < 12; i++) {
+      const y = side * 0.16 * (i + 1),
+        z = 15.63 + i * 0.27;
+      obj = flight;
+      block(cx, y - 0.135, z, 1.58, 0.27, 0.27, 0xb9b7ad);
+      item("step", cx, y, z - 0.1);
+      block(cx, y + 0.003, z - 0.105, 1.56, 0.012, 0.045, 0x574e46);
+      obj = flight;
+      block(edge, y + 0.47, z, 0.037, 0.96, 0.04, 0x49423d);
+    }
+    block(cx, side * 1.92 - 0.12, 19.22, 1.58, 0.24, 1.03, 0xaba9a1);
+    item("handrail", edge, side * 0.8 + 0.96, 16.65);
+    for (const xx of [edge, cx - side * 0.74]) {
+      const rail = new T.Mesh(
+        new T.BoxGeometry(0.061, 0.065, 3.8),
+        new T.MeshStandardMaterial({ color: 0x513734 }),
+      );
+      rail.position.set(xx, 0.96 + side * 1.04, 17.12);
+      rail.rotation.x = -side * Math.atan(0.16 / 0.27);
+      rail.userData.obj = obj;
+      group("hall").add(rail);
+      pieces.push(rail);
+    }
+    obj = null;
+    box(cx - 0.83, cx + 0.83, -3.8, 4, 19.74, 19.93, white);
+  }
+  pillar(3.96, 15.69, 0.41);
+  railing("x", 3.98, 15.89, 20.55, true);
+  obj = null;
+  box(-2.1, 4, -3.85, -3.7, 15.5, 20.6, granite);
+  box(-2.1, 4, 5.9, 6.15, 15.5, 20.6, white);
+  for (let k = 0; k < 2; k++) {
+    const u = -5.48 - 6.95 * k;
+    const cls = item("classroom", u, 1.65, 15.5);
+    block(u, 1.8, 15.63, 6.94, 3.6, 0.19, white);
+    for (let j of [-1, 1]) {
+      const p = u + j * 1.19;
+      item("windowsill", p, 0.46, 15.32);
+      block(p, 0.23, 15.33, 2.22, 0.46, 0.39, granite);
+      item("window", p, 0.7, 15.48);
+      block(p, 0.69, 15.49, 2.21, 0.44, 0.07, 0x8ba6a8);
+      for (let d of [-0.75, 0, 0.75])
+        block(p + d, 0.69, 15.44, 0.04, 0.46, 0.06, metal);
+    }
+    for (let d of [-2.39, 0, 2.23]) {
+      item("pillar", u + d, 1.3, 15.29);
+      block(u + d, 0.515, 15.3, 0.18, 1.03, 0.42, granite);
+      block(u + d, 2.31, 15.3, 0.18, 2.56, 0.42, white);
+    }
+    obj = cls;
+    for (let i = 0; i < 6; i++)
+      block(u - 1.81 + i * 0.73, 1.78, 15.514, 0.69, 1.52, 0.047, 0x779090);
+    block(u + 2.8, 1.22, 15.46, 1.05, 2.44, 0.1, 0xece9db);
+    block(u + 2.8, 1.8, 15.39, 0.8, 1, 0.05, 0x92a5a3);
+    plate(
+      cls,
+      u + 2.6,
+      2.72,
+      15.15,
+      0.57,
+      0.3,
+      Math.PI / 2,
+      "#caa477",
+      [[String(804 - k) + " 教室", 0.55]],
+      true,
+    );
+    pillar(u, 13.18);
+    railing("z", 13.12, u - 3.46, u + 3.46);
+  }
+  const college = item("college", 4.1, 1.52, 22.7);
+  box(3.83, 4.05, 0, 3.6, 20.55, 25.53, white);
+  box(4.05, 4.12, 0, 0.89, 20.55, 25.5, granite);
+  block(4.13, 1.22, 22.68, 0.056, 2.44, 1.1, 0xeae6d7);
+  block(4.166, 1.7, 22.68, 0.036, 0.98, 0.87, 0x648485);
+  block(4.2, 1, 22.25, 0.122, 0.09, 0.075, black);
+  plate(college, 4.41, 2.72, 22.16, 0.76, 0.28, 0, "#236168", [
+    ["邑山社區大學", 0.54, "white"],
+    ["Community College", 0.25, "#daefca"],
+  ]);
+  for (let z of [21.32, 24.24]) {
+    item("window", 4.09, 1.66, z);
+    block(4.09, 1.49, z, 0.057, 2.06, 1.2, 0x769292);
+    for (let h of [0.46, 0.93, 2.49])
+      block(4.143, h, z, 0.071, 0.05, 1.22, metal);
+    for (let j of [-0.6, 0, 0.6])
+      block(4.15, 1.48, z + j, 0.06, 2.05, 0.037, metal);
+    item("windowsill", 4.2, 0.46, z);
+    block(4.16, 0.23, z, 0.3, 0.46, 1.24, granite);
+  }
+  solidBox(3.8, 4.3, 20.5, 25.6);
+  gate(4.01, 4.33, 22.12, 23.24, "college");
+  railing("z", 25.35, 4, 6, true);
+  solidBox(3.8, 6.25, 25.27, 25.55);
+  railing("x", 6, 20.4, 25.35);
+  for (const v of [21.94, 24.67]) {
+    item("pillar", 5.79, 1.8, v);
+    block(5.79, 1.8, v, 0.48, 3.6, 0.48, 0xb2aea6, plain, 0, 0, round);
+    block(5.79, 3.32, v, 0.55, 0.17, 0.55, 0x999690, plain, 0, 0, round);
+    solid(5.79, v, 0.47, 0.47);
+  }
+  trough(22.42, 24.24, 1, [22.73, 23.24, 23.7]);
+  for (const [u, v, side] of [
+    [5.98, 20.54, -1],
+    [4.17, 25, 1],
+  ]) {
+    item("outdoorUnit", u, 1.72, v);
+    block(u, 1.71, v, 0.36, 1.07, 0.67, 0xdad8c7);
+    block(u + side * 0.19, 1.7, v, 0.03, 0.85, 0.55, 0x485054);
+    for (let j = 0; j < 15; j++)
+      block(u + side * 0.21, 1.29 + j * 0.059, v, 0.036, 0.024, 0.55, 0xbcbdb4);
+    block(u, 1.125, v, 0.49, 0.066, 0.75, metal);
+    solid(u, v, 0.43, 0.69);
+  }
+  item("field", 5, -7.4, 44);
+  box(-18, 19, -7.59, -7.43, 26, 68, 0xb69d65);
+  for (let i = -15; i < 18; i += 0.56)
+    block(i, -7.42, 47, 0.064, 0.044, 41, 0x81653e);
+  obj = null;
+  for (let i = 0; i < 26; i++)
+    block(
+      i * 1.63 - 15,
+      -5.45,
+      63 + Math.sin(i) * 3,
+      6,
+      6 + Math.sin(i) * 2,
+      5,
+      i % 2 ? 0x658564 : 0x7c9e60,
+      plain,
+      i,
+      0,
+      foliage(),
+    );
+  for (let j = 0; j < 4; j++)
+    block(13 + j * 3, -5.94, 41, 3.12, 3.3, 6, 0xc2c6b4);
+  box(-2.09, -1.88, -3.85, 6, 15.51, 20.6, white);
+  box(-2.05, 4, -3.85, 6, 19.95, 20.12, white);
+  box(-2, 4, 3.6, 3.76, 15.48, 16.08, white);
+  box(-16, -15.91, 0, 3.6, 13, 15.5, granite);
+  box(-16, -2, -3.82, -0.16, 13, 15.5, granite);
+  for (let j = 0; j < 11; j++) {
+    const h = 3.68 - 0.16 * j;
+    block(-0.91, h - 0.13, 15.74 + 0.27 * j, 1.62, 0.26, 0.28, white);
+  }
+  for (let i = 0; i < 17; i++)
+    block(-1.85, 0.52, 15.55 + 0.25 * i, 0.048, 1.04, 0.046, metal);
+  block(-1.85, 1.06, 17.55, 0.062, 0.055, 4.1, metal);
+
+  // ----- 廁所（只做門口）-----
+  // 面向空地（往 +z 看）：左邊男廁、右邊女廁，兩扇門相鄰；男廁門左手邊、女廁門右手邊各一個洗手台
+  const GIRLS_X = 7.85,
+    BOYS_X = 8.85;
+  const girls = item("girlsRestroom", GIRLS_X, 1.2, 16.05),
+    boys = item("boysRestroom", BOYS_X, 1.2, 16.05);
+  obj = null;
+  box(6.0, 10.5, 3.6, 3.76, 16.0, 20.6, white);
+  box(10.3, 10.5, 0, 3.6, 16.0, 20.6, white);
+  box(6.0, 10.5, 0, 3.6, 20.4, 20.6, white);
+  const doorAt = (it, cx, color, zh, fg) => {
+    obj = it;
+    box(cx - 0.45, cx + 0.45, 2.15, 3.6, 16, 16.2, white);
+    box(cx - 0.45, cx + 0.45, 2.13, 2.36, 15.95, 16, 0x37494a);
+    box(cx - 0.45, cx + 0.45, 0, 2.15, 16.84, 16.9, 0x494744);
+    box(cx - 0.45, cx + 0.45, -0.02, 0, 16, 16.84, 0x77726c);
+    for (let s of [-1, 1])
+      block(cx + s * 0.435, 1.07, 16.42, 0.035, 2.14, 0.88, 0x807e74);
+    plate(
+      it,
+      cx,
+      2.53,
+      15.95,
+      0.35,
+      0.21,
+      Math.PI,
+      "#e3e1d9",
+      [[zh, 0.77, fg]],
+      false,
+    );
+    gate(cx - 0.44, cx + 0.44, 15.94, 16.2, "restroom");
+  };
+  // 牆：洗手台後面、兩扇門之間
+  for (const [a, b] of [
+    [6.0, 7.4],
+    [8.3, 8.4],
+    [9.3, 10.5],
+  ]) {
+    box(a, b, 0, 3.6, 16.0, 16.2, white);
+    box(a, b, 0, 0.9, 15.97, 16.0, granite);
+  }
+  doorAt(girls, GIRLS_X, 0xe9a9bb, "女廁", "#b0305c");
+  doorAt(boys, BOYS_X, 0x86aedb, "男廁", "#2658a8");
+  obj = null;
+  solidBox(6.0, 10.5, 15.95, 16.2);
+  for (const [cx, w] of [
+    [6.73, 1.22],
+    [9.71, 0.91],
+  ]) {
+    const it = item("mirror", cx, 1.58, 15.9);
+    block(cx, 1.58, 15.946, w + 0.055, 1.21, 0.058, 0xc9ccc9);
+    const face = new T.Mesh(
+      new T.PlaneGeometry(w, 1.15),
+      new T.MeshBasicMaterial({ color: 0xa7c7d1 }),
+    );
+    face.rotation.y = Math.PI;
+    face.position.set(cx, 1.58, 15.91);
+    face.userData.obj = it;
+    group("hall").add(face);
+    pieces.push(face);
+    mirrors.push({ face, w, cam: new T.PerspectiveCamera() });
+  }
+  obj = null;
+
+  // 女廁門右手邊的洗手台（三個水龍頭、橘色小磁磚、紅水桶）
+  wallSink(6.1, 7.35, 15.97, [6.42, 6.78, 7.12], -1);
+  item("bucket", 6.98, 0.15, 15.62);
+  block(6.98, 0.15, 15.62, 0.3, 0.3, 0.3, 0xd8343a, plain, 0, 0, round);
+  obj = null;
+  // 男廁門左手邊的洗手台
+  wallSink(9.36, 10.08, 15.97, [9.55, 9.88]);
+  // 西面（面向飲水機走廊）：女廁的外牆、窗戶、飲水機（另一個 girlsRestroom 物件）
+  item("girlsRestroom", 6.0, 1.4, 18.3);
+  box(6, 6.2, 0, 3.6, 16.2, 20.4, granite);
+  for (let v = 16.3; v < 20.4; v += 0.88)
+    block(5.995, 1.8, v, 0.012, 3.6, 0.012, 0x6d6a65);
+  box(5.97, 6.0, 0, 0.9, 16.2, 20.4, granite);
+  box(5.98, 6.0, 1.3, 2.25, 16.5, 17.7, 0x86a5ad);
+  for (const z of [16.5, 17.1, 17.7])
+    box(5.95, 5.99, 1.3, 2.25, z - 0.02, z + 0.02, metal);
+  obj = null;
+
+  solidBox(6.0, 6.2, 16.0, 25.5);
+  item("flagpole", 5.49, 1.1, 18.09);
+  block(5.49, 1.07, 18.09, 0.034, 2.14, 0.034, white, plain, 0, 0, round);
+  block(5.49, 0.053, 18.09, 0.33, 0.106, 0.33, 0x555451, plain, 0, 0, round);
+  block(5.71, 2.116, 18.09, 0.48, 0.027, 0.026, white);
+  solidBox(5.33, 5.96, 17.94, 18.25);
+  const flag = item("banner", 5.718, 1.416, 18.09);
+  const silk = texture(256, 768, (g) => {
+    const bg = g.createLinearGradient(0, 0, 256, 0);
+    ["#165c40", "#287550", "#14543c", "#257452"].forEach((c, i) =>
+      bg.addColorStop(i / 3, c),
+    );
+    g.fillStyle = bg;
+    g.fillRect(0, 0, 256, 768);
+    g.fillStyle = "#f7eacd";
+    g.beginPath();
+    g.arc(128, 89, 60, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#357662";
+    g.beginPath();
+    g.moveTo(77, 111);
+    g.lineTo(125, 46);
+    g.lineTo(149, 84);
+    g.lineTo(163, 64);
+    g.lineTo(180, 111);
+    g.fill();
+    g.fillStyle = "#fffcde";
+    g.font = "bold 81px sans-serif";
+    g.textAlign = "center";
+    Array.from("邑山社區大學").forEach((ch, k) =>
+      g.fillText(ch, 128, 239 + 88 * k),
+    );
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = ["#aac872", "#77ab67", "#5d965e", "#358363"][i];
+      g.beginPath();
+      g.ellipse(175, 759 + 14 * i, 237, 54, -0.12, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+  const clothGeo = new T.PlaneGeometry(0.441, 1.39, 20, 16),
+    attr = clothGeo.attributes.position;
+  for (let i = 0; i < attr.count; i++)
+    attr.setZ(
+      i,
+      0.02 *
+        Math.cos(attr.getX(i) * 26 + attr.getY(i) * 2) *
+        (0.7 - attr.getY(i)),
+    );
+  const clothFlag = new T.Mesh(
+    clothGeo,
+    new T.MeshBasicMaterial({ map: silk, side: T.DoubleSide }),
+  );
+  clothFlag.rotation.y = Math.PI;
+  clothFlag.position.copy(flag.at);
+  clothFlag.userData.obj = flag;
+  group("hall").add(clothFlag);
+  pieces.push(clothFlag);
+  const fountain = item("fountain", 5.5, 1, 17.1);
+  block(5.74, 0.802, 17.1, 0.48, 1.58, 0.65, 0xffffff, brushed);
+  block(5.49, 1, 17.1, 0.075, 0.49, 0.58, 0x313c42);
+  block(5.42, 0.748, 17.1, 0.28, 0.04, 0.61, metal);
+  block(5.45, 1.225, 17.1, 0.22, 0.1, 0.62, 0x35444d);
+  for (let i = -1; i <= 1; i++) {
+    block(
+      5.32,
+      1.22,
+      17.1 + i * 0.18,
+      0.052,
+      0.056,
+      0.095,
+      [0xffad44, 0x62cfdb, 0x5c94e5][i + 1],
+    );
+    block(
+      5.385,
+      1.137,
+      17.1 + i * 0.18,
+      0.047,
+      0.105,
+      0.047,
+      metal,
+      plain,
+      0,
+      0,
+      round,
+    );
+  }
+  for (let i = 0; i < 9; i++)
+    block(5.496, 0.15 + i * 0.024, 17.1, 0.014, 0.01, 0.28, 0x414549);
+  for (let i = 0; i < 11; i++)
+    block(5.394, 0.773, 16.86 + i * 0.048, 0.18, 0.009, 0.012, 0x43515a);
+  plate(
+    fountain,
+    5.476,
+    1.44,
+    17.1,
+    0.49,
+    0.145,
+    -Math.PI / 2,
+    "#254452",
+    [["飲用水", 0.56, "white"]],
+    false,
+  );
+  pump = new T.Mesh(round, waterMat);
+  pump.scale.set(0.022, 0.32, 0.022);
+  pump.position.set(5.385, 0.932, 17.1);
+  pump.visible = false;
+  group("hall").add(pump);
+  obj = null;
+  solidBox(5.29, 5.97, 16.76, 17.45);
+
+  // ----- 廁所前空地的欄杆；空橋在樓下（2 樓），從 3 樓只看得到 -----
+  railing("z", 13, 7.5, 10.1, true);
+  solidBox(7.46, 10.35, 12.87, 13.1);
+
+  railing("x", 10.2, 13.2, 15.9, true);
+  solidBox(10.1, 10.3, 13.0, 16.1);
+  const bridge = item("bridge", 14, -3.4, 14.6);
+  box(10.3, 17.8, -3.95, -3.6, 13.6, 15.6, 0xbdb9ae);
+  box(10.3, 17.8, -4.2, -3.95, 13.75, 15.45, 0xa9a59c);
+  for (const bz of [13.65, 15.55]) {
+    box(10.3, 17.8, -2.5, -2.44, bz - 0.03, bz + 0.03, steel);
+    box(10.3, 17.8, -3.6, -3.34, bz - 0.13, bz + 0.13, granite);
+    for (let t = 10.7; t < 17.8; t += 0.26)
+      box(t - 0.015, t + 0.015, -3.34, -2.5, bz - 0.015, bz + 0.015, steel);
+  }
+  for (const bx of [12.6, 15.6])
+    for (const bz of [13.8, 15.4])
+      block(bx, -5.9, bz, 0.42, 3.4, 0.42, granite, plain, 0, 0, round);
+  obj = null;
+
+  // ----- 遠景：對面大樓屋頂的太陽能板、空橋下面的停車場 -----
+  layer = "outside";
+  block(17.0, 2.35, 0, 2.6, 0.2, 60, 0xe9e3d3); // 對面大樓屋頂
+  for (let pz = -26; pz < 26; pz += 4) {
+    block(17.9, 2.65, pz + 2, 0.08, 0.6, 0.08, metal);
+    item("solar", 17.1, 2.95, pz + 2);
+    block(17.1, 2.95, pz + 2, 2.0, 0.06, 3.7, 0x2f4d6d, plain, 0, 0.35); // 太陽能板
+    block(17.1, 2.97, pz + 2, 2.02, 0.07, 0.05, 0xdfe3e6, plain, 0, 0.35);
+  }
+  obj = null;
+  block(8, -7.7, 18, 34, 0.1, 50, 0x87ad65); // 地面（3 樓往下看）
+  block(14.05, -7.55, 15, 7, 0.06, 13, 0x6f706b); // 停車場
+  for (let i = 0; i < 6; i++)
+    block(13.6, -7.51, 9.6 + i * 2.2, 5.2, 0.02, 0.08, 0xf1efe6);
+  for (const [cx, cz, c] of [
+    [12.4, 10.7, 0xe8e6df],
+    [14.8, 12.9, 0x3c4f6b],
+    [12.6, 17.3, 0xb8433b],
+    [15.1, 19.5, 0x8c9396],
+    [12.3, 21.7, 0x2d2f33],
+  ]) {
+    block(cx, -7.2, cz, 4.1, 0.65, 1.75, c);
+    block(cx - 0.2, -6.65, cz, 2.2, 0.5, 1.6, 0x6b8794);
+  }
+  layer = "hall";
+  obj = null;
+  // 四樓僅保留外觀
+  for (const z of [13, 16.1]) block(8.2, 7.28, z, 4.63, 0.42, 0.38, granite);
+  block(8.15, 7.54, 14.6, 4.75, 0.18, 3.32, white);
+  for (const z of [13.1, 16.05]) {
+    block(8.18, 4.81, z, 4.4, 0.045, 0.048, steel);
+    for (let x = 6.1; x < 10.32; x += 0.17)
+      block(x, 4.27, z, 0.027, 1.05, 0.03, steel);
+  }
+  block(8.18, 5.55, 16.19, 4.45, 3.6, 0.2, white);
+  for (let x of [7.85, 8.85]) block(x, 4.86, 16.04, 0.85, 2.2, 0.12, 0x454444);
+  for (let z = -2.7; z < 13; z += 4.4) {
+    block(6, 5.56, z, 0.41, 3.6, 0.45, granite);
+    block(4.1, 5.56, z, 0.15, 3.6, 4.4, white);
+    block(4.24, 5.52, z, 0.11, 1.8, 3.5, 0x61767b);
+    block(5.75, 7.41, z, 3.61, 0.26, 4.4, white);
+  }
+  for (let z of [-3.05, 7.57]) {
+    item("soap", 5.66, 1.14, z - 0.075);
+    block(
+      5.66,
+      1.092,
+      z - 0.075,
+      0.09,
+      0.178,
+      0.076,
+      0xf0f5ee,
+      plain,
+      0,
+      0,
+      round,
+    );
+    block(5.66, 1.206, z - 0.075, 0.032, 0.07, 0.034, metal);
+    block(5.634, 1.24, z - 0.075, 0.094, 0.016, 0.021, white);
+  }
+  for (let z of [1.24, 1.56, 1.96]) {
+    item("rag", 7.42, 1, z);
+    block(7.43, 0.981, z, 0.079, 0.41, 0.215, z < 1.4 ? 0x935580 : 0x647cac);
+    block(7.43, 1.177, z, 0.14, 0.039, 0.21, 0x9596bf);
+  }
+  for (const [u, v] of [
+    [11.8, -10],
+    [12.8, -4],
+    [11.9, 3],
+    [9.8, -1.9],
+    [13.1, 7.2],
+    [12.2, 23],
+  ]) {
+    obj = null;
+    block(u, -4.1, v, 0.31, 6.9, 0.31, 0x70553a, plain, 0, 0, round);
+    for (let i = 0; i < 32; i++) {
+      const t = 2.4 * i + u,
+        r = 1.96 * Math.sqrt(i / 32),
+        h =
+          0.45 + Math.sin(v * 0.53) * 0.69 + Math.cos(i * 4) * 0.37 - 0.049 * i;
+      block(
+        u + Math.cos(t) * r,
+        h,
+        v + Math.sin(t) * r,
+        1.35 + 0.29 * Math.cos(i),
+        1.12,
+        1.69,
+        [0x6d993e, 0x93b854, 0x668748, 0xa4bb51, 0x62823a][i % 5],
+        plain,
+        t,
+        0.2 * Math.cos(i),
+        foliage(),
+      );
+    }
+  }
+  item("courtyard", 11, -7.52, 5);
+  block(11, -7.535, 3, 7, 0.062, 12, 0x88916f);
+  for (let k = 0; k < 3; k++) {
+    const y = 0.24 - 3.3 * k;
+    for (let i = -4; i <= 5; i++) {
+      const z = i * 4.4;
+      obj = null;
+      block(15.91, y + 0.2, z, 0.32, 3.3, 0.29, i % 3 ? 0xaca89f : 0xb27866);
+      block(15.92, y + 0.6, z + 2, 0.15, 0.9, 4.2, 0x88999c);
+      for (let j = 0; j < 3; j++)
+        block(15.79, y + 0.35 * j, z + 2, 0.045, 0.04, 4.1, metal);
+      if (i % 2) {
+        item("outdoorUnit", 15.5, y - 0.42, z + 1);
+        block(15.55, y - 0.42, z + 1, 0.47, 0.56, 0.8, white);
+        block(15.29, y - 0.42, z + 1, 0.05, 0.41, 0.41, 0x51545b);
+      }
+    }
+  }
+}
+
 bake();
 </script><script>"use strict";
 // 角色面向本地 -Z，肢體以肩、髖、膝為旋轉中心。
@@ -1717,7 +3257,7 @@ function createPupil(female) {
     ink = 0x272940,
     skin = 0xffc292,
     sole = 0xfffbec,
-    shirt = female ? 0xffbfd2 : 0xffd661,
+    shirt = female ? 0xffbfd2 : 0xffd12d,
     bag = female ? 0xc388bd : 0x3675be,
     pocket = female ? 0xe59ecd : 0x77c9fa;
   const sphere = new T.SphereGeometry(0.5, 24, 16),
@@ -1890,10 +3430,12 @@ function createPupil(female) {
       knee = group(leg, 0, -0.214);
     arm.rotation.z = s * 0.135;
     shape(arm, skin, 0, -0.19, 0, 0.092, 0.261, 0.101);
+    soft(arm, ink, 0, -0.111, 0, 0.146, 0.023, 0.17, 0.009);
     soft(arm, shirt, 0, -0.047, 0, 0.145, 0.18, 0.171, 0.06);
     shape(arm, skin, 0, -0.302, 0, 0.107, 0.122, 0.118);
     soft(leg, ink, 0, -0.095, 0, 0.139, 0.28, 0.16, 0.063);
-    soft(knee, ink, 0, -0.087, 0, 0.129, 0.253, 0.143, 0.055);
+    shape(knee, skin, 0, -0.072, 0, 0.116, 0.215, 0.132);
+    soft(knee, ink, 0, -0.149, 0, 0.12, 0.084, 0.14, 0.025);
     soft(knee, sole, 0, -0.208, -0.027, 0.145, 0.122, 0.22, 0.054);
     soft(knee, 0xdfdfdc, 0, -0.252, -0.027, 0.15, 0.044, 0.225, 0.021);
     soft(knee, bag, 0, -0.202, 0.08, 0.076, 0.039, 0.014, 0.006);
@@ -2017,11 +3559,13 @@ function followCam(dt) {
   for (let d = 0.035; d <= max; d += 0.035) {
     const u = p.x + sx * d,
       v = p.z + sz * d;
+    const inRoom = u < 4.34 && Math.abs(v) <= 4.87;
     if (
-      u < -3.62 ||
-      u > 5.76 ||
-      Math.abs(v) > 4.87 ||
-      (Math.abs(u - 4) < 0.34 && (Math.abs(v) < 3.69 || Math.abs(v) > 4.57)) ||
+      (!inRoom && !free(u, v)) ||
+      (inRoom && u < -3.62) ||
+      (inRoom &&
+        Math.abs(u - 4) < 0.34 &&
+        (Math.abs(v) < 3.69 || Math.abs(v) > 4.57)) ||
       doorBlocks(u, v) ||
       (Math.abs(u - 0.15) < 1.14 && v < -4.11) ||
       (u < -3.15 && v < -3.18) ||
@@ -2059,6 +3603,20 @@ const spots = {
   教室後方: [0.7, 3.98, 0.09, 0.14],
   窗戶旁: [-3.43, 0.4, -1.04, 0.13],
   教室中央: [0.67, 0, 0.14, 0.1],
+  走廊前門外: [4.75, -2.3, -0.55, 0.08],
+  導師辦公室外: [5.2, 4.3, 2.75, 0.05],
+  廁所前空地: [8.25, 13.48, 3.14, 0.1],
+  外側走道: [6.79, -1.9, 3.14, 0.13],
+  鏡子前: [6.76, 14.47, Math.PI, 0.17],
+  飲水機旁: [4.51, 17.12, -1.57, 0.38],
+  電梯前: [1.07, 13.47, Math.PI, 0.11],
+  往804走廊: [-0.85, 14.3, 1.57, 0.1],
+  往806走廊: [4.94, -8.38, 0, 0.05],
+  辦公室窗台: [5.56, 8.6, 1.84, 0.51],
+  社大旗幟: [4.62, 16.37, -2.62, 0.11],
+  社大辦公室前: [4.89, 20.94, 3.14, 0.1],
+  中庭樹景: [6.84, 8.85, -0.57, 0.23],
+  遠眺空橋: [9.93, 14.6, -1.57, 0.69],
 };
 const place = $("#place"),
   hint = $("footer"),
@@ -2084,7 +3642,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function resize() {
   cam.aspect = innerWidth / innerHeight;
   cam.fov = cam.aspect < 1 ? 79 : 67;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.55));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 0.85 : 1.55));
   renderer.setSize(innerWidth, innerHeight);
   cam.updateProjectionMatrix();
   if (over) fit();
@@ -2121,13 +3679,31 @@ function perspective(value) {
     el = 0.93;
     aim.set(0, 0.72, 0);
   }
-  for (let k of ["roof", "outside", "front", "rear", "west", "east"])
+  for (let k of ["roof", "outside", "front", "rear", "west", "east", "hall"])
     layers[k].visible = !over;
   scene.background.set(over ? 0xd3e2e0 : 0xd9edfa);
   dirty = true;
 }
 function go(name = "教室前門") {
-  if (["導師辦公桌", "教學螢幕", "窗邊書櫃", "資源回收區"].includes(name))
+  clearTimeout(timer);
+  err.hidden = true;
+  if (
+    [
+      "導師辦公桌",
+      "教學螢幕",
+      "窗邊書櫃",
+      "資源回收區",
+      "飲水機旁",
+      "電梯前",
+      "遠眺空橋",
+      "往806走廊",
+      "辦公室窗台",
+      "社大旗幟",
+      "社大辦公室前",
+      "中庭樹景",
+      "往804走廊",
+    ].includes(name)
+  )
     third = false;
   [x, z, yaw, pitch] = spots[name];
   seated = null;
@@ -2167,15 +3743,31 @@ $("#full").onclick = async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
   } catch {
-    notice("瀏覽器不允許全螢幕，請在獨立分頁開啟。");
+    notice(["請在獨立分頁開啟全螢幕。", "Open a new tab for full screen."]);
   }
 };
 let timer;
-function notice(s) {
-  err.textContent = s;
+function notice(pair, hold = false) {
+  const [zh, en] = pair;
+  const line = document.createElement("span"),
+    subtitle = document.createElement("span");
+  line.textContent = zh;
+  subtitle.textContent = en;
+  subtitle.lang = "en";
+  err.replaceChildren(line, subtitle);
+  if (hold) {
+    const badge = document.createElement("small");
+    badge.textContent = "休息 10 秒 · Wait 10 seconds";
+    err.append(badge);
+  }
   err.hidden = false;
   clearTimeout(timer);
-  timer = setTimeout(() => (err.hidden = true), 2700);
+  timer = setTimeout(
+    () => {
+      err.hidden = true;
+    },
+    hold ? 3900 : 3000,
+  );
 }
 // 俯瞰時自動移除鏡頭前方的牆面。
 function camera(dt = 0.016) {
@@ -2244,6 +3836,7 @@ function move(dt) {
     nz = z + step * (v * Math.cos(yaw) - u * Math.sin(yaw));
   if (free(nx, z)) x = nx;
   if (free(x, nz)) z = nz;
+  if (nx !== x || nz !== z) hallCheck(nx, nz);
   travel += Math.hypot(x - ox, z - oz);
   if (travel > 0.0001) heading = Math.atan2(ox - x, oz - z) - yaw;
   dirty = true;
@@ -2291,9 +3884,177 @@ function pan(u, v) {
   aim.z = clamp(aim.z - k * (v * Math.cos(az) - u * Math.sin(az)), -6, 6);
 }
 canvas.oncontextmenu = (e) => e.preventDefault();
+function startFill(id) {
+  if (fillId !== null || !allow("pump", "pump", 400)) return;
+  fillId = id;
+  pump.visible = dirty = true;
+  clearTimeout(startFill.timer);
+  startFill.timer = setTimeout(() => releaseFill(), 10000);
+}
+function releaseFill(e) {
+  if (!e || e.pointerId === fillId) {
+    fillId = null;
+    pump.visible = false;
+    dirty = true;
+  }
+}
+for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+  window.addEventListener(event, releaseFill, true);
+window.addEventListener("blur", () => releaseFill());
+function bindFill(b) {
+  b.onpointerdown = (e) => {
+    b.setPointerCapture(e.pointerId);
+    startFill(e.pointerId);
+  };
+  b.onkeydown = (e) => {
+    if (e.code === "Space" && !e.repeat) startFill(-1);
+  };
+  b.onkeyup = b.onblur = () => releaseFill();
+}
+let rings = 0,
+  ringLast = -1e5;
+function ringLift() {
+  const now = performance.now();
+  if (now - ringLast > 4000) rings = 0;
+  ringLast = now;
+  if (rings >= 5) return;
+  const broken = ++rings === 5;
+  liftDisplay.material.color.set(broken ? 0xff3527 : 0xffc854);
+  dirty = true;
+  notice(
+    broken
+      ? ["電梯也想休息一下。", "Out of service. I need a break!"]
+      : nextHint("lift"),
+  );
+  clearTimeout(ringLift.t);
+  ringLift.t = setTimeout(
+    () => {
+      liftDisplay.material.color.set(0x299578);
+      dirty = true;
+    },
+    broken ? 4000 : 850,
+  );
+}
+function animateFlow(t) {
+  for (const w of streams)
+    if (w.on) {
+      w.ring.scale.setScalar(0.44 + (t % 760) / 760);
+      w.jet.scale.x = 0.021 + 0.004 * Math.sin(t * 0.024);
+      dirty = true;
+    }
+  if (pump.visible) {
+    pump.scale.x = 0.022 + 0.004 * Math.sin(t * 0.032);
+    dirty = true;
+  }
+}
+// 由鏡後的虛擬眼睛建立非對稱視錐，近裁切面就在鏡面
+let admiring = 0;
+function reflect(t) {
+  let looking = false;
+  for (const m of mirrors) {
+    const face = m.face,
+      c = cam.position,
+      d = face.position.z - c.z;
+    if (
+      !reflectOn ||
+      over ||
+      d < 0.12 ||
+      d > 5 ||
+      Math.abs(x - face.position.x) > 2.1 ||
+      Math.cos(yaw) > -0.1
+    ) {
+      if (face.material.map) {
+        face.material.map = null;
+        face.material.color.set(0xa7c7d1);
+        face.material.needsUpdate = true;
+      }
+      continue;
+    }
+    if (
+      Math.abs(x - face.position.x) < 0.65 &&
+      z > 13.5 &&
+      Math.cos(yaw) < -0.65
+    )
+      looking = true;
+    if (!m.rt) {
+      m.rt = new T.WebGLRenderTarget(low ? 192 : 448, low ? 192 : 448);
+      m.rt.texture.colorSpace = T.SRGBColorSpace;
+    }
+    const rc = m.cam,
+      l = face.position.x - c.x,
+      b = face.position.y - c.y;
+    rc.position.set(c.x, c.y, face.position.z + d);
+    rc.projectionMatrix.makePerspective(
+      l - m.w / 2,
+      l + m.w / 2,
+      b + 0.575,
+      b - 0.575,
+      d,
+      64,
+    );
+    rc.projectionMatrixInverse.copy(rc.projectionMatrix).invert();
+    const a = pupils[choice],
+      old = a.root.visible;
+    if (!third) {
+      a.root.position.set(x, 0, z);
+      a.root.rotation.y = yaw;
+      a.pose(t / 1000, 0, 0, false, 0);
+    }
+    a.root.visible = true;
+    mirrors.forEach((v) => (v.face.visible = false));
+    renderer.setRenderTarget(m.rt);
+    renderer.render(scene, rc);
+    renderer.setRenderTarget(null);
+    mirrors.forEach((v) => (v.face.visible = true));
+    a.root.visible = old;
+    if (!face.material.map) {
+      face.material.map = m.rt.texture;
+      face.material.color.set(0xf5ffff);
+      face.material.needsUpdate = true;
+    }
+  }
+  if (looking && !admiring) {
+    admiring = setTimeout(() => {
+      if (
+        !over &&
+        reflectOn &&
+        z > 13.5 &&
+        Math.cos(yaw) < -0.65 &&
+        card.hidden
+      )
+        notice(["今天看起來很不錯！", "You look great today!"]);
+    }, 8000);
+  }
+  if (!looking) {
+    clearTimeout(admiring);
+    admiring = 0;
+  }
+}
+const quality = $("#quality");
+function showQuality() {
+  quality.textContent = "鏡面反射　" + (reflectOn ? "開" : "關");
+  dirty = true;
+}
+quality.onclick = () => {
+  reflectOn = !reflectOn;
+  showQuality();
+};
+showQuality();
+
 canvas.onpointerdown = (e) => {
   document.activeElement.blur();
   canvas.setPointerCapture(e.pointerId);
+  if (
+    !mode &&
+    !over &&
+    z > 12 &&
+    !document.body.matches(".game-on,.pos-on") &&
+    e.button === 0 &&
+    hit(e.clientX, e.clientY)?.id === "fountain"
+  ) {
+    startFill(e.pointerId);
+    return;
+  }
   pointers.set(e.pointerId, {
     x: e.clientX,
     y: e.clientY,
@@ -2345,9 +4106,22 @@ function hit(u, v) {
   if (third && !over && ray.intersectObject(pupils[choice].root, true).length)
     return;
   for (const h of ray.intersectObjects(pieces, false)) {
+    if (!h.object.visible) continue;
     let d = h.object.userData,
       a = d.list ? d.list[h.instanceId].obj : d.obj;
-    if (a && layers[a.layer].visible) return a;
+    if (a && layers[a.layer].visible) {
+      if (
+        a.layer === "hall" &&
+        (a.water ||
+          a.id === "fountain" ||
+          a.id === "liftButton" ||
+          a.id === "elevator") &&
+        a.at.z < -9
+      )
+        return;
+      return a;
+    }
+    if (!a && h.object.parent === layers.hall && layers.hall.visible) return;
   }
 }
 canvas.onpointerup = (e) => {
@@ -2378,6 +4152,8 @@ function pick(a) {
     )
       reachTime = 0.58;
     if (a.door) return toggleDoor(a);
+    if (a.id === "elevator" || a.id === "liftButton") return ringLift();
+    if (a.water) return toggleWater(a);
     operate(a.id);
   }
 }
@@ -2388,8 +4164,10 @@ function tick(t) {
   move(dt);
   equip(dt);
   animatePupil(t, dt);
+  animateFlow(t);
   if (dirty) {
     camera(dt);
+    reflect(t);
     renderer.render(scene, cam);
     renderLabels(t);
     dirty = false;
@@ -2441,6 +4219,11 @@ function actionText(id) {
       : "開啟風扇";
 }
 operate = (id) => {
+  if (
+    ["lightSwitch", "fanSwitch", "screen"].includes(id) &&
+    !allow(id, id, { lightSwitch: 1000, fanSwitch: 1500, screen: 2400 }[id])
+  )
+    return;
   if (id === "lightSwitch") lit = !lit;
   else if (id === "fanSwitch") spinning = !spinning;
   else if (id === "screen") setPower(!powered);
@@ -2476,9 +4259,48 @@ equip = (dt) => {
 $("#extra").innerHTML =
   "<p>點前方觸控螢幕或右上角的螢幕鍵開關機。開機後顯示裝置時間和英文問候。</p>" +
   "<p>前後門內側的白色開關都能控制電燈。兩門間柱子上的藍色開關控制吊扇和壁扇。</p>" +
-  "<p>點前門或後門可以開門、關門（門往教室內開）。</p>";
+  "<p>點前門或後門可以開門、關門（門往教室內開）。</p>" +
+  "<p>開門走出去是走廊：可以走到前門外的洗手台、拖把平台、導師辦公室外面和廁所前空地。立著告示牌的地方還沒開放。</p>" +
+  "<p>點走廊上的洗手台或水龍頭可以開水、關水。</p>";
 </script><script>// 物件 ID: [英文名稱, 中文意思, 英文例句]
 const words = {
+  windowsill: ["windowsill", "窗台", "The windowsill is below the window."],
+  jar: ["bottle", "瓶子", "There is a bottle on the windowsill."],
+  banner: [
+    "banner",
+    "直立式宣傳旗",
+    "The green banner is next to the drinking fountain.",
+  ],
+  flagpole: ["flagpole", "旗桿", "The banner is on a white flagpole."],
+  outdoorUnit: [
+    "outdoor unit",
+    "冷氣室外機",
+    "The outdoor unit is above the railing.",
+  ],
+  field: ["field", "田地", "I can see a field from the hallway."],
+  staircase: ["staircase", "樓梯", "The staircase is behind the railing."],
+  elevator: ["elevator", "電梯", "The elevator is between the two staircases."],
+  liftButton: ["elevator button", "電梯按鈕", "Press the elevator button."],
+  mirror: ["mirror", "鏡子", "I can see myself in the mirror."],
+  beam: ["beam", "橫梁", "The beam is above the pillars."],
+  step: ["step", "階梯", "Watch your step."],
+  handrail: ["handrail", "扶手", "Hold the handrail on the stairs."],
+  soap: ["hand soap", "洗手乳", "Use hand soap to wash your hands."],
+  rag: ["rag", "抹布", "The rag is on the railing."],
+  drainpipe: ["drainpipe", "排水管", "The drainpipe is next to the pillar."],
+  courtyard: ["courtyard", "中庭", "There are trees in the courtyard."],
+  solar: ["solar panel", "太陽能板", "There are solar panels on the roof."],
+  hydrant: [
+    "fire hose cabinet",
+    "消防箱",
+    "The fire hose cabinet is across from the elevator.",
+  ],
+  college: [
+    "community college",
+    "社區大學",
+    "The community college office is at the end of the hallway.",
+  ],
+
   ac: ["air conditioner", "冷氣機", "The air conditioner is above the window."],
   desk: ["desk", "課桌", "There is a book on the desk."],
   chair: ["chair", "椅子", "Please sit on the chair."],
@@ -2551,6 +4373,43 @@ const words = {
   bag: ["schoolbag", "書包", "My schoolbag is next to my desk."],
   book: ["book", "書本", "Open your book to page ten."],
   jacket: ["jacket", "外套", "My jacket is on the chair."],
+  hallway: ["hallway", "走廊", "Don't run in the hallway."],
+  classSign: [
+    "Classroom 805",
+    "805 教室",
+    "Classroom 805 is next to the teachers' office.",
+  ],
+  classroom: ["classroom", "教室", "Classroom 806 is next to Classroom 805."],
+  sink: ["sink", "洗手台", "Wash your hands at the sink."],
+  faucet: ["faucet", "水龍頭", "Please turn off the faucet."],
+  mop: ["mop", "拖把", "Use the mop to clean the floor."],
+  bucket: ["bucket", "水桶", "There is water in the red bucket."],
+  railing: ["railing", "欄杆", "Don't climb the railing."],
+  pillar: ["pillar", "柱子", "The pillar is next to the sink."],
+  teachersOffice: [
+    "teachers' office",
+    "導師辦公室",
+    "The teachers' office is next to Classroom 805.",
+  ],
+  table: ["table", "桌子", "The small table is next to the sink."],
+  boysRestroom: [
+    "boys' restroom",
+    "男廁",
+    "The boys' restroom is next to the girls' restroom.",
+  ],
+  girlsRestroom: [
+    "girls' restroom",
+    "女廁",
+    "The girls' restroom is next to the boys' restroom.",
+  ],
+  fountain: [
+    "drinking fountain",
+    "飲水機",
+    "Fill your water bottle at the drinking fountain.",
+  ],
+  stairs: ["stairs", "樓梯", "Walk down the stairs slowly."],
+  bridge: ["bridge", "空橋", "The bridge is on the second floor."],
+  notice: ["sign", "告示牌", "Read the sign before you go."],
 };
 </script><script>"use strict";
 const tags = $("#labels"),
@@ -2665,6 +4524,21 @@ study = (a) => {
       b.textContent = a.door.open ? "關門" : "開門";
     });
   }
+  if (a.id === "fountain") {
+    add("hr", "");
+    bindFill(add("button", "按住出水", () => {}));
+  }
+  if (a.id === "liftButton" || a.id === "elevator")
+    add("button", "按電梯鈕", ringLift);
+  if (a.water) {
+    add("hr", "");
+    const b = add("button", a.water.on ? "關水" : "開水", () => {
+      toggleWater(a);
+      b.textContent = a.water.on ? "關水" : "開水";
+    });
+    b.id = "tapState";
+    b.dataset.index = streams.indexOf(a.water);
+  }
   if (a.id.endsWith("Switch") || a.id === "screen") {
     const b = add("button", actionText(a.id), () => operate(a.id));
     b.id = "action";
@@ -2684,7 +4558,12 @@ renderLabels = () => {
   signature = sig;
   let candidates = [];
   for (const a of items) {
-    if (!words[a.id] || !layers[a.layer].visible) continue;
+    if (
+      !words[a.id] ||
+      !layers[a.layer].visible ||
+      (a.layer === "hall" && a.at.distanceTo(cam.position) > 8)
+    )
+      continue;
     const v = a.at.clone().project(cam);
     if (Math.abs(v.z) > 1) continue;
     const u = ((1 + v.x) * innerWidth) / 2,
@@ -2763,103 +4642,383 @@ const POS_PHRASES = [
 const POS_ROUND = 8; // 一輪幾題
 const POS_QUESTIONS = [
   {
-    t: { id: "screen" }, name: "the interactive display", zh: "互動式觸控螢幕",
-    r: [{ id: "blackboard" }], stand: [0.66, -0.6], phrase: "in front of", b: false,
+    t: { id: "screen" },
+    name: "the interactive display",
+    zh: "互動式觸控螢幕",
+    r: [{ id: "blackboard" }],
+    stand: [0.66, -0.6],
+    phrase: "in front of",
+    b: false,
     where: ["in front of the blackboard", "在黑板前面"],
-    wrong: [["behind the blackboard", "在黑板後面"], ["above the blackboard", "在黑板上方"]],
-    chunks: [["The interactive display", "互動式觸控螢幕"], ["is in front of", "在…前面"], ["the blackboard.", "黑板"]],
+    wrong: [
+      ["behind the blackboard", "在黑板後面"],
+      ["above the blackboard", "在黑板上方"],
+    ],
+    chunks: [
+      ["The interactive display", "互動式觸控螢幕"],
+      ["is in front of", "在…前面"],
+      ["the blackboard.", "黑板"],
+    ],
   },
   {
-    t: { id: "teacher" }, name: "the lectern", zh: "教師講桌",
-    r: [{ id: "screen" }], stand: [0.66, 0.6], phrase: "next to", b: false,
+    t: { id: "teacher" },
+    name: "the lectern",
+    zh: "教師講桌",
+    r: [{ id: "screen" }],
+    stand: [0.66, 0.6],
+    phrase: "next to",
+    b: false,
     where: ["next to the interactive display", "在互動式觸控螢幕旁邊"],
-    wrong: [["behind the interactive display", "在互動式觸控螢幕後面"], ["above the interactive display", "在互動式觸控螢幕上方"]],
-    chunks: [["The lectern", "教師講桌"], ["is next to", "在…旁邊"], ["the interactive display.", "互動式觸控螢幕"]],
+    wrong: [
+      ["behind the interactive display", "在互動式觸控螢幕後面"],
+      ["above the interactive display", "在互動式觸控螢幕上方"],
+    ],
+    chunks: [
+      ["The lectern", "教師講桌"],
+      ["is next to", "在…旁邊"],
+      ["the interactive display.", "互動式觸控螢幕"],
+    ],
   },
   {
-    t: { id: "blackboard" }, name: "the blackboard", zh: "黑板",
-    r: [{ id: "bulletin" }], over: true, phrase: "across from",
+    t: { id: "blackboard" },
+    name: "the blackboard",
+    zh: "黑板",
+    r: [{ id: "bulletin" }],
+    over: true,
+    phrase: "across from",
     avoid: ["the interactive display", "the lectern", "the bookshelf"],
     where: ["across from the bulletin board", "在布告欄對面"],
-    wrong: [["next to the bulletin board", "在布告欄旁邊"], ["under the bulletin board", "在布告欄下方"]],
-    chunks: [["The blackboard", "黑板"], ["is across from", "在…對面"], ["the bulletin board.", "布告欄"]],
+    wrong: [
+      ["next to the bulletin board", "在布告欄旁邊"],
+      ["under the bulletin board", "在布告欄下方"],
+    ],
+    chunks: [
+      ["The blackboard", "黑板"],
+      ["is across from", "在…對面"],
+      ["the bulletin board.", "布告欄"],
+    ],
   },
   {
-    t: { id: "bulletin" }, name: "the bulletin board", zh: "布告欄",
-    r: [{ id: "locker" }], stand: [0.66, 0.6], phrase: "above",
+    t: { id: "bulletin" },
+    name: "the bulletin board",
+    zh: "布告欄",
+    r: [{ id: "locker" }],
+    stand: [0.66, 0.6],
+    phrase: "above",
     where: ["above the lockers", "在置物櫃上方"],
-    wrong: [["under the lockers", "在置物櫃下方"], ["next to the door", "在門旁邊"]],
-    chunks: [["The bulletin board", "布告欄"], ["is above", "在…上方"], ["the lockers.", "置物櫃"]],
+    wrong: [
+      ["under the lockers", "在置物櫃下方"],
+      ["next to the door", "在門旁邊"],
+    ],
+    chunks: [
+      ["The bulletin board", "布告欄"],
+      ["is above", "在…上方"],
+      ["the lockers.", "置物櫃"],
+    ],
   },
   {
-    t: { id: "locker" }, name: "the lockers", zh: "置物櫃", plural: true,
-    r: [{ id: "bulletin" }], stand: [0.66, 0.6], phrase: "under",
+    t: { id: "locker" },
+    name: "the lockers",
+    zh: "置物櫃",
+    plural: true,
+    r: [{ id: "bulletin" }],
+    stand: [0.66, 0.6],
+    phrase: "under",
     where: ["under the bulletin board", "在布告欄下方"],
-    wrong: [["above the bulletin board", "在布告欄上方"], ["in front of the blackboard", "在黑板前面"]],
-    chunks: [["The lockers", "置物櫃"], ["are under", "在…下方"], ["the bulletin board.", "布告欄"]],
+    wrong: [
+      ["above the bulletin board", "在布告欄上方"],
+      ["in front of the blackboard", "在黑板前面"],
+    ],
+    chunks: [
+      ["The lockers", "置物櫃"],
+      ["are under", "在…下方"],
+      ["the bulletin board.", "布告欄"],
+    ],
   },
   {
-    t: { id: "dustpan" }, name: "the dustpan", zh: "畚箕",
-    r: [{ id: "trash" }, { id: "broom" }], stand: [1.4, 3.85], phrase: "between",
+    t: { id: "dustpan" },
+    name: "the dustpan",
+    zh: "畚箕",
+    r: [{ id: "trash" }, { id: "broom" }],
+    stand: [1.4, 3.85],
+    phrase: "between",
     where: ["between the trash can and the broom", "在垃圾桶和掃把之間"],
-    wrong: [["under the trash can", "在垃圾桶下方"], ["across from the broom", "在掃把對面"]],
-    chunks: [["The dustpan", "畚箕"], ["is between", "在…之間"], ["the trash can", "垃圾桶"], ["and the broom.", "和掃把"]],
+    wrong: [
+      ["under the trash can", "在垃圾桶下方"],
+      ["across from the broom", "在掃把對面"],
+    ],
+    chunks: [
+      ["The dustpan", "畚箕"],
+      ["is between", "在…之間"],
+      ["the trash can", "垃圾桶"],
+      ["and the broom.", "和掃把"],
+    ],
   },
   {
-    t: { id: "trash" }, name: "the trash can", zh: "垃圾桶",
-    r: [{ id: "locker", near: [1.5, 4.45] }], stand: [0.66, 1.5], phrase: "next to", b: false,
+    t: { id: "trash" },
+    name: "the trash can",
+    zh: "垃圾桶",
+    r: [{ id: "locker", near: [1.5, 4.45] }],
+    stand: [0.66, 1.5],
+    phrase: "next to",
+    b: false,
     where: ["next to the lockers", "在置物櫃旁邊"],
-    wrong: [["above the lockers", "在置物櫃上方"], ["in front of the blackboard", "在黑板前面"]],
-    chunks: [["The trash can", "垃圾桶"], ["is next to", "在…旁邊"], ["the lockers.", "置物櫃"]],
+    wrong: [
+      ["above the lockers", "在置物櫃上方"],
+      ["in front of the blackboard", "在黑板前面"],
+    ],
+    chunks: [
+      ["The trash can", "垃圾桶"],
+      ["is next to", "在…旁邊"],
+      ["the lockers.", "置物櫃"],
+    ],
   },
   {
-    t: { id: "panel" }, name: "the electrical panel", zh: "配電箱",
-    r: [{ id: "recycling" }], stand: [-0.66, 0.6], phrase: "above",
+    t: { id: "panel" },
+    name: "the electrical panel",
+    zh: "配電箱",
+    r: [{ id: "recycling" }],
+    stand: [-0.66, 0.6],
+    phrase: "above",
     where: ["above the recycling bins", "在資源回收桶上方"],
-    wrong: [["under the recycling bins", "在資源回收桶下方"], ["next to the blackboard", "在黑板旁邊"]],
-    chunks: [["The electrical panel", "配電箱"], ["is above", "在…上方"], ["the recycling bins.", "資源回收桶"]],
+    wrong: [
+      ["under the recycling bins", "在資源回收桶下方"],
+      ["next to the blackboard", "在黑板旁邊"],
+    ],
+    chunks: [
+      ["The electrical panel", "配電箱"],
+      ["is above", "在…上方"],
+      ["the recycling bins.", "資源回收桶"],
+    ],
   },
   {
-    t: { id: "recycling" }, name: "the recycling bins", zh: "資源回收桶", plural: true,
-    r: [{ id: "panel" }], stand: [-0.66, 0.6], phrase: "under",
+    t: { id: "recycling" },
+    name: "the recycling bins",
+    zh: "資源回收桶",
+    plural: true,
+    r: [{ id: "panel" }],
+    stand: [-0.66, 0.6],
+    phrase: "under",
     where: ["under the electrical panel", "在配電箱下方"],
-    wrong: [["above the electrical panel", "在配電箱上方"], ["next to the teacher's desk", "在導師辦公桌旁邊"]],
-    chunks: [["The recycling bins", "資源回收桶"], ["are under", "在…下方"], ["the electrical panel.", "配電箱"]],
+    wrong: [
+      ["above the electrical panel", "在配電箱上方"],
+      ["next to the teacher's desk", "在導師辦公桌旁邊"],
+    ],
+    chunks: [
+      ["The recycling bins", "資源回收桶"],
+      ["are under", "在…下方"],
+      ["the electrical panel.", "配電箱"],
+    ],
   },
   {
-    t: { id: "bookshelf", near: [-3.3, -4] }, name: "the bookshelf", zh: "書架",
-    r: [], stand: [0.66, -1.3], phrase: "in the corner of", b: false,
+    t: { id: "bookshelf", near: [-3.3, -4] },
+    name: "the bookshelf",
+    zh: "書架",
+    r: [],
+    stand: [0.66, -1.3],
+    phrase: "in the corner of",
+    b: false,
     where: ["in the corner of the classroom", "在教室的角落"],
-    wrong: [["on the teacher's desk", "在導師辦公桌上"], ["under the blackboard", "在黑板下方"]],
-    chunks: [["The bookshelf", "書架"], ["is in the corner of", "在…的角落"], ["the classroom.", "教室"]],
+    wrong: [
+      ["on the teacher's desk", "在導師辦公桌上"],
+      ["under the blackboard", "在黑板下方"],
+    ],
+    chunks: [
+      ["The bookshelf", "書架"],
+      ["is in the corner of", "在…的角落"],
+      ["the classroom.", "教室"],
+    ],
   },
   {
-    t: { id: "ac", near: [-3.7, -2.27] }, name: "the air conditioner", zh: "冷氣機",
-    r: [{ id: "window", near: [-4, -2.2] }], stand: [1.98, -0.6], phrase: "above",
+    t: { id: "ac", near: [-3.7, -2.27] },
+    name: "the air conditioner",
+    zh: "冷氣機",
+    r: [{ id: "window", near: [-4, -2.2] }],
+    stand: [1.98, -0.6],
+    phrase: "above",
     where: ["above the window", "在窗戶上方"],
-    wrong: [["under the window", "在窗戶下方"], ["next to the trash can", "在垃圾桶旁邊"]],
-    chunks: [["The air conditioner", "冷氣機"], ["is above", "在…上方"], ["the window.", "窗戶"]],
+    wrong: [
+      ["under the window", "在窗戶下方"],
+      ["next to the trash can", "在垃圾桶旁邊"],
+    ],
+    chunks: [
+      ["The air conditioner", "冷氣機"],
+      ["is above", "在…上方"],
+      ["the window.", "窗戶"],
+    ],
   },
   {
-    t: { id: "wallfan" }, name: "the wall fan", zh: "壁掛式電風扇",
-    r: [{ id: "fanSwitch" }], stand: [-1.98, 0.3], phrase: "above",
+    t: { id: "wallfan" },
+    name: "the wall fan",
+    zh: "壁掛式電風扇",
+    r: [{ id: "fanSwitch" }],
+    stand: [-1.98, 0.3],
+    phrase: "above",
     where: ["above the fan switch", "在電風扇開關上方"],
-    wrong: [["under the fan switch", "在電風扇開關下方"], ["next to the bookshelf", "在書架旁邊"]],
-    chunks: [["The wall fan", "壁掛式電風扇"], ["is above", "在…上方"], ["the fan switch.", "電風扇開關"]],
+    wrong: [
+      ["under the fan switch", "在電風扇開關下方"],
+      ["next to the bookshelf", "在書架旁邊"],
+    ],
+    chunks: [
+      ["The wall fan", "壁掛式電風扇"],
+      ["is above", "在…上方"],
+      ["the fan switch.", "電風扇開關"],
+    ],
   },
   {
-    t: { id: "office" }, name: "the teacher's desk", zh: "導師辦公桌",
-    r: [{ id: "door", near: [4.5, 4.7] }], stand: [0.66, 0.9], phrase: "near", b: false,
+    t: { id: "office" },
+    name: "the teacher's desk",
+    zh: "導師辦公桌",
+    r: [{ id: "door", near: [4.5, 4.7] }],
+    stand: [0.66, 0.9],
+    phrase: "near",
+    b: false,
     where: ["near the back door", "在後門附近"],
-    wrong: [["near the blackboard", "在黑板附近"], ["under the window", "在窗戶下方"]],
-    chunks: [["The teacher's desk", "導師辦公桌"], ["is near", "在…附近"], ["the back door.", "後門"]],
+    wrong: [
+      ["near the blackboard", "在黑板附近"],
+      ["under the window", "在窗戶下方"],
+    ],
+    chunks: [
+      ["The teacher's desk", "導師辦公桌"],
+      ["is near", "在…附近"],
+      ["the back door.", "後門"],
+    ],
   },
   {
-    t: { id: "lightSwitch", near: [3.84, -3.38] }, name: "the light switch", zh: "電燈開關",
-    r: [{ id: "door", near: [4.5, -4.7] }], stand: [0.66, -1.4], phrase: "next to", b: false,
+    t: { id: "lightSwitch", near: [3.84, -3.38] },
+    name: "the light switch",
+    zh: "電燈開關",
+    r: [{ id: "door", near: [4.5, -4.7] }],
+    stand: [0.66, -1.4],
+    phrase: "next to",
+    b: false,
     where: ["next to the front door", "在前門旁邊"],
-    wrong: [["on the ceiling", "在天花板上"], ["under the teacher's desk", "在導師辦公桌下方"]],
-    chunks: [["The light switch", "電燈開關"], ["is next to", "在…旁邊"], ["the front door.", "前門"]],
+    wrong: [
+      ["on the ceiling", "在天花板上"],
+      ["under the teacher's desk", "在導師辦公桌下方"],
+    ],
+    chunks: [
+      ["The light switch", "電燈開關"],
+      ["is next to", "在…旁邊"],
+      ["the front door.", "前門"],
+    ],
+  },
+  // ----- 走廊上的題目（2026-12 加入）-----
+  {
+    t: { id: "teachersOffice" },
+    name: "the teachers' office",
+    zh: "導師辦公室",
+    r: [{ id: "classSign" }],
+    stand: [5.0, -7.0],
+    phrase: "next to",
+    b: false,
+    where: ["next to Classroom 805", "在 805 教室旁邊"],
+    wrong: [
+      ["across from Classroom 805", "在 805 教室對面"],
+      ["above Classroom 805", "在 805 教室上方"],
+    ],
+    chunks: [
+      ["The teachers' office", "導師辦公室"],
+      ["is next to", "在…旁邊"],
+      ["Classroom 805.", "805 教室"],
+    ],
+  },
+  {
+    t: { id: "sink", near: [5.65, -4.1] },
+    name: "the sink",
+    zh: "洗手台",
+    r: [{ id: "classSign" }],
+    stand: [4.75, 0.5],
+    phrase: "in front of",
+    b: false,
+    where: ["in front of Classroom 805", "在 805 教室前面"],
+    wrong: [
+      ["behind Classroom 805", "在 805 教室後面"],
+      ["inside Classroom 805", "在 805 教室裡面"],
+    ],
+    chunks: [
+      ["The sink", "洗手台"],
+      ["is in front of", "在…前面"],
+      ["Classroom 805.", "805 教室"],
+    ],
+  },
+  {
+    t: { id: "mop" },
+    name: "the mops",
+    zh: "拖把",
+    plural: true,
+    r: [{ id: "sink", near: [5.65, -4.1] }],
+    stand: [5.09, -1.28],
+    phrase: "near",
+    b: false,
+    where: ["near the sink", "在洗手台附近"],
+    wrong: [
+      ["on the ceiling", "在天花板上"],
+      ["across from the teachers' office", "在導師辦公室對面"],
+    ],
+    chunks: [
+      ["The mops", "拖把"],
+      ["are near", "在…附近"],
+      ["the sink.", "洗手台"],
+    ],
+  },
+  {
+    t: { id: "bucket", near: [5.5,6.55] },
+    name: "the buckets",
+    zh: "水桶",
+    plural: true,
+    r: [{ id: "sink", near: [5.65,6.57] }],
+    stand:[4.65,8.54],
+    phrase: "under",
+    b: false,
+    where: ["under the sink", "在洗手台下方"],
+    wrong: [
+      ["above the sink", "在洗手台上方"],
+      ["next to the stairs", "在樓梯旁邊"],
+    ],
+    chunks: [
+      ["The buckets", "水桶"],
+      ["are under", "在…下方"],
+      ["the sink.", "洗手台"],
+    ],
+  },
+  {
+    t: { id: "sink", near: [9.72, 15.69] },
+    name: "the sink",
+    zh: "洗手台",
+    r: [{ id: "boysRestroom" }],
+    stand: [8.6, 13.5],
+    phrase: "next to",
+    b: false,
+    where: ["next to the boys' restroom", "在男廁旁邊"],
+    wrong: [
+      ["across from the boys' restroom", "在男廁對面"],
+      ["above the boys' restroom", "在男廁上方"],
+    ],
+    chunks: [
+      ["The sink", "洗手台"],
+      ["is next to", "在…旁邊"],
+      ["the boys' restroom.", "男廁"],
+    ],
+  },
+  {
+    t: { id: "fountain" },
+    name: "the drinking fountain",
+    zh: "飲水機",
+    r: [{ id: "girlsRestroom", near: [6.0, 18.3] }],
+    stand: [4.6, 19.9],
+    phrase: "next to",
+    b: false,
+    where: ["next to the girls' restroom", "在女廁旁邊"],
+    wrong: [
+      ["next to the bridge", "在空橋旁邊"],
+      ["in front of Classroom 805", "在 805 教室前面"],
+    ],
+    chunks: [
+      ["The drinking fountain", "飲水機"],
+      ["is next to", "在…旁邊"],
+      ["the girls' restroom.", "女廁"],
+    ],
   },
 ];
 // 每題的中文標籤：英文全名對中文
@@ -2867,9 +5026,19 @@ const posZh = {};
 for (const q of POS_QUESTIONS) posZh[q.name] = q.zh;
 
 const pq = {
-  box: null, on: false, list: [], i: 0, score: 0, q: null, type: "A",
-  choices: [], answered: false, marks: new Map(), history: [],
-  ms: 0, t0: null, // 作答時間：只算題目出現到按下答案，看解答的時間不算
+  box: null,
+  on: false,
+  list: [],
+  i: 0,
+  score: 0,
+  q: null,
+  type: "A",
+  choices: [],
+  answered: false,
+  marks: new Map(),
+  history: [],
+  ms: 0,
+  t0: null, // 作答時間：只算題目出現到按下答案，看解答的時間不算
 };
 // ===== 計分計時（方位題和小遊戲共用）=====
 // 名字和「這次最佳」只放在記憶體，重新整理網頁就清掉，不存在裝置裡。
@@ -2903,13 +5072,18 @@ function gScoreCard(key, main, mainText, ms, extra) {
   if (ms != null) pqEl("span", "", "　作答 " + gSec(ms) + " 秒", line);
   if (extra) pqEl("div", "g-sub", extra, card);
   const old = gameInfo.best[key];
-  const better = !old || main > old.main || (main === old.main && ms != null && ms < old.ms);
+  const better =
+    !old || main > old.main || (main === old.main && ms != null && ms < old.ms);
   if (better) gameInfo.best[key] = { main, ms, text: mainText };
   if (old)
     pqEl(
       "div",
       "g-sub",
-      better ? "比這次的最佳紀錄還好！" : "這次打開網頁後的最佳：" + old.text + (old.ms != null ? "・" + gSec(old.ms) + " 秒" : ""),
+      better
+        ? "比這次的最佳紀錄還好！"
+        : "這次打開網頁後的最佳：" +
+            old.text +
+            (old.ms != null ? "・" + gSec(old.ms) + " 秒" : ""),
       card,
     );
   return card;
@@ -2957,7 +5131,8 @@ function pqMark(next) {
 }
 function pqShow(target, refs) {
   const next = new Map();
-  if (refs) for (const s of pq.q.r) for (const a of pqObjs(s)) next.set(a, pqBlue);
+  if (refs)
+    for (const s of pq.q.r) for (const a of pqObjs(s)) next.set(a, pqBlue);
   if (target) for (const a of pqObjs(pq.q.t)) next.set(a, pqGold);
   pqMark(next);
 }
@@ -2994,8 +5169,10 @@ function pqSolve(point, get, set) {
     const h = 0.002,
       a = f([p[0] + h, p[1]]),
       b = f([p[0], p[1] + h]);
-    const j11 = (a[0] - e[0]) / h, j21 = (a[1] - e[1]) / h,
-      j12 = (b[0] - e[0]) / h, j22 = (b[1] - e[1]) / h,
+    const j11 = (a[0] - e[0]) / h,
+      j21 = (a[1] - e[1]) / h,
+      j12 = (b[0] - e[0]) / h,
+      j22 = (b[1] - e[1]) / h,
       det = j11 * j22 - j12 * j21;
     if (!isFinite(det) || Math.abs(det) < 1e-6) break;
     let d0 = (j22 * e[0] - j12 * e[1]) / det,
@@ -3011,7 +5188,9 @@ function pqFrame() {
   // 鏡頭對準目標和參考物件兩者的中間
   const tC = pqCenter(pqObjs(q.t)),
     refs = q.r.flatMap(pqObjs),
-    point = refs.length ? tC.clone().add(pqCenter(refs)).multiplyScalar(0.5) : tC;
+    point = refs.length
+      ? tC.clone().add(pqCenter(refs)).multiplyScalar(0.5)
+      : tC;
   if (q.over) {
     third = false;
     perspective(true);
@@ -3055,7 +5234,9 @@ function pqSay(text, rate = 0.9) {
     syn.cancel();
     const u = new SpeechSynthesisUtterance(text),
       voices = syn.getVoices(),
-      voice = voices.find((v) => /^en[-_]US/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
+      voice =
+        voices.find((v) => /^en[-_]US/i.test(v.lang)) ||
+        voices.find((v) => /^en/i.test(v.lang));
     if (voice) u.voice = voice;
     u.lang = voice ? voice.lang : "en-US";
     u.rate = rate;
@@ -3098,20 +5279,38 @@ function pqPick() {
     const q = pool.find((a) => a.phrase === key && !out.includes(a));
     if (q) out.push(q);
   }
-  for (const q of pool) if (out.length < POS_ROUND && !out.includes(q)) out.push(q);
-  return pqShuffle(out).map((q) => ({ q, type: q.b !== false && Math.random() < 0.4 ? "B" : "A" }));
+  for (const q of pool)
+    if (out.length < POS_ROUND && !out.includes(q)) out.push(q);
+  return pqShuffle(out).map((q) => ({
+    q,
+    type: q.b !== false && Math.random() < 0.4 ? "B" : "A",
+  }));
 }
 function pqSentence(q) {
   return q.chunks.map((c) => c[0]).join(" ");
 }
 function pqQuestionText(q, type) {
   if (type === "A")
-    return [(q.plural ? "Where are " : "Where is ") + q.name + "?", q.zh + "在哪裡？"];
+    return [
+      (q.plural ? "Where are " : "Where is ") + q.name + "?",
+      q.zh + "在哪裡？",
+    ];
   return ["What is " + q.where[0] + "?", "什麼東西" + q.where[1] + "？"];
 }
 function pqTop() {
   const top = pqEl("div", "pq-top");
-  pqEl("span", "", "第 " + (pq.i + 1) + " / " + pq.list.length + " 題　答對 " + pq.score + "　", top).append(
+  pqEl(
+    "span",
+    "",
+    "第 " +
+      (pq.i + 1) +
+      " / " +
+      pq.list.length +
+      " 題　答對 " +
+      pq.score +
+      "　",
+    top,
+  ).append(
     Object.assign(document.createElement("span"), { className: "pq-clock" }),
   );
   pqBtn("中文提示", () => pq.box.classList.toggle("zh-on"), "", top);
@@ -3124,15 +5323,27 @@ function pqIntro() {
   pqEl("span", "", "", top);
   pqBtn("✕", pqStop, "", top);
   pqEl("h2", "", "方位題");
-  pqEl("p", "", "看教室裡亮起來的東西，選出它在哪裡。黃色是要找的東西，藍色是旁邊的東西。");
+  pqEl(
+    "p",
+    "",
+    "看教室裡亮起來的東西，選出它在哪裡。黃色是要找的東西，藍色是旁邊的東西。",
+  );
   const ph = pqEl("div", "pq-phr");
   for (const [en, zh, tag] of POS_PHRASES) {
     const d = pqEl("div", "", en + "　" + zh, ph);
     if (tag) pqEl("em", "", tag, d);
   }
-  pqEl("div", "pq-note", "課本的 on the corner of 是「在街角」，教室裡用 in the corner of。");
+  pqEl(
+    "div",
+    "pq-note",
+    "課本的 on the corner of 是「在街角」，教室裡用 in the corner of。",
+  );
   gNameBox();
-  pqEl("div", "pq-note", "會計時：只算看題目到按答案的時間，看解答不算。先比答對題數，同分再比秒數。");
+  pqEl(
+    "div",
+    "pq-note",
+    "會計時：只算看題目到按答案的時間，看解答不算。先比答對題數，同分再比秒數。",
+  );
   pqBtn("開始（" + POS_ROUND + " 題）", pqStart, "pq-primary");
   pqMark(new Map());
 }
@@ -3143,7 +5354,9 @@ function pqStart() {
   pq.history = [];
   pq.ms = 0;
   clockFn = () =>
-    gSec(pq.ms + (pq.answered || pq.t0 == null ? 0 : performance.now() - pq.t0)) + " 秒";
+    gSec(
+      pq.ms + (pq.answered || pq.t0 == null ? 0 : performance.now() - pq.t0),
+    ) + " 秒";
   pqAsk();
 }
 function pqAsk() {
@@ -3159,14 +5372,25 @@ function pqAsk() {
   pqEl("div", "pq-zh", zh);
   let opts;
   if (type === "A") {
-    opts = pqShuffle([q.where, ...q.wrong].map((w, k) => ({ en: w[0], zh: w[1], ok: k === 0 })));
+    opts = pqShuffle(
+      [q.where, ...q.wrong].map((w, k) => ({
+        en: w[0],
+        zh: w[1],
+        ok: k === 0,
+      })),
+    );
   } else {
     const others = pqShuffle(
       [...new Set(POS_QUESTIONS.map((a) => a.name))].filter(
-        (n) => n !== q.name && !q.where[0].includes(n.replace("the ", "")) && !(q.avoid || []).includes(n),
+        (n) =>
+          n !== q.name &&
+          !q.where[0].includes(n.replace("the ", "")) &&
+          !(q.avoid || []).includes(n),
       ),
     ).slice(0, 2);
-    opts = pqShuffle([q.name, ...others].map((n, k) => ({ en: n, zh: posZh[n], ok: k === 0 })));
+    opts = pqShuffle(
+      [q.name, ...others].map((n, k) => ({ en: n, zh: posZh[n], ok: k === 0 })),
+    );
   }
   pq.choices = opts;
   for (const o of opts) {
@@ -3177,7 +5401,14 @@ function pqAsk() {
   }
   const row = pqEl("div", "pq-row");
   pqBtn("▶ 聽題目", () => pqSay(en), "", row);
-  pqBtn("看位置", () => { pqFrame(); }, "", row);
+  pqBtn(
+    "看位置",
+    () => {
+      pqFrame();
+    },
+    "",
+    row,
+  );
   pqEl("div", "pq-status", "");
   pq.box.scrollTop = 0;
   pqShow(type === "A", type === "B");
@@ -3204,7 +5435,13 @@ function pqAnswer(o, btn) {
   }
   const sent = pqEl("div", "pq-sent");
   q.chunks.forEach(([a, b], k) => {
-    const c = pqEl("div", "pq-chunk" + (k === 1 || (q.phrase === "between" && k === 3) ? " key" : ""), null, sent);
+    const c = pqEl(
+      "div",
+      "pq-chunk" +
+        (k === 1 || (q.phrase === "between" && k === 3) ? " key" : ""),
+      null,
+      sent,
+    );
     pqEl("b", "", a, c);
     pqEl("span", "", b, c);
   });
@@ -3212,7 +5449,12 @@ function pqAnswer(o, btn) {
   const row = pqEl("div", "pq-row");
   pqBtn("▶ 正常", () => pqSay(s, 1), "", row);
   pqBtn("▶ 慢速", () => pqSay(s, 0.68), "", row);
-  pqBtn(pq.i + 1 < pq.list.length ? "下一題" : "看結果", pqNext, "pq-primary", row);
+  pqBtn(
+    pq.i + 1 < pq.list.length ? "下一題" : "看結果",
+    pqNext,
+    "pq-primary",
+    row,
+  );
   pqEl("div", "pq-status", "");
   pq.box.scrollTop = 0;
   pqShow(true, true);
@@ -3232,8 +5474,20 @@ function pqEnd() {
   pqEl("span", "", "", top);
   pqBtn("✕", pqStop, "", top);
   pqEl("h2", "", "方位題成績");
-  gScoreCard("pos", pq.score, "答對 " + pq.score + " / " + pq.list.length + " 題", pq.ms, "先比答對題數，同分再比秒數，秒數少的贏。");
-  pqEl("p", "", pq.score === pq.list.length ? "全部答對，太厲害了！" : "把下面的句子念一念，再玩一輪會更熟。");
+  gScoreCard(
+    "pos",
+    pq.score,
+    "答對 " + pq.score + " / " + pq.list.length + " 題",
+    pq.ms,
+    "先比答對題數，同分再比秒數，秒數少的贏。",
+  );
+  pqEl(
+    "p",
+    "",
+    pq.score === pq.list.length
+      ? "全部答對，太厲害了！"
+      : "把下面的句子念一念，再玩一輪會更熟。",
+  );
   const list = pqEl("div", "pq-list");
   for (const { q } of pq.history) {
     const d = pqEl("div", "", null, list);
@@ -3281,7 +5535,7 @@ function pqStop() {
 function pqTap(a) {
   const w = words[a.id];
   if (!w) return;
-  notice(w[0] + "　" + w[1]);
+  notice([w[1],w[0]]);
   if (pq.box) pqSay(w[0]);
 }
 {
@@ -3294,7 +5548,8 @@ function pqTap(a) {
   btn.textContent = "方位題";
   $("#learn").append(btn);
   btn.onclick = () => {
-    for (const a of $("#learn").children) a.classList.toggle("active", a === btn);
+    for (const a of $("#learn").children)
+      a.classList.toggle("active", a === btn);
     pqOpen();
   };
   const baseStudy = study;
@@ -3320,10 +5575,34 @@ function pqTap(a) {
 // --- 英文尋寶：看或聽英文，在教室裡點出那個東西 ---
 // 會出題的東西（words 的代號）。不想考哪個就刪掉那一個。
 const FIND_WORDS = [
-  "blackboard", "door", "window", "curtain", "fan", "wallfan", "fanSwitch",
-  "lightSwitch", "light", "locker", "bulletin", "broom", "dustpan", "trash",
-  "recycling", "bookshelf", "office", "teacher", "screen", "bottle",
-  "pencilCase", "panel", "bag", "book", "jacket", "ac", "desk", "chair",
+  "blackboard",
+  "door",
+  "window",
+  "curtain",
+  "fan",
+  "wallfan",
+  "fanSwitch",
+  "lightSwitch",
+  "light",
+  "locker",
+  "bulletin",
+  "broom",
+  "dustpan",
+  "trash",
+  "recycling",
+  "bookshelf",
+  "office",
+  "teacher",
+  "screen",
+  "bottle",
+  "pencilCase",
+  "panel",
+  "bag",
+  "book",
+  "jacket",
+  "ac",
+  "desk",
+  "chair",
 ];
 // 難度：en 顯示英文、zh 顯示中文（三種難度都會念出英文）
 const FIND_LEVELS = [
@@ -3336,25 +5615,87 @@ const FIND_COUNTS = [5, 10]; // 一輪幾題（可選）
 // --- 找找看：東西藏在教室裡，讀英文句子把它找出來 ---
 // 藏起來的東西。name 是句子裡的寫法，plural: true 表示句子用 are。
 const HIDE_ITEMS = [
-  { id: "phone", name: "the teacher's phone", zh: "老師的手機", word: ["phone", "手機"] },
-  { id: "lunchbox", name: "my lunch box", zh: "我的便當", word: ["lunch box", "便當"] },
-  { id: "keys", name: "the classroom keys", zh: "教室的鑰匙", plural: true, word: ["keys", "鑰匙"] },
-  { id: "remote", name: "the remote control", zh: "冷氣遙控器", word: ["remote control", "遙控器"] },
+  {
+    id: "phone",
+    name: "the teacher's phone",
+    zh: "老師的手機",
+    word: ["phone", "手機"],
+  },
+  {
+    id: "lunchbox",
+    name: "my lunch box",
+    zh: "我的便當",
+    word: ["lunch box", "便當"],
+  },
+  {
+    id: "keys",
+    name: "the classroom keys",
+    zh: "教室的鑰匙",
+    plural: true,
+    word: ["keys", "鑰匙"],
+  },
+  {
+    id: "remote",
+    name: "the remote control",
+    zh: "冷氣遙控器",
+    word: ["remote control", "遙控器"],
+  },
 ];
 // 藏的地方：where 接在句子後面，zh 是中文，at 是位置 [x, 高度, z]，
 // ref 是句子裡提到的東西（按第二次「提示」會標成藍色）。
 // 要新增地方，位置要放在桌面、地板這些看得到的平面上。
 const HIDE_SPOTS = [
-  { where: "on the lectern", zh: "在講桌上", at: [-1.7, 1.26, -3.5], ref: [{ id: "teacher" }] },
-  { where: "next to the trash can", zh: "在垃圾桶旁邊", at: [2.1, 0, 4.18], ref: [{ id: "trash" }] },
-  { where: "under the blackboard", zh: "在黑板下方", at: [2.2, 0.15, -4.66], ref: [{ id: "blackboard" }] },
-  { where: "on the bookshelf near the front door", zh: "在前門附近的書架上", at: [3.08, 1.182, -4.6],
-    ref: [{ id: "bookshelf", near: [3.08, -4.63] }, { id: "door", near: [4, -4.2] }] },
-  { where: "in front of the lockers", zh: "在置物櫃前面", at: [-0.9, 0, 4.12], ref: [{ id: "locker" }] },
-  { where: "under the window", zh: "在窗戶下方", at: [-3.76, 0, 1.4], ref: [{ id: "window", near: [-4, 2.2] }] },
-  { where: "in front of the interactive display", zh: "在互動式觸控螢幕前面", at: [0.15, 0.15, -3.92], ref: [{ id: "screen" }] },
-  { where: "between the lectern and the bookshelf", zh: "在講桌和書架之間", at: [-2.78, 0.15, -3.75],
-    ref: [{ id: "teacher" }, { id: "bookshelf", near: [-3.3, -4] }] },
+  {
+    where: "on the lectern",
+    zh: "在講桌上",
+    at: [-1.7, 1.26, -3.5],
+    ref: [{ id: "teacher" }],
+  },
+  {
+    where: "next to the trash can",
+    zh: "在垃圾桶旁邊",
+    at: [2.1, 0, 4.18],
+    ref: [{ id: "trash" }],
+  },
+  {
+    where: "under the blackboard",
+    zh: "在黑板下方",
+    at: [2.2, 0.15, -4.66],
+    ref: [{ id: "blackboard" }],
+  },
+  {
+    where: "on the bookshelf near the front door",
+    zh: "在前門附近的書架上",
+    at: [3.08, 1.182, -4.6],
+    ref: [
+      { id: "bookshelf", near: [3.08, -4.63] },
+      { id: "door", near: [4, -4.2] },
+    ],
+  },
+  {
+    where: "in front of the lockers",
+    zh: "在置物櫃前面",
+    at: [-0.9, 0, 4.12],
+    ref: [{ id: "locker" }],
+  },
+  {
+    where: "under the window",
+    zh: "在窗戶下方",
+    at: [-3.76, 0, 1.4],
+    ref: [{ id: "window", near: [-4, 2.2] }],
+  },
+  {
+    where: "in front of the interactive display",
+    zh: "在互動式觸控螢幕前面",
+    at: [0.15, 0.15, -3.92],
+    ref: [{ id: "screen" }],
+  },
+  {
+    where: "between the lectern and the bookshelf",
+    zh: "在講桌和書架之間",
+    at: [-2.78, 0.15, -3.75],
+    ref: [{ id: "teacher" }, { id: "bookshelf", near: [-3.3, -4] }],
+  },
 ];
 const HIDE_ROUND = 5; // 一輪幾題
 
@@ -3362,25 +5703,98 @@ const HIDE_ROUND = 5; // 一輪幾題
 // pts 每答對一樣得幾分，sec 一輪幾秒
 const COLLECT_STYLES = [
   { key: "choice", label: "選擇", pts: 1, sec: 60, note: "從 4 個英文選 1 個" },
-  { key: "blank", label: "挖空", pts: 2, sec: 90, note: "用字母按鈕補上缺的字母" },
+  {
+    key: "blank",
+    label: "挖空",
+    pts: 2,
+    sec: 90,
+    note: "用字母按鈕補上缺的字母",
+  },
   { key: "spell", label: "全拼", pts: 3, sec: 120, note: "自己打出整個英文" },
 ];
-const COLLECT_SKIP = ["floor", "wall", "ceiling"]; // 不出題的東西
+const COLLECT_SKIP = ["field","staircase","banner","jar","flagpole","outdoorUnit","windowsill",
+  "mirror",
+  "beam",
+  "elevator",
+  "liftButton",
+  "step",
+  "handrail",
+  "soap",
+  "rag",
+  "drainpipe",
+  "courtyard",
+  "solar",
+  "hydrant",
+  "college",
+  "floor",
+  "wall",
+  "ceiling",
+  // 走廊上的東西只在教室外面，收集挑戰還是只出教室裡的
+  "hallway",
+  "classSign",
+  "classroom",
+  "sink",
+  "faucet",
+  "mop",
+  "bucket",
+  "railing",
+  "pillar",
+  "teachersOffice",
+  "table",
+  "boysRestroom",
+  "girlsRestroom",
+  "fountain",
+  "stairs",
+  "bridge",
+  "notice",
+]; // 不出題的東西
 
 // ===== 以下是程式 =====
 const G = {
-  on: false, kind: null, btn: null, marks: new Map(), props: null,
-  findLevel: "normal", findCount: 5, style: "choice",
-  list: [], i: 0, score: 0, ms: 0, t0: null, log: [], round: false,
-  tries: 0, hint: 0, busy: false, timer: 0, tick: 0,
+  on: false,
+  kind: null,
+  btn: null,
+  marks: new Map(),
+  props: null,
+  findLevel: "normal",
+  findCount: 5,
+  style: "choice",
+  list: [],
+  i: 0,
+  score: 0,
+  ms: 0,
+  t0: null,
+  log: [],
+  round: false,
+  tries: 0,
+  hint: 0,
+  busy: false,
+  timer: 0,
+  tick: 0,
 };
 const gWrong = new T.Color(0xb9a4ff); // 點錯的東西閃一下（淡紫色）
-const THE_IDS = ["floor", "wall", "ceiling", "office"];
+const THE_IDS = [
+  "floor",
+  "wall",
+  "ceiling",
+  "office",
+  "hallway",
+  "teachersOffice",
+  "boysRestroom",
+  "girlsRestroom",
+  "stairs",
+  "bridge",
+  "fountain",
+];
 const gSay = (text, rate) => pqSay(text, rate);
 // 英文名稱加冠詞：只有一個的用 the，很多個的用 a / an
 function gNoun(id) {
   const n = words[id][0];
-  if (THE_IDS.includes(id) || /'s\b/.test(n) || items.filter((a) => a.id === id).length === 1)
+  if (
+    THE_IDS.includes(id) ||
+    /'s\b/.test(n) ||
+    items.filter((a) => a.id === id).length === 1
+  )
     return "the " + n;
   return (/^[aeiou]/i.test(n) ? "an " : "a ") + n;
 }
@@ -3434,10 +5848,15 @@ function gChoose(label, list, cur, onPick) {
   pqEl("div", "g-sub", label);
   const row = pqEl("div", "g-opts");
   for (const o of list) {
-    const b = pqBtn(o.label, () => {
-      onPick(o);
-      for (const x of row.children) x.classList.toggle("on", x === b);
-    }, o.key === cur ? "on" : "", row);
+    const b = pqBtn(
+      o.label,
+      () => {
+        onPick(o);
+        for (const x of row.children) x.classList.toggle("on", x === b);
+      },
+      o.key === cur ? "on" : "",
+      row,
+    );
     if (o.note) pqEl("small", "", o.note, b);
   }
 }
@@ -3449,7 +5868,8 @@ function gStartRow(start, back) {
   return row;
 }
 // 計時：找東西的時間才算，答對後看結果的時間不算
-const gClock = () => gSec(G.ms + (G.t0 == null ? 0 : performance.now() - G.t0)) + " 秒";
+const gClock = () =>
+  gSec(G.ms + (G.t0 == null ? 0 : performance.now() - G.t0)) + " 秒";
 function gStopClock() {
   if (G.t0 != null) G.ms += performance.now() - G.t0;
   G.t0 = null;
@@ -3487,7 +5907,8 @@ function gOpen() {
   mode = 4;
   closeCard();
   tags.replaceChildren();
-  for (const b of $("#learn").children) b.classList.toggle("active", b === G.btn);
+  for (const b of $("#learn").children)
+    b.classList.toggle("active", b === G.btn);
   document.body.classList.add("game-on");
   G.on = true;
   gMenu();
@@ -3515,7 +5936,8 @@ function gMenu() {
   pqEl("h2", "", "小遊戲");
   pqEl("p", "", "在教室裡走一走、看一看，用英文找東西。三種遊戲都會計分。");
   gNameBox();
-  const game = (title, desc, fn) => pqEl("small", "", desc, pqBtn(title, fn, "g-game"));
+  const game = (title, desc, fn) =>
+    pqEl("small", "", desc, pqBtn(title, fn, "g-game"));
   game("英文尋寶", "看英文或聽英文，點出那個東西。", gFindSetup);
   game("找找看", "東西被藏起來了，讀英文句子把它找出來。", gHideSetup);
   game("收集挑戰", "限時內點教室裡的東西答題，答對就收進背包。", gCollectSetup);
@@ -3528,7 +5950,7 @@ function gTap(a) {
   if (G.kind === "collect" && G.running) return gCollectTap(a);
   const w = words[a.id];
   if (w) {
-    notice(w[0] + "　" + w[1]);
+    notice([w[1],w[0]]);
     gSay(w[0]);
   }
 }
@@ -3545,24 +5967,40 @@ function gResultRow(list, en, zh, note, say) {
 }
 
 // ===== 英文尋寶 =====
-const gLevel = () => FIND_LEVELS.find((l) => l.key === G.findLevel) || FIND_LEVELS[0];
+const gLevel = () =>
+  FIND_LEVELS.find((l) => l.key === G.findLevel) || FIND_LEVELS[0];
 function gFindSetup() {
   gEndRound();
   G.kind = "find";
   gPanel(false);
   gTopRow("英文尋寶");
   pqEl("h2", "", "英文尋寶");
-  pqEl("p", "", "看英文或聽英文，在教室裡找到那個東西，點它一下。站在哪裡點都可以，點錯了會告訴你點到的是什麼。");
+  pqEl(
+    "p",
+    "",
+    "看英文或聽英文，在教室裡找到那個東西，點它一下。站在哪裡點都可以，點錯了會告訴你點到的是什麼。",
+  );
   gChoose("難度", FIND_LEVELS, G.findLevel, (o) => (G.findLevel = o.key));
-  gChoose("題數", FIND_COUNTS.map((n) => ({ key: n, label: n + " 題" })), G.findCount, (o) => (G.findCount = o.key));
+  gChoose(
+    "題數",
+    FIND_COUNTS.map((n) => ({ key: n, label: n + " 題" })),
+    G.findCount,
+    (o) => (G.findCount = o.key),
+  );
   gNameBox();
-  pqEl("div", "pq-note", "第一次就點對、沒用提示才算答對。計時只算找東西的時間。先比答對題數，同分再比秒數。");
+  pqEl(
+    "div",
+    "pq-note",
+    "第一次就點對、沒用提示才算答對。計時只算找東西的時間。先比答對題數，同分再比秒數。",
+  );
   gStartRow(gFindStart);
 }
 function gFindStart() {
   gEndRound();
   G.kind = "find";
-  G.list = pqShuffle(FIND_WORDS.filter((id) => words[id] && items.some((a) => a.id === id))).slice(0, G.findCount);
+  G.list = pqShuffle(
+    FIND_WORDS.filter((id) => words[id] && items.some((a) => a.id === id)),
+  ).slice(0, G.findCount);
   G.i = 0;
   G.score = 0;
   G.ms = 0;
@@ -3587,8 +6025,15 @@ function gFindBar(msg, cls) {
   const id = G.target,
     lv = gLevel();
   gPanel(true);
-  gTopRow("第 " + (G.i + 1) + " / " + G.list.length + " 題　答對 " + G.score + "　", true);
-  pqEl("div", "g-prompt", lv.en || G.hint || G.busy ? gFindLine(id) : "請聽英文，找出這個東西");
+  gTopRow(
+    "第 " + (G.i + 1) + " / " + G.list.length + " 題　答對 " + G.score + "　",
+    true,
+  );
+  pqEl(
+    "div",
+    "g-prompt",
+    lv.en || G.hint || G.busy ? gFindLine(id) : "請聽英文，找出這個東西",
+  );
   if (lv.zh || G.hint || G.busy) pqEl("div", "g-sub", "找出：" + words[id][1]);
   if (msg) pqEl("div", "g-msg " + (cls || ""), msg);
   if (!G.busy) {
@@ -3632,11 +6077,21 @@ function gFindEnd() {
   gPanel(false);
   gTopRow("英文尋寶");
   pqEl("h2", "", "英文尋寶成績");
-  gScoreCard("find-" + lv.key + "-" + n, G.score, "答對 " + G.score + " / " + n + " 題", G.ms,
-    "難度：" + lv.label + "。先比答對題數，同分再比秒數，秒數少的贏。");
+  gScoreCard(
+    "find-" + lv.key + "-" + n,
+    G.score,
+    "答對 " + G.score + " / " + n + " 題",
+    G.ms,
+    "難度：" + lv.label + "。先比答對題數，同分再比秒數，秒數少的贏。",
+  );
   const list = pqEl("div", "g-list");
   for (const r of log)
-    gResultRow(list, words[r.id][0], words[r.id][1], r.ok ? "一次就找到" : r.hint ? "用了提示" : "點錯 " + r.tries + " 次");
+    gResultRow(
+      list,
+      words[r.id][0],
+      words[r.id][1],
+      r.ok ? "一次就找到" : r.hint ? "用了提示" : "點錯 " + r.tries + " 次",
+    );
   pqEl("div", "pq-status", "");
   const row = pqEl("div", "pq-row");
   pqBtn("再玩一輪", gFindStart, "pq-primary", row);
@@ -3657,7 +6112,16 @@ const PROP_SHAPES = {
     part(0xf6f1e4, 0, 0.06, 0, 0.03, 0.122, 0.172);
   },
   keys(part) {
-    part(0xc9ccd1, 0, 0.005, 0, 1, 1, 1, new T.TorusGeometry(0.032, 0.006, 6, 20).rotateX(Math.PI / 2));
+    part(
+      0xc9ccd1,
+      0,
+      0.005,
+      0,
+      1,
+      1,
+      1,
+      new T.TorusGeometry(0.032, 0.006, 6, 20).rotateX(Math.PI / 2),
+    );
     part(0xd8b45a, 0.06, 0.005, 0.012, 0.075, 0.007, 0.024);
     part(0xb9c0c8, 0.05, 0.005, -0.028, 0.065, 0.007, 0.022);
     part(0xe8553d, -0.075, 0.008, 0, 0.09, 0.014, 0.06);
@@ -3680,7 +6144,10 @@ function gMakeProps() {
     const root = new T.Group();
     grp.add(root);
     const part = (color, x, y, z, w, h, d, geo = cube) => {
-      const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color, roughness: 0.6 }));
+      const m = new T.Mesh(
+        geo,
+        new T.MeshStandardMaterial({ color, roughness: 0.6 }),
+      );
       m.position.set(x, y, z);
       m.scale.set(w, h, d);
       m.userData.obj = it;
@@ -3689,7 +6156,10 @@ function gMakeProps() {
     };
     (PROP_SHAPES[p.id] || PROP_SHAPES.phone)(part);
     // 東西很小，外面包一顆看不見的球，比較好點到
-    const hb = new T.Mesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ visible: false }));
+    const hb = new T.Mesh(
+      new T.SphereGeometry(0.17, 8, 6),
+      new T.MeshBasicMaterial({ visible: false }),
+    );
     hb.position.y = 0.05;
     hb.userData.obj = it;
     root.add(hb);
@@ -3707,18 +6177,30 @@ function gHideSetup() {
   gTopRow("找找看");
   pqEl("h2", "", "找找看");
   pqEl("p", "", "東西被藏在教室裡。讀英文句子，找到它就點它一下。");
-  pqEl("div", "pq-note", "句子裡會用到：on、under、next to、in front of、near、between … and …");
+  pqEl(
+    "div",
+    "pq-note",
+    "句子裡會用到：on、under、next to、in front of、near、between … and …",
+  );
   gNameBox();
-  pqEl("div", "pq-note", "「提示」第一次顯示中文，第二次把句子裡提到的東西標成藍色。沒用提示、第一次就點對才算答對。計時只算找的時間。");
+  pqEl(
+    "div",
+    "pq-note",
+    "「提示」第一次顯示中文，第二次把句子裡提到的東西標成藍色。沒用提示、第一次就點對才算答對。計時只算找的時間。",
+  );
   gStartRow(gHideStart);
 }
 function gHideStart() {
   gEndRound();
   G.kind = "hide";
   gMakeProps();
-  const spots = pqShuffle(HIDE_SPOTS.slice()).slice(0, Math.min(HIDE_ROUND, HIDE_SPOTS.length));
+  const spots = pqShuffle(HIDE_SPOTS.slice()).slice(
+    0,
+    Math.min(HIDE_ROUND, HIDE_SPOTS.length),
+  );
   const things = [];
-  while (things.length < spots.length) things.push(...pqShuffle(HIDE_ITEMS.slice()));
+  while (things.length < spots.length)
+    things.push(...pqShuffle(HIDE_ITEMS.slice()));
   G.list = spots.map((spot, k) => ({ spot, item: things[k] }));
   G.i = 0;
   G.score = 0;
@@ -3730,7 +6212,8 @@ function gHideStart() {
   go("教室中央");
   gHideAsk();
 }
-const gHideLine = (q) => pqCap(q.item.name) + (q.item.plural ? " are " : " is ") + q.spot.where + ".";
+const gHideLine = (q) =>
+  pqCap(q.item.name) + (q.item.plural ? " are " : " is ") + q.spot.where + ".";
 const gHideZh = (q) => q.item.zh + q.spot.zh + "。";
 function gHideAsk() {
   const q = (G.q = G.list[G.i]);
@@ -3754,14 +6237,24 @@ function gHideAsk() {
 function gHideBar(msg, cls) {
   const q = G.q;
   gPanel(true);
-  gTopRow("第 " + (G.i + 1) + " / " + G.list.length + " 題　答對 " + G.score + "　", true);
+  gTopRow(
+    "第 " + (G.i + 1) + " / " + G.list.length + " 題　答對 " + G.score + "　",
+    true,
+  );
   pqEl("div", "g-prompt", gHideLine(q));
   if (G.hint >= 1 || G.busy) pqEl("div", "g-sub", gHideZh(q));
   if (msg) pqEl("div", "g-msg " + (cls || ""), msg);
   const row = pqEl("div", "pq-row");
   pqBtn("▶ 聽句子", () => gSay(gHideLine(q)), "", row);
-  if (G.busy) pqBtn(G.i + 1 < G.list.length ? "下一題" : "看成績", () => gNext(gHideAsk, gHideEnd), "pq-primary", row);
-  else if (G.hint < 2) pqBtn(G.hint ? "再一個提示" : "提示", gHideHint, "", row);
+  if (G.busy)
+    pqBtn(
+      G.i + 1 < G.list.length ? "下一題" : "看成績",
+      () => gNext(gHideAsk, gHideEnd),
+      "pq-primary",
+      row,
+    );
+  else if (G.hint < 2)
+    pqBtn(G.hint ? "再一個提示" : "提示", gHideHint, "", row);
   pqEl("div", "pq-status", "");
 }
 function gHideHint() {
@@ -3771,7 +6264,10 @@ function gHideHint() {
     for (const s of G.q.spot.ref) for (const a of pqObjs(s)) m.set(a, pqBlue);
     gMark(m);
   }
-  gHideBar(G.hint >= 2 ? "藍色的是句子裡提到的東西，東西就在它附近。" : "", "soft");
+  gHideBar(
+    G.hint >= 2 ? "藍色的是句子裡提到的東西，東西就在它附近。" : "",
+    "soft",
+  );
 }
 function gHideTap(a) {
   if (G.busy || !words[a.id]) return;
@@ -3800,12 +6296,23 @@ function gHideEnd() {
   gPanel(false);
   gTopRow("找找看");
   pqEl("h2", "", "找找看成績");
-  gScoreCard("hide", G.score, "答對 " + G.score + " / " + n + " 題", G.ms, "先比答對題數，同分再比秒數，秒數少的贏。");
+  gScoreCard(
+    "hide",
+    G.score,
+    "答對 " + G.score + " / " + n + " 題",
+    G.ms,
+    "先比答對題數，同分再比秒數，秒數少的贏。",
+  );
   const list = pqEl("div", "g-list");
   for (const r of log) {
     const d = pqEl("div", "", null, list);
     pqEl("span", "", gHideLine(r.q), d);
-    pqEl("em", "", r.ok ? "一次就找到" : r.hint ? "用了提示" : "點錯 " + r.tries + " 次", d);
+    pqEl(
+      "em",
+      "",
+      r.ok ? "一次就找到" : r.hint ? "用了提示" : "點錯 " + r.tries + " 次",
+      d,
+    );
     pqBtn("▶", () => gSay(gHideLine(r.q)), "", d);
   }
   pqEl("div", "pq-status", "");
@@ -3815,18 +6322,34 @@ function gHideEnd() {
 }
 
 // ===== 收集挑戰 =====
-const gStyle = () => COLLECT_STYLES.find((s) => s.key === G.style) || COLLECT_STYLES[0];
+const gStyle = () =>
+  COLLECT_STYLES.find((s) => s.key === G.style) || COLLECT_STYLES[0];
 function gCollectSetup() {
   gEndRound();
   G.kind = "collect";
   gPanel(false);
   gTopRow("收集挑戰");
   pqEl("h2", "", "收集挑戰");
-  pqEl("p", "", "按開始後倒數計時。點教室裡的東西就會出一題，答對就收進背包。每樣東西只能答一次。");
-  gChoose("作答方式（越難分數越多、時間也越長）", COLLECT_STYLES.map((s) => ({
-    key: s.key, label: s.label, note: s.pts + " 分・" + s.sec + " 秒",
-  })), G.style, (o) => (G.style = o.key));
-  pqEl("div", "pq-note", COLLECT_STYLES.map((s) => s.label + "：" + s.note).join("。") + "。");
+  pqEl(
+    "p",
+    "",
+    "按開始後倒數計時。點教室裡的東西就會出一題，答對就收進背包。每樣東西只能答一次。",
+  );
+  gChoose(
+    "作答方式（越難分數越多、時間也越長）",
+    COLLECT_STYLES.map((s) => ({
+      key: s.key,
+      label: s.label,
+      note: s.pts + " 分・" + s.sec + " 秒",
+    })),
+    G.style,
+    (o) => (G.style = o.key),
+  );
+  pqEl(
+    "div",
+    "pq-note",
+    COLLECT_STYLES.map((s) => s.label + "：" + s.note).join("。") + "。",
+  );
   gNameBox();
   pqEl("div", "pq-note", "比得分，分數高的贏（同一種作答方式比）。");
   gStartRow(gCollectStart);
@@ -3837,7 +6360,10 @@ function gCollectStart() {
   const st = gStyle();
   const hidden = HIDE_ITEMS.map((p) => p.id);
   G.pool = Object.keys(words).filter(
-    (id) => !COLLECT_SKIP.includes(id) && !hidden.includes(id) && items.some((a) => a.id === id),
+    (id) =>
+      !COLLECT_SKIP.includes(id) &&
+      !hidden.includes(id) &&
+      items.some((a) => a.id === id),
   );
   G.done = new Map();
   G.bag = [];
@@ -3874,9 +6400,13 @@ function gCollectBar(msg, cls) {
 }
 function gCollectTap(a) {
   if (!G.running || G.q || !words[a.id]) return;
-  if (!G.pool.includes(a.id)) return gCollectBar(words[a.id][0] + " 不出題，換別的東西點點看。", "soft");
+  if (!G.pool.includes(a.id))
+    return gCollectBar(words[a.id][0] + " 不出題，換別的東西點點看。", "soft");
   if (G.done.has(a.id))
-    return gCollectBar(words[a.id][0] + "（" + words[a.id][1] + "）已經答過了，找別的東西。", "soft");
+    return gCollectBar(
+      words[a.id][0] + "（" + words[a.id][1] + "）已經答過了，找別的東西。",
+      "soft",
+    );
   G.q = { id: a.id };
   gMark(new Map([[a, pqGold]]));
   gCollectAsk();
@@ -3890,8 +6420,11 @@ function gCollectAsk() {
   pqEl("div", "g-sub", "你點的是黃色的東西，它的英文是？");
   pqEl("div", "g-prompt", zh);
   if (st.key === "choice") {
-    const others = pqShuffle(G.pool.filter((x) => x !== id)).slice(0, 3).map((x) => words[x][0]);
-    for (const o of pqShuffle([en, ...others])) pqBtn(o, () => gCollectCheck(o === en), "pq-choice");
+    const others = pqShuffle(G.pool.filter((x) => x !== id))
+      .slice(0, 3)
+      .map((x) => words[x][0]);
+    for (const o of pqShuffle([en, ...others]))
+      pqBtn(o, () => gCollectCheck(o === en), "pq-choice");
   } else if (st.key === "blank") gBlank(en);
   else gSpell(en);
   const row = pqEl("div", "pq-row");
@@ -3900,9 +6433,13 @@ function gCollectAsk() {
 }
 // 挖空：缺 1～4 個字母，用下面的字母按鈕依序補上（不用叫出手機鍵盤）
 function gBlank(en) {
-  const pos = [...en].map((c, i) => (/[a-z]/i.test(c) && i > 0 ? i : -1)).filter((i) => i >= 0);
+  const pos = [...en]
+    .map((c, i) => (/[a-z]/i.test(c) && i > 0 ? i : -1))
+    .filter((i) => i >= 0);
   const n = Math.max(1, Math.min(4, Math.round(pos.length / 3)));
-  const miss = pqShuffle(pos.slice()).slice(0, n).sort((a, b) => a - b);
+  const miss = pqShuffle(pos.slice())
+    .slice(0, n)
+    .sort((a, b) => a - b);
   const need = miss.map((i) => en[i].toLowerCase());
   const got = [];
   const word = pqEl("div", "g-word");
@@ -3918,33 +6455,59 @@ function gBlank(en) {
     });
   };
   draw();
-  const extra = pqShuffle("abcdefghijklmnopqrstuvwxyz".split("").filter((c) => !need.includes(c))).slice(0, 3);
+  const extra = pqShuffle(
+    "abcdefghijklmnopqrstuvwxyz".split("").filter((c) => !need.includes(c)),
+  ).slice(0, 3);
   const box = pqEl("div", "g-letters");
   for (const c of pqShuffle([...need, ...extra])) {
-    const b = pqBtn(c, () => {
-      if (got.length >= n || b.disabled) return;
-      got.push(c);
-      b.disabled = true;
-      draw();
-      if (got.length === n) gCollectCheck(got.every((g, k) => g === need[k]));
-    }, "", box);
+    const b = pqBtn(
+      c,
+      () => {
+        if (got.length >= n || b.disabled) return;
+        got.push(c);
+        b.disabled = true;
+        draw();
+        if (got.length === n) gCollectCheck(got.every((g, k) => g === need[k]));
+      },
+      "",
+      box,
+    );
   }
-  pqBtn("← 退一格", () => {
-    if (!got.length) return;
-    const c = got.pop(),
-      b = [...box.children].find((x) => x.disabled && x.textContent === c);
-    if (b) b.disabled = false;
-    draw();
-  }, "", box);
+  pqBtn(
+    "← 退一格",
+    () => {
+      if (!got.length) return;
+      const c = got.pop(),
+        b = [...box.children].find((x) => x.disabled && x.textContent === c);
+      if (b) b.disabled = false;
+      draw();
+    },
+    "",
+    box,
+  );
 }
 // 全拼：大小寫、空格、連字號都不算錯
-const gNorm = (s) => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z']/g, "");
+const gNorm = (s) =>
+  s
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/[^a-z']/g, "");
 function gSpell(en) {
   const nw = en.split(/\s+/).length,
     nl = en.replace(/[^a-z]/gi, "").length;
-  pqEl("div", "g-sub", (nw > 1 ? nw + " 個字、" : "") + nl + " 個字母，第一個字母是 " + en[0]);
+  pqEl(
+    "div",
+    "g-sub",
+    (nw > 1 ? nw + " 個字、" : "") + nl + " 個字母，第一個字母是 " + en[0],
+  );
   const inp = pqEl("input", "g-input");
-  for (const [k, v] of [["autocomplete", "off"], ["autocapitalize", "off"], ["autocorrect", "off"], ["spellcheck", "false"], ["enterkeyhint", "done"]])
+  for (const [k, v] of [
+    ["autocomplete", "off"],
+    ["autocapitalize", "off"],
+    ["autocorrect", "off"],
+    ["spellcheck", "false"],
+    ["enterkeyhint", "done"],
+  ])
     inp.setAttribute(k, v);
   const submit = () => gCollectCheck(gNorm(inp.value) === gNorm(en));
   inp.addEventListener("keydown", (e) => {
@@ -3978,10 +6541,15 @@ function gCollectCheck(ok) {
   pqEl("div", "g-sub", zh);
   const row = pqEl("div", "pq-row");
   pqBtn("▶ 再聽一次", () => gSay(en), "", row);
-  pqBtn("繼續找", () => {
-    gMark(new Map());
-    gCollectBar();
-  }, "pq-primary", row);
+  pqBtn(
+    "繼續找",
+    () => {
+      gMark(new Map());
+      gCollectBar();
+    },
+    "pq-primary",
+    row,
+  );
   pqEl("div", "pq-status", "");
 }
 function gCollectEnd() {
@@ -3995,11 +6563,26 @@ function gCollectEnd() {
   gPanel(false);
   gTopRow("收集挑戰");
   pqEl("h2", "", "時間到！");
-  gScoreCard("collect-" + st.key, points, "得分 " + points + " 分", null,
-    "作答方式：" + st.label + "（每樣 " + st.pts + " 分、" + st.sec + " 秒），背包 " + bag.length + " 樣。比得分，分數高的贏。");
+  gScoreCard(
+    "collect-" + st.key,
+    points,
+    "得分 " + points + " 分",
+    null,
+    "作答方式：" +
+      st.label +
+      "（每樣 " +
+      st.pts +
+      " 分、" +
+      st.sec +
+      " 秒），背包 " +
+      bag.length +
+      " 樣。比得分，分數高的贏。",
+  );
   const list = pqEl("div", "g-list");
-  for (const id of bag) gResultRow(list, words[id][0], words[id][1], "收進背包");
-  for (const id of missed) gResultRow(list, words[id][0], words[id][1], "再記一下");
+  for (const id of bag)
+    gResultRow(list, words[id][0], words[id][1], "收進背包");
+  for (const id of missed)
+    gResultRow(list, words[id][0], words[id][1], "再記一下");
   pqEl("div", "pq-status", "");
   const row = pqEl("div", "pq-row");
   pqBtn("再玩一次", gCollectStart, "pq-primary", row);
