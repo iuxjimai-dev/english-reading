@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>805 虛擬教室 A6.1</title><meta name="claude:search" content="A simple 3D school classroom you can walk around in first person, now with the hallway outside: sinks, a mop platform, the outside of a teachers' office and a restroom forecourt. Funny signs block the areas that are not open yet. It has English labels on objects, location (preposition) quiz questions and small vocabulary games for junior high students."><style>* {
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>805 虛擬教室 A7.1｜老師來了！</title><meta name="claude:search" content="A simple 3D school classroom you can walk around in first person, now with the hallway outside: sinks, a mop platform, the outside of a teachers' office and a restroom forecourt. Funny signs block the areas that are not open yet. It has English labels on objects, location (preposition) quiz questions and small vocabulary games for junior high students."><style>* {
   box-sizing: border-box;
   user-select: none;
 }
@@ -552,6 +552,21 @@ body.game-on footer, body.game-on article, body.game-on #devices, body.game-on #
 #error [lang=en]{color:#b6ffda;font-size:17px;font-weight:600}#error small{color:#ffe397;font-size:13px}
 @media(max-width:650px){#error{font-size:14px;bottom:26%;padding:9px 12px}#error [lang=en]{font-size:15px}}
 @media(max-height:470px){#error{bottom:55px;max-width:65vw;font-size:14px}#error [lang=en]{font-size:15px}}
+/* A7 only: dialogue above the bottom right, leaving the joystick/movement free. */
+#a7Panel{position:fixed;display:block;top:auto;left:auto;right:16px;bottom:64px;width:min(388px,calc(100vw - 32px));max-height:calc(100dvh - 155px);overflow:auto;z-index:7;background:#102c2bf5;color:#fff;border-radius:16px;padding:12px;box-shadow:0 3px 16px #0a201e45;font-size:15px;line-height:1.35}
+#a7Panel .a7Title{font-size:16px;font-weight:bold;color:#a2f1cd;margin-bottom:5px}
+#a7Panel .a7En{font-size:14px;color:#b6ffda;margin:3px 0 7px}
+#a7Panel .a7Row{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+#a7Panel button{height:auto;min-height:38px;padding:7px 12px;white-space:normal}
+#a7Panel .a7Choices button{flex:1 1 44%;min-width:0;overflow-wrap:anywhere;background:#ffffff14}
+#a7Panel .a7Q{border-top:1px solid #ffffff32;padding-top:8px;margin-top:9px;font-weight:bold}
+#a7Unlock{position:fixed;right:16px;bottom:68px;z-index:7;background:#fedf99;color:#3e3114}
+#a7Name{position:fixed;z-index:4;transform:translate(-50%,-100%);border-radius:9px;background:#102c2be8;color:#b6ffda;font-size:13px;min-height:30px;height:auto;padding:5px 9px;white-space:nowrap;pointer-events:auto}
+[data-say]:disabled{opacity:.48;cursor:default}
+@media(max-width:650px){#a7Panel{right:8px;bottom:195px;width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 295px);padding:9px;font-size:14px}#a7Panel button{font-size:13px;min-height:36px}#a7Panel .a7En{font-size:13px}}
+@media(max-width:650px){#a7Unlock{right:8px;bottom:195px}}
+@media(max-height:500px){#a7Unlock{right:8px;bottom:54px}#a7Panel{right:8px;bottom:54px;width:min(365px,56vw);max-height:calc(100dvh - 160px);padding:8px}#a7Panel button{min-height:34px;padding:5px 8px}}
+#err[hidden],#a7Panel[hidden],#a7Name[hidden]{display:none!important}
 </style></head><body>
 <canvas id="view"></canvas><div id="labels"></div>
 <header><strong><b>805</b> 虛擬教室</strong><nav><button id="walk" class="active">第一人稱</button><button id="third">第三人稱</button><button id="topview">立體俯瞰</button><select id="place" aria-label="指定位置"><option value="">指定位置 ▾</option></select></nav>
@@ -559,7 +574,7 @@ body.game-on footer, body.game-on article, body.game-on #devices, body.game-on #
 <div id="roles"><button id="boy">男生</button><button id="girl">女生</button></div><section id="devices"></section><aside id="learn"></aside>
 <div id="dot"></div><div id="joy"><i></i></div>
 <footer>WASD 移動　·　拖曳環視　·　點課桌入座</footer>
-<article hidden></article><dialog><button onclick="this.parentNode.close()">✕</button><h2>探索 805 · A6.1</h2><p>從「指定位置」可到鏡子前、飲水機旁或電梯前。角色只在三樓活動。沿飲水機旁的綠旗往前，可走到邑山社大辦公室外的欄杆。碰到未開放區域時會出現中英雙語提示。按住飲水機出水，點各水龍頭獨立開關，水流 15 秒後停止。同一設備在 5 秒內連點 8 次會暫停 10 秒。電梯與樓梯只供認識方位。</p><button id="quality">鏡面反射</button><p>指定位置選「導師辦公桌」可近看後門旁的辦公桌。點桌面或椅子入座，按第三人稱看坐姿。</p><p>第三人稱可切換男生、女生。拖曳轉身，鏡頭會跟著角色走。靠牆時鏡頭會拉近，想仔細看開關時也可切換第一人稱。</p>
+<article hidden></article><dialog><button onclick="this.parentNode.close()">✕</button><h2>探索 805 · A7.1 老師來了！</h2><p>從「指定位置」可到鏡子前、飲水機旁或電梯前。角色只在三樓活動。沿飲水機旁的綠旗往前，可走到邑山社大辦公室外的欄杆。碰到未開放區域時會出現中英雙語提示。按住飲水機出水，點各水龍頭獨立開關，水流 15 秒後停止。同一設備在 5 秒內連點 8 次會暫停 10 秒。電梯與樓梯只供認識方位。</p><button id="quality">鏡面反射</button><p>指定位置選「導師辦公桌」可近看後門旁的辦公桌。點桌面或椅子入座，按第三人稱看坐姿。</p><p>第三人稱可切換男生、女生。拖曳轉身，鏡頭會跟著角色走。靠牆時鏡頭會拉近，想仔細看開關時也可切換第一人稱。</p>
 <p>拖曳畫面環視，按 WASD 或方向鍵走動。手機用左下搖桿移動，右手拖曳轉頭。點課桌可入座，移動即可起身。</p>
 <p>俯瞰時拖曳旋轉，滾輪縮放，右鍵拖曳平移。手機用雙指捏合及平移。↺ 回前門。</p><div id="extra"></div></dialog>
 <div id="error" role="status" aria-live="polite">正在載入教室…</div>
@@ -713,6 +728,7 @@ function free(x, z) {
 // 之後要從門走到走廊或其他空間，可以從 doors 陣列接（每扇門有 item、open、angle）。
 const DOOR_OPEN_DEG = { front: 52, back: 60 };
 const doors = [];
+const officeNpcDoor = {pivot:null, z:12.4};
 function makeDoor(k) {
   const it = item("door", 3.92, 1.32, k * 4.145);
   const d = {
@@ -788,6 +804,7 @@ function toggleDoor(a) {
   const d = a && a.door;
   if (!d) return;
   if (!allow(d, "door", 620) || d.raf) return false;
+  if (window.A7?.doorOccupied(d)) { notice(["老師經過，等一下再關門。","A teacher is passing. Please wait."]); return false; }
   if (inDoorSwing(d, x, z)) {
     notice(
       d.open
@@ -1881,6 +1898,7 @@ function allow(key, kind, delay) {
   const now = performance.now(),
     r = locks.get(key) || { times: [], next: 0, until: 0 };
   locks.set(key, r);
+  if (window.A7?.abuse(key, kind, r, now)) return false;
   if (now < r.until) return false;
   r.times = r.times.filter((t) => now - t < 5000);
   r.times.push(now);
@@ -1888,6 +1906,7 @@ function allow(key, kind, delay) {
     r.times = [];
     r.until = now + 10000;
     notice(jokes[kind], true);
+    window.A7?.firstLock(key,kind,r,now);
     return false;
   }
   if (now < r.next) return false;
@@ -2326,9 +2345,22 @@ function toggleWater(a) {
         block(4, 1.25, dz + s * 0.55, 0.23, 2.5, 0.05, metal);
       block(4, 2.52, dz, 0.23, 0.05, 1.12, metal);
       item("door", 4.0, 1.32, dz);
-      block(4.0, 1.225, dz, 0.045, 2.42, 1.06, white);
-      block(4.0, 1.78, dz, 0.055, 1, 0.84, 0xa6bdbb);
-      block(4.0, 1.04, dz - 0.43, 0.15, 0.1, 0.09, black);
+      // Same geometry, material and picking metadata; only the office rear door receives a hinge.
+      if (see && dz === officeNpcDoor.z) {
+        const pivot = officeNpcDoor.pivot = new T.Group();
+        pivot.position.set(4,0,dz+.53);
+        group("hall").add(pivot);
+        for(const [x,y,z,w,h,d,c] of [[4,1.225,dz,.045,2.42,1.06,white],[4,1.78,dz,.055,1,.84,0xa6bdbb],[4,1.04,dz-.43,.15,.1,.09,black]]) {
+          const m = new T.InstancedMesh(cube,exterior,1), part = new T.Object3D();
+          part.position.set(x-4,y,z-dz-.53); part.scale.set(w,h,d); part.updateMatrix();
+          m.setMatrixAt(0,part.matrix);m.setColorAt(0,new T.Color(c));
+          m.userData.list=[{obj,c:new T.Color(c)}]; pivot.add(m); pieces.push(m);
+        }
+      } else {
+        block(4.0, 1.225, dz, 0.045, 2.42, 1.06, white);
+        block(4.0, 1.78, dz, 0.055, 1, 0.84, 0xa6bdbb);
+        block(4.0, 1.04, dz - 0.43, 0.15, 0.1, 0.09, black);
+      }
     }
     obj = null;
   }
@@ -3591,6 +3623,60 @@ function followCam(dt) {
   cam.rotation.set(-tilt, yaw, 0, "YXZ");
 }
 </script><script>"use strict";
+// One utterance for every learning interface. Ignore, never queue/restart, repeated requests.
+window.A7Audio = (() => {
+  let active = null, timeout = 0;
+  const syn = window.speechSynthesis;
+  function buttons() {
+    document.querySelectorAll("[data-say]").forEach(b => {
+      b.disabled = !!active;
+      b.setAttribute("aria-busy", String(!!active));
+    });
+    document.querySelectorAll("[data-stop-say]").forEach(b => b.disabled = !active);
+  }
+  function finish(token, success, message) {
+    if (active !== token) return;
+    clearTimeout(timeout); active = null;
+    if (token.status?.isConnected) token.status.textContent = message || "";
+    buttons();
+    if (success) token.complete?.();
+  }
+  function stop(owner) {
+    if (!active || (owner && active.owner !== owner)) return false;
+    const token = active;
+    finish(token, false);
+    try { syn.cancel(); } catch {}
+    return true;
+  }
+  function play(text, rate = 1, {owner = "game", status, complete} = {}) {
+    if (active) return false;
+    if (!syn || !window.SpeechSynthesisUtterance) {
+      if (status) status.textContent = "此瀏覽器未提供語音功能。";
+      return false;
+    }
+    const token = {owner,status,complete};
+    active = token; buttons();
+    if (status) status.textContent = "播放中 · Playing…";
+    try {
+      const u = new SpeechSynthesisUtterance(text), voices = syn.getVoices();
+      token.u = u;
+      const voice = voices.find(v => /^en[-_]US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+      if (voice) u.voice = voice;
+      u.lang = voice?.lang || "en-US"; u.rate = rate;
+      u.onend = () => finish(token,true);
+      u.onerror = () => finish(token,false,"無法播放，請確認裝置英文語音及音量。");
+      // Guard browsers that never emit end/error, including network voice failures.
+      timeout = setTimeout(() => { if(active===token) {
+        finish(token,false,"播放逾時，可以再試一次。");
+        try { syn.cancel(); } catch {}
+      } }, Math.max(10000, Math.min(45000, 5000+text.length*160/rate)));
+      syn.speak(u); return true;
+    } catch { finish(token,false,"無法播放，請確認語音設定。"); return false; }
+  }
+  new MutationObserver(buttons).observe(document.body,{childList:true,subtree:true});
+  return {play,stop,get busy(){return !!active},get owner(){return active?.owner}};
+})();
+</script><script>"use strict";
 const spots = {
   教室前門: [2.38, -2.81, 2.35, 0.13],
   教室後門: [3.62, 4.07, 0.77, 0.14],
@@ -3654,7 +3740,7 @@ function fit() {
 let dirty = true;
 function closeCard() {
   card.hidden = true;
-  window.speechSynthesis?.cancel();
+  window.A7Audio?.stop("card");
   highlight(null);
   dirty = true;
 }
@@ -3834,8 +3920,8 @@ function move(dt) {
   const step = (dt * (third ? 1.55 : 2.23)) / Math.max(1, Math.hypot(u, v)),
     nx = x + step * (u * Math.cos(yaw) + v * Math.sin(yaw)),
     nz = z + step * (v * Math.cos(yaw) - u * Math.sin(yaw));
-  if (free(nx, z)) x = nx;
-  if (free(x, nz)) z = nz;
+  if (free(nx, z) && !window.A7?.blocks(nx,z)) x = nx;
+  if (free(x, nz) && !window.A7?.blocks(x,nz)) z = nz;
   if (nx !== x || nz !== z) hallCheck(nx, nz);
   travel += Math.hypot(x - ox, z - oz);
   if (travel > 0.0001) heading = Math.atan2(ox - x, oz - z) - yaw;
@@ -4127,7 +4213,7 @@ function hit(u, v) {
 canvas.onpointerup = (e) => {
   const p = pointers.get(e.pointerId);
   pointers.delete(e.pointerId);
-  if (p && p.d < 7) pick(hit(e.clientX, e.clientY));
+  if (p && p.d < 7 && !window.A7?.clickTeacher(e.clientX, e.clientY)) pick(hit(e.clientX, e.clientY));
 };
 canvas.onpointercancel = (e) => pointers.delete(e.pointerId);
 let highlight = () => {},
@@ -4165,11 +4251,13 @@ function tick(t) {
   equip(dt);
   animatePupil(t, dt);
   animateFlow(t);
+  window.A7?.tick(t, dt);
   if (dirty) {
     camera(dt);
     reflect(t);
     renderer.render(scene, cam);
     renderLabels(t);
+    window.A7?.label();
     dirty = false;
   }
   requestAnimationFrame(tick);
@@ -4455,34 +4543,8 @@ highlight = (a) => {
   current = a;
   dirty = true;
 };
-function speak(text, rate) {
-  const status = $("#audioStatus"),
-    id = ++serial;
-  function fail() {
-    if (id === serial)
-      status.textContent = "無法播放，請確認裝置已安裝英文語音並開啟音量。";
-  }
-  try {
-    synth.cancel();
-    status.textContent = "";
-    const u = new SpeechSynthesisUtterance(text),
-      voices = synth.getVoices();
-    const voice =
-      voices.find((v) => /^en[-_]US/i.test(v.lang)) ||
-      voices.find((v) => /^en/i.test(v.lang));
-    if (!voice)
-      status.textContent =
-        "尚未偵測到英文語音。若沒有聲音，請確認裝置的語音設定。";
-    if (voice) u.voice = voice;
-    u.lang = voice?.lang || "en-US";
-    u.rate = rate;
-    u.onerror = (e) => {
-      if (!["canceled", "interrupted"].includes(e.error)) fail();
-    };
-    synth.speak(u);
-  } catch {
-    fail();
-  }
+function speak(text, rate, type, id) {
+  return A7Audio.play(text, rate, {owner:"card",status:$("#audioStatus"),complete:()=>window.A7?.learn(type,id)});
 }
 study = (a) => {
   const data = words[a.id];
@@ -4491,6 +4553,7 @@ study = (a) => {
   highlight(a);
   card.replaceChildren();
   card.hidden = false;
+  window.A7?.learn("card",a.id);
   function add(type, text, fn) {
     const e = document.createElement(type);
     e.textContent = text;
@@ -4498,16 +4561,17 @@ study = (a) => {
     card.append(e);
     return e;
   }
-  function play(s) {
-    add("button", "▶ 正常", () => speak(s, 1));
-    add("button", "▶ 慢速", () => speak(s, 0.68));
+  function play(s,type) {
+    add("button", "▶ 正常", () => speak(s, 1,type,a.id)).dataset.say="";
+    add("button", "▶ 慢速", () => speak(s, 0.68,type,a.id)).dataset.say="";
   }
   add("button", "✕", closeCard);
   add("h2", name);
   add("div", zh);
-  play(name);
+  play(name,"word");
   add("p", example);
-  play(example);
+  play(example,"example");
+  add("button", "■ 停止發音", () => A7Audio.stop("card")).dataset.stopSay="";
   const msg = add("div", "");
   msg.id = "audioStatus";
   if (!synth || !window.SpeechSynthesisUtterance)
@@ -5224,31 +5288,7 @@ function pqFrame() {
 }
 // 念英文（和學習卡分開，避免找不到狀態欄）
 function pqSay(text, rate = 0.9) {
-  const st = pq.box.querySelector(".pq-status");
-  const syn = window.speechSynthesis;
-  if (!syn || !window.SpeechSynthesisUtterance) {
-    if (st) st.textContent = "此瀏覽器未提供語音功能。";
-    return;
-  }
-  try {
-    syn.cancel();
-    const u = new SpeechSynthesisUtterance(text),
-      voices = syn.getVoices(),
-      voice =
-        voices.find((v) => /^en[-_]US/i.test(v.lang)) ||
-        voices.find((v) => /^en/i.test(v.lang));
-    if (voice) u.voice = voice;
-    u.lang = voice ? voice.lang : "en-US";
-    u.rate = rate;
-    u.onerror = (e) => {
-      if (st && !["canceled", "interrupted"].includes(e.error))
-        st.textContent = "無法播放，請確認裝置已安裝英文語音並開啟音量。";
-    };
-    if (st) st.textContent = "";
-    syn.speak(u);
-  } catch (e) {
-    if (st) st.textContent = "無法播放，請確認裝置的語音設定。";
-  }
+  return A7Audio.play(text,rate,{owner:"game",status:pq.box.querySelector(".pq-status")});
 }
 function pqEl(tag, cls, text, parent) {
   const e = document.createElement(tag);
@@ -5260,6 +5300,7 @@ function pqEl(tag, cls, text, parent) {
 function pqBtn(text, fn, cls, parent) {
   const b = pqEl("button", cls, text, parent);
   b.onclick = fn;
+  if(text.startsWith("▶")) b.dataset.say="";
   return b;
 }
 function pqShuffle(a) {
@@ -5360,6 +5401,7 @@ function pqStart() {
   pqAsk();
 }
 function pqAsk() {
+  A7Audio.stop("game");
   const { q, type } = pq.list[pq.i];
   pq.q = q;
   pq.type = type;
@@ -5421,7 +5463,7 @@ function pqAnswer(o, btn) {
   if (pq.t0 != null) pq.ms += performance.now() - pq.t0;
   pq.t0 = null;
   const q = pq.q;
-  if (o.ok) pq.score++;
+  if (o.ok) { pq.score++; window.A7?.learn("correct"); }
   pq.history.push({ q, ok: o.ok });
   const pickedWrong = !o.ok && o.en;
   pq.box.replaceChildren();
@@ -5467,6 +5509,7 @@ function pqNext() {
   else pqEnd();
 }
 function pqEnd() {
+  window.A7?.learn("round");
   pq.q = null;
   pqMark(new Map());
   pq.box.replaceChildren();
@@ -5521,7 +5564,7 @@ function pqClose() {
   if (!pq.on) return;
   pq.on = false;
   pq.q = null;
-  window.speechSynthesis?.cancel();
+  A7Audio.stop("game");
   pqMark(new Map());
   pq.box.hidden = true;
   document.body.classList.remove("pos-on");
@@ -5903,7 +5946,7 @@ function gEndRound() {
 }
 function gOpen() {
   pqClose();
-  window.speechSynthesis?.cancel();
+  A7Audio.stop("game");
   mode = 4;
   closeCard();
   tags.replaceChildren();
@@ -5918,7 +5961,7 @@ function gClose() {
   G.on = false;
   gEndRound();
   G.kind = null;
-  window.speechSynthesis?.cancel();
+  A7Audio.stop("game");
   pq.box.classList.remove("g-bar");
   if (!pq.on) pq.box.hidden = true; // 換到方位題時，面板留給方位題用
   document.body.classList.remove("game-on");
@@ -6012,6 +6055,7 @@ function gFindStart() {
 }
 const gFindLine = (id) => "Find " + gNoun(id) + ".";
 function gFindAsk() {
+  A7Audio.stop("game");
   G.target = G.list[G.i];
   G.tries = 0;
   G.hint = 0;
@@ -6055,7 +6099,7 @@ function gFindTap(a) {
     G.busy = true;
     gStopClock();
     const ok = !G.tries && !G.hint;
-    if (ok) G.score++;
+    if (ok) { G.score++; window.A7?.learn("correct"); } else if (G.tries) window.A7?.learn("retry");
     G.log.push({ id: a.id, ok, tries: G.tries, hint: G.hint });
     gMark(new Map([[a, pqGold]]));
     gFindBar((ok ? "答對了！" : "找到了！") + en + "　" + zh, "good");
@@ -6070,6 +6114,7 @@ function gFindTap(a) {
   }
 }
 function gFindEnd() {
+  window.A7?.learn("round");
   const lv = gLevel(),
     log = G.log,
     n = G.list.length;
@@ -6216,6 +6261,7 @@ const gHideLine = (q) =>
   pqCap(q.item.name) + (q.item.plural ? " are " : " is ") + q.spot.where + ".";
 const gHideZh = (q) => q.item.zh + q.spot.zh + "。";
 function gHideAsk() {
+  A7Audio.stop("game");
   const q = (G.q = G.list[G.i]);
   G.tries = 0;
   G.hint = 0;
@@ -6276,7 +6322,7 @@ function gHideTap(a) {
     G.busy = true;
     gStopClock();
     const ok = !G.tries && !G.hint;
-    if (ok) G.score++;
+    if (ok) { G.score++; window.A7?.learn("correct"); } else if (G.tries) window.A7?.learn("retry");
     G.log.push({ q, ok, tries: G.tries, hint: G.hint });
     gMark(new Map([[a, pqGold]]));
     gHideBar(ok ? "答對了！你讀懂了這個句子。" : "找到了！", "good");
@@ -6290,6 +6336,7 @@ function gHideTap(a) {
   }
 }
 function gHideEnd() {
+  window.A7?.learn("round");
   const log = G.log,
     n = G.list.length;
   gEndRound();
@@ -6412,6 +6459,7 @@ function gCollectTap(a) {
   gCollectAsk();
 }
 function gCollectAsk() {
+  A7Audio.stop("game");
   const id = G.q.id,
     [en, zh] = words[id],
     st = gStyle();
@@ -6527,6 +6575,7 @@ function gCollectCheck(ok) {
   G.done.set(id, ok);
   gSay(en);
   if (ok) {
+    window.A7?.learn("correct");
     G.bag.push(id);
     G.points += st.pts;
     gMark(new Map());
@@ -6554,12 +6603,13 @@ function gCollectCheck(ok) {
 }
 function gCollectEnd() {
   if (G.kind !== "collect" || !G.running) return;
+  window.A7?.learn("round");
   const st = gStyle(),
     bag = G.bag,
     missed = G.missed,
     points = G.points;
   gEndRound();
-  window.speechSynthesis?.cancel();
+  A7Audio.stop("game");
   gPanel(false);
   gTopRow("收集挑戰");
   pqEl("h2", "", "時間到！");
@@ -6602,6 +6652,856 @@ function gCollectEnd() {
   $("#extra").innerHTML +=
     "<p>「小遊戲」有英文尋寶、找找看、收集挑戰三種，都會計分。點東西不用走到旁邊，看得到就能點。</p>";
 }
+</script><script>/* 805 Teacher NPCs — reusable Three.js r160 models.
+   Local front = -Z; units = metres; no DOM or external assets required.
+   createTeacher(T, id) returns {root, pose(time, action, expression), info}.
+   A6.1 player remains unchanged; all five teachers are independently animated. */
+(function(global){
+"use strict";
+const TEACHERS=[
+ {id:"principal",title:"校長",en:"Principal",hair:"spiky",skin:0xd99f74,shirt:0xf6eeee,pants:0x55769a,shoe:0x263043,glasses:"dark",head:[.56,.51,.47],height:1.03,style:"白 T 恤、牛仔褲、深色眼鏡、短翹髮",trait:"親切又很有話要說",lines:[
+ ["同學，巡堂時間！只問一題英文，真的只有一題……","Time for a quick English question. Just one…"],
+ ["先別走，我還沒說完呢！","Wait! I'm not finished yet!"],
+ ["答對了！那我就不繼續演講了。","Great job! No more speeches today."],
+ ["我來考考你，準備好了嗎？","Ready for a quick question?"]]},
+ {id:"academic",title:"教務主任",en:"Academic Affairs Director",hair:"sidepart",skin:0xe7b18c,shirt:0x203b70,pants:0x242b33,shoe:0xf5f1e7,glasses:"rect",head:[.50,.55,.45],height:1.045,style:"深藍運動服、白色袖條、方框眼鏡",trait:"外表嚴肅，其實很和善",lines:[
+ ["咳咳，英文有沒有練習啊？","Ahem. Have you practiced English?"],
+ ["雙手抱胸不代表我生氣啦。先答題！","I'm not angry. Try a question!"],
+ ["不錯喔！繼續保持。","Nice work! Keep it up."],
+ ["來，試試這一題。","Come on. Try this one."]]},
+ {id:"studentaffairs",title:"學務主任",en:"Student Affairs Director",hair:"long",skin:0xeab38f,shirt:0xfffdf7,pants:0x24242b,shoe:0x27262b,head:[.50,.51,.45],height:1.015,style:"自然側分及肩髮、白色短袖、黑色飄逸長裙",trait:"關心學生、溫暖又有精神",lines:[
+ ["今天有沒有什麼新發現？來練一下英文吧！","Found anything new? Let's practice English!"],
+ ["走廊慢慢走，英文也慢慢學。","Walk safely. Learn at your own pace."],
+ ["很好！再多學一個單字吧。","Well done! Learn one more word."],
+ ["遇到不會的字，別擔心喔。","Don't worry if you don't know a word."]]},
+ {id:"discipline",title:"生教組長",en:"Student Discipline Section Chief",hair:"fluffy",skin:0xecc2a0,shirt:0x605b5b,pants:0x8aa4bb,shoe:0xd6d4c9,head:[.53,.49,.46],height:1.05,style:"蓬鬆瀏海、灰褐長袖、淺色牛仔褲",trait:"幽默吐槽，和學生很聊得來",lines:[
+ ["欸！你在這裡逛街喔？來，英文時間！","Hey! Just hanging out? English time!"],
+ ["不要假裝沒看到我，來答一題！","Don't pretend you didn't see me. Try a question!"],
+ ["可以喔，有料！","Not bad! Nice work!"],
+ ["來啦，一題而已，很快啦。","Come on, just one quick question."]]},
+ {id:"homeroom",title:"805導師",en:"Class 805 Homeroom Teacher",hair:"buzz",skin:0xdba881,shirt:0x9da2a4,pants:0x6e7974,shoe:0x373b40,glasses:"round",head:[.55,.52,.47],height:1.035,style:"銀灰短髮、圓眼鏡、灰 V 領、灰綠長褲",trait:"英語抽問，招牌雙手叉腰",lines:[
+ ["既然來到這裡，順便試一題英文吧！","Since you're here, try an English question!"],
+ ["探索很棒，但是英文呢？","Exploring is great, but what about English?"],
+ ["漂亮！這個單字你記住了。","Excellent! You remembered the word."],
+ ["What's this? 來，告訴我。","What's this? Tell me!"]]}
+];
+const expressions=["日常","裝嚴肅","鼓勵","說話"];
+const actions=["signature","idle","walk","wave"];
+function createTeacher(T,id){
+ const info=TEACHERS.find(x=>x.id===id); if(!info)throw new Error("Unknown teacher "+id);
+ const root=new T.Group(); root.name=info.id;
+ const body=new T.Group();root.add(body);
+ function group(p,x=0,y=0,z=0){let g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
+ const mats=new Map(), ball=new T.SphereGeometry(.5,32,24);
+ function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.82}));return mats.get(c)}
+ function mesh(p,geo,c,x,y,z,sx=1,sy=1,sz=1){let m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);p.add(m);m.castShadow=true;m.receiveShadow=true;return m}
+ function ell(p,c,x,y,z,w,h,d){return mesh(p,ball,c,x,y,z,w,h,d)}
+ function box(p,c,x,y,z,w,h,d,r=.025){
+  r=Math.min(r,w/2-.0001,h/2-.0001,d/2-.0001);
+  const geo=new T.BoxGeometry(w,h,d,5,5,5),a=geo.attributes.position,n=geo.attributes.normal;
+  const lim=new T.Vector3(w/2-r,h/2-r,d/2-r),lo=lim.clone().negate();
+  for(let i=0;i<a.count;i++){let v=new T.Vector3().fromBufferAttribute(a,i),q=v.clone().clamp(lo,lim),u=v.sub(q).normalize();q.addScaledVector(u,r);a.setXYZ(i,q.x,q.y,q.z);n.setXYZ(i,u.x,u.y,u.z)}
+  return mesh(p,geo,c,x,y,z)
+ }
+ function line(p,c,pts,r=.008){const curve=new T.CatmullRomCurve3(pts.map(a=>new T.Vector3(...a)));return mesh(p,new T.TubeGeometry(curve,24,r,8,false),c,0,0,0)}
+ function closedTube(p,c,pts,r){const curve=new T.CatmullRomCurve3(pts.map(a=>new T.Vector3(...a)),true);return mesh(p,new T.TubeGeometry(curve,48,r,8,true),c,0,0,0)}
+ function limb(p,c,a,b,wa,wb,depth=1){const v=new T.Vector3(...b).sub(new T.Vector3(...a));const m=mesh(p,new T.CylinderGeometry(wb/2,wa/2,v.length(),24,2),c,...a);m.position.addScaledVector(v,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());m.scale.z=depth;return m}
+ // Stable hip, shoulder, elbow and knee pivots; no painted-on accessories.
+ const {skin,shirt,pants,shoe}=info, isLong=info.id==="discipline", isF=info.id==="studentaffairs", isH=info.id==="homeroom", isA=info.id==="academic", isP=info.id==="principal";
+ const upper=group(body,0,.67,0), torsoWidth=isA?.36:isH?.405:isF?.315:.38;
+ if(isF){
+  // White short-sleeved blouse: tapered waist, soft fabric, gentle round neckline.
+  const profile=[[.018,.126,.105],[.045,.126,.112],[.115,.130,.117],[.20,.145,.127],[.29,.155,.125],[.355,.151,.113],[.402,.121,.092],[.432,.081,.068]];
+  const v=[], ix=[], n=48;
+  for(let j=0;j<profile.length;j++)for(let k=0;k<=n;k++){
+   let [y,x,z]=profile[j],a=k/n*2*Math.PI;
+   v.push(x*Math.sin(a),y,z*Math.cos(a));
+   if(j&&k){let i=j*(n+1)+k;ix.push(i-n-2,i-1,i,i-n-2,i,i-n-1);}
+  }
+  let g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();let m=mesh(upper,g,shirt,0,0,0);m.material=m.material.clone();m.material.side=T.DoubleSide;
+ }else{
+  box(upper,pants,0,-.003,0,torsoWidth*.87,.18,.245,.065);
+  box(upper,shirt,0,.23,0,torsoWidth,.48,.29,.102);
+  box(upper,shirt,0,.027,0,torsoWidth*.985,.09,.275,.04);
+ }
+ ell(upper,skin,0,.475,-.004,.15,.12,.15);
+ // neckline, shallow rather than a floating collar
+ if(isH){line(upper,0x70797e,[[-.11,.445,-.115],[0,.369,-.155],[.11,.445,-.115]],.009);ell(upper,skin,0,.455,-.062,.178,.075,.105);}
+ else if(isF){ell(upper,skin,0,.438,0,.147,.102,.14);}
+ else {ell(upper,isLong?0x4b4848:isA?0x182c4f:0xe4dddd,0,.451,-.018,.207,.064,.184);ell(upper,skin,0,.477,-.017,.14,.055,.14);}
+ if(isF){
+  line(upper,0xeeeae3,[[-.075,.426,-.026],[-.052,.426,-.060],[0,.426,-.077],[.052,.426,-.060],[.075,.426,-.026]],.004);
+ }
+ if(isA){for(let k=0;k<3;k++)box(upper,0xe6e8e5,-.1+k*.02,.32,-.147,.013,.042,.005,.002).rotation.z=.35;}
+ if(isLong){box(upper,0x514d4c,0,.042,0,torsoWidth+.004,.055,.285,.024);}
+ const head=group(upper,0,.722,0);
+ const [hw,hh,hd]=info.head;const rx=hw/2,ry=hh/2,rz=hd/2, cy=-.008,cz=-.023;
+ ell(head,skin,0,cy,cz,hw,hh,hd);
+ // soft lower jaw, nose, ears and cheeks
+ 
+ for(const s of [-1,1]){
+  ell(head,skin,s*(rx-.002),-.041,.004,.078,.105,.076);
+  ell(head,0xc58b72,s*(rx+.012),-.043,-.026,.035,.056,.014);
+ }
+ function faceZ(x,y,extra=.004){return cz-rz*Math.sqrt(Math.max(.03,1-(x/rx)**2-((y-cy)/ry)**2))-extra}
+ ell(head,skin,0,-.067,faceZ(0,-.067)-.011,.064,.058,.071);
+ for(const s of [-1,1])ell(head,isH?0xd4957d:0xe5a08a,s*.151,-.084,faceZ(s*.151,-.084)-.002,.052,.025,.012).rotation.y=s*.30;
+ // Custom scalp mesh bounded by natural hairline; -Z is front
+ let hair=info.hair==="buzz"?0x90908e:info.hair==="fluffy"?0x342b2b:0x30292a;
+ function cap(){
+  let vs=[],ix=[],cols=64,rows=24; 
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+   let a=2*Math.PI*i/cols,front=(1-Math.cos(a))/2; // at a=0 back
+   let max=1.88-0.77*front;
+   if(info.hair==="buzz")max=1.88-.87*front;
+   if(info.hair==="sidepart")max=1.85-.64*front+.07*Math.sin(a);
+   if(info.hair==="long")max=2.05-.83*front+.11*Math.sin(a);
+   if(info.hair==="fluffy")max=1.96-.62*front;
+   if(info.hair==="spiky")max=1.82-.70*front;
+   let t=max*j/rows,bump=info.hair==="buzz"?1.015:1.07;
+   vs.push((rx*bump)*Math.sin(t)*Math.sin(a),cy+(ry*bump)*Math.cos(t)+.013,cz+(rz*bump)*Math.sin(t)*Math.cos(a));
+   if(i&&j){const n=j*(cols+1)+i;ix.push(n-cols-2,n,n-1,n-cols-2,n-cols-1,n);}
+  }
+  let g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(vs,3));g.setIndex(ix);g.computeVertexNormals();const m=mesh(head,g,hair,0,0,0);m.material=m.material.clone();m.material.side=T.DoubleSide;
+ }
+ cap();
+ function tuft(points,width,depth){
+   let path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))), verts=[], indices=[],steps=14,seg=14;
+   let frames=path.computeFrenetFrames(steps,false);
+   for(let i=0;i<=steps;i++){let t=i/steps,c=path.getPointAt(t),r=Math.pow(Math.sin(Math.PI*(.05+.95*t)),.72);
+     for(let j=0;j<=seg;j++){let a=j/seg*Math.PI*2,v=c.clone().addScaledVector(frames.normals[i],Math.cos(a)*width*r).addScaledVector(frames.binormals[i],Math.sin(a)*depth*r);verts.push(v.x,v.y,v.z);
+       if(i&&j){let n=i*(seg+1)+j;indices.push(n-seg-2,n-1,n,n-seg-2,n,n-seg-1);}
+     }}
+   let g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();
+   let m=mesh(head,g,hair,0,0,0);m.material=m.material.clone();m.material.side=T.DoubleSide;return m;
+ }
+ if(info.hair==="spiky"){
+  for(let k=0;k<8;k++){let x=(k-3.5)*.057,y=.21+.026*Math.cos(k-3.5);
+   tuft([[x,.12,-.19],[x-.014,y,-.13],[x+.018,y+.09,-.053],[x+.045,y+.125,.008]],.060,.064);}
+  for(let k=0;k<5;k++){let x=(k-2)*.073;tuft([[x,.109,.095],[x,.205,.126],[x+.03,.28,.086],[x+.055,.31,.051]],.077,.058);}
+ }else if(info.hair==="sidepart"){
+  // compact swept top, long overlapping locks rather than a fringe of separate spheres
+  ell(head,hair,0,.192,-.016,.49,.158,.391).rotation.z=.07;
+  for(let k=0;k<7;k++){let x=-.17+k*.049,y=.187+.022*Math.cos(k*.37);tuft([[x+.08,y-.02,-.192],[x+.03,y+.055,-.145],[x-.046,y+.063,-.02],[x-.075,y+.005,.11]],.052,.041);}
+  ell(head,hair,-.198,.089,-.108,.093,.196,.14).rotation.z=-.16;
+ }else if(info.hair==="fluffy"){
+  for(let k=0;k<9;k++){let a=(k-4)*.34;let m=ell(head,hair,Math.sin(a)*.201,.122+.017*Math.cos(k*1.8),-.032-.192*Math.cos(a),.151,.155+.036*Math.cos(k),.142);m.rotation.z=(k-4)*-.13;}
+  for(let k=0;k<8;k++){let a=k*2*Math.PI/8;ell(head,hair,Math.sin(a)*.14,.197,Math.cos(a)*.124,.205,.168,.202).rotation.z=.23*Math.sin(a);}
+ }else if(info.hair==="long"){
+  // Continuous, gently waved shoulder-length hair (no separate bubble-like ends).
+  const mantle=new T.BufferGeometry(),vertices=[],indices=[],rows=22,cols=48;
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+   const u=j/rows,a=-2.02+4.04*i/cols;
+   const r=.225+.035*Math.sin(Math.PI*u)-.008*u+.007*Math.sin(a*7+u*3)*u;
+   const curl=.024*Math.sin(u*Math.PI*1.65)*u;
+   vertices.push((r+curl)*Math.sin(a),.147-.435*u+.016*u*u*Math.cos(a*2),.012+(r*.92+curl)*Math.cos(a));
+   if(j&&i){let n=j*(cols+1)+i;indices.push(n-cols-2,n-1,n,n-cols-2,n,n-cols-1);}
+  }
+  mantle.setAttribute("position",new T.Float32BufferAttribute(vertices,3));mantle.setIndex(indices);mantle.computeVertexNormals();
+  let m=mesh(head,mantle,hair,0,0,0);m.material=m.material.clone();m.material.side=T.DoubleSide;
+  // Layered sweeping front pieces; ends curve towards shoulders.
+  tuft([[.072,.221,-.122],[-.045,.195,-.221],[-.158,.113,-.226],[-.227,-.03,-.139],[-.246,-.19,-.057],[-.208,-.305,-.018]],.058,.065);
+  tuft([[.106,.212,-.105],[.196,.138,-.177],[.239,.018,-.111],[.231,-.154,-.061],[.212,-.282,-.035]],.063,.065);
+  for (let i=0;i<5;i++){
+   let a=-1.45+i*.72;
+   tuft([[.19*Math.sin(a),.17,.18*Math.cos(a)],[.239*Math.sin(a),.006,.235*Math.cos(a)],[.264*Math.sin(a),-.158,.238*Math.cos(a)],[.226*Math.sin(a+.11),-.30,.196*Math.cos(a+.11)]],.057,.043);
+  }
+
+ }
+ // Subtle brows and face features, independently animated.
+ const eyes=[],brows=[],faceParts=group(head);
+ const eyeY=-.025,eyeX=isA?.087:.096;
+ for(const s of [-1,1]){
+  const x=s*eyeX,z=faceZ(x,eyeY,.012);const e=group(faceParts,x,eyeY,z);
+  // dark oval eyes with glint (same style as 805 pupils)
+  ell(e,0x352b30,0,0,0,.036,.054,.019);
+  ell(e,0xfff8ec,-.005,.011,-.011,.011,.014,.006);
+  eyes.push(e);
+  const b=group(faceParts,x,.049,faceZ(x,.049,.01));
+  line(b,info.hair==="buzz"?0x66605c:0x48332c,[[-.036,-.004,0],[0,.010,-.002],[.036,0,.003]],.008);brows.push(b);
+ }
+ const mouths=[];
+ function mouth(pts,r,c=0x8b4944){let m=line(faceParts,c,pts.map(([x,y,z])=>[x,y,faceZ(x,y,.011)+(z||0)]),r);mouths.push(m);return m}
+ mouth([[-.045,-.127],[0,-.142],[.045,-.127]],.009);
+ mouth([[-.038,-.135],[0,-.132],[.038,-.135]],.008);
+ // encouraging open grin
+ const grin=ell(faceParts,0x8d4846,0,-.129,faceZ(0,-.129,.009),.101,.052,.023);mouths.push(grin);
+ const teeth=ell(faceParts,0xfff4e7,0,-.117,faceZ(0,-.117,.019),.079,.017,.009);mouths.push(teeth);
+ const talk=ell(faceParts,0x7c4442,0,-.13,faceZ(0,-.13,.01),.055,.046,.019);mouths.push(talk);
+ if(info.glasses){
+  const gc=isH?0xb4a8a0:isA?0x47464b:0x4b3632, r=isH?.0065:isA?.0075:.012;
+  const gx=isH?.100:.108,gy=-.018,gz=cz-rz-.034;
+  for(const s of [-1,1]){
+   const cx=s*gx, rw=isH?.080:.096,rh=isH?.071:isA?.058:.064;
+   let pts=[];
+   if(isH){for(let j=0;j<32;j++){let a=j*Math.PI/16;pts.push([cx+rw*Math.cos(a),gy+rh*Math.sin(a),gz+.022*Math.abs(Math.cos(a))]);}}
+   else {const q=.023;for(let j=0;j<40;j++){let a=j*Math.PI/20;let c=Math.cos(a),si=Math.sin(a);pts.push([cx+Math.sign(c)*(rw-q+q*Math.abs(c)),gy+Math.sign(si)*(rh-q+q*Math.abs(si)),gz+.017*Math.abs(c)]);} }
+   // superellipse keeps the rectangular frames rounded without hard corners
+   if(!isH){pts=[];for(let j=0;j<48;j++){let a=j*Math.PI/24,c=Math.cos(a),sn=Math.sin(a);pts.push([cx+rw*Math.sign(c)*Math.pow(Math.abs(c),.52),gy+rh*Math.sign(sn)*Math.pow(Math.abs(sn),.52),gz+.015*Math.abs(c)]);}}
+   closedTube(head,gc,pts,r);
+   line(head,gc,[[s*(gx+rw),gy+.014,gz+.015],[s*(rx+.008),gy+.011,-.112],[s*(rx+.015),gy+.01,.002]],r*.85);
+  }
+  line(head,gc,[[-(gx-(isH?.080:.096)),gy+.012,gz],[0,gy+.022,gz-.007],[gx-(isH?.080:.096),gy+.012,gz]],r*.92);
+ }
+ if(isH){ // small grey stubble hints, not caricature
+   const beard=0x9e8276;
+   line(head,beard,[[-.053,-.112,faceZ(-.053,-.112,.003)],[0,-.105,faceZ(0,-.105,.003)],[.053,-.112,faceZ(.053,-.112,.003)]],.004);
+   ell(head,beard,0,-.184,faceZ(0,-.184,.002),.046,.016,.008);
+ }
+ // Articulated limbs with garment details and shoe layers.
+ const limbs=[];
+ for(let s of [-1,1]){
+  let arm=group(upper,s*(torsoWidth*.5+.024),.365,0),elbow=group(arm,0,-.202,0),hand=group(elbow,0,-.19,0);
+  const armSkin=isLong?shirt:skin;
+  ell(arm,shirt,0,-.045,0,.15,.18,.17);
+  limb(arm,armSkin,[0,-.047,0],[0,-.205,0],.123,.097,.99);
+  if(!isLong){box(arm,shirt,0,-.08,0,.143,.16,.157,.049);
+   if(isF)box(arm,0xf0ede7,0,-.151,0,.132,.023,.145,.009);
+   if(isA){for(let k=0;k<3;k++){box(arm,0xd9e1e4,s*.061,-.065,-.036+k*.037,.018,.13,.015,.004);}}
+  }
+  ell(elbow,armSkin,0,-.008,0,.099,.098,.104);
+  limb(elbow,armSkin,[0,0,0],[0,-.17,0],.100,.077,1.02);
+  if(isLong)box(elbow,0x504c4d,0,-.166,0,.104,.051,.11,.016);
+  ell(hand,skin,0,-.016,-.003,.093,.109,.073);
+  const thumb=ell(hand,skin,-s*.037,-.004,-.025,.045,.064,.042);thumb.rotation.z=-s*.34;
+  if(s===-1&&(isA||isP||isH||isF)){
+   let band=isP?0xe7be38:isH?0x31383c:isF?0xe4d4c7:0xf1f0e8;
+   box(elbow,band,0,-.155,0,.105,.041,.104,.017);
+   if(!isP){box(elbow,isF?0x8d7c72:0x35383e,0,-.157,-.058,.065,.049,.019,.009);}
+  }
+  let leg=group(body,s*.101,.68,0),knee=group(leg,0,-.284,0);
+  let w=isF?.191:isH?.177:.161;
+  if(isF){
+   // Small shoes and legs beneath the opaque skirt. Lower calves only are visible.
+   ell(leg,skin,0,-.137,0,.118,.32,.13);
+   ell(knee,skin,0,-.005,0,.104,.13,.112);
+   ell(knee,skin,0,-.145,0,.096,.30,.104);
+  }else{
+   box(leg,pants,0,-.137,0,w,.32,.208,.067);
+   ell(knee,pants,0,-.005,0,w*.89,.14,.178);
+   box(knee,pants,0,-.125,0,w*.88,.287,.188,.052);
+  }
+  if(info.id==="discipline"){box(knee,0x313238,0,-.262,0,.111,.074,.128,.021);}
+  if(isP||info.id==="discipline"){line(leg,info.id==="discipline"?0x7290aa:0x416182,[[s*w*.48,-.02,-.04],[s*w*.48,-.16,-.035],[s*w*.48,-.27,-.02]],.004);}
+  if(isF){
+   ell(knee,shoe,0,-.337,-.045,.136,.111,.231);
+   box(knee,0x17181c,0,-.379,-.046,.131,.027,.204,.012);
+   ell(knee,skin,0,-.291,-.035,.090,.040,.086);
+  }else{
+   box(knee,shoe,0,-.313,-.051,.165,.142,.272,.052);
+   box(knee,0xe8e6e1,0,-.37,-.051,.171,.047,.278,.019);
+  }
+  if(isA){box(knee,0x5267a1,s*.070,-.31,-.063,.03,.044,.118,.012).rotation.x=-.25;}
+  if(!isH&&!isF){for(let k=0;k<3;k++){box(knee,isP?0x686c71:0xf1f0ea,0,-.257,-.072-.029*k,.079,.011,.013,.004)}}
+  limbs.push({s,arm,elbow,hand,thumb,leg,knee});
+ }
+ // Only Student Affairs Director has a procedural cloth skirt.
+ // Closed opaque fabric surface, elliptical waist and flared pleated hem.
+ let skirt=null;
+ if(isF){
+  const cols=96,rows=28,positions=new Float32Array((cols+1)*(rows+1)*3),idx=[];
+  for(let j=1;j<=rows;j++)for(let i=1;i<=cols;i++){const n=j*(cols+1)+i;idx.push(n-cols-2,n-1,n,n-cols-2,n,n-cols-1);}
+  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));geo.setIndex(idx);
+  const fabric=new T.MeshStandardMaterial({color:0x24242a,roughness:.91,metalness:0,side:T.DoubleSide});
+  const cloth=new T.Mesh(geo,fabric);cloth.name="Flowing black skirt";cloth.castShadow=true;cloth.receiveShadow=true;cloth.frustumCulled=false;body.add(cloth);
+  mesh(body,new T.CylinderGeometry(.139,.143,.033,64),0x19191e,0,.698,0,1,1,.86);
+  skirt=function(t,walking,p){
+   for(let j=0;j<=rows;j++){
+    const u=j/rows, fall=Math.pow(u,1.6),spread=Math.pow(u,.78);
+    for(let i=0;i<=cols;i++){
+     const a=i/cols*Math.PI*2,fold=.009*spread*Math.cos(a*10+.42*Math.sin(u*5+a*2))+.011*fall*Math.cos(a*6-.55*u);
+     const swing=(walking?.040:.007)*fall*Math.sin((walking?p*.78:t*1.7)-u*1.8);
+     const flutter=(walking?.013:.003)*fall*Math.sin(a*4+t*4.2-u*3);
+     const xx=(.138+.143*spread+fold+flutter)*Math.sin(a)+swing;
+     const zz=(.116+.139*spread+fold+flutter)*Math.cos(a)+(walking?.024:0)*fall*Math.cos(p-u*2);
+     const yy=.702-.579*u+fall*(.013*Math.cos(a*6+.5)+.007*Math.sin(a*3+t*(walking?4:1.5)))+(walking?.015:0)*fall*Math.abs(Math.sin(p+a));
+     let k=(j*(cols+1)+i)*3; positions[k]=xx;positions[k+1]=yy;positions[k+2]=zz;
+    }
+   }
+   geo.attributes.position.needsUpdate=true;geo.computeVertexNormals();
+  };
+ }
+ root.scale.setScalar(info.height);
+ function applyExpression(expression,t){
+  const i=Math.max(0,Math.min(3,typeof expression==="number"?expression:expressions.indexOf(expression)));
+  const blink=(t%4.7)>4.57;eyes.forEach((e,j)=>{e.scale.y=blink?.1:i===1?.68:i===2?.78:1;});
+  for(let j=0;j<2;j++){brows[j].rotation.z=i===1?(j===0?-.30:.30):i===2?(j===0?.17:-.17):0;brows[j].position.y=.049+(i===2?.012:0);}
+  mouths.forEach(m=>m.visible=false);
+  if(i===2){grin.visible=teeth.visible=true;}
+  else if(i===3){talk.visible=true;talk.scale.y=.046*(.45+.52*Math.abs(Math.sin(t*7.6)));} 
+  else if(i===0&&isP){grin.visible=teeth.visible=true;}else if(i===0&&isA){mouths[1].visible=true;}else mouths[i].visible=true;
+ }
+ function pose(t,action="idle",expression=0){
+  const p=t*5.8,walking=action==="walk";
+  body.position.y=walking?(isF?.012:.028)*Math.abs(Math.sin(p)):0;
+  upper.rotation.set(walking?-.045:0,walking?.027*Math.sin(p):0,0);
+  head.rotation.set(action==="wave"?-.02:0,walking?.06*Math.sin(p*.5):0,action==="wave"?.045*Math.sin(t*2.5):0);
+  // idle subtle breathing
+  upper.scale.y=1+.003*Math.sin(t*2.4);
+  for(let {s,arm,elbow,hand,thumb,leg,knee} of limbs){
+   arm.rotation.set(0,0,s*.13);elbow.rotation.set(.1,0,0);hand.rotation.set(0,0,0);thumb.position.set(-s*.037,-.004,-.025);thumb.rotation.set(0,0,-s*.34);thumb.scale.set(.045,.064,.042);leg.rotation.set(0,0,s*.025);knee.rotation.set(0,0,0);
+   if(walking){let f=s*Math.sin(p);leg.rotation.x=(isF?.23:.52)*f;knee.rotation.x=-(isF?.27:.56)*Math.max(0,s*Math.cos(p));arm.rotation.x=-(isF?.26:.45)*f;elbow.rotation.x=.21+.12*Math.max(0,-f);}
+   else if(action==="wave"&&s===-1){arm.rotation.set(.20,0,-1.25);elbow.rotation.set(.18,0,-.92+.26*Math.sin(t*7));hand.rotation.z=.16*Math.sin(t*7);}
+   else if(action==="signature"){
+    if(isH){arm.rotation.set(-.06,0,s*.78);elbow.rotation.set(.26,0,-s*1.40);hand.rotation.z=s*.10;}
+    if(isA){
+      const e=new T.Vector3(s*.118,.208,-.093);
+      arm.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),e.clone().sub(arm.position).normalize());
+      let realElbow=elbow.position.clone().applyQuaternion(arm.quaternion).add(arm.position);
+      let goal=new T.Vector3(-s*.083,.225+s*.033,-.16-s*.032);
+      let direction=goal.sub(realElbow).applyQuaternion(arm.quaternion.clone().invert()).normalize();
+      elbow.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),direction);
+    }
+    if(isP&&s===-1){arm.rotation.set(.34,0,-.26);elbow.rotation.set(1.56,0,.08);hand.rotation.x=-.12;
+      let q=arm.quaternion.clone().multiply(elbow.quaternion).multiply(hand.quaternion).invert();
+      let up=new T.Vector3(0,1,0).applyQuaternion(q);
+      thumb.position.copy(new T.Vector3(.025,-.015,-.017).addScaledVector(up,.064));
+      thumb.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),up);thumb.scale.set(.039,.097,.041);
+    }
+    if(isF&&s===-1){arm.rotation.set(.20,0,-.82);elbow.rotation.set(.3,0,-.75);hand.rotation.z=.12;}
+    if(info.id==="discipline"&&s===-1){arm.rotation.set(.28,0,-.19);elbow.rotation.set(1.26,0,.08);}
+   }
+  }
+  if(skirt)skirt(t,walking,p);
+  applyExpression(expression,t);
+ }
+ pose(0,"signature",0);
+ return {root,pose,info};
+}
+global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
+})(typeof window!=="undefined"?window:globalThis);
+</script><script>"use strict";
+(function(){
+  // A7 is isolated from the original scene, cards, and games. Times are ms unless noted.
+  const C={grace:90000,idle:90000,regularExtra:90000,coolMin:180000,coolMax:300000,specialCool:90000,praiseCool:180000,inviteTime:15000,walkSpeed:1.05};
+  const R=(a,b)=>a+Math.random()*(b-a), choose=a=>a[Math.floor(Math.random()*a.length)], d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const ids=TEACHER_PROFILES.map(p=>p.id), profile=id=>TEACHER_PROFILES.find(p=>p.id===id);
+  const lines={
+    principal:{
+      intro:["同學，巡堂時間！只問一題，真的只有一題……","Time for a quick question. Just one…"],
+      accept:["很好，那我就長話短說。","Good. I'll keep it short."],
+      correct:["答對了！那我就不繼續演講了。","Correct! No more speeches today."],
+      wrong:["沒關係，再想一下。不然我可能要開始演講了。","Try again, or I might start a speech!"],
+      decline:["先別走，我還沒說完呢！","Wait! I'm not finished yet!"],
+      escape:["欸，我才剛講第一句耶！","Hey! That was only my first line!"],
+      special:["關於愛護公物這件事，我有幾點想跟你分享。","Let me say a few things about taking care of school equipment."],
+      praise:["表現這麼好，今天就不演講了！","Wonderful work! No speech today!"]},
+    academic:{
+      intro:["走來走去很熟練嘛，英文也這麼熟嗎？","You know your way around. How about your English?"],
+      accept:["來，我看看你有沒有認真學。","Let's see what you've learned."],
+      correct:["不錯嘛，看來不用加考了。","Nice work. No extra test today."],
+      wrong:["我都還沒開始裝兇耶！再試一次。","I haven't even put on my strict face! Try again."],
+      decline:["好，我等一下再來抽查。","OK. I'll check again another time."],
+      escape:["跑得這麼快，答題也這麼快就好了。","You're fast! I hope your answers are fast too."],
+      special:["按開關這麼認真，寫英文也這麼認真就好了。","Work as hard on English as you do on those switches!"],
+      praise:["不錯嘛，看來我不用裝兇了。","Nice work. I don't need my strict face!"]},
+    studentaffairs:{
+      intro:["同學，玩得開心嗎？有沒有順便學點英文呀？","Having fun? Learning some English too?"],
+      accept:["太好了，我們來試一題。","Great! Let's try one question."],
+      correct:["很棒喔！玩遊戲也能學英文。","Well done! You can learn English while playing."],
+      wrong:["沒關係，慢慢來，你可以的。","Take your time. You can do it!"],
+      decline:["好吧，記得等一下要練英文喔。","OK. Remember to practice English later."],
+      escape:["慢慢走，小心不要跌倒喔！","Walk slowly. Be careful!"],
+      special:["同學，設備也是需要休息的喔。","School equipment needs a break too."],
+      praise:["有認真學習喔！繼續保持。","You're working hard! Keep it up."]},
+    discipline:{
+      intro:["欸，你是來學英文，還是來逛街的？","Hey! Are you here to learn English or just walk around?"],
+      accept:["來啊，讓我看看你有多厲害。","Come on. Show me what you know!"],
+      correct:["唉唷，有料喔！","Hey, nice work!"],
+      wrong:["剛剛走路不是很厲害？再來一次！","You're good at walking around. Try again!"],
+      decline:["好啦，這次先放過你。","OK, I'll let you go this time."],
+      escape:["跑什麼？我又沒要記你過。","Why run? You're not in trouble."],
+      special:["你是在測試開關的耐用度嗎？","Are you testing how strong that switch is?"],
+      tv:["這台電視跟你有仇嗎？","Did that TV do something to you?"],
+      praise:["唉唷，今天不是來逛街的喔！","Hey! You're really here to learn!"]},
+    homeroom:{
+      intro:["都來到英文老師的教室了，不練一下英文嗎？","You're in an English teacher's classroom. How about some English?"],
+      accept:["很好，老師只考一題。","Great. Just one question."],
+      correct:["不錯，這個你記住了！","Nice! You remembered that one."],
+      wrong:["沒關係，這就是為什麼我們要練習。","That's OK. That's why we practice."],
+      decline:["可以啊，不過老師等一下可能還會出現喔。","Sure. But I might come back later!"],
+      escape:["英文又不會咬你！","English won't bite!"],
+      special:["手指運動做夠了，換腦袋運動一下吧。","Enough exercise for your fingers. Let's exercise your brain!"],
+      praise:["這才是玩遊戲學英文嘛！","That's how you learn English while playing!"]}
+  };
+  const returnLines={
+    principal:["咦，你回來啦？好，這次真的只問一題。","You're back? OK, just one question!"],
+    academic:["改變心意了？很好，來一題吧！","Changed your mind? Let's try a question!"],
+    studentaffairs:["又回來啦！歡迎，慢慢答就好。","Welcome back! Take your time."],
+    discipline:["唉唷！剛剛不是跑很快？怎麼又回來了？","Oh! You're back already?"],
+    homeroom:["看吧，英文又不會咬你！來一題。","See? English won't bite! Let's try a question."]
+  };
+  const againLine=["還想挑戰？好，再來一題！","Want another challenge? Let's try one more!"];
+  let npc=null,lastTeacher=null,lastLearning=performance.now(),nextRegular=lastLearning+C.grace+R(0,C.regularExtra),
+      nextSpecial=0,nextPraise=0,pendingSpecial=null,pendingPraise=false,lockOffer=null,
+      lastNearCheck=0,lastLabel=0, audioId=0, currentQ=null,standalone=false;
+  const stats={cards:new Set(),words:new Set(),examples:new Set(),correct:0,retry:0,round:0};
+  const abuseStates=new Map(),allAttempts=[];
+  const models=new Map();
+  const panel=document.createElement("div"); panel.id="a7Panel"; panel.hidden=true; panel.setAttribute("aria-label","教師對話");document.body.append(panel);
+  const name=document.createElement("button");name.id="a7Name";name.hidden=true;name.onclick=()=>challenge();document.body.append(name);
+  const unlockButton=document.createElement("button");unlockButton.id="a7Unlock";unlockButton.hidden=true;unlockButton.textContent="答一題解鎖 · Unlock";document.body.append(unlockButton);
+  unlockButton.onclick=()=>{if(blocked()||!lockOffer||currentQ)return;if(npc&&["invite","walk","patrol","greet"].includes(npc.state)){npc.invited=true;startQuestion(lockOffer);}else if(!npc)startQuestion(lockOffer);};
+  let clockOffset=0;
+  const clock=()=>performance.now()+clockOffset, player=()=>[x,z], pos=()=>[npc.model.root.position.x,npc.model.root.position.z];
+  const blocked=()=>document.hidden||over||dialog.open||!card.hidden||document.body.classList.contains("pos-on")||document.body.classList.contains("game-on");
+  const busy=()=>blocked()||A7Audio.busy;
+  function el(tag,text,cls,parent=panel) {const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;}
+  function btn(text,fn,parent,cls=""){const b=el("button",text,cls,parent);b.onclick=fn;return b;}
+  function pair(kind){return lines[npc.id][kind]||lines[npc.id].intro;}
+  function show(line,kind="intro"){
+    panel.replaceChildren();panel.hidden=false;
+    const p=npc?profile(npc.id):null;
+    el("div",p?p.title+" · "+p.en:"設備休息 · Equipment break","a7Title");
+    el("div",line[0]);el("div",line[1],"a7En").lang="en";
+    el("div","","a7Status");
+    if(npc){npc.expression=kind==="correct"||kind==="praise"?2:kind==="special"&&["discipline","academic"].includes(npc.id)?1:3;npc.poseUntil=clock()+2200;}
+    const row=el("div",null,"a7Row");
+    const speak=btn("▶ 英文",()=>A7Audio.play(line[1],.92,{owner:"teacher",status:panel.querySelector(".a7Status")}),row);
+    speak.dataset.say="";
+    btn("■ 停止",()=>A7Audio.stop("teacher"),row).dataset.stopSay="";
+  }
+  function closePanel(){A7Audio.stop("teacher");panel.hidden=true;delete panel.dataset.until;panel.replaceChildren();if(currentQ?.object)highlight(null);currentQ=null;standalone=false;}
+  function showBrief(line,kind,ms=3800){
+    show(line,kind);const row=el("div",null,"a7Row");btn("繼續探索 · Continue",()=>{closePanel(); if(npc&&npc.state==="result")depart();},row);
+    if(npc){npc.state="result";npc.until=clock()+ms;} 
+  }
+  function learn(type,id){
+    const now=clock();lastLearning=now;nextRegular=Math.max(nextRegular,now+C.idle);
+    let reward=false;
+    if(type==="card"){stats.cards.add(id);if(stats.cards.size>=5){stats.cards.clear();reward=true;}}
+    if(type==="word"){stats.words.add(id);if(stats.words.size>=5){stats.words.clear();reward=true;}}
+    if(type==="example"){stats.examples.add(id);if(stats.examples.size>=3){stats.examples.clear();reward=true;}}
+    if(type==="correct"){if(++stats.correct>=5){stats.correct=0;reward=true;}}
+    if(type==="retry"||type==="round"||type==="voluntary")reward=true;
+    if(type==="round")stats.round++;
+    if(type==="retry")stats.retry++;
+    if(reward&&now>=nextPraise&&!pendingPraise) pendingPraise=true;
+  }
+  // Navigable third-floor polygons. All other geometry remains visually present but never walked on.
+  function floor(u,v){
+    return (u>-3.9&&u<4.1&&v>-4.93&&v<4.93)||
+      (u>3.9&&u<6.05&&v>-9&&v<-3.05)||
+      (u>3.9&&u<7.32&&v>=-3.05&&v<13.2)||
+      (u>-1.94&&u<10.2&&v>13.0&&v<15.5)||
+      (u>4.12&&u<10.2&&v>=15.5&&v<15.92)||
+      (u>4.12&&u<5.95&&v>15.5&&v<25.25);
+  }
+  const staticBounds=bounds.filter(b=>!doors.some(d=>d.boxes.includes(b)));
+  // Plan around the doors at their existing open angles; actual door leaf is checked during movement.
+  const openBounds=doors.flatMap(d=>d.boxes.map((_,i)=>{
+    const t=.13+i*.27, u=d.hinge[0]-t*Math.sin(d.max),v=d.hinge[1]-d.k*t*Math.cos(d.max);return [u,u,v,v];
+  }));
+  const planBounds=staticBounds.concat(openBounds), padding=.185;
+  function clear(u,v,boxes=planBounds,r=padding){
+    return floor(u,v)&&!boxes.some(b=>u>b[0]-r&&u<b[1]+r&&v>b[2]-r&&v<b[3]+r);
+  }
+  const step=.18, minX=-3.96,minZ=-9.0,NX=80,NZ=192,N=NX*NZ;
+  let grid=null;
+  const point=i=>[minX+(i%NX)*step,minZ+Math.floor(i/NX)*step];
+  function navGrid(){
+    if(grid)return grid;
+    grid=new Uint8Array(N);
+    for(let i=0;i<N;i++){const [u,v]=point(i);grid[i]=+clear(u,v)}
+    return grid;
+  }
+  function nearest(pt,max=1.0){
+    navGrid(); const a=Math.round((pt[0]-minX)/step),b=Math.round((pt[1]-minZ)/step),m=Math.ceil(max/step);
+    let best=-1,bd=max+.0001;
+    for(let j=Math.max(0,b-m);j<=Math.min(NZ-1,b+m);j++)for(let i=Math.max(0,a-m);i<=Math.min(NX-1,a+m);i++){
+      const k=j*NX+i;if(!grid[k])continue;const dist=d2(point(k),pt);if(dist<bd){best=k;bd=dist;}
+    }return best;
+  }
+  function lineClear(a,b,boxes=planBounds,r=padding){
+    const n=Math.ceil(d2(a,b)/.09);
+    for(let j=0;j<=n;j++){const f=n?j/n:0;if(!clear(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,boxes,r))return false;}return true;
+  }
+  function route(from,to,near=0){
+    const start=nearest(from,.7);if(start<0)return null;
+    const goal=near?null:nearest(to,.65);if(!near&&goal<0)return null;
+    const prev=new Int32Array(N);prev.fill(-2);prev[start]=-1;
+    const queue=new Int32Array(N);queue[0]=start;let end=1,head=0,found=-1;
+    while(head<end){
+      const a=queue[head++],p=point(a);
+      if(!near?a===goal:(d2(p,to)<=near&&d2(p,to)>=1.16&&walkSight(p,to))){found=a;break}
+      const ix=a%NX,iz=Math.floor(a/NX);
+      for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+        if(ix+dx<0||ix+dx>=NX||iz+dz<0||iz+dz>=NZ)continue;
+        const b=a+dx+dz*NX;
+        if(!grid[b]||prev[b]!==-2||(dx&&dz&&(!grid[a+dx]||!grid[a+dz*NX])))continue;
+        prev[b]=a;queue[end++]=b;
+      }
+    }
+    if(found<0)return null;
+    const raw=[];for(let a=found;a!==-1;a=prev[a])raw.push(point(a));raw.reverse();
+    const path=[];let cur=from,i=0;
+    while(i<raw.length){let j=i;
+      // Smooth short stretches without cutting collision corners.
+      while(j+1<raw.length&&j-i<16&&lineClear(cur,raw[j+1]))j++;
+      path.push(raw[j]);cur=raw[j];i=j+1;
+    }
+    return path;
+  }
+  function walkSight(a,b){
+    // For conversation don't see through room walls; allow speaking across tables.
+    const n=Math.max(1,Math.ceil(d2(a,b)/.18));
+    for(let i=1;i<n;i++){
+      const u=a[0]+(b[0]-a[0])*i/n,v=a[1]+(b[1]-a[1])*i/n;
+      if(u>3.86&&u<4.14&&v>-5&&v<5&&Math.abs(Math.abs(v)-4.14)>.51)return false;
+      if((u<4.15&&v>5&&v<13.2)||(v>12.89&&v<13.22&&u<4.15))return false;
+    }
+    return true;
+  }
+  const sightRay=new T.Raycaster();
+  function visiblePiece(m){for(let n=m;n;n=n.parent)if(!n.visible)return false;return true;}
+  function occluded(origin,target){
+    const v=target.clone().sub(origin);sightRay.set(origin,v.clone().normalize());sightRay.far=Math.max(0,v.length()-.12);
+    return sightRay.intersectObjects(pieces,false).some(h=>visiblePiece(h.object)&&!h.object.material.transparent);
+  }
+  function inView(pt){
+    const p=new T.Vector3(pt[0],1.1,pt[1]),q=p.clone().project(cam);
+    if(q.z<-1||q.z>1||Math.abs(q.x)>1.13||Math.abs(q.y)>1.2)return false;
+    return !occluded(cam.position,p);
+  }
+  function canGreet(){
+    if(!npc||!walkSight(pos(),player())) return false;
+    return !occluded(new T.Vector3(x,1.52,z),new T.Vector3(pos()[0],1.55,pos()[1]));
+  }
+  // Each role has a distinctive approach; additional legal origins handle cases when the preferred one is visible.
+  const origins={
+    principal:[[4.8,-8.3],[-1.45,14.3],[4.85,-5.8]],
+    academic:[[2.7,14.35],[4.7,19.25],[4.7,16.35]],
+    studentaffairs:[[8.65,14.35],[4.75,17.2],[9.75,14.4]],
+    discipline:[[4.8,12.7],[4.65,-5.8],[4.7,14.5],[4.85,3.2]],
+    homeroom:[[4.65,12.4]]
+  };
+  const allOrigins=Object.values(origins).flat();
+  const officePt=[4.75,12.4],officeInside=[3.36,12.4];
+  function model(id) {
+    if(!models.has(id)){const m=createTeacher(T,id);m.root.visible=false;scene.add(m.root);models.set(id,m);}
+    return models.get(id);
+  }
+  function order(list){return list.slice().sort((a,b)=> a===lastTeacher?1:b===lastTeacher?-1:Math.random()-.5);}
+  function planFor(id,type,force=false,wandering=false){
+    const target=player(), office=id==="homeroom"&&officeNpcDoor.pivot;
+    let options=office?[officePt]:origins[id].concat(allOrigins);
+    if(type==="special"&&!office) options=options.slice().sort((a,b)=>d2(a,target)-d2(b,target));
+    for(const o of options){
+      const k=nearest(o,.55);if(k<0)continue;const origin=point(k);
+      if(d2(origin,target)<2.6&&!force)continue;
+      if(!office&&!force&&inView(origin))continue;
+      if(office&&!force&&d2(target,officeInside)<1.7)continue;
+      let path=route(office?officePt:origin,target,type==="regular"?1.75:1.65);
+      if(!path)path=route(office?officePt:origin,target,2.8);
+      if(!path)continue;
+      if(wandering&&target[0]>4.1){
+        const stops=allOrigins.filter(p=>d2(p,origin)>4.5&&d2(p,target)<7.5);
+        for(const p of pqShuffle(stops)){const walk=route(office?officePt:origin,p);if(walk){path=walk;break;}}
+      }
+      return {origin:office?officeInside:origin,path,exit:office?officePt:origin,office:!!office};
+    }
+    return null;
+  }
+  function spawn(type,id=null,info=null,force=false){
+    if(npc||busy()&&!force)return false;
+    const choices=id?[id]:type==="special"?order(["discipline","homeroom","academic"]):order(ids);
+    for(const key of choices){
+      const inviting=type!=="regular"||Math.random()<.75;
+      const plan=planFor(key,type,force,!inviting);if(!plan)continue;
+      const m=model(key);m.root.position.set(...[plan.origin[0],0,plan.origin[1]]);m.root.visible=true;
+      const dest=plan.office?officePt:plan.path[0]||player();
+      m.root.rotation.y=Math.atan2(plan.origin[0]-dest[0],plan.origin[1]-dest[1]);
+      npc={id:key,type,model:m,path:plan.path,exit:plan.exit,office:plan.office,state:plan.office?"officeOpen":"walk",born:clock(),launched:clock(),nearSince:0,arrived:0,invited:false,expression:0,poseUntil:0,opening:null,blockedSince:0,info,voluntary:false,inviting};
+      if(plan.office){npc.officeAngle=0;}
+      lastTeacher=key;dirty=true;return true;
+    }
+    return false;
+  }
+  function setOffice(angle){officeNpcDoor.pivot.rotation.y=angle;dirty=true;}
+  function rotateToward(a,b,dt){
+    const target=Math.atan2(a[0]-b[0],a[1]-b[1]),root=npc.model.root;
+    const delta=Math.atan2(Math.sin(target-root.rotation.y),Math.cos(target-root.rotation.y));
+    root.rotation.y+=clamp(delta,-dt*5,dt*5);
+  }
+  function actualClear(u,v){
+    return clear(u,v,bounds,.15);
+  }
+  function doorAssist(a,b,dt){
+    for(const d of doors){
+      const at=[d.hinge[0],d.k*4.15];
+      if(d2(a,at)>1.75||d2(b,at)>1.9)continue;
+      if((a[0]>4.28&&b[0]>4.28)||(a[0]<3.35&&b[0]<3.35))continue;
+      if(d.angle>=d.max-.02&&!d.raf)return false;
+      if(d.open&&d.raf)return true;
+      if(d.raf||inDoorSwing(d,x,z))return true;
+      // NPC may operate a classroom door without treating it as player abuse.
+      d.open=true;
+      setDoor(d,Math.min(d.max,d.angle+dt*1.9));dirty=true;
+      return d.angle<d.max-.02;
+    }
+    return false;
+  }
+  function walkTo(dest,dt,speed=C.walkSpeed,scripted=false){
+    const a=pos(),dist=d2(a,dest);if(dist<.045)return true;
+    if(!scripted&&doorAssist(a,dest,dt))return false;
+    rotateToward(a,dest,dt);
+    const f=Math.min(1,dt*speed/dist),u=a[0]+(dest[0]-a[0])*f,v=a[1]+(dest[1]-a[1])*f;
+    if(!scripted&&(!actualClear(u,v)||(d2([u,v],player())<.52&&d2([u,v],player())<d2(a,player())))){
+      npc.blockedSince ||=clock();return false;
+    }
+    if(scripted&&d2([u,v],player())<.52&&d2([u,v],player())<d2(a,player()))return false;
+    npc.blockedSince=0;npc.model.root.position.set(u,0,v);npc.moved=true;dirty=true;
+    return f===1;
+  }
+  function depart(){
+    if(!npc)return;closePanel();
+    npc.state="depart";npc.invited=true;npc.until=0;npc.departed=clock();
+    const pos0=pos();
+    let candidates=[npc.exit,...allOrigins].filter(o=>d2(o,pos0)>1.4).map(o=>({o,score:d2(o,pos0)+(inView(o)?12:0)})).sort((a,b)=>a.score-b.score).map(a=>a.o);
+    if(npc.office)candidates=[officePt,...candidates];
+    for(const e of candidates){const path=route(pos0,e);if(path){npc.path=path;npc.exit=e;return;}}
+    npc.path=[];
+  }
+  function vanish(){
+    if(!npc)return;
+    npc.model.root.visible=false;
+    if(npc.office&&officeNpcDoor.pivot)setOffice(0);
+    const now=clock();
+    if(npc.type==="praise"&&pendingPraise)nextPraise=Math.max(nextPraise,now+60000);
+    nextRegular=Math.max(nextRegular,now+R(C.coolMin,C.coolMax));
+    npc=null;name.hidden=true;closePanel();dirty=true;
+  }
+  function invite(voluntary=false){
+    if(!npc||npc.invited||busy())return false;
+    npc.invited=true;npc.voluntary=voluntary;npc.state="invite";
+    if(npc.type==="special"&&npc.info){const s=abuseStates.get(npc.info.key);if(s)s.confronted=true;}npc.until=clock()+C.inviteTime;
+    show(pair(npc.type==="special"?(npc.id==="discipline"&&npc.info?.kind==="screen"?"tv":"special"):"intro"),npc.type==="special"?"special":"intro");
+    const row=el("div",null,"a7Row");
+    const unlock=npc.info?.key!=null&&lockOffer?.key===npc.info.key&&clock()<lockOffer.until;
+    btn(unlock?"答一題解鎖 · Unlock":"來一題 · Try it",()=>startQuestion(unlock?lockOffer:null),row,"active");
+    btn("先不要 · Not now",()=>decline(false),row);
+    return true;
+  }
+  function canRechallenge(){
+    return !!npc&&npc.type!=="praise"&&!!npc.rechallenge&&["result","depart"].includes(npc.state);
+  }
+  function challenge(){
+    if(!npc||busy()||!npc.model.root.visible||d2(pos(),player())>3.2||!canGreet())return false;
+    // This is strictly user-initiated. Never reset invited or automatically invite again.
+    if(canRechallenge()){
+      const line=npc.rechallenge==="correct"?againLine:returnLines[npc.id];
+      npc.voluntary=true;npc.rechallenge=null;npc.path=[];npc.blockedSince=0;
+      const lock=npc.info?.key!=null&&npc.info.key===lockOffer?.key&&clock()<lockOffer.until?lockOffer:null;
+      startQuestion(lock,line);return true;
+    }
+    if(npc.state==="invite"){startQuestion(npc.info?.key===lockOffer?.key?lockOffer:null);return true;}
+    if(["walk","patrol","greet"].includes(npc.state)&&!npc.invited&&npc.type!=="praise")return invite(true);
+    return false;
+  }
+  function decline(escape){
+    if(!npc){closePanel();return;}
+    if(currentQ?.object)highlight(null);currentQ=null;
+    A7Audio.stop("teacher");
+    npc.rechallenge="declined";
+    showBrief(pair(escape?"escape":"decline"),escape?"escape":"decline",3200);
+  }
+  const questionPool=Object.keys(words).filter(k=>items.some(a=>a.id===k)&&words[k][0]&&words[k][1]);
+  function question(){
+    let type=Math.floor(Math.random()*3),object=null,id=null;
+    if(type===2){
+      // Use an actual visible scene object, never an unrelated image or an invented noun.
+      const opts=items.filter(a=>questionPool.includes(a.id)&&layers[a.layer].visible&&a.at.distanceTo(cam.position)<4.8);
+      for(const a of pqShuffle(opts).slice(0,18)){
+        if(["wall","floor","ceiling","hallway","courtyard","field","classroom"].includes(a.id))continue;
+        const v=a.at.clone().project(cam);
+        if(v.z< -1||v.z>1||Math.abs(v.x)>.78||Math.abs(v.y)>.56)continue;
+        const h=hit((v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2);
+        if(h?.id===a.id){object=h;id=a.id;break;}
+      }
+      if(!object)type=0;
+    }
+    id ||= choose(questionPool);
+    const [en,zh]=words[id],answer=type===1?zh:en;
+    const others=[...new Set(pqShuffle(questionPool.slice()).map(k=>words[k][type===1?1:0]))].filter(v=>v!==answer).slice(0,3);
+    return {id,type,object,answer,options:pqShuffle([answer,...others]),wrong:0,
+      prompt:type===2?["亮綠色的物品，英文是什麼？","What's the highlighted object?"]:type===0?[zh+" 的英文是什麼？","Choose the English word."]:[en+" 的中文意思是？","What does this word mean?"]};
+  }
+  function startQuestion(lock=null,reentryLine=null){
+    if(blocked())return;
+    A7Audio.stop("teacher");currentQ=question();currentQ.lock=lock;
+    if(npc){npc.state="quiz";npc.until=clock()+60000;}else standalone=true;
+    if(currentQ.object)highlight(currentQ.object);
+    drawQuestion(npc?(reentryLine||pair("accept")):["小挑戰：答對就讓設備提早恢復。","Answer correctly to unlock the equipment."],"accept");
+  }
+  function drawQuestion(line,kind){
+    show(line,kind); const q=currentQ;
+    el("div",q.prompt[0],"a7Q");el("div",q.prompt[1],"a7En");
+    const choices=el("div",null,"a7Row a7Choices");
+    q.options.forEach(opt=>btn(opt,()=>answer(opt),choices));
+    const row=el("div",null,"a7Row");
+    btn("不答了 · Leave",()=>{if(npc)decline(false);else closePanel();},row);
+    el("div","","a7Status");
+  }
+  function answer(opt){
+    const q=currentQ;if(!q||(!npc&&!standalone))return;
+    if(opt!==q.answer){q.wrong++;q.options=pqShuffle(q.options);drawQuestion(npc?pair("wrong"):["再試一次，別急。","Try again. Take your time."],"wrong");return;}
+    A7Audio.stop("teacher");learn("correct");if(q.wrong)learn("retry");if(npc?.voluntary)learn("voluntary");
+    if(q.object)highlight(null);
+    let unlocked=false;
+    if(q.lock&&clock()<q.lock.until){const r=locks.get(q.lock.key);if(r){r.until=0;r.times=[];r.next=0;}
+      abuseStates.delete(q.lock.key);if(lockOffer?.key===q.lock.key)lockOffer=null;unlocked=true;}
+    currentQ=null;
+    const w=words[q.id],line=npc?pair("correct"):["答對了！設備恢復正常。","Correct! The equipment is ready."];
+    show(line,"correct");
+    el("div",w[0]+" · "+w[1],"a7Q");
+    if(unlocked)el("div","設備已解鎖 · Equipment unlocked","a7En");
+    const row=el("div",null,"a7Row");
+    btn("▶ 聽答案",()=>A7Audio.play(w[0],.9,{owner:"teacher"}),row).dataset.say="";
+    btn("繼續探索 · Continue",()=>{closePanel();if(npc)depart();},row,"active");
+    if(npc){npc.rechallenge="correct";npc.state="result";npc.until=clock()+6500;}else {standalone=true;panel.dataset.until=String(clock()+8500);}
+  }
+  function praise(){
+    pendingPraise=false;nextPraise=clock()+C.praiseCool;
+    showBrief(pair("praise"),"praise",5000);npc.expression=2;npc.poseUntil=clock()+5000;
+  }
+  // Preserve A6.1's 8 attempts/5s -> 10s lock. Count blocked attempts too.
+  function stateFor(key,now){let s=abuseStates.get(key);if(!s||now-s.last>35000){s={stage:0,attempts:[],last:now,stageAt:now};abuseStates.set(key,s);}s.last=now;return s;}
+  function queueSpecial(key,kind,now){
+    if(now>=nextSpecial&&!pendingSpecial){pendingSpecial={key,kind,at:now};nextSpecial=now+C.specialCool;}
+  }
+  function firstLock(key,kind,r,now){const s=stateFor(key,now);if(!s.stage){s.stage=1;s.stageAt=now;s.attempts=[];}}
+  function abuse(key,kind,r,now){
+    const s=stateFor(key,now);s.attempts=s.attempts.filter(t=>now-t<10000);s.attempts.push(now);
+    allAttempts.push({key,time:now});while(allAttempts[0]&&now-allAttempts[0].time>20000)allAttempts.shift();
+    const across=allAttempts.length>=20&&new Set(allAttempts.map(a=>a.key)).size>1;
+    if(s.stage<2&&((s.stage===1&&s.attempts.length>=8)||across)){
+      s.stage=2;s.stageAt=now;s.attempts=[];queueSpecial(key,kind,now);allAttempts.length=0;
+      if(across)notice(["設備也需要休息，老師可能要來囉！","Give the equipment a break. A teacher may visit!"]);
+    }else if(s.stage===2&&s.attempts.length>=8&&(s.confronted||now-s.stageAt>=10000)){
+      s.stage=3;s.stageAt=now;s.attempts=[];r.until=Math.max(r.until,now+30000);
+      lockOffer={key,kind,until:r.until};
+      notice(["這個設備休息 30 秒。也可以答一題英文提早解鎖。","This device needs a 30-second break. Answer English to unlock it."]);
+      const b=document.createElement("button");b.textContent="答一題解鎖 · Unlock";b.className="active";b.style.pointerEvents="auto";b.onclick=()=>{
+        if(blocked())return;err.hidden=true;
+        if(npc&&["invite","walk","patrol","greet"].includes(npc.state)){npc.invited=true;startQuestion(lockOffer);}
+        else if(!npc&&!currentQ)startQuestion(lockOffer);
+      };err.append(b);
+      queueSpecial(key,kind,now);
+      return true;
+    }else if(s.stage===3){
+      if(now<r.until)return true;
+      s.stage=0;s.stageAt=now;s.attempts=[];
+    }
+    return false;
+  }
+  function tick(t,dt){
+    const now=clock();
+    if(lockOffer&&now>=lockOffer.until)lockOffer=null;
+    unlockButton.hidden=!(lockOffer&&!blocked()&&panel.hidden&&(!npc||["walk","greet","patrol"].includes(npc.state)));
+    // Don't start or overlay an event while studying, playing, speaking, or in top view.
+    if(blocked()){
+      if(!panel.hidden){closePanel();if(npc&&["invite","quiz","result"].includes(npc.state))depart();}
+      name.hidden=true;
+      if(npc){const visible=!over&&!document.body.classList.contains("pos-on")&&!document.body.classList.contains("game-on");if(npc.model.root.visible!==visible){npc.model.root.visible=visible;dirty=true;}}
+      return;
+    }
+    if(!npc){
+      if(standalone&&panel.dataset.until&&now>Number(panel.dataset.until)){closePanel();delete panel.dataset.until;}
+      if(standalone||!panel.hidden||A7Audio.busy)return;
+      if(pendingSpecial&&now-pendingSpecial.at>90000)pendingSpecial=null;
+      if(now===lastNearCheck||now-lastNearCheck<700)return;lastNearCheck=now;
+      if(pendingSpecial){if(spawn("special",null,pendingSpecial))pendingSpecial=null;return;}
+      if(pendingPraise&&now>=nextPraise){spawn("praise");return;}
+      if(now>=nextRegular&&now-lastLearning>=C.idle){if(!spawn("regular"))nextRegular=now+5000;}
+      return;
+    }
+    npc.model.root.visible=true;npc.moved=false;
+    if(pendingSpecial&&npc.type==="regular"&&["walk","greet","patrol"].includes(npc.state))depart();
+    if(currentQ?.object&&current!==currentQ.object)highlight(currentQ.object);
+    const a=pos(),distance=d2(a,player());
+    if(["officeOpen","officeEnter","officeClose","officeReturn","officeShut"].includes(npc.state)){
+      if(npc.state==="officeOpen"){npc.officeAngle=Math.min(Math.PI/2,npc.officeAngle+dt*1.7);setOffice(npc.officeAngle);if(npc.officeAngle>=Math.PI/2)npc.state="officeEnter";}
+      else if(npc.state==="officeEnter"){if(walkTo(officePt,dt,.85,true))npc.state="officeClose";}
+      else if(npc.state==="officeClose"){npc.officeAngle=Math.max(0,npc.officeAngle-dt*1.7);setOffice(npc.officeAngle);if(npc.officeAngle===0)npc.state="walk";}
+      else if(npc.state==="officeReturn"){npc.officeAngle=Math.min(Math.PI/2,npc.officeAngle+dt*1.7);setOffice(npc.officeAngle);if(npc.officeAngle>=Math.PI/2&&walkTo(officeInside,dt,.85,true))npc.state="officeShut";}
+      else {npc.officeAngle=Math.max(0,npc.officeAngle-dt*1.7);setOffice(npc.officeAngle);if(npc.officeAngle===0){vanish();return;}}
+    }else if(npc.state==="walk"||npc.state==="depart"){
+      const leaving=npc.state==="depart";
+      if(npc.path.length){if(walkTo(npc.path[0],dt))npc.path.shift();}
+      if(npc.blockedSince&&now-npc.blockedSince>4500){
+        npc.blockedSince=0;const path=route(a,leaving?npc.exit:player(),leaving?0:2.35);
+        if(path)npc.path=path;else if(!leaving)depart();
+      }
+      if(leaving){
+        if(!npc.path.length){
+          if(npc.office&&d2(a,officePt)<.45){npc.state="officeReturn";npc.officeAngle=0;}
+          else if(!inView(a)&&distance>2.4){vanish();return;}
+          else if(now-(npc.lastExitTry||0)>3500){
+            npc.lastExitTry=now;
+            const opts=allOrigins.filter(o=>d2(o,a)>2.5&&!inView(o));
+            for(const o of opts){const p=route(a,o);if(p){npc.path=p;npc.exit=o;break;}}
+          }
+        }
+      }else {
+        if(distance<4.9&&now-(npc.lastSight||0)>300){npc.lastSight=now;npc.sees=canGreet();}
+        if(npc.inviting&&npc.sees&&distance<1.89){npc.state="greet";npc.arrived=now;npc.nearSince=0;}
+        else if(!npc.path.length){npc.state="patrol";npc.arrived=now;}
+        if(now-npc.born>65000)depart();
+      }
+    }else if(["greet","patrol"].includes(npc.state)){
+      if(now-(npc.lastSight||0)>320){npc.lastSight=now;npc.sees=distance<5&&canGreet();}
+      if(npc.sees&&distance<5)rotateToward(a,player(),dt);
+      if(npc.sees&&distance<1.95){npc.nearSince ||=now;}else npc.nearSince=0;
+      if(!busy()&&npc.sees&&npc.type==="praise"&&distance<3.1){praise();}
+      else if(!busy()&&npc.inviting&&!npc.invited&&npc.nearSince&&now-npc.nearSince>=1000){invite();}
+      else if(now-npc.arrived>(npc.inviting?12000:4500)||distance>8){depart();}
+    }else if(npc.state==="invite"||npc.state==="quiz"){
+      rotateToward(a,player(),dt);
+      if(distance>5.3||now>npc.until)decline(distance>5.3);
+    }else if(npc.state==="result"){
+      if(distance<5)rotateToward(a,player(),dt);
+      if(now>npc.until&&!A7Audio.busy)depart();
+    }
+    if(!npc)return;
+    const action=npc.moved?"walk":npc.state==="greet"&&npc.id==="studentaffairs"&&now-npc.arrived<1800?"wave":npc.state==="depart"?"idle":"signature";
+    const expression=npc.poseUntil>now?npc.expression:0;
+    if(!low||!npc.lastPose||t-npc.lastPose>=50||npc.lastAction!==action){npc.model.pose(t/1000,action,expression);npc.lastPose=t;npc.lastAction=action;dirty=true;}
+  }
+  function label(){
+    if(!npc||blocked()||!npc.model.root.visible||(!["walk","greet","patrol","invite"].includes(npc.state)&&!canRechallenge())||d2(pos(),player())>5.2){name.hidden=true;return;}
+    const q=new T.Vector3(pos()[0],1.82,pos()[1]).project(cam);
+    if(q.z< -1||q.z>1||Math.abs(q.x)>.93||Math.abs(q.y)>.79){name.hidden=true;return;}
+    const now=clock();
+    if(now-lastLabel>300){lastLabel=now;name.dataset.visible=String(canGreet());}
+    if(name.dataset.visible!=="true"){name.hidden=true;return;}
+    name.hidden=false;
+    const retry=canRechallenge(),eligible=retry||npc.state==="invite"||(!npc.invited&&npc.type!=="praise");
+    name.disabled=d2(pos(),player())>3.2||!eligible;
+    name.textContent=profile(npc.id).title+(!name.disabled?(retry?" · 再挑戰":" · 抽問"):"");
+    name.style.left=((q.x+1)*innerWidth/2)+"px";name.style.top=((1-q.y)*innerHeight/2)+"px";
+  }
+  function clickTeacher(u,v){
+    if(!npc||blocked()||d2(pos(),player())>5.2||!npc.model.root.visible||(!["walk","greet","patrol","invite","quiz","result"].includes(npc.state)&&!canRechallenge()))return false;
+    sightRay.setFromCamera({x:u/innerWidth*2-1,y:1-v/innerHeight*2},cam);sightRay.far=8;
+    const hitTeacher=sightRay.intersectObject(npc.model.root,true).some(h=>visiblePiece(h.object));
+    if(!hitTeacher||!canGreet())return false;
+    challenge();return true;
+  }
+  function blocks(u,v){if(!npc||!npc.model.root.visible||blocked())return false;const a=pos();return d2([u,v],a)<.4&&d2([u,v],a)<d2(player(),a);}
+  function doorOccupied(d){return !!npc&&inDoorSwing(d,...pos());}
+  window.A7={tick,label,clickTeacher,learn,abuse,firstLock,blocks,doorOccupied};
+  $("#extra").insertAdjacentHTML("beforeend",'<p><b>A7.1 老師來了！</b> 老師偶爾巡堂。靠近可收到英文邀請，也可點老師主動挑戰；不想答就拒絕或走開。拒絕或答對後，老師還沒離開時可以再點老師或名牌挑戰。認真學習有機會獲得老師鼓勵。設備頻繁操作可能會讓老師來提醒，設備休息期間可答題提早解鎖。發音一次只播放一段，可按停止。</p>');
+  // Opt-in tools for teacher acceptance only; ordinary launch never changes event timing.
+  if(new URLSearchParams(location.search).has("test")){
+    const test=document.createElement("div");test.innerHTML="<h3>A7.1 驗收工具（僅 ?test）</h3>";
+    const sel=document.createElement("select");sel.style.width="100%";for(const p of TEACHER_PROFILES)sel.add(new Option(p.title,p.id));test.append(sel);
+    for(const [txt,type] of [["巡堂","regular"],["特殊提醒","special"],["學習鼓勵","praise"]]){
+      const b=document.createElement("button");b.textContent=txt;b.onclick=()=>{dialog.close();if(npc)vanish();spawn(type,sel.value,{kind:"screen"},true);};test.append(b);
+    }
+    $("#extra").append(test);
+    window.A7.debug={spawn,vanish,challenge,route,clear,nearest,point,planFor,advance(ms=75){clockOffset+=ms;tick(clock(),ms/1000);},get state(){return npc&&{id:npc.id,type:npc.type,state:npc.state,pos:pos(),path:npc.path.length,office:npc.office,visible:npc.model.root.visible}},get stats(){return {cards:stats.cards.size,words:stats.words.size,examples:stats.examples.size,correct:stats.correct,retry:stats.retry,round:stats.round,pendingPraise,pendingSpecial,lockOffer}},get question(){return currentQ},get npc(){return npc},invite,answer,decline,depart,learn,forcePraise(){pendingPraise=true;nextPraise=0},forceRegular(){nextRegular=0;lastLearning=0},config:C};
+  }
+})();
 </script>
 </body></html>
 <!-- The MIT License
