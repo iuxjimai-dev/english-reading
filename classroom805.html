@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>805 虛擬教室 A7.2.3｜老師來了！— 校園秩序篇</title><meta name="claude:search" content="A simple 3D school classroom you can walk around in first person, now with the hallway outside: sinks, a mop platform, the outside of a teachers' office and a restroom forecourt. Funny signs block the areas that are not open yet. It has English labels on objects, location (preposition) quiz questions and small vocabulary games for junior high students."><style>* {
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>805 虛擬教室 A7.3｜English in Action 生活英語行動篇</title><meta name="claude:search" content="A simple 3D school classroom you can walk around in first person, now with the hallway outside: sinks, a mop platform, the outside of a teachers' office and a restroom forecourt. Funny signs block the areas that are not open yet. It has English labels on objects, location (preposition) quiz questions and small vocabulary games for junior high students."><style>* {
   box-sizing: border-box;
   user-select: none;
 }
@@ -617,6 +617,27 @@ body[data-touch-layout] #joy[hidden],body[data-touch-layout] #a72Move[hidden]{di
 @media(min-width:951px){body:not([data-touch-layout="auto"]) #joy,body:not([data-touch-layout="auto"]) #a72Move{bottom:84px}}
 @media(max-width:650px){#a7Panel{bottom:136px;max-height:calc(100dvh - 220px)}#a722RunUnlock{top:205px}body[data-touch-layout="center"] #joy{left:10px}body[data-touch-layout="center"] #a72Move{right:10px}}
 @media(max-height:500px){#a7Panel{bottom:12px;max-height:calc(100dvh - 85px)}#a7Panel .a7BigQ{font-size:17px}#a7Panel .a7Choices button{min-height:34px;font-size:14px}#a722RunUnlock{top:160px}}
+
+/* A7.3: compact bilingual labels and independent window/mission controls. */
+#learn button small,#devices button small,header nav button small,#roles button small,#a73Windows button small,#a73Mission button small{display:block;font-size:10px;line-height:1.05;font-weight:normal;opacity:.87}
+#devices button,#learn button,header nav button{line-height:1.1;white-space:nowrap}
+#devices button,#learn button{padding-inline:8px}
+#a73Windows{position:fixed;z-index:4;top:112px;right:16px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 16px);padding:5px;border-radius:12px;background:#102c2bf0}
+#a73Windows select{width:160px;max-width:42vw}
+#a73Windows button{padding:0 9px;font-size:12px}
+#a73Mission{position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:135px;width:min(460px,94vw);background:#102c2bf0;color:white;border:1px solid #9eefcd66;border-radius:12px;box-shadow:0 3px 15px #0a201e44;padding:9px 12px;max-height:36dvh;overflow:auto;touch-action:pan-y}
+.a73Title{font-size:12px;color:#a2f1cd;display:flex;justify-content:space-between}
+.a73Prompt{font-size:clamp(17px,2.2vw,23px);font-weight:700;margin:5px 0;line-height:1.26}
+.a73Hint,.a73Feedback,.a73Audio{font-size:12px;color:#d8f9ea;margin:3px 0}
+.a73Row{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.a73Row button{height:auto;min-height:37px;padding:4px 10px}
+.a73Steps{display:flex;gap:10px;font-size:13px;color:#ffe6a2}.a73Steps .done{color:#a2f1cd}
+#a73Marker{position:fixed;color:#fff5ad;text-shadow:0 0 9px #1b4c42,0 0 4px black;font-size:34px;z-index:3;pointer-events:none;transform:translate(-50%,-50%)}
+@media(max-width:760px){#a73Windows{top:101px;right:8px}#a73Mission{top:149px;max-height:29dvh}#learn button,#devices button{padding-inline:5px;font-size:12px}header nav button{font-size:11px;letter-spacing:-.25px}}
+@media(max-height:500px){#a73Mission{top:51px;left:8px;transform:none;width:min(350px,47vw);max-height:38dvh;padding:5px 8px}#a73Windows{top:49px;right:8px} .a73Prompt{font-size:16px}.a73Row button{min-height:29px;padding:2px 6px}.a73Row button small{font-size:9px}}
+@media(min-width:761px) and (max-width:1050px){#a73Windows{top:112px}}
+/* Keep the mission panel below the window shortcuts when nearby. */
+@media(min-height:501px){body.a73-on:has(#a73Windows:not([hidden])) #a73Mission{top:166px}}
 </style></head><body>
 <canvas id="view"></canvas><div id="labels"></div>
 <header><strong><b>805</b> 虛擬教室</strong><nav><button id="walk" class="active">第一人稱</button><button id="third">第三人稱</button><button id="topview">立體俯瞰</button><select id="place" aria-label="指定位置"><option value="">指定位置 ▾</option></select></nav>
@@ -624,7 +645,7 @@ body[data-touch-layout] #joy[hidden],body[data-touch-layout] #a72Move[hidden]{di
 <div id="roles"><button id="boy">男生</button><button id="girl">女生</button></div><section id="devices"></section><aside id="learn"></aside>
 <div id="dot"></div><div id="joy"><i></i></div>
 <footer>WASD 移動　·　拖曳環視　·　點課桌入座</footer>
-<article hidden></article><dialog><button onclick="this.parentNode.close()">✕</button><h2>探索 805 · A7.2.3 老師來了！</h2><p>從「指定位置」可到鏡子前、飲水機旁或電梯前。角色只在三樓活動。沿飲水機旁的綠旗往前，可走到邑山社大辦公室外的欄杆。碰到未開放區域時會出現中英雙語提示。按住飲水機出水，點各水龍頭獨立開關，水流 15 秒後停止。同一設備在 5 秒內連點 8 次會暫停 10 秒。電梯與樓梯只供認識方位。</p><button id="quality">鏡面反射</button><p>指定位置選「導師辦公桌」可近看後門旁的辦公桌。點桌面或椅子入座，按第三人稱看坐姿。</p><p>第三人稱可切換男生、女生。拖曳轉身，鏡頭會跟著角色走。靠牆時鏡頭會拉近，想仔細看開關時也可切換第一人稱。</p>
+<article hidden></article><dialog><button onclick="this.parentNode.close()">✕</button><h2>探索 805 · A7.3 English in Action</h2><p>從「指定位置」可到鏡子前、飲水機旁或電梯前。角色只在三樓活動。沿飲水機旁的綠旗往前，可走到邑山社大辦公室外的欄杆。碰到未開放區域時會出現中英雙語提示。按住飲水機出水，點各水龍頭獨立開關，水流 15 秒後停止。同一設備在 5 秒內連點 8 次會暫停 10 秒。電梯與樓梯只供認識方位。</p><button id="quality">鏡面反射</button><p>指定位置選「導師辦公桌」可近看後門旁的辦公桌。點桌面或椅子入座，按第三人稱看坐姿。</p><p>第三人稱可切換男生、女生。拖曳轉身，鏡頭會跟著角色走。靠牆時鏡頭會拉近，想仔細看開關時也可切換第一人稱。</p>
 <p>拖曳畫面環視，按 WASD 或方向鍵走動。手機用左下搖桿移動，右手拖曳轉頭。點課桌可入座，移動即可起身。</p>
 <p>俯瞰時拖曳旋轉，滾輪縮放，右鍵拖曳平移。手機用雙指捏合及平移。↺ 回前門。</p><div id="extra"></div></dialog>
 <div id="error" role="status" aria-live="polite">正在載入教室…</div>
@@ -777,7 +798,7 @@ function free(x, z) {
 // DOOR_OPEN_DEG：打開的角度。前門會碰到旁邊的小書架、後門會碰到掃把，所以不開到 90 度。
 // 之後要從門走到走廊或其他空間，可以從 doors 陣列接（每扇門有 item、open、angle）。
 const DOOR_OPEN_DEG = { front: 52, back: 60 };
-const doors = [];
+const doors = [], windowBays = [];
 const officeNpcDoor = {pivot:null, z:12.4};
 function makeDoor(k) {
   const it = item("door", 3.92, 1.32, k * 4.145);
@@ -864,6 +885,7 @@ function toggleDoor(a) {
     return false;
   }
   d.open = !d.open;
+  window.A73?.action("door",d,d.open);
   if (d.raf) return;
   let last = performance.now();
   const step = (t) => {
@@ -889,6 +911,14 @@ function doorBlocks(u, v) {
       wz = ez - hz,
       t = clamp(((u - hx) * wx + (v - hz) * wz) / (wx * wx + wz * wz), 0, 1);
     return Math.hypot(u - hx - wx * t, v - hz - wz * t) < 0.1;
+  });
+}
+let daylightTexture;
+function windowDaylight(){
+  return daylightTexture ||= texture(128,128,g=>{
+    const grad=g.createRadialGradient(64,64,8,64,64,64);
+    grad.addColorStop(0,"rgba(255,247,215,0.9)");grad.addColorStop(1,"rgba(255,247,215,0)");
+    g.fillStyle=grad;g.fillRect(0,0,128,128);
   });
 }
 const white = 0xf3eee0,
@@ -965,23 +995,45 @@ for (let s of [-1, 1]) {
     wall(mid, len, s > 0 ? 0.44 : 0.89);
     wall(mid, len, 0.64, 3.28);
     wall(k * (s > 0 ? 3.37 : 4.57), s > 0 ? 0.46 : 0.86);
-    item("window", x, 1.9, mid);
+    const bay={side:s,k,mid,len,x,open:false,curtainOpen:s<0,slide:0,fold:s<0?1:0,cloths:[],panels:[],name:(s<0?"west":"hallway")+"-"+(k<0?"front":"back")};
+    const win=item("window", x, 1.9, mid,{bay});
+    bay.window=win;windowBays.push(bay);
     if (s > 0) {
       block(x, 0.667, mid, 0.012, 0.445, len, 0xffffff, glass);
       for (let i = 0; i <= 4; i++)
         block(x, 0.67, mid + len * (i / 4 - 0.5), 0.104, 0.45, 0.045, metal);
       block(x, 0.45, mid, 0.104, 0.05, len, metal);
     }
-    block(x, 1.93, mid, 0.012, 2, len, 0xffffff, glass);
+    // Lower two sash rows slide horizontally; the upper transom and perimeter are fixed.
+    block(x, 2.73, mid, .012, .43, len, 0xffffff, glass);
+    for(let j=0;j<4;j++){
+      const pivot=new T.Group(), w=len/4, cz=mid+(j-1.5)*w;
+      pivot.position.set(x+(j%2?-.022:.022),0,cz);
+      group(layer).add(pivot);
+      const part=(y,z,h,d,material,color,depth)=>{
+        const mesh=new T.Mesh(cube, material===glass?glass:new T.MeshStandardMaterial({color,roughness:.78}));
+        mesh.position.set(0,y,z);mesh.scale.set(depth,h,d);mesh.userData.obj=win;
+        pivot.add(mesh);pieces.push(mesh);
+      };
+      part(1.73,0,1.55,w-.036,glass,0xffffff,.012);
+      part(1.73,-w/2+.022,1.6,.044,plain,metal,.078);
+      part(1.73,w/2-.022,1.6,.044,plain,metal,.078);
+      for(const y of [.95,2.51])part(y,0,.045,w,plain,metal,.078);
+      bay.panels.push({pivot,cz,shift:j===1?-w*.94:j===2?w*.94:0});
+    }
     block(x - s * 0.07, 0.89, mid, 0.36, 0.06, len, metal);
     for (let i = 0; i <= 4; i++)
-      block(x, 1.93, mid + len * (i / 4 - 0.5), 0.105, 2.1, 0.045, metal);
+      block(x, 2.73, mid + len * (i / 4 - 0.5), .105, .44, .045, metal);
+    item("windowFrame",x,2.52,mid);
+    for (const j of [-1,1])block(x,1.73,mid+j*len/2,.105,1.61,.045,metal);
     for (let y of [0.94, 2.52, 2.94]) block(x, y, mid, 0.11, 0.055, len, metal);
+    item("curtainRod",x-s*.17,3,mid);
     block(x - s * 0.17, 3, mid, 0.055, 0.055, len + 0.17, black);
     for (let j of [-1, 1]) {
       const width = s > 0 ? (k > 0 ? 1.42 : 1.17) : j === k ? 0.86 : 0.39,
         cz = mid + (j * (len - width)) / 2;
-      item("curtain", x - s * 0.21, 1.92, cz);
+      const curtain=item("curtain", x - s * 0.21, 1.92, cz,{bay});
+      bay.curtain=bay.curtain||curtain;
       const geo = new T.PlaneGeometry(width, 2.14, Math.ceil(width * 60), 8),
         p = geo.attributes.position;
       for (let i = 0; i < p.count; i++) {
@@ -1007,6 +1059,17 @@ for (let s of [-1, 1]) {
       cloth.userData.obj = obj;
       group(layer).add(cloth);
       pieces.push(cloth);
+      bay.cloths.push({mesh:cloth,base:cz,width,currentWidth:width,j,item:curtain});
+    }
+    // Subtle local daylight on the wall-side floor (no extra global lighting/shadows).
+    const glow=new T.Mesh(new T.PlaneGeometry(2.1,len*.91),new T.MeshBasicMaterial({
+      map:windowDaylight(),transparent:true,opacity:.075,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1
+    }));
+    glow.rotation.x=-Math.PI/2;glow.position.set(x-s*1.09,.004,mid);
+    group("main").add(glow);bay.glow=glow;
+    if(!low){
+      const light=new T.PointLight(0xffefca,.45,3.4,2);
+      light.position.set(x-s*.58,2.1,mid);group("main").add(light);bay.daylight=light;
     }
     if (s > 0) {
       wall(k * 4.85, 0.3);
@@ -1928,6 +1991,8 @@ const jokes = {
     "水費帳單正送往導師辦公桌。",
     "The water bill is on its way to your teacher.",
   ],
+  curtain: ["窗簾不是拉力訓練器！","Curtains need a break!"],
+  window: ["窗戶也需要休息喔。","Give the window a break."],
   pump: [
     "你要喝水，還是要灌溉農田？",
     "Are you thirsty, or are you watering a farm?",
@@ -1989,11 +2054,11 @@ function flow(w, on) {
   if (on) w.timer = setTimeout(() => flow(w, false), 15000);
   const btn = document.querySelector("#tapState");
   if (btn && btn.dataset.index === String(streams.indexOf(w)))
-    btn.textContent = on ? "關水" : "開水";
+    btn.textContent = on ? "Turn off faucet · 關水" : "Turn on faucet · 開水";
   dirty = true;
 }
 function toggleWater(a) {
-  if (deviceReach(a.id,a)&&allow(a.water, "tap", 800)) flow(a.water, !a.water.on);
+  if (deviceReach(a.id,a)&&allow(a.water, "tap", 800)) {flow(a.water, !a.water.on);window.A73?.action("tap",a.water,a.water.on);}
 }
 
 {
@@ -3821,6 +3886,7 @@ function closeCard() {
   dirty = true;
 }
 function perspective(value) {
+  if(value&&window.A73?.active){window.A73.remind();return;}
   if(window.A72?.controlsLocked()||window.A7?.unlockActive())return;
   window.A72?.resetMotion();
   closeCard();
@@ -3849,6 +3915,7 @@ function perspective(value) {
   dirty = true;
 }
 function go(name = "教室前門") {
+  if(window.A73?.active){window.A73.remind();return;}
   if(window.A72?.controlsLocked()||window.A7?.unlockActive())return;
   window.A72?.resetMotion();
   clearTimeout(timer);
@@ -3882,6 +3949,7 @@ function sit(seat) {
   if(window.A72?.controlsLocked())return;
   perspective(false);
   seated = seat;
+  window.A73?.action("seat",seat,true);
   yaw = 0;
   pitch = seat.office ? 0.32 : 0.07;
   hint.textContent = "已入座　·　移動或再點一次課桌起身";
@@ -3997,6 +4065,7 @@ function stand() {
   if (!seated) return;
   let a = seated;
   seated = null;
+  window.A73?.action("seat","stand",false);
   if (a.office) {
     x = 2.52;
     z = 3.55;
@@ -4098,6 +4167,7 @@ function startFill(id) {
   if(!deviceReach("fountain"))return;
   if (fillId !== null || !allow("pump", "pump", 400)) return;
   fillId = id;
+  window.A73?.action("pump","pump",true);
   pump.visible = dirty = true;
   clearTimeout(startFill.timer);
   startFill.timer = setTimeout(() => releaseFill(), 10000);
@@ -4257,7 +4327,7 @@ canvas.onpointerdown = (e) => {
   document.activeElement.blur();
   canvas.setPointerCapture(e.pointerId);
   if (
-    !mode &&
+    (!mode || window.A73?.active) &&
     !over &&
     !window.A72?.controlsLocked() &&
     z > 12 &&
@@ -4354,6 +4424,7 @@ function pick(a) {
   if(window.A72?.controlsLocked()||window.A7?.unlockActive())return;
   closeCard();
   if (!a) return;
+  if (window.A73?.active) return window.A73.pick(a);
   if (mode) return study(a);
   if (a.seat) {
     if (seated) stand();
@@ -4367,6 +4438,7 @@ function pick(a) {
       Math.hypot(a.at.x - x, a.at.z - z) < 0.98
     )
       reachTime = 0.58;
+    if (a.bay) return window.A73?.toggle(a.bay,a.id);
     if (a.door) return toggleDoor(a);
     if (a.id === "elevator" || a.id === "liftButton") return ringLift(a);
     if (a.water) return toggleWater(a);
@@ -4383,6 +4455,7 @@ function tick(t) {
   updateTeacherTurn(dt);
   animatePupil(t, dt);
   animateFlow(t);
+  window.A73?.tick(dt,wallDt);
   window.A7?.tick(t, dt);
   if (dirty) {
     camera(dt);
@@ -4414,7 +4487,9 @@ function sync() {
     [wind, spinning, "風扇"],
     [$("#displayPower"), powered, "螢幕"],
   ]) {
-    button.textContent = name + " " + (on ? "開" : "關");
+    const en={電燈:"Lights",風扇:"Fans",螢幕:"Display"}[name];
+    button.replaceChildren(document.createTextNode(en+" "+(on?"On":"Off")));
+    const sm=document.createElement("small");sm.textContent=name+(on?"開":"關");button.append(sm);
     button.classList.toggle("active", on);
     button.setAttribute("aria-pressed", on);
   }
@@ -4429,14 +4504,8 @@ function sync() {
   dirty = true;
 }
 function actionText(id) {
-  if (id === "screen") return powered ? "關閉螢幕" : "開啟螢幕";
-  return id === "lightSwitch"
-    ? lit
-      ? "關燈"
-      : "開燈"
-    : spinning
-      ? "關閉風扇"
-      : "開啟風扇";
+  const [on,en,zh]=id==="screen"?[powered,"display","螢幕"]:id==="lightSwitch"?[lit,"lights","電燈"]:[spinning,"fans","風扇"];
+  return (on?"Turn off ":"Turn on ")+en+" · "+(on?"關":"開")+zh;
 }
 // All 3D and shortcut inputs enter the same device gate. Overview is deliberately remote.
 function deviceReach(id,actual=null){
@@ -4472,6 +4541,7 @@ operate = (id,actual=null) => {
   else if (id === "screen") setPower(!powered);
   else return;
   sync();
+  window.A73?.action(id,id,id==="lightSwitch"?lit:id==="fanSwitch"?spinning:powered);
 };
 $("#displayPower").onclick = () => operate("screen");
 let lastMinute = -1;
@@ -4553,8 +4623,10 @@ const words = {
     "Please write the date on the blackboard.",
   ],
   door: ["door", "門", "Please close the door."],
-  window: ["window", "窗戶", "Look out the window."],
-  curtain: ["curtain", "窗簾", "The curtains are green."],
+  window: ["window", "窗戶", "Look out the window.", "Slide the window open."],
+  windowFrame: ["window frame","窗框","The glass is inside the window frame."],
+  curtainRod: ["curtain rod","窗簾桿","The curtains hang from the curtain rod."],
+  curtain: ["curtain", "窗簾", "The curtains are green.", "Open the curtains to let in the sunlight."],
   fan: ["ceiling fan", "吊扇", "The ceiling fan is spinning."],
   wallfan: [
     "wall-mounted fan",
@@ -4726,6 +4798,7 @@ study = (a) => {
   play(name,"word");
   add("p", example);
   play(example,"example");
+  if(data[3]){add("p",data[3]);play(data[3],"example");}
   add("button", "■ 停止發音", () => A7Audio.stop("card")).dataset.stopSay="";
   const msg = add("div", "");
   msg.id = "audioStatus";
@@ -4733,27 +4806,34 @@ study = (a) => {
     msg.textContent = "此瀏覽器未提供語音功能。";
   if (a.seat || a.id.endsWith("Switch") || a.id === "screen") add("hr", "");
   if (a.seat)
-    add("button", seated ? "起身" : "坐到這個座位", () =>
+    add("button", seated ? "Stand up · 起身" : "Sit down · 坐下", () =>
       seated ? stand() : sit(a.seat),
     );
+  if(a.bay){
+    add("hr","");
+    for(const kind of ["curtain","window"]){
+      const b=add("button",window.A73.label(a.bay,kind),()=>{window.A73.toggle(a.bay,kind);b.textContent=window.A73.label(a.bay,kind);});
+      b.dataset.bay=String(windowBays.indexOf(a.bay));b.dataset.kind=kind;
+    }
+  }
   if (a.door) {
     add("hr", "");
-    const b = add("button", a.door.open ? "關門" : "開門", () => {
+    const b = add("button", a.door.open ? "Close door · 關門" : "Open door · 開門", () => {
       toggleDoor(a);
-      b.textContent = a.door.open ? "關門" : "開門";
+      b.textContent = a.door.open ? "Close door · 關門" : "Open door · 開門";
     });
   }
   if (a.id === "fountain") {
     add("hr", "");
-    bindFill(add("button", "按住出水", () => {}));
+    bindFill(add("button", "Hold to fill · 按住出水", () => {}));
   }
   if (a.id === "liftButton" || a.id === "elevator")
     add("button", "按電梯鈕", ()=>ringLift(a));
   if (a.water) {
     add("hr", "");
-    const b = add("button", a.water.on ? "關水" : "開水", () => {
+    const b = add("button", a.water.on ? "Turn off faucet · 關水" : "Turn on faucet · 開水", () => {
       toggleWater(a);
-      b.textContent = a.water.on ? "關水" : "開水";
+      b.textContent = a.water.on ? "Turn off faucet · 關水" : "Turn on faucet · 開水";
     });
     b.id = "tapState";
     b.dataset.index = streams.indexOf(a.water);
@@ -6133,13 +6213,14 @@ function gMenu() {
   gPanel(false);
   gTopRow("小遊戲");
   pqEl("h2", "", "小遊戲");
-  pqEl("p", "", "在教室裡走一走、看一看，用英文找東西。三種遊戲都會計分。");
+  pqEl("p", "", "在教室裡走一走、看一看，用英文找東西。原有遊戲會計分，英文行動以完成任務為目標。");
   gNameBox();
   const game = (title, desc, fn) =>
     pqEl("small", "", desc, pqBtn(title, fn, "g-game"));
   game("英文尋寶", "看英文或聽英文，點出那個東西。", gFindSetup);
   game("找找看", "東西被藏起來了，讀英文句子把它找出來。", gHideSetup);
   game("收集挑戰", "限時內點教室裡的東西答題，答對就收進背包。", gCollectSetup);
+  game("English in Action · 英文行動", "讀或聽英文指令，親自完成動作。", ()=>window.A73.setup());
 }
 // 點到教室裡的東西
 function gTap(a) {
@@ -7236,12 +7317,12 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   const models=new Map();
   const panel=document.createElement("div"); panel.id="a7Panel"; panel.hidden=true; panel.setAttribute("aria-label","教師對話");document.body.append(panel);
   const name=document.createElement("button");name.id="a7Name";name.hidden=true;name.onclick=()=>challenge();document.body.append(name);
-  const unlockButton=document.createElement("button");unlockButton.id="a7Unlock";unlockButton.hidden=true;unlockButton.textContent="答一題解鎖 · Unlock";document.body.append(unlockButton);
+  const unlockButton=document.createElement("button");unlockButton.id="a7Unlock";unlockButton.hidden=true;unlockButton.textContent="Unlock · 答一題解鎖";document.body.append(unlockButton);
   unlockButton.onclick=()=>requestUnlock(lockOffer);
   let clockOffset=0,lastEquipment=null;
   const clock=()=>performance.now()+clockOffset, player=()=>seated?[seated.x,seated.z+.447]:[x,z], pos=()=>[npc.model.root.position.x,npc.model.root.position.z];
   const blocked=()=>document.hidden||dialog.open||!card.hidden||document.body.matches(".pos-on,.game-on");
-  const mandatory=()=>!!currentQ?.mandatory;
+  const mandatory=()=>!!currentQ?.mandatory||!!window.A73?.mandatory;
   const remoteTarget=[.67,0];
   const insideRoom=a=>a[0]<3.82&&a[0]>-3.9&&Math.abs(a[1])<4.9;
   const busy=()=>blocked()||A7Audio.busy;
@@ -7252,7 +7333,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     panel.replaceChildren();panel.hidden=false;
     const p=npc&&!standalone?profile(npc.id):null;
     el("div",p?p.title+" · "+p.en:soloKind==="run"?"跑跳解鎖 · Run & jump unlock":"設備休息 · Equipment break","a7Title");
-    el("div",line[0]);el("div",line[1],"a7En").lang="en";
+    el("div",line[1],"a7Dialogue").lang="en";el("div",line[0],"a7En");
     el("div","","a7Status");
     if(npc&&!standalone){npc.expression=kind==="correct"||kind==="praise"?2:kind==="special"&&["discipline","academic"].includes(npc.id)?1:3;npc.poseUntil=clock()+2200;}
     const row=el("div",null,"a7Row");
@@ -7262,7 +7343,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   }
   function closePanel(){if(mandatory())return;clearTimeout(currentQ?.stageTimer);clearTimeout(currentQ?.retryTimer);A7Audio.stop("teacher");panel.hidden=true;delete panel.dataset.until;panel.replaceChildren();if(currentQ?.object)highlight(null);currentQ=null;standalone=false;}
   function showBrief(line,kind,ms=3800){
-    show(line,kind);const row=el("div",null,"a7Row");btn("繼續探索 · Continue",()=>{closePanel(); if(npc&&npc.state==="result")depart();},row);
+    show(line,kind);const row=el("div",null,"a7Row");btn("Continue · 繼續探索",()=>{closePanel(); if(npc&&npc.state==="result")depart();},row);
     if(npc){npc.state="result";npc.until=clock()+ms;} 
   }
   function learn(type,id){
@@ -7536,15 +7617,15 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     show(pair(npc.type==="special"?(npc.id==="discipline"&&npc.info?.kind==="screen"?"tv":"special"):"intro"),npc.type==="special"?"special":"intro");
     const row=el("div",null,"a7Row");
     const unlock=npc.info?.key!=null&&lockOffer?.key===npc.info.key&&performance.now()<lockOffer.until;
-    btn(unlock?"答一題解鎖 · Unlock":"來一題 · Try it",()=>unlock?requestUnlock(lockOffer):startQuestion(),row,"active");
-    btn("先不要 · Not now",()=>decline(false),row);
+    btn(unlock?"Unlock · 答一題解鎖":"Try it · 來一題",()=>unlock?requestUnlock(lockOffer):startQuestion(),row,"active");
+    btn("Not now · 先不要",()=>decline(false),row);
     return true;
   }
   function canRechallenge(){
     return !!npc&&npc.type!=="praise"&&npc.type!=="rules"&&!!npc.rechallenge&&["result","depart"].includes(npc.state);
   }
   function challenge(){
-    if(!npc||standalone||over||npc.type==="rules"||window.A72?.forced||busy()||!npc.model.root.visible||d2(pos(),player())>3.2||!canGreet())return false;
+    if(window.A73?.active||!npc||standalone||over||npc.type==="rules"||window.A72?.forced||busy()||!npc.model.root.visible||d2(pos(),player())>3.2||!canGreet())return false;
     // This is strictly user-initiated. Never reset invited or automatically invite again.
     if(canRechallenge()){
       const line=npc.rechallenge==="correct"?againLine:returnLines[npc.id];
@@ -7586,7 +7667,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       prompt:type===2?["亮綠色的物品，英文是什麼？","What's the highlighted object?"]:type===0?[zh+" 的英文是什麼？","Choose the English word."]:[en+" 的中文意思是？","What does this word mean?"]};
   }
   function requestUnlock(lock){
-    if(!lock||currentQ)return false;
+    if(!lock||currentQ||window.A73?.active)return false;
     if(blocked()||window.A72?.forced||window.A72?.active||window.A72?.pending){notice(["先完成目前的學習或教師提醒，再答題解鎖。","Finish the current activity before unlocking."]);return false;}
     if(lock.run?!window.A72?.runUnlock:performance.now()>=lock.until)return false;
     // User unlocks are separate from patrol, praise and teacher departure. Leave the NPC
@@ -7595,8 +7676,34 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     err.hidden=true;
     return startQuestion(lock);
   }
-  function startQuestion(lock=null,reentryLine=null,ruleQuiz=false,remoteQuiz=false){
-    if(blocked()||currentQ||(!ruleQuiz&&!remoteQuiz&&!lock&&npc?.type==="rules"))return false;
+  function startQuestion(lock=null,reentryLine=null,ruleQuiz=false,remoteQuiz=false,actionFallback=false){
+    if(blocked()||currentQ||window.A73?.active||(!ruleQuiz&&!remoteQuiz&&!lock&&npc?.type==="rules"))return false;
+    // Only eligible classroom encounters may use an action task. An unlock or
+    // overview event is always a conventional question. Test entry defaults to
+    // conventional questions so the previous acceptance suite remains deterministic.
+    if(!lock&&!remoteQuiz&&!actionFallback&&npc&&npc.type!=="special"&&window.A73?.useTeacher()){
+      const actor=npc,role=npc.id;
+      const started=window.A73.startTeacher({mandatory:ruleQuiz,role,title:profile(role).title+" · "+profile(role).en,
+        onDone(ok){
+          if(npc!==actor){if(ruleQuiz)window.A72.complete();return;}
+          if(!ok){decline(false);return;}
+          if(ruleQuiz){window.A72.complete();disciplineQuietUntil=Math.max(disciplineQuietUntil,clock()+30000);}
+          else {learn("correct");if(npc.voluntary)learn("voluntary");}
+          npc.rechallenge=ruleQuiz?null:"correct";
+          showBrief(ruleQuiz?ruleLine("correct"):pair("correct"),"correct",ruleQuiz?2200:5500);
+        },
+        onFallback(){
+          if(npc!==actor){if(ruleQuiz)window.A72.complete();return;}
+          startQuestion(null,["改用一題選擇題吧。","Let's try a multiple-choice question."],ruleQuiz,false,true);
+        }
+      });
+      if(started){
+        A7Audio.stop("teacher");panel.replaceChildren();panel.hidden=true;name.hidden=true;standalone=false;
+        npc.state="action";npc.path=[];npc.until=Infinity;npc.moved=false;
+        if(ruleQuiz){window.A72.releaseForAction();disciplineQuietUntil=Math.max(disciplineQuietUntil,clock()+30000);}
+        return true;
+      }
+    }
     standalone=!!lock||!npc;soloKind=lock?.run?"run":lock?"device":"";
     if(ruleQuiz||remoteQuiz||lock)disciplineQuietUntil=Math.max(disciplineQuietUntil,clock()+30000);
     // A shout may still be speaking; the question must appear regardless of voice latency.
@@ -7608,7 +7715,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     show(line,"accept");
     const q=currentQ;
     const showQ=()=>{if(currentQ!==q)return;A7Audio.stop("teacher");q.readyAt=clock();drawQuestion();};
-    q.readyAt=clock()+1800;btn("開始答題 · Start",showQ,el("div",null,"a7Row"),"active");
+    q.readyAt=clock()+1800;btn("Start · 開始答題",showQ,el("div",null,"a7Row"),"active");
     const stageStart=performance.now();
     const timed=()=>{if(currentQ!==q)return;if(A7Audio.owner==="teacher"&&performance.now()-stageStart<4200){q.stageTimer=setTimeout(timed,200);return;}showQ();};
     q.stageTimer=setTimeout(timed,Math.max(1600,Math.min(3000,1000+line[0].length*55)));
@@ -7632,7 +7739,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       el("div",q.wrong>=3?"提示：選擇標示的答案 "+q.answer+"。 · Choose the marked answer.":q.type===1?"提示：答案共有 "+q.answer.length+" 個字。 · Think of the meaning.":"提示：第一個字母是 "+word[0][0].toUpperCase()+"。 · First letter: "+word[0][0].toUpperCase(),"a72Hint");
       btn("▶ 聽單字",()=>A7Audio.play(word[0],.9,{owner:"teacher"}),row).dataset.say="";
     }
-    if(!q.mandatory)btn("不答了 · Leave",()=>{if(standalone)closePanel();else if(npc)decline(false);else closePanel();},row);
+    if(!q.mandatory)btn("Leave · 不答了",()=>{if(standalone)closePanel();else if(npc)decline(false);else closePanel();},row);
     el("div","","a7Status");
   }
   function answer(opt,debug=false){
@@ -7666,7 +7773,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     if(unlocked)el("div",q.lock?.run?"跑跳已解鎖 · Run and jump restored":"設備已解鎖 · Equipment unlocked","a7En");
     const row=el("div",null,"a7Row");
     btn("▶ 聽答案",()=>A7Audio.play(w[0],.9,{owner:"teacher"}),row).dataset.say="";
-    btn("繼續探索 · Continue",()=>{const solo=standalone;closePanel();if(npc&&!solo)depart();},row,"active");
+    btn("Continue · 繼續探索",()=>{const solo=standalone;closePanel();if(npc&&!solo)depart();},row,"active");
     if(npc&&!standalone){npc.rechallenge=q.mandatory?null:"correct";npc.state="result";npc.until=clock()+(q.mandatory?2200:6500);}else {standalone=true;panel.dataset.until=String(clock()+8500);}
   }
   function praise(){
@@ -7690,7 +7797,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       s.stage=3;s.stageAt=now;s.attempts=[];r.until=Math.max(r.until,now+30000);
       lockOffer={key,kind,until:r.until};
       notice(["這個設備休息 30 秒。也可以答一題英文提早解鎖。","This device needs a 30-second break. Answer English to unlock it."]);
-      const b=document.createElement("button");b.textContent="答一題解鎖 · Unlock";b.className="active";b.style.pointerEvents="auto";b.onclick=()=>{
+      const b=document.createElement("button");b.textContent="Unlock · 答一題解鎖";b.className="active";b.style.pointerEvents="auto";b.onclick=()=>{
         requestUnlock(lockOffer);
       };err.append(b);
       queueSpecial(key,kind,now);
@@ -7839,6 +7946,19 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   function tick(t,dt){
     const now=clock();
     const rules=window.A72;
+    if(window.A73?.active){
+      if(!window.A73.teacherTask&&(pendingSpecial||rules?.pending||rules?.active)){window.A73.pause();}
+      else {
+        // No second teacher event may interrupt an action. Keep the existing
+        // teacher at the encounter point; they never chase the mission player.
+        name.hidden=true;unlockButton.hidden=true;
+        if(npc&&window.A73.teacherTask){rotateToward(pos(),player(),dt);teacherPose(t,"signature");}
+        return;
+      }
+    }
+    if(window.A73?.suspended&&!npc&&!currentQ&&!pendingSpecial&&!rules?.pending&&!rules?.active&&!rules?.forced&&panel.hidden){
+      if(window.A73.resume())return;
+    }
     if(lockOffer&&performance.now()>=lockOffer.until)lockOffer=null;
     unlockButton.hidden=!(lockOffer&&!rules?.forced&&!rules?.active&&!rules?.pending&&!blocked()&&!currentQ&&(panel.hidden||npc?.type==="praise"));
     if(standalone){
@@ -7966,7 +8086,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     if(!low||!npc.lastPose||t-npc.lastPose>=50||npc.lastAction!==action){npc.model.pose(t/1000,action,expression);npc.lastPose=t;npc.lastAction=action;dirty=true;}
   }
   function label(){
-    if(!npc||over||standalone||blocked()||!npc.model.root.visible||(!["walk","greet","patrol","invite"].includes(npc.state)&&!canRechallenge())||d2(pos(),player())>5.2){name.hidden=true;return;}
+    if(window.A73?.active||!npc||over||standalone||blocked()||!npc.model.root.visible||(!["walk","greet","patrol","invite"].includes(npc.state)&&!canRechallenge())||d2(pos(),player())>5.2){name.hidden=true;return;}
     const q=new T.Vector3(pos()[0],1.82,pos()[1]).project(cam);
     if(q.z< -1||q.z>1||Math.abs(q.x)>.93||Math.abs(q.y)>.79){name.hidden=true;return;}
     const now=clock();
@@ -7979,6 +8099,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     name.style.left=((q.x+1)*innerWidth/2)+"px";name.style.top=((1-q.y)*innerHeight/2)+"px";
   }
   function clickTeacher(u,v){
+    if(window.A73?.active)return false;
     if(!npc||over||standalone||blocked()||d2(pos(),player())>5.2||!npc.model.root.visible||(!["walk","greet","patrol","invite","quiz","result"].includes(npc.state)&&!canRechallenge()))return false;
     sightRay.setFromCamera({x:u/innerWidth*2-1,y:1-v/innerHeight*2},cam);sightRay.far=8;
     const hitTeacher=sightRay.intersectObject(npc.model.root,true).some(h=>visiblePiece(h.object));
@@ -7987,8 +8108,8 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   }
   function blocks(u,v){if(!npc||over||!npc.model.root.visible||blocked())return false;const a=pos();return d2([u,v],a)<contactRadius&&d2([u,v],a)<d2(player(),a)-.00001;}
   function doorOccupied(d){return !!npc&&inDoorSwing(d,...pos());}
-  window.A7={equipmentSignal(){if(over)return;lastEquipment={at:player().slice(),time:clock()};},runUnlockQuestion(){return requestUnlock({run:true});},tick,label,clickTeacher,learn,abuse,firstLock,blocks,doorOccupied,playerIntent,seatPlayer,learningActive:()=>!!currentQ||npc?.state==="invite",unlockActive:()=>standalone&&!!currentQ,questionActive:()=>!!currentQ};
-  $("#extra").insertAdjacentHTML("beforeend",'<p><b>A7.2.3 老師來了！</b> 老師偶爾巡堂。靠近可收到英文邀請，也可點老師主動挑戰；不想答就拒絕或走開。拒絕或答對後，老師還沒離開時可以再點老師或名牌挑戰。認真學習有機會獲得老師鼓勵。設備頻繁操作可能會讓老師來提醒，設備休息期間可答題提早解鎖。發音一次只播放一段，可按停止。</p>');
+  window.A7={equipmentSignal(){if(over)return;lastEquipment={at:player().slice(),time:clock()};},runUnlockQuestion(){return requestUnlock({run:true});},tick,label,clickTeacher,learn,abuse,firstLock,blocks,doorOccupied,playerIntent,seatPlayer,learningActive:()=>!!currentQ||npc?.state==="invite"||!!window.A73?.teacherTask,unlockActive:()=>standalone&&!!currentQ,questionActive:()=>!!currentQ};
+  $("#extra").insertAdjacentHTML("beforeend",'<p><b>A7.3 老師來了！</b> 老師偶爾巡堂。靠近可收到英文邀請，也可點老師主動挑戰；不想答就拒絕或走開。拒絕或答對後，老師還沒離開時可以再點老師或名牌挑戰。認真學習有機會獲得老師鼓勵。設備頻繁操作可能會讓老師來提醒，設備休息期間可答題提早解鎖。發音一次只播放一段，可按停止。</p>');
   document.addEventListener("click",e=>{
     if(!standalone||!currentQ||e.target.closest("#a7Panel"))return;
     if(e.target.closest("#learn,#help,#devices,#reset,#place,#labels,#error,#a7Unlock,#a722RunUnlock,#walk,#third,#topview,#roles")){
@@ -8008,7 +8129,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   dialog.addEventListener("close",()=>A7Audio.stop("voice-test"));$("#help").addEventListener("click",()=>A7Audio.updateVoiceInfo());
   // Opt-in tools for teacher acceptance only; ordinary launch never changes event timing.
   if(new URLSearchParams(location.search).has("test")){
-    const test=document.createElement("div");test.innerHTML="<h3>A7.2.3 驗收工具（僅 ?test）</h3>";
+    const test=document.createElement("div");test.innerHTML="<h3>A7.3 驗收工具（僅 ?test）</h3>";
     const sel=document.createElement("select");sel.style.width="100%";for(const p of TEACHER_PROFILES)sel.add(new Option(p.title,p.id));test.append(sel);
     for(const [txt,type] of [["巡堂","regular"],["特殊提醒","special"],["學習鼓勵","praise"],["校園秩序","rules"]]){
       const b=document.createElement("button");b.textContent=txt;b.onclick=()=>{dialog.close();if(npc)vanish();if(type==="rules"){window.A72.debug.reset();window.A72.debug.queue(sel.value);}else spawn(type,sel.value,{kind:"screen"},true);};test.append(b);
@@ -8031,7 +8152,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       room=null, blockCount=0,lastBlock=-Infinity,seatUntil=0,seatStart=0,seatMoved=false,seatLine=null, y=0,vy=0,runTouch=false,jumpRequest=false, running=false;
   const touch=document.createElement("div");
   touch.id="a72Move";touch.setAttribute("aria-label","奔跑與跳躍");
-  touch.innerHTML='<button id="a72Run" aria-label="按住奔跑">奔跑 <small>Run</small></button><button id="a72Jump" aria-label="跳躍">跳躍 <small>Jump</small></button>';
+  touch.innerHTML='<button id="a72Run" aria-label="按住奔跑">Run <small>奔跑</small></button><button id="a72Jump" aria-label="跳躍">Jump <small>跳躍</small></button>';
   document.body.append(touch);
   const run=touch.firstElementChild,jump=touch.lastElementChild;
   const status=document.createElement("div");
@@ -8081,7 +8202,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     touch.hidden=over||dialog.open||!card.hidden||document.body.classList.contains("pos-on")||forced||document.hidden||!$("#a7Panel").hidden;
   }
   function clearDetection(){runTime=0;jumps=[];warning=null;}
-  const studying=()=>document.hidden||over||dialog.open||!card.hidden||document.body.matches(".pos-on,.game-on")||window.A7?.learningActive();
+  const studying=()=>window.A73?.active||document.hidden||over||dialog.open||!card.hidden||document.body.matches(".pos-on,.game-on")||window.A7?.learningActive();
   const inRoom=(u=x,v=z)=>u<4.03&&u>-4.05&&Math.abs(v)<5.05;
   // Use the same floor envelope as the existing A7 navigation with slight doorway tolerance.
   const legal=(u,v)=>(u>-3.92&&u<4.18&&Math.abs(v)<4.95)||
@@ -8090,6 +8211,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     (u>-2.02&&u<10.36&&v>12.95&&v<15.93)||
     (u>4.08&&u<6.03&&v>=15.45&&v<25.29);
   function canBoost(){
+    if(window.A73?.active)return !window.A73.mandatory&&!window.A73.walkOnly&&!forced&&!over&&!dialog.open&&!document.hidden&&card.hidden&&elapsed>=lockedUntil;
     if(forced||over||dialog.open||document.hidden||!card.hidden||document.body.classList.contains("pos-on")||elapsed<lockedUntil||window.A7?.learningActive())return false;
     // Only a real round grants game movement; its menu and results can't act as a free-running loophole.
     if(document.body.classList.contains("game-on"))return !!(G.round||G.running)&&!gameLimit;
@@ -8135,6 +8257,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   }
   function observe(dt,run,jumped,wallDt=dt){
     elapsed+=Math.max(0,wallDt);
+    window.A73?.observeMotion(dt,run,jumped);
     if(runUnlock&&elapsed>=lockedUntil)unlockRun();
     if(gameRound()&&["find","hide"].includes(G.kind)&&!G.busy&&!document.hidden&&!dialog.open){
       gameIdle+=Math.min(dt,.2);if(run)gameRun+=dt;if(jumped)gameJumps++;
@@ -8173,6 +8296,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     render();
   }
   function begin(event){if(!event)return false;active=event;pending=null;clearDetection();return true;}
+  function releaseForAction(){forced=false;stopInput();resetMotion();clearDetection();messageUntil=0;document.body.classList.remove("a72-forced");render();}
   function forceAnswer(){forced=true;stopInput();resetMotion();messageUntil=0;
     document.body.classList.add("a72-forced");render();}
   function forceRemote(){forced=true;stopInput();resetMotion();document.body.classList.add("a72-forced");render();}
@@ -8222,7 +8346,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     if(forced&&(e.key==="Escape"||!e.target.closest("#a7Panel"))){e.preventDefault();e.stopImmediatePropagation();}
   },true);
   window.A72={C,inRoom,legal,motion,observe,requestJump,resetMotion,controlsLocked,begin,forceAnswer,forceRemote,finishRemote,complete,recover,holdApproach,seatBreak,blockWarning,mayBlock,blockGrace,violation,
-    unlockRun,gameProgress,get gameLimit(){return gameLimit},get runUnlock(){return runUnlock},get seatRest(){return seatUntil>elapsed},get blockCount(){return blockCount},
+    unlockRun,gameProgress,releaseForAction,get gameLimit(){return gameLimit},get runUnlock(){return runUnlock},get seatRest(){return seatUntil>elapsed},get blockCount(){return blockCount},
     get y(){return y},get running(){return running},get pending(){return pending},get active(){return active},get forced(){return forced},
     get locked(){return elapsed<lockedUntil},get elapsed(){return elapsed},get count(){return count}};
   if(new URLSearchParams(location.search).has("test")){
@@ -8234,6 +8358,335 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   }
   $("#extra").insertAdjacentHTML("beforeend",'<p><b>校園秩序篇：</b> Shift＋移動鍵奔跑、Space 跳躍；觸控按住「奔跑」並操作搖桿，點「跳躍」一次。自由探索須遵守校園規範；提醒後仍繼續奔跑、連跳或阻擋教師，老師會喊住你並出一題英文。第四次阻擋教師會請你回805教室坐好休息10秒。正式遊戲期間不新增秩序違規計數。</p>');
   render();
+})();
+</script><script>"use strict";
+(function(){
+  const test=new URLSearchParams(location.search).has("test");
+  const rnd=a=>a[Math.floor(Math.random()*a.length)];
+  const bays=windowBays, bayName=b=>(b.k<0?"front ":"back ")+(b.side<0?"west":"hallway"),
+    bayZh=b=>(b.k<0?"前方":"後方")+(b.side<0?"外窗":"走廊窗");
+  const lockKey=(b,k)=>"a73:"+b.name+":"+k;
+  const title=(k)=>k==="curtain"?"curtain":"window";
+  function label(b,k){const opened=k==="curtain"?b.curtainOpen:b.open;return (opened?"Close ":"Open ")+title(k)+" · "+(opened?"關":"開")+(k==="curtain"?"窗簾":"窗戶");}
+  function reach(b){
+    // Curtain covers the sash visually, not the independent nearby control. Both
+    // controls require the interior side of this very bay, not a ray through a wall.
+    return !over&&x>-3.96&&x<3.88&&Math.abs(x-b.x)<2.0&&Math.abs(z-b.mid)<b.len/2+.32;
+  }
+  function toggle(b,k){
+    if(!b||!["curtain","window"].includes(k)||window.A72?.controlsLocked()||window.A7?.unlockActive())return false;
+    if(!over&&!reach(b)){notice(["走到這組窗戶旁再操作。","Move closer to this window."]);return false;}
+    if(!allow(lockKey(b,k),k,900))return false;
+    const prop=k==="curtain"?"curtainOpen":"open";
+    if(Math.abs((k==="curtain"?b.fold:b.slide)-Number(b[prop]))>.04||k==="curtain"&&b.curtainAnimating)return false;
+    b[prop]=!b[prop];if(k==="curtain")b.curtainAnimating=true;dirty=true;refreshControls();action(k,b,b[prop]);return true;
+  }
+  function animate(dt){
+    for(const b of bays){
+      const f=Number(b.curtainOpen),s=Number(b.open);
+      const toward=(v,t)=>v+Math.sign(t-v)*Math.min(Math.abs(t-v),dt*1.55);
+      if(b.curtainAnimating){
+        b.fold=toward(b.fold,f);
+        let settled=true;
+        for(const c of b.cloths){
+          const goal=b.curtainOpen?Math.min(.36,b.len*.13):b.len*.5+.012;
+          const w=c.currentWidth+=Math.sign(goal-c.currentWidth)*Math.min(Math.abs(goal-c.currentWidth),dt*2.0);
+          if(Math.abs(w-goal)>.00001)settled=false;
+          c.mesh.scale.x=w/c.width;
+          c.mesh.position.z=b.mid+c.j*(b.len-w)/2;
+          c.item.at.z=c.mesh.position.z;
+        }
+        if(settled&&Math.abs(b.fold-f)<.00001)b.curtainAnimating=false;
+        dirty=true;
+      }
+      if(Math.abs(b.slide-s)>.00001){
+        b.slide=toward(b.slide,s);
+        for(const a of b.panels)a.pivot.position.z=a.cz+a.shift*b.slide;
+        dirty=true;
+      }
+      // A closed curtain reduces only its own patch of daylight.
+      b.glow.material.opacity=(over?0:(.018+.12*b.fold+.018*b.fold*b.slide));
+      if(b.daylight)b.daylight.intensity=over?0:.06+.58*b.fold+.12*b.fold*b.slide;
+    }
+  }
+  // The extra controls are contextual in physical views; in overview they select
+  // a named bay explicitly. All routes share the same event/lock key.
+  const pane=document.createElement("div");pane.id="a73Windows";pane.hidden=true;pane.innerHTML='<select aria-label="Window group 選擇窗戶"></select><button></button><button></button>';
+  document.body.append(pane);
+  const sel=pane.firstChild,cb=pane.children[1],wb=pane.children[2];
+  for(const [i,b] of bays.entries())sel.add(new Option(bayName(b)+" · "+bayZh(b),i));
+  let selected=0,ctlSig="";
+  sel.onchange=()=>{selected=Number(sel.value);refreshControls(true);};
+  cb.onclick=()=>toggle(bays[selected],"curtain");
+  wb.onclick=()=>toggle(bays[selected],"window");
+  function refreshControls(force=false){
+    const nearby=bays.filter(reach).sort((a,b)=>Math.hypot(x-a.x,z-a.mid)-Math.hypot(x-b.x,z-b.mid))[0];
+    const visible=(over||nearby)&&card.hidden&&!dialog.open&&!document.body.matches(".game-on,.pos-on")&&!A72.controlsLocked()&&!A7.questionActive();
+    if(!over&&nearby)selected=bays.indexOf(nearby);
+    const bay=bays[selected],sig=[!!visible,over,selected,bay.open,bay.curtainOpen].join("|");
+    if(force||sig!==ctlSig){ctlSig=sig;pane.hidden=!visible;sel.hidden=!over;sel.value=String(selected);
+      dual(cb,bay.curtainOpen?"Close curtain":"Open curtain",bay.curtainOpen?"關窗簾":"開窗簾");
+      dual(wb,bay.open?"Close window":"Open window",bay.open?"關窗戶":"開窗戶");
+    }
+    document.querySelectorAll("article [data-bay]").forEach(e=>{const t=label(bays[+e.dataset.bay],e.dataset.kind);if(e.textContent!==t)e.textContent=t;});
+  }
+  // Action templates reference exact scene objects or well-defined sets of
+  // equivalent targets. They do not create new scenery or unreachable tasks.
+  const room=(u,v)=>u<3.88&&u>-3.95&&Math.abs(v)<4.95;
+  const locs={
+    center:{en:"the middle of the classroom",zh:"教室中央",p:[.67,0],r:.8},
+    front:{en:"the front of the classroom",zh:"教室前方",p:[1.2,-3.4],r:.9},
+    rear:{en:"the back of the classroom",zh:"教室後方",p:[.7,3.98],r:.85},
+    hall:{en:"the hallway",zh:"走廊",p:[4.8,-2.3],r:1.1},
+    office:{en:"the teachers' office entrance",zh:"導師辦公室外",p:[5.2,12.28],r:1.2},
+    mirror:{en:"the mirror",zh:"鏡子前",p:[6.76,14.47],r:1.05},
+    fountain:{en:"the drinking fountain",zh:"飲水機旁",p:[4.51,17.12],r:1.05},
+    frontSink:{en:"the sink outside the front door",zh:"前門外的洗手台",p:[4.8,-4],r:1.05},
+    officeSink:{en:"the sink outside the teachers' office",zh:"辦公室外洗手台",p:[4.9,6.57],r:1.1}
+  };
+  const taps=items.filter(a=>a.id==="faucet"&&a.water&&a.at.z>-8&&a.at.z<25);
+  const faucetGroups={front:taps.filter(a=>a.at.z<0),office:taps.filter(a=>a.at.z>5&&a.at.z<8),restroom:taps.filter(a=>a.at.z>14&&a.at.z<16),college:taps.filter(a=>a.at.z>22)};
+  const frontDoor=doors.find(d=>d.k<0),backDoor=doors.find(d=>d.k>0);
+  const anySeat=seats.filter(s=>!s.office);
+  const deviceNames={lightSwitch:["the lights","電燈"],fanSwitch:["the fans","電風扇"],screen:["the interactive display","互動式螢幕"]};
+  function dev(k,on){const [en,zh]=deviceNames[k];return {kind:k,keys:[k],value:on,en:(on?"Turn on ":"Turn off ")+en,zh:(on?"打開":"關閉")+zh,at:()=>items.find(a=>a.id===k),state:()=>k==="lightSwitch"?lit:k==="fanSwitch"?spinning:powered};}
+  function sash(b,k,on,qualified=true){const word=k==="curtain"?"curtains":"window";return {kind:k,keys:[b],value:on,en:(on?"Open ":"Close ")+(qualified?"the "+bayName(b)+" "+word:"the "+word),zh:(on?"打開":"關上")+(qualified?bayZh(b):"")+ (k==="curtain"?"窗簾":"窗戶"),at:()=>b.window,state:()=>k==="curtain"?b.curtainOpen:b.open};}
+  function door(d,on){return {kind:"door",keys:[d],value:on,en:(on?"Open ":"Close ")+(d.k<0?"the front door":"the back door"),zh:(on?"打開":"關上")+(d.k<0?"前門":"後門"),at:()=>d.item,state:()=>d.open};}
+  function tap(g,on){const a=faucetGroups[g],where={front:"outside the front door",office:"outside the teachers' office",restroom:"near the restroom mirror",college:"near the community college office"}[g],zh={front:"前門外",office:"辦公室外",restroom:"廁所外",college:"社大辦公室外"}[g];return {kind:"tap",keys:a.map(t=>t.water),value:on,en:(on?"Turn on ":"Turn off ")+(on?"a faucet ":"a running faucet ")+where,zh:(on?"打開":"關閉")+zh+(on?"一個水龍頭":"正在出水的水龍頭"),at:k=>a.find(t=>t.water===k)||a[0],state:k=>k.on};}
+  function visit(k){const l=locs[k];return {kind:"visit",keys:[k],value:true,en:"Go to "+l.en,zh:"走到"+l.zh,state:()=>Math.hypot(x-l.p[0],z-l.p[1])<=l.r,at:()=>({at:new T.Vector3(l.p[0],.5,l.p[1])}),loc:l};}
+  function seat(on){return {kind:"seat",keys:on?anySeat:["stand"],value:on,en:on?"Sit down at a student's desk":"Stand up",zh:on?"坐到學生座位":"站起來",state:()=>!!seated,at:k=>items.find(a=>a.seat===k)};}
+  function pumpStep(){return {kind:"pump",keys:["pump"],value:true,en:"Press and hold the drinking fountain button",zh:"按住飲水機出水",state:()=>fillId!==null,at:()=>items.find(a=>a.id==="fountain")};}
+  const templates=[];
+  const add=(level,ordered,steps)=>templates.push({id:"L"+level+"-"+(templates.filter(t=>t.level===level).length+1),level,ordered,steps});
+  // 20 single-step: 6 devices + 4 doors + 8 nearby curtains/windows + sit/stand.
+  for(const k of Object.keys(deviceNames))for(const on of [true,false])add(1,true,[()=>dev(k,on)]);
+  for(const d of doors)for(const on of [true,false])add(1,true,[()=>door(d,on)]);
+  for(const k of ["curtain","window"])for(const side of [-1,1])for(const on of [true,false])add(1,true,[()=>sash(rnd(bays.filter(b=>b.side===side)),k,on)]);
+  add(1,true,[()=>seat(true)]);add(1,true,[()=>seat(false)]);
+  // 15 location-oriented: named bays and real landmarks.
+  for(const b of bays)for(const k of ["curtain","window"])add(2,true,[()=>sash(b,k,!(k==="curtain"?b.curtainOpen:b.open))]);
+  for(const k of ["center","front","rear","hall","frontSink","mirror","fountain"])add(2,true,[()=>visit(k)]);
+  // 15 two/three-step challenges, both explicit order and unordered "and".
+  for(const b of bays)add(3,true,[()=>sash(b,"curtain",!b.curtainOpen),()=>sash(b,"window",!b.open)]);
+  for(const b of bays)add(3,false,[()=>sash(b,"window",!b.open),()=>dev("fanSwitch",!spinning)]);
+  for(const [a,b] of [["lightSwitch","fanSwitch"],["screen","lightSwitch"],["fanSwitch","screen"]])
+    add(3,true,[()=>dev(a,!(a==="lightSwitch"?lit:a==="fanSwitch"?spinning:powered)),()=>dev(b,!(b==="lightSwitch"?lit:b==="fanSwitch"?spinning:powered))]);
+  add(3,false,[()=>door(frontDoor,!frontDoor.open),()=>door(backDoor,!backDoor.open)]);
+  add(3,true,[()=>visit("rear"),()=>dev("lightSwitch",!lit)]);
+  add(3,true,[()=>visit("front"),()=>dev("screen",!powered),()=>dev("fanSwitch",!spinning)]);
+  add(3,false,[()=>sash(bays[0],"curtain",!bays[0].curtainOpen),()=>sash(bays[3],"window",!bays[3].open)]);
+  // 10 cross-zone challenge templates. Outside targets always use accessible 805 corridors.
+  for(const [where,g] of [["frontSink","front"],["officeSink","office"],["mirror","restroom"]])
+    add(4,true,[()=>visit(where),()=>tap(g,true)]);
+  add(4,true,[()=>visit("fountain"),pumpStep]);
+  add(4,true,[()=>visit("hall"),()=>visit("center"),()=>dev("lightSwitch",!lit)]);
+  add(4,true,[()=>visit("mirror"),()=>visit("rear")]);
+  add(4,true,[()=>visit("frontSink"),()=>visit("front"),()=>dev("screen",!powered)]);
+  add(4,true,[()=>visit("office"),()=>visit("center"),()=>dev("fanSwitch",!spinning)]);
+  add(4,true,[()=>visit("fountain"),()=>visit("front")]);
+  add(4,false,[()=>visit("mirror"),()=>visit("frontSink")]);
+
+  let mission=null,suspended=null,level=1,listen=false,elapsed=0,poll=0,forceNext=false,forcedTemplate=null,resultUntil=0;
+  const hud=document.createElement("div");hud.id="a73Mission";hud.hidden=true;hud.setAttribute("aria-label","English in Action");document.body.append(hud);
+  const marker=document.createElement("div");marker.id="a73Marker";marker.hidden=true;marker.textContent="◆";marker.setAttribute("aria-hidden","true");document.body.append(marker);
+  function dual(el,en,zh){el.replaceChildren(document.createTextNode(en));const sm=document.createElement("small");sm.textContent=zh;el.append(sm);}
+  function elem(tag,txt,cls,parent=hud){const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e;}
+  function button(en,zh,fn,parent=hud){const b=elem("button","",null,parent);dual(b,en,zh);b.onclick=fn;return b;}
+  function eligible(t){
+    const steps=t.steps.map(fn=>fn());
+    // Freeze only eligible targets at mission creation. A target that already
+    // satisfies the instruction must not be given or credited.
+    for(const s of steps){
+      s.keys=s.keys.filter(k=>s.state(k)!==s.value);
+      if(!s.keys.length)return null;
+      if(s.kind==="visit"&&!A72.legal(...s.loc.p))return null;
+    }
+    return {...t,steps};
+  }
+  function choose(l,teacher=false){
+    const options=templates.filter(t=>t.level===l&&(!teacher||l<=2)).map(eligible).filter(Boolean);
+    if(l===1){ // teacher quick tasks: prefer targets in the room, not inaccessible seats while seated.
+      const near=options.filter(t=>!t.steps.some(s=>s.kind==="seat"));
+      if(teacher&&near.length)return rnd(near);
+    }
+    return options.length?rnd(options):null;
+  }
+  function sentence(m,lang="en"){
+    const phrases=m.steps.map(s=>s[lang]);
+    if(phrases.length===1)return phrases[0]+(lang==="en"?".":"。");
+    if(lang==="zh")return (m.ordered?"先":"")+phrases.join(m.ordered?"，接著":"，並且")+"。";
+    if(m.ordered)return "First, "+phrases[0].toLowerCase()+". "+phrases.slice(1).map(s=>"Then, "+s[0].toLowerCase()+s.slice(1)+".").join(" ");
+    return phrases.map((s,i)=>i?s[0].toLowerCase()+s.slice(1):s).join(" and ")+".";
+  }
+  function nextSteps(m=mission){if(!m)return [];const left=m.steps.filter(s=>!s.done);return m.ordered?left.slice(0,1):left;}
+  function setup(){
+    if(mission||suspended)return;
+    gEndRound();G.kind="action";gPanel(false);gTopRow("English in Action · 英文行動");
+    pqEl("h2","","English in Action");
+    pqEl("p","","讀或聽英文，走到物品旁完成動作。可慢慢找，不限時間。");
+    gChoose("Level · 難度",[{key:1,label:"1 · One action",note:"單一動作"},{key:2,label:"2 · Where",note:"指定位置"},{key:3,label:"3 · Steps",note:"多步驟"},{key:4,label:"4 · Explore",note:"跨區任務"}],level,o=>level=o.key);
+    gChoose("Mode · 模式",[{key:false,label:"Read",note:"閱讀"},{key:true,label:"Listen",note:"聽力"}],listen,o=>listen=o.key);
+    gStartRow(()=>{const t=choose(level);if(!t){notice(["目前沒有合適任務，請換難度或移動位置。","Try another level or move to a different location."]);return;}gClose();mode=0;perspective(false);start(t,{listening:listen});});
+  }
+  function start(t,opts={}){
+    if(!t||mission||suspended||over||(!opts.onDone&&A7.questionActive()))return false;
+    const priorMode=mode;resultUntil=0;closeCard();A7Audio.stop();mode=0;keys={};stopJoy();A72.resetMotion();place.value="";
+    for(const b of $("#learn").children)b.classList.toggle("active",b===$("#learn").firstElementChild);
+    mission={...t,priorMode,steps:t.steps.map(s=>({...s,done:false})),opts,age:0,feedback:"",hint:0,ready:!opts.listening,idle:0,run:0,jumps:0,walkOnly:false};
+    // Physical visit tasks require the transition from outside to inside a zone.
+    for(const s of mission.steps)if(s.kind==="visit")s.was=s.state();
+    document.body.classList.add("a73-on");ctlSig="";render();
+    return true;
+  }
+  function startTeacher({mandatory,role,title,onDone,onFallback}){
+    if(over||mission||suspended||!room(x,z))return false;
+    const t=forcedTemplate?eligible(templates.find(t=>t.id===forcedTemplate)||templates[0]):choose(1,true);forcedTemplate=null;
+    // No cross-wing tasks imposed by teachers: one manageable action in 805.
+    if(!t)return false;
+    return start(t,{mandatory,role,title,onDone,onFallback});
+  }
+  function remind(){notice(["先完成英文行動，或使用任務上的離開／提示。","Finish the action or use the mission controls."]);}
+  function render(){
+    hud.replaceChildren();marker.hidden=true;
+    const m=mission;
+    if(!m){hud.hidden=true;return;}
+    hud.hidden=false;
+    const top=elem("div",m.opts.title?m.opts.title+" · Action challenge":"English in Action · Level "+m.level,"a73Title");
+    const progress=elem("span",m.steps.filter(s=>s.done).length+"/"+m.steps.length,"a73Progress",top);
+    elem("div",m.ready||m.hint>=2?sentence(m):"Listen and do the action.","a73Prompt").lang="en";
+    if(m.hint>=1)elem("div","Key words · "+nextSteps(m).map(s=>s.en.replace(/^(Go to|Turn on|Turn off|Open|Close|Press and hold|Sit down at) /,"")).join(" / "),"a73Hint");
+    if(m.hint>=2)elem("div",sentence(m,"zh"),"a73Hint");
+    if(nextSteps(m).some(s=>s.kind!=="visit"&&s.keys.every(k=>s.state(k)===s.value)))elem("div","Change it back, then do the requested action. · 先恢復原狀，再完成指定動作。","a73Hint");
+    if(m.steps.length>1){const p=elem("div","","a73Steps");m.steps.forEach((s,i)=>elem("span",s.done?"✓ "+(i+1):"○ "+(i+1),s.done?"done":"",p));}
+    if(m.feedback)elem("div",m.feedback,"a73Feedback");
+    const row=elem("div","","a73Row");
+    const speech=button("▶ Listen","聽指令",()=>A7Audio.play(sentence(m),.9,{owner:"action",role:m.opts.role,status:hud.querySelector(".a73Audio")}),row);speech.dataset.say="";
+    const stop=button("■ Stop","停止",()=>A7Audio.stop("action"),row);stop.dataset.stopSay="";
+    if(!m.ready)button("Read","看英文",()=>{m.ready=true;render();},row);
+    button("Hint","提示",()=>{m.hint=Math.min(3,m.hint+1);if(m.hint>=1)m.ready=true;render();},row);
+    if(!m.opts.mandatory)button("Leave","離開",()=>finish(false),row);
+    if(m.age>=90||m.blocked)button(m.opts.onFallback?"Try a question":"Change task",m.opts.onFallback?"改答選擇題":"更換任務",()=>fallback(),row);
+    elem("div","","a73Audio");
+  }
+  function restoreMode(m){
+    if(!m.opts.onDone)return;
+    mode=[0,1,2].includes(m.priorMode)?m.priorMode:0;
+    for(const [i,b] of [...$("#learn").children].entries())b.classList.toggle("active",i===mode);
+    tags.replaceChildren();dirty=true;
+  }
+  function finish(ok){
+    const m=mission;if(!m)return;
+    mission=null;document.body.classList.remove("a73-on");A7Audio.stop("action");marker.hidden=true;hud.hidden=true;keys={};stopJoy();A72.resetMotion();
+    if(m.opts.onDone){restoreMode(m);m.opts.onDone(ok);return;}
+    if(!ok){notice(["已離開英文行動。","Action challenge ended."]);return;}
+    A7.learn("round");notice(["任務完成！你做到了！","Mission complete! Well done!"]);
+    resultUntil=elapsed+12;hud.hidden=false;hud.replaceChildren();elem("div","Mission complete!","a73Prompt");elem("div","任務完成！"+m.steps.length+" / "+m.steps.length);
+    const row=elem("div","","a73Row");
+    button("Play again","再玩一次",()=>{const t=choose(m.level);if(t)start(t,m.opts);else{hud.hidden=true;gOpen();}},row);
+    button("Continue","繼續探索",()=>{hud.hidden=true;resultUntil=0;},row);
+  }
+  function fallback(){
+    const m=mission;if(!m)return;mission=null;document.body.classList.remove("a73-on");A7Audio.stop("action");hud.hidden=marker.hidden=true;keys={};stopJoy();A72.resetMotion();
+    if(m.opts.onFallback){restoreMode(m);m.opts.onFallback();return;}
+    const t=choose(m.level);if(t)start(t,m.opts);else gOpen();
+  }
+  function credit(s){
+    if(!mission||s.done)return;
+    s.done=true;mission.idle=mission.run=mission.jumps=0;mission.walkOnly=false;mission.feedback="Great! · 做對了！";
+    if(mission.steps.every(a=>a.done)){finish(true);return;}
+    render();
+  }
+  function action(kind,key,value){
+    const m=mission;if(!m||over)return;
+    const left=nextSteps(m),match=left.find(s=>s.kind===kind&&s.keys.includes(key)&&s.value===value);
+    if(match){credit(match);return;}
+    if(m.steps.some(s=>!s.done&&s.kind===kind&&s.keys.includes(key))||["curtain","window","door","tap","screen","lightSwitch","fanSwitch","seat","pump"].includes(kind)){
+      if(performance.now()-(m.lastWrong||0)>800){m.lastWrong=performance.now();m.feedback="Try again. · 再看看指令。";render();}
+    }
+  }
+  function pick(a){
+    if(!a||(!mission))return;
+    if(a.bay)return toggle(a.bay,a.id);
+    if(a.seat){
+      if(Math.hypot(a.at.x-x,a.at.z-z)>1.55){notice(["走到座位旁。","Move closer to the seat."]);return;}
+      if(seated)stand();else sit(a.seat);return;
+    }
+    if(a.door)return toggleDoor(a);
+    if(a.water)return toggleWater(a);
+    if(a.id==="fountain")return; // existing pointer-hold handler performs actual action
+    if(["lightSwitch","fanSwitch","screen"].includes(a.id))return operate(a.id,a);
+    if(performance.now()-(mission.lastWrong||0)>800){mission.lastWrong=performance.now();mission.feedback="Try again. · 再看看英文指令。";render();}
+  }
+  function pause(){
+    if(!mission||mission.opts.onDone)return false;
+    suspended=mission;mission=null;document.body.classList.remove("a73-on");hud.hidden=marker.hidden=true;A7Audio.stop("action");keys={};stopJoy();return true;
+  }
+  function resume(){
+    if(!suspended||mission||over||dialog.open||!card.hidden||document.body.matches(".game-on,.pos-on"))return false;
+    mission=suspended;suspended=null;document.body.classList.add("a73-on");mode=0;
+    // A visit made during the intervening teacher dialogue is not a task action.
+    for(const s of mission.steps)if(s.kind==="visit"&&!s.done)s.was=s.state();
+    mission.feedback="Ready again. · 繼續完成英文行動。";render();return true;
+  }
+  function observeMotion(dt,run,jump){
+    const m=mission;if(!m||m.opts.mandatory||document.hidden||dialog.open)return;
+    m.idle+=dt;if(run)m.run+=dt;if(jump)m.jumps++;
+    if(!m.walkOnly&&m.idle>=60&&(m.run>=12||m.jumps>=8)){
+      m.walkOnly=true;m.feedback="Walk to finish the next action. · 先走路完成下一個動作，就能恢復跑跳。";render();
+    }
+  }
+  function tick(dt,wallDt){
+    animate(dt);elapsed+=wallDt;if(elapsed>=poll){poll=elapsed+.15;refreshControls();}
+    const m=mission;if(!m){if(resultUntil&&(elapsed>=resultUntil||over||dialog.open||!card.hidden||document.body.matches(".pos-on,.game-on")||!$("#a7Panel").hidden)){resultUntil=0;hud.hidden=true;}return;}
+    if(document.hidden||dialog.open)return;
+    m.age+=wallDt;
+    const actionable=nextSteps(m);
+    // Observe entry edges, even for future ordered steps, so prior visits
+    // never receive credit later without actually leaving and re-entering.
+    for(const s of m.steps)if(s.kind==="visit"&&!s.done){
+      const now=s.state();if(now&&!s.was&&actionable.includes(s)){s.was=now;credit(s);if(mission!==m)return;}
+      s.was=now;
+    }
+    const targetHint=m.age>=90?3:m.age>=60?2:m.age>=30?1:0;
+    const unavailable=actionable.some(s=>s.keys.every(k=>{
+      const key=s.kind==="curtain"||s.kind==="window"?lockKey(k,s.kind):k;
+      return (locks.get(key)?.until||0)>performance.now()+2000;
+    }));
+    if(unavailable&&!m.blocked){m.blocked=true;m.feedback="This device is resting. · 設備休息中，可改題。";render();}
+    if(targetHint>m.hint){m.hint=targetHint;m.ready=true;render();}
+    if(m.age>=90&&!m.longWait){m.longWait=true;render();}
+    if(m.hint>=3){
+      const s=nextSteps(m)[0],a=s?.at(s.keys[0]);
+      if(a?.at){const v=a.at.clone().project(cam);marker.hidden=v.z< -1||v.z>1||Math.abs(v.x)>.91||Math.abs(v.y)>.83;marker.style.left=((v.x+1)*innerWidth/2)+"px";marker.style.top=((1-v.y)*innerHeight/2)+"px";}
+    }
+  }
+  // Active missions cannot be bypassed by switching to overview, a game,
+  // teleport, an old card or reset. Normal walking and camera rotation remain.
+  document.addEventListener("click",e=>{
+    if(!mission&&!suspended)return;
+    if(e.target.closest("#learn,#place,#reset,#topview")||mission&&e.target.closest("#a7Name,#a7Unlock,#a722RunUnlock")){
+      e.preventDefault();e.stopImmediatePropagation();remind();
+    }
+  },true);
+  document.addEventListener("change",e=>{if((mission||suspended)&&e.target===place){e.preventDefault();e.stopImmediatePropagation();place.value="";}},true);
+  function applyUI(){
+    // Stay within existing control layout with short English-first labels.
+    for(const [id,en,zh] of [["walk","First person","第一人稱"],["third","Third person","第三人稱"],["topview","Overview","立體俯瞰"],["boy","Boy","男生"],["girl","Girl","女生"]])dual($("#"+id),en,zh);
+    ["Explore","Learn","Labels","Position","Games"].forEach((en,i)=>{const e=$("#learn").children[i];if(e)dual(e,en,["純探索","英文學習","單字標籤","方位練習","小遊戲"][i]);});
+    sync();
+  }
+  window.A73={toggle,label,pick,action,tick,observeMotion,setup,startTeacher,pause,resume,remind,
+    get active(){return !!mission},get suspended(){return !!suspended},get walkOnly(){return !!mission?.walkOnly},get mandatory(){return !!mission?.opts.mandatory},get teacherTask(){return !!mission?.opts.onDone},
+    useTeacher(){if(over||!room(x,z))return false;if(test){const yes=forceNext;forceNext=false;return yes;}return Math.random()<.3;}
+  };
+  if(test){
+    A73.debug={templates,eligible,choose,start,get mission(){return mission},get paused(){return suspended},forceTeacher(id=null){forceNext=true;forcedTemplate=id;},fallback,finish,animate,reach,lockKey,tick,locs,faucetGroups};
+    const box=document.createElement("div");box.innerHTML="<h3>A7.3 英文行動驗收</h3>";
+    for(let l=1;l<=4;l++){const b=document.createElement("button");b.textContent="Level "+l+" action";b.onclick=()=>{dialog.close();if(!mission&&!suspended&&!A7.questionActive()&&!A72.active&&!A72.pending){gClose();pqClose();perspective(false);const t=choose(l);if(t)start(t);}};box.append(b);}
+    const b=document.createElement("button");b.textContent="下一次教師抽問指定行動題";b.onclick=()=>{forceNext=true;dialog.close();};box.append(b);$("#extra").append(box);
+  }
+  $("#extra").insertAdjacentHTML("beforeend","<p><b>English in Action</b>：點窗簾或窗戶可操作，走到窗旁也有兩個獨立按鈕。開啟小遊戲中的英文行動，依英文完成真正的動作；不必趕時間。教師可能邀請行動挑戰。俯瞰仍可透過窗組選單操作，但行動任務必須實際走到目標。</p>");
+  applyUI();
 })();
 </script>
 </body></html>
