@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>805 虛擬教室 A7.2.2｜老師來了！— 校園秩序篇</title><meta name="claude:search" content="A simple 3D school classroom you can walk around in first person, now with the hallway outside: sinks, a mop platform, the outside of a teachers' office and a restroom forecourt. Funny signs block the areas that are not open yet. It has English labels on objects, location (preposition) quiz questions and small vocabulary games for junior high students."><style>* {
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>805 虛擬教室 A7.2.3｜老師來了！— 校園秩序篇</title><meta name="claude:search" content="A simple 3D school classroom you can walk around in first person, now with the hallway outside: sinks, a mop platform, the outside of a teachers' office and a restroom forecourt. Funny signs block the areas that are not open yet. It has English labels on objects, location (preposition) quiz questions and small vocabulary games for junior high students."><style>* {
   box-sizing: border-box;
   user-select: none;
 }
@@ -624,7 +624,7 @@ body[data-touch-layout] #joy[hidden],body[data-touch-layout] #a72Move[hidden]{di
 <div id="roles"><button id="boy">男生</button><button id="girl">女生</button></div><section id="devices"></section><aside id="learn"></aside>
 <div id="dot"></div><div id="joy"><i></i></div>
 <footer>WASD 移動　·　拖曳環視　·　點課桌入座</footer>
-<article hidden></article><dialog><button onclick="this.parentNode.close()">✕</button><h2>探索 805 · A7.2.2 老師來了！</h2><p>從「指定位置」可到鏡子前、飲水機旁或電梯前。角色只在三樓活動。沿飲水機旁的綠旗往前，可走到邑山社大辦公室外的欄杆。碰到未開放區域時會出現中英雙語提示。按住飲水機出水，點各水龍頭獨立開關，水流 15 秒後停止。同一設備在 5 秒內連點 8 次會暫停 10 秒。電梯與樓梯只供認識方位。</p><button id="quality">鏡面反射</button><p>指定位置選「導師辦公桌」可近看後門旁的辦公桌。點桌面或椅子入座，按第三人稱看坐姿。</p><p>第三人稱可切換男生、女生。拖曳轉身，鏡頭會跟著角色走。靠牆時鏡頭會拉近，想仔細看開關時也可切換第一人稱。</p>
+<article hidden></article><dialog><button onclick="this.parentNode.close()">✕</button><h2>探索 805 · A7.2.3 老師來了！</h2><p>從「指定位置」可到鏡子前、飲水機旁或電梯前。角色只在三樓活動。沿飲水機旁的綠旗往前，可走到邑山社大辦公室外的欄杆。碰到未開放區域時會出現中英雙語提示。按住飲水機出水，點各水龍頭獨立開關，水流 15 秒後停止。同一設備在 5 秒內連點 8 次會暫停 10 秒。電梯與樓梯只供認識方位。</p><button id="quality">鏡面反射</button><p>指定位置選「導師辦公桌」可近看後門旁的辦公桌。點桌面或椅子入座，按第三人稱看坐姿。</p><p>第三人稱可切換男生、女生。拖曳轉身，鏡頭會跟著角色走。靠牆時鏡頭會拉近，想仔細看開關時也可切換第一人稱。</p>
 <p>拖曳畫面環視，按 WASD 或方向鍵走動。手機用左下搖桿移動，右手拖曳轉頭。點課桌可入座，移動即可起身。</p>
 <p>俯瞰時拖曳旋轉，滾輪縮放，右鍵拖曳平移。手機用雙指捏合及平移。↺ 回前門。</p><div id="extra"></div></dialog>
 <div id="error" role="status" aria-live="polite">正在載入教室…</div>
@@ -3821,7 +3821,7 @@ function closeCard() {
   dirty = true;
 }
 function perspective(value) {
-  if(window.A72?.controlsLocked())return;
+  if(window.A72?.controlsLocked()||window.A7?.unlockActive())return;
   window.A72?.resetMotion();
   closeCard();
   over = value;
@@ -3849,7 +3849,7 @@ function perspective(value) {
   dirty = true;
 }
 function go(name = "教室前門") {
-  if(window.A72?.controlsLocked())return;
+  if(window.A72?.controlsLocked()||window.A7?.unlockActive())return;
   window.A72?.resetMotion();
   clearTimeout(timer);
   err.hidden = true;
@@ -4014,7 +4014,7 @@ function stand() {
 // 逐軸檢查，讓角色能沿著桌緣移動。
 function move(dt,wallDt=dt) {
   const rules=window.A72;
-  if (over || dialog.open || rules?.controlsLocked()) {window.A7?.playerIntent(0,0);rules?.motion(dt,0,0);rules?.observe(dt,false,false,wallDt);return;}
+  if (over || dialog.open || rules?.controlsLocked() || window.A7?.unlockActive()) {window.A7?.playerIntent(0,0);rules?.motion(dt,0,0);rules?.observe(dt,false,false,wallDt);return;}
   let u =
       dx +
       Number(!!(keys.KeyD || keys.ArrowRight)) -
@@ -4351,7 +4351,7 @@ let highlight = () => {},
   renderLabels = () => {},
   operate = () => {};
 function pick(a) {
-  if(window.A72?.controlsLocked())return;
+  if(window.A72?.controlsLocked()||window.A7?.unlockActive())return;
   closeCard();
   if (!a) return;
   if (mode) return study(a);
@@ -7230,34 +7230,37 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   const againLine=["還想挑戰？好，再來一題！","Want another challenge? Let's try one more!"];
   let npc=null,lastTeacher=null,lastLearning=performance.now(),nextRegular=lastLearning+C.grace+R(0,C.regularExtra),
       nextSpecial=0,nextPraise=0,pendingSpecial=null,pendingPraise=false,lockOffer=null,
-      lastNearCheck=0,lastLabel=0, audioId=0, currentQ=null,standalone=false;
+      lastNearCheck=0,lastLabel=0, audioId=0, currentQ=null,standalone=false,soloKind="",disciplineQuietUntil=0;
   const stats={cards:new Set(),words:new Set(),examples:new Set(),correct:0,retry:0,round:0};
   const abuseStates=new Map(),allAttempts=[];
   const models=new Map();
   const panel=document.createElement("div"); panel.id="a7Panel"; panel.hidden=true; panel.setAttribute("aria-label","教師對話");document.body.append(panel);
   const name=document.createElement("button");name.id="a7Name";name.hidden=true;name.onclick=()=>challenge();document.body.append(name);
   const unlockButton=document.createElement("button");unlockButton.id="a7Unlock";unlockButton.hidden=true;unlockButton.textContent="答一題解鎖 · Unlock";document.body.append(unlockButton);
-  unlockButton.onclick=()=>{if(blocked()||!lockOffer||currentQ||window.A72?.forced||npc?.type==="rules")return;if(npc&&["invite","walk","patrol","greet"].includes(npc.state)){npc.invited=true;startQuestion(lockOffer);}else if(!npc)startQuestion(lockOffer);};
+  unlockButton.onclick=()=>requestUnlock(lockOffer);
   let clockOffset=0,lastEquipment=null;
   const clock=()=>performance.now()+clockOffset, player=()=>seated?[seated.x,seated.z+.447]:[x,z], pos=()=>[npc.model.root.position.x,npc.model.root.position.z];
-  const blocked=()=>document.hidden||over||dialog.open||!card.hidden||document.body.classList.contains("pos-on")||document.body.classList.contains("game-on");
+  const blocked=()=>document.hidden||dialog.open||!card.hidden||document.body.matches(".pos-on,.game-on");
+  const mandatory=()=>!!currentQ?.mandatory;
+  const remoteTarget=[.67,0];
+  const insideRoom=a=>a[0]<3.82&&a[0]>-3.9&&Math.abs(a[1])<4.9;
   const busy=()=>blocked()||A7Audio.busy;
   function el(tag,text,cls,parent=panel) {const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;}
   function btn(text,fn,parent,cls=""){const b=el("button",text,cls,parent);b.onclick=fn;return b;}
   function pair(kind){return lines[npc.id][kind]||lines[npc.id].intro;}
   function show(line,kind="intro"){
     panel.replaceChildren();panel.hidden=false;
-    const p=npc?profile(npc.id):null;
-    el("div",p?p.title+" · "+p.en:"設備休息 · Equipment break","a7Title");
+    const p=npc&&!standalone?profile(npc.id):null;
+    el("div",p?p.title+" · "+p.en:soloKind==="run"?"跑跳解鎖 · Run & jump unlock":"設備休息 · Equipment break","a7Title");
     el("div",line[0]);el("div",line[1],"a7En").lang="en";
     el("div","","a7Status");
-    if(npc){npc.expression=kind==="correct"||kind==="praise"?2:kind==="special"&&["discipline","academic"].includes(npc.id)?1:3;npc.poseUntil=clock()+2200;}
+    if(npc&&!standalone){npc.expression=kind==="correct"||kind==="praise"?2:kind==="special"&&["discipline","academic"].includes(npc.id)?1:3;npc.poseUntil=clock()+2200;}
     const row=el("div",null,"a7Row");
     const speak=btn("▶ 英文",()=>A7Audio.play(line[1],.92,{owner:"teacher",role:npc?.id,status:panel.querySelector(".a7Status")}),row);
     speak.dataset.say="";
     btn("■ 停止",()=>A7Audio.stop("teacher"),row).dataset.stopSay="";
   }
-  function closePanel(){if(currentQ?.rules)return;clearTimeout(currentQ?.stageTimer);clearTimeout(currentQ?.retryTimer);A7Audio.stop("teacher");panel.hidden=true;delete panel.dataset.until;panel.replaceChildren();if(currentQ?.object)highlight(null);currentQ=null;standalone=false;}
+  function closePanel(){if(mandatory())return;clearTimeout(currentQ?.stageTimer);clearTimeout(currentQ?.retryTimer);A7Audio.stop("teacher");panel.hidden=true;delete panel.dataset.until;panel.replaceChildren();if(currentQ?.object)highlight(null);currentQ=null;standalone=false;}
   function showBrief(line,kind,ms=3800){
     show(line,kind);const row=el("div",null,"a7Row");btn("繼續探索 · Continue",()=>{closePanel(); if(npc&&npc.state==="result")depart();},row);
     if(npc){npc.state="result";npc.until=clock()+ms;} 
@@ -7288,7 +7291,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   const openBounds=doors.flatMap(d=>d.boxes.map((_,i)=>{
     const t=.13+i*.27, u=d.hinge[0]-t*Math.sin(d.max),v=d.hinge[1]-d.k*t*Math.cos(d.max);return [u,u,v,v];
   }));
-  const planBounds=staticBounds.concat(openBounds), padding=.185, npcDoorRadius=.30, contactRadius=.66;
+  const planBounds=staticBounds.concat(openBounds), padding=.145, npcDoorRadius=.30, contactRadius=.66;
   function leafDistance(d,u,v,angle=d.angle){
     const hx=d.hinge[0],hz=d.hinge[1],wx=-d.len*Math.sin(angle),wz=-d.k*d.len*Math.cos(angle);
     const f=clamp(((u-hx)*wx+(v-hz)*wz)/(d.len*d.len),0,1);
@@ -7298,7 +7301,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     return floor(u,v)&&!boxes.some(b=>u>b[0]-r&&u<b[1]+r&&v>b[2]-r&&v<b[3]+r)
       &&(boxes!==planBounds||!doors.some(d=>leafDistance(d,u,v,d.max)<npcDoorRadius));
   }
-  const step=.18, minX=-3.96,minZ=-9.0,NX=80,NZ=192,N=NX*NZ;
+  const step=.12, minX=-3.96,minZ=-9.0,NX=120,NZ=287,N=NX*NZ;
   let grid=null;
   const point=i=>[minX+(i%NX)*step,minZ+Math.floor(i/NX)*step];
   function navGrid(){
@@ -7318,14 +7321,14 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     const n=Math.ceil(d2(a,b)/.09);
     for(let j=0;j<=n;j++){const f=n?j/n:0;if(!clear(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,boxes,r))return false;}return true;
   }
-  function route(from,to,near=0,avoid=null,requireSight=false){
+  function route(from,to,near=0,avoid=null,requireSight=false,sameSide=false){
     const start=nearest(from,.7);if(start<0)return null;
     const goal=near?null:nearest(to,.65);if(!near&&goal<0)return null;
     const prev=new Int32Array(N);prev.fill(-2);prev[start]=-1;
     const queue=new Int32Array(N);queue[0]=start;let end=1,head=0,found=-1;
     while(head<end){
       const a=queue[head++],p=point(a);
-      if(!near?a===goal:(d2(p,to)<=near&&d2(p,to)>=1.16&&walkSight(p,to)&&(!avoid||!crossing(p,to,avoid))&&(!requireSight||!occluded(new T.Vector3(to[0],seated?1.16:1.52,to[1]),new T.Vector3(p[0],1.55,p[1]))))){found=a;break}
+      if(!near?a===goal:(d2(p,to)<=near&&d2(p,to)>=1.16&&(!sameSide||insideRoom(p)===insideRoom(to))&&walkSight(p,to)&&(!avoid||!crossing(p,to,avoid))&&(!requireSight||!occluded(new T.Vector3(to[0],seated?1.16:1.52,to[1]),new T.Vector3(p[0],1.55,p[1]))))){found=a;break}
       const ix=a%NX,iz=Math.floor(a/NX);
       for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
         if(ix+dx<0||ix+dx>=NX||iz+dz<0||iz+dz>=NZ)continue;
@@ -7344,6 +7347,12 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       path.push(raw[j]);cur=raw[j];i=j+1;
     }
     return path;
+  }
+  function pursuitRoute(a,b,remote=false,avoid=null){
+    // Do not stop outside a closed door merely because the grid distance is small.
+    // BFS chooses the shortest reachable approach through either door; keep the path until a meaningful change.
+    return route(a,b,1.65,avoid,false,true)||route(a,b,2.8,avoid,false,true)||
+      (remote?route(a,b,0,avoid):route(a,b,1.9,avoid)||route(a,b,2.8,avoid));
   }
   function walkSight(a,b){
     // For conversation don't see through room walls; allow speaking across tables.
@@ -7380,6 +7389,14 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     }
     return !occluded(new T.Vector3(b[0],seated?1.16:1.52,b[1]),new T.Vector3(a[0],1.55,a[1]));
   }
+  function seesPlayer(range=8){
+    if(!npc||over)return false;
+    const a=pos(),b=player(),dist=d2(a,b);
+    if(dist>range||!canGreet())return false;
+    if(dist<1.45||npc.contact)return true;
+    const yaw=npc.model.root.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+    return (fx*(b[0]-a[0])+fz*(b[1]-a[1]))/dist>=.42;
+  }
   // Each role has a distinctive approach; additional legal origins handle cases when the preferred one is visible.
   const origins={
     principal:[[4.8,-8.3],[-1.45,14.3],[4.85,-5.8]],
@@ -7396,7 +7413,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   }
   function order(list){return list.slice().sort((a,b)=> a===lastTeacher?1:b===lastTeacher?-1:Math.random()-.5);}
   function planFor(id,type,force=false,wandering=false,location=null){
-    const target=location||player(), office=id==="homeroom"&&officeNpcDoor.pivot;
+    const target=over?remoteTarget:location||player(), office=id==="homeroom"&&officeNpcDoor.pivot;
     let options=office?[officePt]:origins[id].concat(allOrigins);
     if((type==="special"||type==="rules")&&!office) options=options.slice().sort((a,b)=>d2(a,target)-d2(b,target));
     for(const o of options){
@@ -7404,7 +7421,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       if(d2(origin,target)<2.6&&!force)continue;
       if(!office&&!force&&inView(origin))continue;
       if(office&&!force&&d2(target,officeInside)<1.7)continue;
-      let path=route(office?officePt:origin,target,type==="regular"?1.75:1.65);
+      let path=["special","rules"].includes(type)?pursuitRoute(office?officePt:origin,target,!!over):route(office?officePt:origin,target,type==="regular"?1.75:1.65);
       if(!path)path=route(office?officePt:origin,target,2.8);
       if(!path)continue;
       if(wandering&&target[0]>4.1){
@@ -7416,7 +7433,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     return null;
   }
   function spawn(type,id=null,info=null,force=false){
-    if(npc||busy()&&!force)return false;
+    if(npc||busy()&&!force||over&&!["special","rules"].includes(type))return false;
     const choices=id?[id]:type==="rules"?ruleChoices(info):type==="special"?order(["discipline","homeroom","academic"]):order(ids);
     for(const key of choices){
       const inviting=type!=="regular"||Math.random()<.75;
@@ -7427,6 +7444,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       npc={id:key,type,model:m,path:plan.path,exit:plan.exit,office:plan.office,state:plan.office?"officeOpen":"walk",born:clock(),launched:clock(),nearSince:0,arrived:0,invited:false,expression:0,poseUntil:0,opening:null,blockedSince:0,info,voluntary:false,inviting};
       if(plan.office){npc.officeAngle=0;}
       if(type==="special"){npc.lastKnown=info?.location||player();npc.lastSeen=clock();}
+      if(over||info?.overhead){npc.remote=over;npc.remotePlanned=over; m.root.visible=!over||insideRoom(plan.origin);}
       if(type==="rules"){npc.ruleApproach=0;npc.ruleReplan=0;npc.ruleTarget=info.location||player();npc.lastKnown=npc.ruleTarget.slice();npc.lastSeen=clock();window.A72?.begin(info);}
       lastTeacher=key;dirty=true;return true;
     }
@@ -7441,7 +7459,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   let intent=[0,0];
   function playerIntent(u,v){intent=[u,v];}
   function actualClear(u,v){
-    return clear(u,v,bounds,.15)&&!doors.some(d=>leafDistance(d,u,v)<npcDoorRadius);
+    return clear(u,v,bounds,.145)&&!doors.some(d=>leafDistance(d,u,v)<npcDoorRadius);
   }
   function crossing(a,b,d){
     // Inspect the segment across the classroom wall, not merely the waypoint's distance.
@@ -7456,7 +7474,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       const needs=ahead.slice(1).some((p,i)=>crossing(ahead[i],p,d))||leafDistance(d,b[0],b[1])<npcDoorRadius+.06;
       if(!needs||d.angle>=d.max-.003&&!d.raf)continue;
       if(d.raf)return true;
-      if(inDoorSwing(d,...player())){npc.blockedSince ||=clock();npc.blockCause="door";return true;}
+      if(!over&&inDoorSwing(d,...player())){npc.blockedSince ||=clock();npc.blockCause="door";return true;}
       const next=Math.min(d.max,d.angle+dt*1.9);
       // Don't animate a door leaf through the teacher, either.
       if(leafDistance(d,a[0],a[1],next)<npcDoorRadius){npc.blockedSince ||=clock();npc.blockCause="door";return true;}
@@ -7472,8 +7490,8 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   function walkTo(dest,dt,speed=C.walkSpeed,scripted=false){
     const a=pos(),dist=d2(a,dest);if(dist<.045)return true;
     const f=Math.min(1,dt*speed/dist),u=a[0]+(dest[0]-a[0])*f,v=a[1]+(dest[1]-a[1])*f;
-    const contact=d2([u,v],player())<contactRadius&&d2([u,v],player())<d2(a,player())-.0001;
-    if((contact||pushing(a))&&canGreet()){
+    const contact=!over&&d2([u,v],player())<contactRadius&&d2([u,v],player())<d2(a,player())-.0001;
+    if(!over&&(contact||pushing(a))&&canGreet()){
       npc.contact=true;npc.blockCause=contact?"front":"push";npc.blockedSince ||=clock();
       // Stop the walk cycle and leave room for the student to step aside.
       return false;
@@ -7488,7 +7506,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     return f===1;
   }
   function depart(){
-    if(!npc||currentQ?.rules)return;closePanel();
+    if(!npc||mandatory())return;closePanel();
     npc.state="depart";npc.invited=true;npc.until=0;npc.departed=clock();
     const pos0=pos();
     if(npc.office&&pos0[0]<4.3&&Math.abs(pos0[1]-12.4)<.6){
@@ -7500,23 +7518,25 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     npc.path=[];
   }
   function vanish(){
-    if(!npc||currentQ?.rules)return;
+    if(!npc||mandatory())return;
     if(npc.type==="rules"&&window.A72?.active)window.A72.recover();
     npc.model.root.visible=false;
     if(npc.office&&officeNpcDoor.pivot)setOffice(0);
     const now=clock();
     if(npc.type==="praise"&&pendingPraise)nextPraise=Math.max(nextPraise,now+60000);
+    if(["rules","special"].includes(npc.type))disciplineQuietUntil=Math.max(disciplineQuietUntil,now+25000);
     nextRegular=Math.max(nextRegular,now+R(C.coolMin,C.coolMax));
     npc=null;name.hidden=true;closePanel();dirty=true;
   }
   function invite(voluntary=false){
-    if(!npc||npc.invited||busy()||npc.type==="rules")return false;
+    if(!npc||npc.invited||busy()||over||npc.type==="rules")return false;
+    if(npc.type==="special"&&npc.info?.overhead){npc.invited=true;return startQuestion(null,pair("special"),false,true);}
     npc.invited=true;npc.voluntary=voluntary;npc.state="invite";
     if(npc.type==="special"&&npc.info){const s=abuseStates.get(npc.info.key);if(s)s.confronted=true;}npc.until=clock()+C.inviteTime;
     show(pair(npc.type==="special"?(npc.id==="discipline"&&npc.info?.kind==="screen"?"tv":"special"):"intro"),npc.type==="special"?"special":"intro");
     const row=el("div",null,"a7Row");
-    const unlock=npc.info?.key!=null&&lockOffer?.key===npc.info.key&&clock()<lockOffer.until;
-    btn(unlock?"答一題解鎖 · Unlock":"來一題 · Try it",()=>startQuestion(unlock?lockOffer:null),row,"active");
+    const unlock=npc.info?.key!=null&&lockOffer?.key===npc.info.key&&performance.now()<lockOffer.until;
+    btn(unlock?"答一題解鎖 · Unlock":"來一題 · Try it",()=>unlock?requestUnlock(lockOffer):startQuestion(),row,"active");
     btn("先不要 · Not now",()=>decline(false),row);
     return true;
   }
@@ -7524,21 +7544,21 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     return !!npc&&npc.type!=="praise"&&npc.type!=="rules"&&!!npc.rechallenge&&["result","depart"].includes(npc.state);
   }
   function challenge(){
-    if(!npc||npc.type==="rules"||window.A72?.forced||busy()||!npc.model.root.visible||d2(pos(),player())>3.2||!canGreet())return false;
+    if(!npc||standalone||over||npc.type==="rules"||window.A72?.forced||busy()||!npc.model.root.visible||d2(pos(),player())>3.2||!canGreet())return false;
     // This is strictly user-initiated. Never reset invited or automatically invite again.
     if(canRechallenge()){
       const line=npc.rechallenge==="correct"?againLine:returnLines[npc.id];
       npc.voluntary=true;npc.rechallenge=null;npc.path=[];npc.blockedSince=0;
-      const lock=npc.info?.key!=null&&npc.info.key===lockOffer?.key&&clock()<lockOffer.until?lockOffer:null;
-      startQuestion(lock,line);return true;
+      const lock=npc.info?.key!=null&&npc.info.key===lockOffer?.key&&performance.now()<lockOffer.until?lockOffer:null;
+      if(lock)return requestUnlock(lock);startQuestion(null,line);return true;
     }
-    if(npc.state==="invite"){startQuestion(npc.info?.key===lockOffer?.key?lockOffer:null);return true;}
+    if(npc.state==="invite"){if(npc.info?.key===lockOffer?.key&&lockOffer)return requestUnlock(lockOffer);startQuestion();return true;}
     if(["walk","patrol","greet"].includes(npc.state)&&!npc.invited&&npc.type!=="praise")return invite(true);
     return false;
   }
   function decline(escape){
-    if(currentQ?.rules)return;
-    if(!npc){closePanel();return;}
+    if(mandatory())return;
+    if(standalone||!npc){closePanel();return;}
     clearTimeout(currentQ?.stageTimer);clearTimeout(currentQ?.retryTimer);if(currentQ?.object)highlight(null);currentQ=null;
     A7Audio.stop("teacher");
     npc.rechallenge="declined";
@@ -7565,14 +7585,26 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     return {id,type,object,answer,options:pqShuffle([answer,...others]),wrong:0,
       prompt:type===2?["亮綠色的物品，英文是什麼？","What's the highlighted object?"]:type===0?[zh+" 的英文是什麼？","Choose the English word."]:[en+" 的中文意思是？","What does this word mean?"]};
   }
-  function startQuestion(lock=null,reentryLine=null,ruleQuiz=false){
-    if(blocked()||currentQ?.rules||(!ruleQuiz&&!lock?.run&&npc?.type==="rules"))return false;
+  function requestUnlock(lock){
+    if(!lock||currentQ)return false;
+    if(blocked()||window.A72?.forced||window.A72?.active||window.A72?.pending){notice(["先完成目前的學習或教師提醒，再答題解鎖。","Finish the current activity before unlocking."]);return false;}
+    if(lock.run?!window.A72?.runUnlock:performance.now()>=lock.until)return false;
+    // User unlocks are separate from patrol, praise and teacher departure. Leave the NPC
+    // on its current physical route, but suspend its state until the unlock panel closes.
+    if(npc?.type==="praise"||npc?.state==="invite"||npc?.state==="result"){closePanel();depart();}
+    err.hidden=true;
+    return startQuestion(lock);
+  }
+  function startQuestion(lock=null,reentryLine=null,ruleQuiz=false,remoteQuiz=false){
+    if(blocked()||currentQ||(!ruleQuiz&&!remoteQuiz&&!lock&&npc?.type==="rules"))return false;
+    standalone=!!lock||!npc;soloKind=lock?.run?"run":lock?"device":"";
+    if(ruleQuiz||remoteQuiz||lock)disciplineQuietUntil=Math.max(disciplineQuietUntil,clock()+30000);
     // A shout may still be speaking; the question must appear regardless of voice latency.
-    if(!ruleQuiz||npc?.state!=="ruleHail")A7Audio.stop("teacher");currentQ=question();currentQ.lock=lock;currentQ.rules=ruleQuiz;currentQ.selectedWrong=new Set();currentQ.readyAt=clock();
-    if(npc){npc.state="quiz";npc.until=ruleQuiz?Infinity:clock()+60000;}else standalone=true;
+    if(!ruleQuiz||npc?.state!=="ruleHail")A7Audio.stop("teacher");currentQ=question();currentQ.lock=lock;currentQ.rules=ruleQuiz;currentQ.remote=remoteQuiz;currentQ.mandatory=ruleQuiz||remoteQuiz;currentQ.selectedWrong=new Set();currentQ.readyAt=clock();
+    if(npc&&!standalone){npc.state="quiz";npc.until=currentQ.mandatory?Infinity:clock()+60000;}
     if(currentQ.object)highlight(currentQ.object);
-    if(ruleQuiz){npc.path=[];npc.moved=false;window.A72.forceAnswer();}
-    const line=lock?.run?["答對一題，就能恢復奔跑和跳躍。","Answer correctly to run and jump again."]:npc?(reentryLine||pair("accept")):["答對就讓設備提早恢復。","Answer correctly to unlock the equipment."];
+    if(ruleQuiz||remoteQuiz){npc.path=[];npc.moved=false;if(ruleQuiz)window.A72.forceAnswer();else window.A72.forceRemote();}
+    const line=lock?.run?["答對一題，就能恢復奔跑和跳躍。","Answer correctly to run and jump again."]:npc&&!standalone?(reentryLine||pair("accept")):["答對就讓設備提早恢復。","Answer correctly to unlock the equipment."];
     show(line,"accept");
     const q=currentQ;
     const showQ=()=>{if(currentQ!==q)return;A7Audio.stop("teacher");q.readyAt=clock();drawQuestion();};
@@ -7585,7 +7617,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   function drawQuestion(){
     const q=currentQ;if(!q)return;
     clearTimeout(q.stageTimer);panel.replaceChildren();panel.hidden=false;
-    const p=npc?profile(npc.id):null;
+    const p=npc&&!standalone?profile(npc.id):null;
     el("div",p?p.title+" · "+p.en:q.lock?.run?"跑跳解鎖":"設備解鎖","a7Title");
     if(q.confirm)el("div","再確認一次 · One more try","a7Mini");
     el("div",q.prompt[0],"a7BigQ");el("div",q.prompt[1],"a7En");
@@ -7600,7 +7632,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       el("div",q.wrong>=3?"提示：選擇標示的答案 "+q.answer+"。 · Choose the marked answer.":q.type===1?"提示：答案共有 "+q.answer.length+" 個字。 · Think of the meaning.":"提示：第一個字母是 "+word[0][0].toUpperCase()+"。 · First letter: "+word[0][0].toUpperCase(),"a72Hint");
       btn("▶ 聽單字",()=>A7Audio.play(word[0],.9,{owner:"teacher"}),row).dataset.say="";
     }
-    if(!q.rules)btn("不答了 · Leave",()=>{if(npc)decline(false);else closePanel();},row);
+    if(!q.mandatory)btn("不答了 · Leave",()=>{if(standalone)closePanel();else if(npc)decline(false);else closePanel();},row);
     el("div","","a7Status");
   }
   function answer(opt,debug=false){
@@ -7614,27 +7646,28 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       q.retryTimer=setTimeout(()=>{if(currentQ===q){q.readyAt=clock();drawQuestion();}},q.wrong===1?1500:2000);
       return;
     }
-    A7Audio.stop("teacher");learn("correct");if(q.wrong)learn("retry");if(npc?.voluntary)learn("voluntary");
+    A7Audio.stop("teacher");if(!q.mandatory&&!q.lock&&npc?.type!=="special"){learn("correct");if(q.wrong)learn("retry");if(npc?.voluntary)learn("voluntary");}
     if(q.object)highlight(null);
     // A single different follow-up checks learning after substantial hints; never loop.
     if(q.wrong>=2&&!q.confirm){
       let next;for(let i=0;i<12;i++){next=question();if(next.id!==q.id)break;}
-      if(next&&next.id!==q.id){next.lock=q.lock;next.rules=q.rules;next.confirm=true;next.selectedWrong=new Set();next.readyAt=clock();currentQ=next;if(next.object)highlight(next.object);drawQuestion();return;}
+      if(next&&next.id!==q.id){next.lock=q.lock;next.rules=q.rules;next.remote=q.remote;next.mandatory=q.mandatory;next.confirm=true;next.selectedWrong=new Set();next.readyAt=clock();currentQ=next;if(next.object)highlight(next.object);drawQuestion();return;}
     }
     let unlocked=false;
     if(q.lock?.run){window.A72.unlockRun();unlocked=true;}
-    else if(q.lock&&clock()<q.lock.until){const r=locks.get(q.lock.key);if(r){r.until=0;r.times=[];r.next=0;}
-      abuseStates.delete(q.lock.key);if(lockOffer?.key===q.lock.key)lockOffer=null;unlocked=true;}
+    else if(q.lock&&performance.now()<q.lock.until){const r=locks.get(q.lock.key);if(r){r.until=0;r.times=[];r.next=0;}
+      abuseStates.delete(q.lock.key);if(lockOffer?.key===q.lock.key)lockOffer=null;if(pendingSpecial?.key===q.lock.key)pendingSpecial=null;if(npc?.type==="special"&&npc.info?.key===q.lock.key)npc.finishedByUnlock=true;unlocked=true;}
     currentQ=null;
-    if(q.rules)window.A72.complete();
-    const w=words[q.id],line=q.rules?ruleLine(q.wrong||q.confirm?"retry":"correct"):npc?pair("correct"):q.lock?.run?["答對了！跑跳恢復。","Correct! You can run and jump again."]:["答對了！設備恢復正常。","Correct! The equipment is ready."];
+    if(q.rules)window.A72.complete();else if(q.remote)window.A72.finishRemote();
+    if(q.mandatory||q.lock||npc?.type==="special")disciplineQuietUntil=Math.max(disciplineQuietUntil,clock()+30000);
+    const w=words[q.id],line=q.rules?ruleLine(q.wrong||q.confirm?"retry":"correct"):npc&&!standalone?pair("correct"):q.lock?.run?["答對了！跑跳恢復。","Correct! You can run and jump again."]:["答對了！設備恢復正常。","Correct! The equipment is ready."];
     show(line,"correct");
     el("div",w[0]+" · "+w[1],"a7Q");
     if(unlocked)el("div",q.lock?.run?"跑跳已解鎖 · Run and jump restored":"設備已解鎖 · Equipment unlocked","a7En");
     const row=el("div",null,"a7Row");
     btn("▶ 聽答案",()=>A7Audio.play(w[0],.9,{owner:"teacher"}),row).dataset.say="";
-    btn("繼續探索 · Continue",()=>{closePanel();if(npc)depart();},row,"active");
-    if(npc){npc.rechallenge=q.rules?null:"correct";npc.state="result";npc.until=clock()+(q.rules?2200:6500);}else {standalone=true;panel.dataset.until=String(clock()+8500);}
+    btn("繼續探索 · Continue",()=>{const solo=standalone;closePanel();if(npc&&!solo)depart();},row,"active");
+    if(npc&&!standalone){npc.rechallenge=q.mandatory?null:"correct";npc.state="result";npc.until=clock()+(q.mandatory?2200:6500);}else {standalone=true;panel.dataset.until=String(clock()+8500);}
   }
   function praise(){
     pendingPraise=false;nextPraise=clock()+C.praiseCool;
@@ -7643,7 +7676,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   // Preserve A6.1's 8 attempts/5s -> 10s lock. Count blocked attempts too.
   function stateFor(key,now){let s=abuseStates.get(key);if(!s||now-s.last>35000){s={stage:0,attempts:[],last:now,stageAt:now};abuseStates.set(key,s);}s.last=now;return s;}
   function queueSpecial(key,kind,now){
-    if(now>=nextSpecial&&!pendingSpecial){pendingSpecial={key,kind,at:now,location:lastEquipment?.at?.slice()||player()};nextSpecial=now+C.specialCool;}
+    if(now>=nextSpecial&&!pendingSpecial){pendingSpecial={key,kind,at:clock(),location:over?remoteTarget.slice():lastEquipment?.at?.slice()||player(),overhead:over};nextSpecial=now+C.specialCool;}
   }
   function firstLock(key,kind,r,now){const s=stateFor(key,now);if(!s.stage){s.stage=1;s.stageAt=now;s.attempts=[];}}
   function abuse(key,kind,r,now){
@@ -7658,9 +7691,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       lockOffer={key,kind,until:r.until};
       notice(["這個設備休息 30 秒。也可以答一題英文提早解鎖。","This device needs a 30-second break. Answer English to unlock it."]);
       const b=document.createElement("button");b.textContent="答一題解鎖 · Unlock";b.className="active";b.style.pointerEvents="auto";b.onclick=()=>{
-        if(blocked()||window.A72?.forced||npc?.type==="rules"||currentQ?.rules)return;err.hidden=true;
-        if(npc&&["invite","walk","patrol","greet"].includes(npc.state)){npc.invited=true;startQuestion(lockOffer);}
-        else if(!npc&&!currentQ)startQuestion(lockOffer);
+        requestUnlock(lockOffer);
       };err.append(b);
       queueSpecial(key,kind,now);
       return true;
@@ -7671,17 +7702,17 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     return false;
   }
   function returnForRules(event){
-    if(!npc||!event||currentQ||npc.state==="invite")return false;
+    if(!npc||!event||currentQ||standalone||npc.state==="invite")return false;
     const a=pos(),target=event.location||player(),returning=npc.state==="officeReturn",inside=npc.office&&a[0]<4.3&&Math.abs(a[1]-12.4)<.6;
     if(npc.state==="officeShut")return false;
     const origin=returning||inside?officePt:a;
-    let path=route(origin,target,2.1)||route(origin,target,2.8);
+    let path=pursuitRoute(origin,over?remoteTarget:target,over);
     if(!path&&!(d2(a,target)<=5.6&&canGreet()))return false;
     // Same visible teacher immediately abandons departure; block events use the teacher already in contact.
     const officeState=returning||inside?"officeOpen":null;
     closePanel();npc.type="rules";npc.info=event;npc.state=officeState||"walk";npc.path=path||[];
     npc.born=clock();npc.invited=false;npc.nearSince=0;npc.sees=false;npc.ruleApproach=0;npc.ruleReplan=0;npc.ruleTarget=target;npc.lastKnown=target.slice();npc.lastSeen=clock();npc.searchIndex=0;npc.blockedSince=0;npc.rechallenge=null;
-    npc.blockTime=0;npc.blockWarned=false;npc.hailAge=0;
+    npc.blockTime=0;npc.blockWarned=false;npc.hailAge=0;npc.remote=over;npc.remotePlanned=over;
     window.A72.begin(event);return true;
   }
   function teacherPose(t,action){
@@ -7714,26 +7745,23 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
         rules.seatBreak(line);depart();
         A7Audio.play(line[1],.92,{owner:"teacher",role:id});return true;
       }
-      if(npc.hailAge>=.55&&visible&&(dist<=2.45||npc.hailAge>=3.7)){
+      if(npc.hailAge>=.55&&visible&&(dist<=2.45||npc.hailAge>=1.65)){
         npc.invited=true;npc.voluntary=false;npc.path=[];npc.moved=false;
         startQuestion(null,ruleLine("intro"),true);teacherPose(t,"signature");return true;
       }
-      if(npc.hailAge>=.55&&npc.hailAge<3.7&&dist>2.45){
-        if(!npc.hailPlan){npc.hailPlan=true;npc.hailPath=route(a,b,2.15)||route(a,b,2.8)||[];}
-        if(npc.hailPath?.length&&walkTo(npc.hailPath[0],dt,1.25))npc.hailPath.shift();
-      }
-      if(npc.hailAge>=4.4){rules.recover();depart();return true;}
+      // Already caught: stay on the visible side of the doorway instead of moving into a blind corner.
+      if(npc.hailAge>=2.3){rules.recover();depart();return true;}
       teacherPose(t,npc.moved?"walk":"signature");return true;
     }
     // Never immobilize a student merely because time has elapsed. Hail only with line of sight.
-    if(!["officeOpen","officeClose","officeShut"].includes(npc.state)&&dist<=5.6&&canGreet()&&!blocked()){
+    if(!["officeOpen","officeClose","officeShut"].includes(npc.state)&&dist<=5.6&&seesPlayer(5.6)&&!blocked()){
       hail();teacherPose(t,"signature");return true;
     }
-    if(npc.ruleApproach>=45){rules.recover();depart();return true;}
+    if(npc.ruleApproach>=45||(npc.ruleApproach>8&&d2(pos(),npc.lastKnown||npc.ruleTarget||pos())<3.8&&now-(npc.lastSeen||npc.born)>22000)){rules.recover();depart();return true;}
     if(["officeOpen","officeEnter","officeClose","officeReturn"].includes(npc.state))return false;
     // A route may deliberately stop within speaking distance on the far side of a shut leaf.
     // Open that intervening classroom door even if the final waypoint is already reached.
-    if(dist<=8&&canGreet()){npc.lastKnown=b.slice();npc.lastSeen=now;npc.searchIndex=0;}
+    if(seesPlayer(8)){npc.lastKnown=b.slice();npc.lastSeen=now;npc.searchIndex=0;}
     else if(lastEquipment&&lastEquipment.time>(npc.lastSeen||0)&&lastEquipment.time>=npc.born){npc.lastKnown=lastEquipment.at.slice();npc.lastSeen=lastEquipment.time;npc.searchIndex=0;}
     const known=npc.lastKnown||npc.ruleTarget||a;
     let target=known;
@@ -7747,10 +7775,10 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       if(npc.blockCause!=="door"){teacherPose(t,"idle");return true;}
       // A student in the swing area must be free to step aside; try the other door.
     }
-    if(now-(npc.ruleReplan||0)>=700&&(d2(npc.ruleTarget||target,target)>.55||!npc.path.length||npc.blockedSince)){
+    if(now-(npc.ruleReplan||0)>=850&&(d2(npc.ruleTarget||target,target)>1.15||!npc.path.length||npc.blockedSince&&now-npc.blockedSince>1700)){
       npc.ruleReplan=now;npc.ruleTarget=target;
       const avoid=npc.blockCause==="door"?doors.find(d=>d2(a,[4,d.k*4.15])<2.1):null;
-      const path=route(a,target,1.65,avoid,true)||route(a,target,2.8,avoid,true)||route(a,target,1.65,avoid)||route(a,target,2.8,avoid);
+      const path=pursuitRoute(a,target,false,avoid);
       if(target!==known)npc.searchIndex=(npc.searchIndex||0)+1;
       if(path){npc.path=path;npc.state="walk";npc.blockedSince=0;}
     }
@@ -7781,14 +7809,48 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     hint.textContent="休息結束後，移動或點課桌起身";
     dirty=true;
   }
+  function remoteApproach(t,dt,now){
+    if(!npc||!over||!["rules","special"].includes(npc.type)||npc.invited||["quiz","result","depart","officeReturn","officeShut"].includes(npc.state))return false;
+    npc.remote=true;if(npc.type==="special"&&npc.info)npc.info.overhead=true;
+    if(!npc.remotePlanned){
+      npc.remotePlanned=true;npc.path=pursuitRoute(pos(),remoteTarget,true)||[];
+    }
+    if(["officeOpen","officeEnter","officeClose"].includes(npc.state))return false;
+    const a=pos();
+    if(insideRoom(a)&&d2(a,remoteTarget)<3.2){
+      npc.invited=true;
+      npc.model.root.visible=true;
+      rotateToward(a,[cam.position.x,cam.position.z],dt);
+      if(npc.type==="special"){
+        if(npc.info){const s=abuseStates.get(npc.info.key);if(s)s.confronted=true;}
+        startQuestion(null,pair("special"),false,true);
+      }else startQuestion(null,ruleLine("intro"),true);
+      teacherPose(t,"signature");return true;
+    }
+    if(now-(npc.remoteReplan||0)>1500&&(!npc.path.length||npc.blockedSince&&now-npc.blockedSince>1700)){
+      npc.remoteReplan=now;const avoid=npc.blockCause==="door"?doors.find(d=>d2(a,[4,d.k*4.15])<2.1):null;
+      npc.path=pursuitRoute(a,remoteTarget,true,avoid)||[];npc.state="walk";npc.blockedSince=0;
+    }
+    if(now-(npc.remoteSince||=now)>45000){if(npc.type==="rules")window.A72.recover();depart();return true;}
+    // A teacher in the invisible hallway is never rendered as a floating character.
+    if(npc.path.length){if(walkTo(npc.path[0],dt))npc.path.shift();}
+    npc.model.root.visible=insideRoom(pos());teacherPose(t,npc.moved?"walk":"idle");return true;
+  }
   function tick(t,dt){
     const now=clock();
     const rules=window.A72;
-    if(lockOffer&&now>=lockOffer.until)lockOffer=null;
-    unlockButton.hidden=!(lockOffer&&!rules?.forced&&!blocked()&&panel.hidden&&(!npc||npc.type!=="rules"&&["walk","greet","patrol"].includes(npc.state)));
+    if(lockOffer&&performance.now()>=lockOffer.until)lockOffer=null;
+    unlockButton.hidden=!(lockOffer&&!rules?.forced&&!rules?.active&&!rules?.pending&&!blocked()&&!currentQ&&(panel.hidden||npc?.type==="praise"));
+    if(standalone){
+      if(currentQ){
+        // Explicit unlock has precedence over ambient teacher transitions, including a background tab.
+        name.hidden=true;return;
+      }else if(panel.dataset.until&&now>=Number(panel.dataset.until))closePanel();
+      else if(!panel.hidden)return;
+    }
     // Don't start or overlay an event while studying, playing, speaking, or in top view.
     if(blocked()){
-      if(currentQ?.rules||rules?.forced){name.hidden=true;return;}
+      if(mandatory()||rules?.forced){name.hidden=true;return;}
       if(!panel.hidden){closePanel();if(npc&&["invite","quiz","result"].includes(npc.state))depart();}
       name.hidden=true;
       if(npc){const visible=!over&&!document.body.classList.contains("pos-on")&&!document.body.classList.contains("game-on");if(npc.model.root.visible!==visible){npc.model.root.visible=visible;dirty=true;}}
@@ -7808,11 +7870,19 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
         return;
       }
       if(pendingSpecial){if(spawn("special",null,pendingSpecial))pendingSpecial=null;return;}
-      if(pendingPraise&&now>=nextPraise){spawn("praise");return;}
+      if(over)return;
+      if(pendingPraise&&now>=nextPraise&&now>=disciplineQuietUntil){spawn("praise");return;}
       if(now>=nextRegular&&now-lastLearning>=C.idle){if(!spawn("regular"))nextRegular=now+5000;}
       return;
     }
-    npc.model.root.visible=true;npc.moved=false;npc.contact=false;
+    npc.model.root.visible=!over||insideRoom(pos());npc.moved=false;npc.contact=false;
+    if(npc.finishedByUnlock){npc.finishedByUnlock=false;depart();}
+    if(over&&["regular","praise"].includes(npc.type)&&!mandatory()){
+      if(npc.state!=="depart"&&npc.state!=="officeReturn"&&npc.state!=="officeShut")depart();
+    }
+    if(!over&&npc.remote&&!currentQ&&["walk","patrol","greet"].includes(npc.state)){
+      npc.remote=false;npc.remotePlanned=false;npc.path=pursuitRoute(pos(),npc.lastKnown||player())||[];npc.state="walk";
+    }
     if(rules?.pending&&!blocked()&&!currentQ&&npc.state!=="invite"){
       if(npc.type==="rules"&&["result","depart","officeReturn"].includes(npc.state)||rules.pending?.teacher===npc.id||
          npc.type!=="rules"&&d2(pos(),player())<=5.6&&canGreet())returnForRules(rules.pending);
@@ -7824,18 +7894,19 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
         if(rules.pending.wait>50)rules.recover();
       }
     }
-    if(approachRules(dt,now,t))return;
-    if(npc.type==="special"&&!npc.invited&&["walk","patrol","greet"].includes(npc.state)){
+    if(remoteApproach(t,dt,now))return;
+    if(!over&&approachRules(dt,now,t))return;
+    if(!over&&npc.type==="special"&&!npc.invited&&["walk","patrol","greet"].includes(npc.state)){
       const here=pos(),b=player();
-      if(d2(here,b)<8&&canGreet()){npc.lastKnown=b.slice();npc.lastSeen=now;}
+      if(seesPlayer(8)){npc.lastKnown=b.slice();npc.lastSeen=now;}
       else if(lastEquipment&&lastEquipment.time>(npc.lastSeen||0)){npc.lastKnown=lastEquipment.at.slice();npc.lastSeen=lastEquipment.time;}
       if(now-(npc.specialReplan||0)>1000&&npc.lastKnown&&(!npc.path.length||d2(npc.specialTarget||here,npc.lastKnown)>.6)){
-        npc.specialReplan=now;npc.specialTarget=npc.lastKnown.slice();const path=route(here,npc.lastKnown,1.8)||route(here,npc.lastKnown,2.5);
+        npc.specialReplan=now;npc.specialTarget=npc.lastKnown.slice();const path=pursuitRoute(here,npc.lastKnown);
         if(path?.length){npc.path=path;npc.state="walk";}
       }
       if(now-npc.born>45000)depart();
     }
-    if(pendingSpecial&&npc.type==="regular"&&["walk","greet","patrol"].includes(npc.state))depart();
+    if(pendingSpecial&&["regular","praise"].includes(npc.type)&&["walk","greet","patrol"].includes(npc.state))depart();
     if(currentQ?.object&&current!==currentQ.object)highlight(currentQ.object);
     const a=pos(),distance=d2(a,player());
     if(["officeOpen","officeEnter","officeClose","officeReturn","officeShut"].includes(npc.state)){
@@ -7847,7 +7918,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     }else if(npc.state==="walk"||npc.state==="depart"){
       const leaving=npc.state==="depart";
       if(npc.path.length){if(walkTo(npc.path[0],dt))npc.path.shift();}
-      if(npc.blockedSince&&npc.blockCause!=="front"&&npc.blockCause!=="push"&&now-npc.blockedSince>1800){
+      if((npc.type!=="rules"||leaving)&&npc.blockedSince&&npc.blockCause!=="front"&&npc.blockCause!=="push"&&now-npc.blockedSince>1800){
         const avoid=npc.blockCause==="door"?doors.find(d=>d2(a,[4,d.k*4.15])<2.1):null;
         npc.blockedSince=0;let path=route(a,leaving?npc.exit:npc.type==="rules"?npc.ruleTarget:npc.type==="special"?npc.lastKnown||npc.specialTarget||a:player(),leaving?0:2.35,avoid);
         if(!path&&leaving&&avoid){
@@ -7855,11 +7926,11 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
         }
         if(path)npc.path=path;else if(!leaving&&npc.type!=="rules")depart();
       }
-      if(blockContact(dt)){teacherPose(t,"signature");return;}
+      if(!over&&blockContact(dt)){teacherPose(t,"signature");return;}
       if(leaving){
         if(!npc.path.length){
           if(npc.office&&d2(a,officePt)<.45){npc.state="officeReturn";npc.officeAngle=npc.officeAngle||0;}
-          else if(!inView(a)&&distance>2.4){vanish();return;}
+          else if(over&&!insideRoom(a)||!inView(a)&&distance>2.4){vanish();return;}
           else if(now-(npc.lastExitTry||0)>3500){
             npc.lastExitTry=now;
             const opts=allOrigins.filter(o=>d2(o,a)>2.5&&!inView(o));
@@ -7878,24 +7949,24 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
       if(npc.sees&&distance<1.95){npc.nearSince ||=now;}else npc.nearSince=0;
       if(npc.type==="rules"&&rules?.active){/* dispatched via approachRules */}
       else if(!busy()&&npc.sees&&npc.type==="praise"&&distance<3.1){praise();}
-      else if(!busy()&&npc.inviting&&!npc.invited&&npc.nearSince&&now-npc.nearSince>=1000){invite();}
+      else if(!busy()&&npc.inviting&&!npc.invited&&npc.nearSince&&now-npc.nearSince>=1000){if(npc.type==="special"&&npc.info?.overhead){npc.invited=true;startQuestion(null,pair("special"),false,true);}else invite();}
       else if(now-npc.arrived>(npc.inviting?12000:4500)||distance>8){depart();}
     }else if(npc.state==="invite"||npc.state==="quiz"){
       rotateToward(a,player(),dt);
-      if(!currentQ?.rules&&(distance>5.3||now>npc.until))decline(distance>5.3);
+      if(!mandatory()&&(distance>5.3||now>npc.until))decline(distance>5.3);
     }else if(npc.state==="result"){
       if(distance<5)rotateToward(a,player(),dt);
       if(now>npc.until&&!A7Audio.busy)depart();
     }
     if(!npc)return;
-    if(["officeOpen","officeEnter","officeReturn","officeClose"].includes(npc.state)&&blockContact(dt)){teacherPose(t,"signature");return;}
+    if(!over&&["officeOpen","officeEnter","officeReturn","officeClose"].includes(npc.state)&&blockContact(dt)){teacherPose(t,"signature");return;}
     if(!["walk","depart","officeOpen","officeEnter","officeReturn","officeClose"].includes(npc.state)){npc.blockTime=0;npc.blockWarned=false;}
     const action=npc.moved?"walk":npc.state==="greet"&&npc.id==="studentaffairs"&&now-npc.arrived<1800?"wave":npc.state==="depart"?"idle":"signature";
     const expression=npc.poseUntil>now?npc.expression:0;
     if(!low||!npc.lastPose||t-npc.lastPose>=50||npc.lastAction!==action){npc.model.pose(t/1000,action,expression);npc.lastPose=t;npc.lastAction=action;dirty=true;}
   }
   function label(){
-    if(!npc||blocked()||!npc.model.root.visible||(!["walk","greet","patrol","invite"].includes(npc.state)&&!canRechallenge())||d2(pos(),player())>5.2){name.hidden=true;return;}
+    if(!npc||over||standalone||blocked()||!npc.model.root.visible||(!["walk","greet","patrol","invite"].includes(npc.state)&&!canRechallenge())||d2(pos(),player())>5.2){name.hidden=true;return;}
     const q=new T.Vector3(pos()[0],1.82,pos()[1]).project(cam);
     if(q.z< -1||q.z>1||Math.abs(q.x)>.93||Math.abs(q.y)>.79){name.hidden=true;return;}
     const now=clock();
@@ -7908,16 +7979,25 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     name.style.left=((q.x+1)*innerWidth/2)+"px";name.style.top=((1-q.y)*innerHeight/2)+"px";
   }
   function clickTeacher(u,v){
-    if(!npc||blocked()||d2(pos(),player())>5.2||!npc.model.root.visible||(!["walk","greet","patrol","invite","quiz","result"].includes(npc.state)&&!canRechallenge()))return false;
+    if(!npc||over||standalone||blocked()||d2(pos(),player())>5.2||!npc.model.root.visible||(!["walk","greet","patrol","invite","quiz","result"].includes(npc.state)&&!canRechallenge()))return false;
     sightRay.setFromCamera({x:u/innerWidth*2-1,y:1-v/innerHeight*2},cam);sightRay.far=8;
     const hitTeacher=sightRay.intersectObject(npc.model.root,true).some(h=>visiblePiece(h.object));
     if(!hitTeacher||!canGreet())return false;
     challenge();return true;
   }
-  function blocks(u,v){if(!npc||!npc.model.root.visible||blocked())return false;const a=pos();return d2([u,v],a)<contactRadius&&d2([u,v],a)<d2(player(),a)-.00001;}
+  function blocks(u,v){if(!npc||over||!npc.model.root.visible||blocked())return false;const a=pos();return d2([u,v],a)<contactRadius&&d2([u,v],a)<d2(player(),a)-.00001;}
   function doorOccupied(d){return !!npc&&inDoorSwing(d,...pos());}
-  window.A7={equipmentSignal(){if(over)return;lastEquipment={at:player().slice(),time:clock()};},runUnlockQuestion(){if(blocked()||currentQ||window.A72?.forced||!window.A72?.runUnlock)return false;if(npc&&["officeOpen","officeEnter","officeClose","officeReturn","officeShut"].includes(npc.state))return false;return startQuestion({run:true},null,false);},tick,label,clickTeacher,learn,abuse,firstLock,blocks,doorOccupied,playerIntent,seatPlayer,learningActive:()=>!!currentQ||npc?.state==="invite"};
-  $("#extra").insertAdjacentHTML("beforeend",'<p><b>A7.2.2 老師來了！</b> 老師偶爾巡堂。靠近可收到英文邀請，也可點老師主動挑戰；不想答就拒絕或走開。拒絕或答對後，老師還沒離開時可以再點老師或名牌挑戰。認真學習有機會獲得老師鼓勵。設備頻繁操作可能會讓老師來提醒，設備休息期間可答題提早解鎖。發音一次只播放一段，可按停止。</p>');
+  window.A7={equipmentSignal(){if(over)return;lastEquipment={at:player().slice(),time:clock()};},runUnlockQuestion(){return requestUnlock({run:true});},tick,label,clickTeacher,learn,abuse,firstLock,blocks,doorOccupied,playerIntent,seatPlayer,learningActive:()=>!!currentQ||npc?.state==="invite",unlockActive:()=>standalone&&!!currentQ,questionActive:()=>!!currentQ};
+  $("#extra").insertAdjacentHTML("beforeend",'<p><b>A7.2.3 老師來了！</b> 老師偶爾巡堂。靠近可收到英文邀請，也可點老師主動挑戰；不想答就拒絕或走開。拒絕或答對後，老師還沒離開時可以再點老師或名牌挑戰。認真學習有機會獲得老師鼓勵。設備頻繁操作可能會讓老師來提醒，設備休息期間可答題提早解鎖。發音一次只播放一段，可按停止。</p>');
+  document.addEventListener("click",e=>{
+    if(!standalone||!currentQ||e.target.closest("#a7Panel"))return;
+    if(e.target.closest("#learn,#help,#devices,#reset,#place,#labels,#error,#a7Unlock,#a722RunUnlock,#walk,#third,#topview,#roles")){
+      e.preventDefault();e.stopImmediatePropagation();
+    }
+  },true);
+  document.addEventListener("change",e=>{
+    if(standalone&&currentQ&&e.target===place){e.preventDefault();e.stopImmediatePropagation();place.value="";}
+  },true);
   // Voice selection is deliberately best-effort per device. No external downloads or fabricated voice gender.
   const voices=document.createElement("section");voices.id="a721Voices";voices.innerHTML='<h3>英文語音試聽</h3><div id="a721VoiceInfo" role="status"></div>';
   for(const [label,role,sample] of [["一般英文","", "This is a blackboard."],["男性教師","male","Hey! Stop right there, please."],["學務主任","female","Great job! Keep it up!"]]){
@@ -7928,15 +8008,18 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   dialog.addEventListener("close",()=>A7Audio.stop("voice-test"));$("#help").addEventListener("click",()=>A7Audio.updateVoiceInfo());
   // Opt-in tools for teacher acceptance only; ordinary launch never changes event timing.
   if(new URLSearchParams(location.search).has("test")){
-    const test=document.createElement("div");test.innerHTML="<h3>A7.2.2 驗收工具（僅 ?test）</h3>";
+    const test=document.createElement("div");test.innerHTML="<h3>A7.2.3 驗收工具（僅 ?test）</h3>";
     const sel=document.createElement("select");sel.style.width="100%";for(const p of TEACHER_PROFILES)sel.add(new Option(p.title,p.id));test.append(sel);
     for(const [txt,type] of [["巡堂","regular"],["特殊提醒","special"],["學習鼓勵","praise"],["校園秩序","rules"]]){
       const b=document.createElement("button");b.textContent=txt;b.onclick=()=>{dialog.close();if(npc)vanish();if(type==="rules"){window.A72.debug.reset();window.A72.debug.queue(sel.value);}else spawn(type,sel.value,{kind:"screen"},true);};test.append(b);
     }
     const repeat=document.createElement("button");repeat.textContent="模擬下一次秩序違規";repeat.onclick=()=>{dialog.close();window.A72.debug.violation(window.A72.inRoom(),"test");};test.append(repeat);
     const bc=document.createElement("button");bc.textContent="模擬阻擋教師";bc.onclick=()=>{dialog.close();if(!npc)spawn("regular",sel.value,null,true);if(npc&&window.A72.mayBlock()){window.A72.violation(window.A72.inRoom(),"block",npc.id);returnForRules(window.A72.pending);}};test.append(bc);
+    const rear=document.createElement("button");rear.textContent="後門／置物櫃尋路";rear.onclick=()=>{dialog.close();if(currentQ)return;if(npc)vanish();window.A72.debug.reset();go("教室後方");for(const d of doors){d.open=d.k>0;setDoor(d,d.open?d.max:0);d.pivot.updateMatrixWorld(true);}window.A72.debug.queue(sel.value);};test.append(rear);
+    const remote=document.createElement("button");remote.textContent="俯瞰設備抽問";remote.onclick=()=>{dialog.close();if(currentQ)return;if(npc)vanish();window.A72.debug.reset();perspective(true);spawn("special",sel.value,{kind:"screen",overhead:true,location:remoteTarget.slice()},true);};test.append(remote);
+    const lockTest=document.createElement("button");lockTest.textContent="跑跳鎖定／答題解鎖";lockTest.onclick=()=>{dialog.close();if(currentQ)return;if(npc)vanish();window.A72.debug.reset();for(let i=0;i<4;i++){window.A72.debug.violation(true,"test");if(window.A72.pending){window.A72.begin(window.A72.pending);window.A72.complete();window.A72.debug.advance(5.1);}}};test.append(lockTest);
     $("#extra").append(test);
-    window.A7.debug={spawn,vanish,challenge,route,clear,nearest,point,planFor,advance(ms=75){clockOffset+=ms;tick(clock(),ms/1000);},get state(){return npc&&{id:npc.id,type:npc.type,state:npc.state,pos:pos(),path:npc.path.length,office:npc.office,visible:npc.model.root.visible}},get stats(){return {cards:stats.cards.size,words:stats.words.size,examples:stats.examples.size,correct:stats.correct,retry:stats.retry,round:stats.round,pendingPraise,pendingSpecial,lockOffer}},get question(){return currentQ},get npc(){return npc},canGreet,actualClear,leafDistance,contactRadius,returnForRules,seatPlayer,invite,answer:opt=>answer(opt,true),decline,depart,learn,forcePraise(){pendingPraise=true;nextPraise=0},forceRegular(){nextRegular=0;lastLearning=0},config:C};
+    window.A7.debug={spawn,vanish,challenge,route,clear,nearest,point,planFor,advance(ms=75){clockOffset+=ms;tick(clock(),ms/1000);},get state(){return npc&&{id:npc.id,type:npc.type,state:npc.state,pos:pos(),path:npc.path.length,office:npc.office,visible:npc.model.root.visible}},get stats(){return {cards:stats.cards.size,words:stats.words.size,examples:stats.examples.size,correct:stats.correct,retry:stats.retry,round:stats.round,pendingPraise,pendingSpecial,lockOffer}},get question(){return currentQ},get npc(){return npc},canGreet,seesPlayer,pursuitRoute,actualClear,leafDistance,contactRadius,returnForRules,seatPlayer,invite,answer:opt=>answer(opt,true),decline,depart,learn,forcePraise(){pendingPraise=true;nextPraise=0},forceRegular(){nextRegular=0;lastLearning=0},config:C};
   }
 })();
 </script><script>"use strict";
@@ -7959,7 +8042,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   const gameRound=()=>document.body.classList.contains("game-on")&&(G.round||G.running);
   function unlockRun(){if(!runUnlock)return;lockedUntil=0;runUnlock=false;count=0;lastOffense=elapsed;graceUntil=elapsed+C.grace;clearDetection();stopInput();tell("奔跑與跳躍已恢復！","Run and jump restored!",3);}
   const unlock=document.createElement("button");unlock.id="a722RunUnlock";unlock.textContent="答題解鎖 · Unlock";unlock.hidden=true;document.body.append(unlock);
-  unlock.onclick=()=>{if(runUnlock&&!studying()&&!forced&&!active&&!pending)window.A7?.runUnlockQuestion();};
+  unlock.onclick=()=>{if(runUnlock&&!forced&&!active&&!pending)window.A7?.runUnlockQuestion();};
   let layout="auto",toggleRun=false,clusterSpan=540,buttonCap=92;
   try{layout=localStorage.getItem("a722Touch")||"auto";toggleRun=localStorage.getItem("a722RunToggle")==="1";clusterSpan=Number(localStorage.getItem("a722Span"))||540;buttonCap=Number(localStorage.getItem("a722ButtonCap"))||92;}catch{}
   function setLayout(value){layout=["auto","center","left","right"].includes(value)?value:"auto";document.body.dataset.touchLayout=layout;runTouch=false;try{localStorage.setItem("a722Touch",layout);}catch{}}
@@ -7988,7 +8071,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
     let gameNote=$("#posQuiz .a722GameNotice");
     if(gameText){if(!gameNote){gameNote=document.createElement("div");gameNote.className="a722GameNotice";gameNote.setAttribute("role","status");$("#posQuiz").append(gameNote);}const text=gameText.join("\n");if(gameNote.textContent!==text)gameNote.textContent=text;pair=null;}
     else gameNote?.remove();
-    unlock.hidden=!(runUnlock&&elapsed<lockedUntil&&!studying()&&!active&&!pending&&!forced&&$("#a7Panel").hidden);
+    unlock.hidden=!(runUnlock&&elapsed<lockedUntil&&!document.hidden&&!dialog.open&&card.hidden&&!document.body.matches(".pos-on,.game-on")&&!window.A7?.learningActive()&&!active&&!pending&&!forced&&$("#a7Panel").hidden);
     const next=pair?pair.join("\n"):"";
     if(next!==shown){shown=next;status.hidden=!pair;status.textContent=next;}
     const disabled=!canBoost();
@@ -8092,6 +8175,8 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   function begin(event){if(!event)return false;active=event;pending=null;clearDetection();return true;}
   function forceAnswer(){forced=true;stopInput();resetMotion();messageUntil=0;
     document.body.classList.add("a72-forced");render();}
+  function forceRemote(){forced=true;stopInput();resetMotion();document.body.classList.add("a72-forced");render();}
+  function finishRemote(){forced=false;graceUntil=elapsed+C.grace;clearDetection();stopInput();document.body.classList.remove("a72-forced");render();}
   function complete(){const kind=active?.kind;active=null;pending=null;forced=false;graceUntil=elapsed+C.grace;if(kind==="block")lastBlock=elapsed;else lastOffense=elapsed;
     clearDetection();stopInput();document.body.classList.remove("a72-forced");messageUntil=0;render();}
   function recover(){// Only for an unreachable path, not for a wrong answer.
@@ -8136,7 +8221,7 @@ global.TEACHER_PROFILES=TEACHERS;global.createTeacher=createTeacher;
   document.addEventListener("keydown",e=>{
     if(forced&&(e.key==="Escape"||!e.target.closest("#a7Panel"))){e.preventDefault();e.stopImmediatePropagation();}
   },true);
-  window.A72={C,inRoom,legal,motion,observe,requestJump,resetMotion,controlsLocked,begin,forceAnswer,complete,recover,holdApproach,seatBreak,blockWarning,mayBlock,blockGrace,violation,
+  window.A72={C,inRoom,legal,motion,observe,requestJump,resetMotion,controlsLocked,begin,forceAnswer,forceRemote,finishRemote,complete,recover,holdApproach,seatBreak,blockWarning,mayBlock,blockGrace,violation,
     unlockRun,gameProgress,get gameLimit(){return gameLimit},get runUnlock(){return runUnlock},get seatRest(){return seatUntil>elapsed},get blockCount(){return blockCount},
     get y(){return y},get running(){return running},get pending(){return pending},get active(){return active},get forced(){return forced},
     get locked(){return elapsed<lockedUntil},get elapsed(){return elapsed},get count(){return count}};
