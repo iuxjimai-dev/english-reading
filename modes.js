@@ -52,6 +52,7 @@
     m.textContent = text;
     m.className = 'msg info';
     m.hidden = false;
+    if (A.onTrouble) A.onTrouble(card);
   }
   function clearMsg(card) { $('.msg', card.el).hidden = true; }
 
@@ -213,10 +214,11 @@
       var r = check();
       if (!r) {
         if (error === 'aborted') return;
-        if (!error || error === 'no-speech') feedback(card, '🤫 沒聽到聲音，' + RETRY.replace('🙂 ', ''), 'retry');
+        if (!error || error === 'no-speech') { feedback(card, '🤫 沒聽到聲音，' + RETRY.replace('🙂 ', ''), 'retry'); if (A.onTrouble) A.onTrouble(card); }
         else showMsg(card, A.recErrorMsg(error));
         return;
       }
+      if (A.onAttempt) A.onAttempt(card, words === card.wholeWords);   // 今日練習：念整句算一次朗讀
       if (passed || r.percent >= CONFIG.PASS_THRESHOLD) onPass(r); else onFail(r);
     };
 
