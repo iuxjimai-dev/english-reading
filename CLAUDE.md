@@ -15,6 +15,12 @@
 - 一般小修改：老師要求直接推送到 `main`，不用開分支或 PR。
 - **依《English-Hub-Final-Spec》分階段修改時（2026-12 起）**：每個階段在獨立的測試分支（例如 `claude/stage0-1-maintenance`）上做，每個修正一個 commit、可以單獨 `git revert`；**老師驗收同意後才合併到 `main`**，不自己合併、不部署、不改試算表、不搬資料。完成報告要寫基準 SHA、commit SHA、修改清單、測試結果（通過和失敗）、預覽方式、限制和回復方式。
 
+## 測試站（Cloudflare Pages，2026-12 起）
+
+- 測試站只發布 **`preview` 分支**（Cloudflare Pages 專案 `english-hub-preview`）；正式網站（GitHub Pages）只發布 `main`，兩邊互不影響。測試站是另一個網域，學習紀錄自動和正式網站分開。
+- `preview` 分支＝某個測試分支＋一個「測試站專用」commit（`_headers` noindex、`404.html`、`_preview/`、每頁的 noindex 和左下角「測試站 PREVIEW｜階段｜commit」標籤；805 虛擬教室不加）。**`preview` 分支和這些檔案絕對不可以合併到 `main`**，也不要從 `preview` 開新分支做功能。
+- 更新：`git checkout preview && git pull`，`python3 _preview/build.py <測試分支> "<階段文字>"`，`git push -f origin preview`（說明在 preview 分支的 `_preview/README.md`）。每次都從測試分支重新產生，網址不變。
+
 ## 維護分工（重要）
 
 | 範圍 | 誰維護 | 規則 |
