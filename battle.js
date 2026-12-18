@@ -544,10 +544,21 @@
     $('#where').textContent = where || '';
   }
 
+  // 回朗讀頁的網址：帶回冊別和課次，避免學生回去時被換到最新一課。
+  // 課次：從朗讀頁帶來的「出發課」優先（還是同一冊時）；沒有就用目前選的第一課；選「全部」就不帶。
+  // 會考單字本沒有課文：有出發的冊課就回那裡，否則只回首頁（朗讀頁照「上次的冊別、最新一課」的規則）。
   function backUrl() {
     var u = new URL('index.html', location.href);
     if (rawSheet) u.searchParams.set('sheet', state.sheetId);
-    if (state.book) u.searchParams.set('tab', state.book.name);
+    if (state.book && !state.usingSample) {
+      var name = state.book.name, o = state.origin, lesson = '';
+      if (WordKit.isExamBook(name)) {
+        if (o) { name = o.book; lesson = o.lesson; } else name = '';
+      } else if (o && o.book === name) lesson = o.lesson;
+      else if (state.sel[0] !== ALL && !isSpecial()) lesson = state.sel.slice().sort(naturalSort)[0];
+      if (name) u.searchParams.set('tab', name);
+      if (name && lesson) u.searchParams.set('lesson', lesson);
+    }
     return WordKit.link(u.pathname.split('/').pop() + u.search);
   }
   // 「單字練習」入口：帶著同一份試算表、冊別、課次過去
@@ -1767,8 +1778,14 @@
       state.books.filter(function (b) { return b.name === bset.lastBook[state.sheetId]; })[0] ||
       state.books.filter(function (b) { return b.name === CONFIG.DEFAULT_TAB; })[0] || state.books[0];
     selectBook(book);
-    var wantLesson = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(function (l) { return state.lessons.indexOf(l) >= 0; });
-    if (wantLesson.length) { state.sel = wantLesson; renderSetup(); }
+    var asked = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var wantLesson = book.name === want || !want ? asked.filter(function (l) { return state.lessons.indexOf(l) >= 0; }) : [];
+    if (!state.usingSample) {
+      // 從朗讀頁（或單字練習）帶來的冊課：回朗讀頁時回到這裡
+      if (want && book.name === want && wantLesson.length && !WordKit.isExamBook(want)) state.origin = { book: want, lesson: wantLesson[0] };
+    }
+    if (wantLesson.length) state.sel = wantLesson;
+    renderSetup();
     show('setup');
   }
 

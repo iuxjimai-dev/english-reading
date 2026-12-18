@@ -215,6 +215,23 @@
     return K.link(u.pathname.split('/').pop() + u.search);
   }
   function battleUrl() { return pageUrl('battle.html', true); }
+  // 回朗讀頁的網址：帶回冊別和課次，避免學生回去時被換到最新一課。
+  // 課次：從朗讀頁帶來的「出發課」優先（還是同一冊時）；沒有就用目前選的第一課；選「全部」就不帶。
+  // 會考單字本沒有課文：有出發的冊課就回那裡，否則只回首頁（朗讀頁照「上次的冊別、最新一課」的規則）。
+  function indexUrl() {
+    var u = new URL('index.html', location.href);
+    if (rawSheet) u.searchParams.set('sheet', state.sheetId);
+    if (state.book && !state.usingSample) {
+      var name = state.book.name, o = state.origin, lesson = '';
+      if (K.isExamBook(name)) {
+        if (o) { name = o.book; lesson = o.lesson; } else name = '';
+      } else if (o && o.book === name) lesson = o.lesson;
+      else if (state.sel[0] !== ALL) lesson = state.sel.slice().sort(naturalSort)[0];
+      if (name) u.searchParams.set('tab', name);
+      if (name && lesson) u.searchParams.set('lesson', lesson);
+    }
+    return K.link(u.pathname.split('/').pop() + u.search);
+  }
 
   function selectBook(book) {
     state.book = book;
@@ -266,7 +283,7 @@
     $('#matchBest').innerHTML = rec ? ic('medal') + ' 配對遊戲' + REC_NAME + '：<b>' + fmtSec(rec.ms) + '</b>' : '';
     $('#classNote').hidden = !CLASS_MODE;
     updateTitle(bookLabel(state.book.name) + ' ' + selLabel());
-    $('#backLink').href = pageUrl('index.html', false);
+    $('#backLink').href = indexUrl();
     $('#battleLink').href = battleUrl();
     $('#examLink').href = K.link('exam.html' + (rawSheet ? '?sheet=' + encodeURIComponent(state.sheetId) : ''));
   }
@@ -950,8 +967,14 @@
       state.books.filter(function (b) { return b.name === vset.lastBook[state.sheetId]; })[0] ||
       state.books.filter(function (b) { return b.name === CONFIG.DEFAULT_TAB; })[0] || state.books[0];
     selectBook(book);
-    var wantLesson = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(function (l) { return state.lessons.indexOf(l) >= 0; });
-    if (wantLesson.length) { state.sel = wantLesson; renderSetup(); }
+    var asked = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var wantLesson = book.name === want || !want ? asked.filter(function (l) { return state.lessons.indexOf(l) >= 0; }) : [];
+    if (!state.usingSample) {
+      // 從朗讀頁（或對戰頁）帶來的冊課：回朗讀頁時回到這裡
+      if (want && book.name === want && wantLesson.length && !K.isExamBook(want)) state.origin = { book: want, lesson: wantLesson[0] };
+    }
+    if (wantLesson.length) state.sel = wantLesson;
+    renderSetup();
     show('setup');
   }
   // 舊版 Chrome（84 以前）flex 版面不支援 gap：加上 no-flexgap，讓 CSS 改用 margin
