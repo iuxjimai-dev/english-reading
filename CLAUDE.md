@@ -162,7 +162,7 @@
 ## 首頁入口（`index.html` 的 `.hub`）
 
 - 標題下面分四區 `.hub-group`：每天練（`#readLink` 錨點到 `#readStart`＝課次列、`#vocabLink`）、考前衝刺（`#examLink`）、玩著學（`#battleLink`、`#monsterLink`、`#classroomLink`）、老師專區（`#quizLink`、`#teacherLink`，虛線框、按鈕較小）。原本頁尾的老師專區連結搬到這裡，`id` 不變（`app.js` 會改它的 `href`）。手機一欄、640px 以上兩欄；樣式在 `style.css` 的「首頁入口」。
-- `#monsterLink` 由 `updateBattleLink` 只帶 `sheet`。
+- `#monsterLink` 由 `updateBattleLink` 帶 `sheet`、`tab`、`lesson`（`monster/?...`，不用 `WordKit.link`，打怪沒有課堂模式）。打怪找不到這一冊或這些課時，照它自己的預設（`GAME.DEFAULT_BOOK`、有記憶提示的課），不顯示提示（打怪本體這次沒改）。
 
 ## 網址參數（`index.html`）
 

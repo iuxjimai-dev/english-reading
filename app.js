@@ -672,9 +672,9 @@
     // 單字小考：只帶試算表（它自己的 class 參數是班級，不能加課堂模式的 class=1）
     var z = document.getElementById('quizLink');
     if (z) z.href = 'quiz.html' + (rawSheet && state.sheetId ? '?sheet=' + encodeURIComponent(state.sheetId) : '');
-    // 答單字打怪：只帶試算表，冊別和課次在它自己的開始畫面選
+    // 答單字打怪：帶試算表、冊別、課次（打怪本身看得懂 tab、lesson；直接打開打怪時照它原本的預設）
     var mo = document.getElementById('monsterLink');
-    if (mo) mo.href = 'monster/' + (rawSheet && state.sheetId ? '?sheet=' + encodeURIComponent(state.sheetId) : '');
+    if (mo) mo.href = 'monster/' + qs;
   }
 
   function selectLesson(lesson, updateUrl) {
