@@ -426,6 +426,84 @@ async function playWords(page, stopAfter) {
     check(page.errs.length === 0, '沒有程式錯誤 ' + page.errs.join(' / '));
     await ctx.close(); }
 
+  console.log('\n## 9. 返回動線：依進入來源回到首頁或朗讀頁');
+  { const ctx = await newCtx({ viewport: { width: 360, height: 640 } });
+    const page = await go(ctx, 'index.html?sheet=' + SID + '&tab=八上&lesson=L6&daily=1');
+    await waitCard(page);
+    const hubState = async () => ({ hub: await page.isVisible('#hub'), show: await page.isVisible('#hubShow'), u: new URL(page.url()) });
+    const backHome = async (what) => {
+      const href = await page.getAttribute('#backLink', 'href'), lbl = await page.getAttribute('#backLink', 'aria-label');
+      await Promise.all([page.waitForURL(/index/), page.click('#backLink')]);
+      await page.waitForSelector('#list .card');
+      const s = await hubState();
+      check(href.includes('home=1') && lbl === '回首頁' && s.hub && !s.show && s.u.searchParams.get('tab') === '八上' && s.u.searchParams.get('lesson') === 'L6' && !s.u.searchParams.has('home'),
+        what + '：返回鍵回到新版首頁（入口沒收起），冊別課次保留，網址拿掉 home（' + href + ' → ' + s.u.search + '）');
+    };
+    // 1. 自由練習的單字學習
+    check((await page.getAttribute('#vocabLink', 'href')).includes('from=home'), '首頁的單字學習連結帶 from=home');
+    await Promise.all([page.waitForURL(/vocab/), page.click('#vocabLink')]);
+    await page.waitForSelector('#setup:not([hidden])');
+    check((await page.textContent('#backLink')).includes('首頁'), '從首頁進單字練習：返回鍵寫「首頁」');
+    await backHome('首頁 → 單字學習');
+    // 2. 課本複習
+    await Promise.all([page.waitForURL(/vocab/), page.click('#reviewLink')]);
+    await page.waitForSelector('#setup:not([hidden])');
+    await backHome('首頁 → 課本複習');
+    // 3. 遊戲挑戰 → 單字對戰
+    await page.click('#gameBtn');
+    await Promise.all([page.waitForURL(/battle/), page.click('#battleLink')]);
+    await page.waitForSelector('#setup:not([hidden])');
+    await backHome('首頁 → 單字對戰');
+    // 4. 單字學習 → 對戰（標題列）→ 返回：還是回首頁
+    await Promise.all([page.waitForURL(/vocab/), page.click('#vocabLink')]);
+    await page.waitForSelector('#setup:not([hidden])');
+    check((await page.getAttribute('#battleLink', 'href')).includes('from=home'), '單字練習 → 對戰：帶著 from=home');
+    await Promise.all([page.waitForURL(/battle/), page.click('#battleLink')]);
+    await page.waitForSelector('#setup:not([hidden])');
+    check((await page.getAttribute('#vocabLink', 'href')).includes('from=home'), '對戰 → 單字練習：也帶著 from=home');
+    await backHome('首頁 → 單字學習 → 單字對戰');
+    // 5. 今日練習 → 單字練習 → 返回：回首頁，進度保留
+    await Promise.all([page.waitForURL(/vocab/), page.click('#dailyGo')]);
+    check(await playWords(page, 2) === 'stopped', '今日練習的單字練一半');
+    await page.click('#quitBtn').catch(() => {});
+    await page.waitForURL(/index/).catch(() => {});
+    if (/vocab/.test(page.url())) await Promise.all([page.waitForURL(/index/), page.click('#backLink')]);
+    await waitCard(page);
+    { const s = await hubState(), t = await cardText(page);
+      const wd = Object.keys((await store(page)).lessons[SID + '|八上|L6'].plan.wd).length, m = t.match(/單字\s*(\d+)\s*\/\s*5/);
+      check(s.hub && s.u.searchParams.get('daily') === '1' && m && +m[1] === wd, '今日練習 → 單字練習 → 離開：回首頁，今日卡片的進度和紀錄一致（單字 ' + wd + '/5；' + t + '）'); }
+    await Promise.all([page.waitForURL(/vocab/), page.click('#dailyGo')]);
+    await page.waitForSelector('.daily-gate');
+    check((await page.getAttribute('#backLink', 'aria-label')) === '回首頁' && (await page.getAttribute('#backLink', 'href')).includes('daily=1'), '今日練習的單字頁：左上角返回＝回首頁的今日練習');
+    await Promise.all([page.waitForURL(/index/), page.click('#backLink')]);
+    await waitCard(page);
+    { const wd = Object.keys((await store(page)).lessons[SID + '|八上|L6'].plan.wd).length, m = (await cardText(page)).match(/單字\s*(\d+)\s*\/\s*5/);
+      check(await page.isVisible('#hub') && m && +m[1] === wd && (await store(page)).lessons[SID + '|八上|L6'].plan.date === '2026-12-01', '按左上角返回：回首頁，同一份計畫、進度還在（單字 ' + wd + '/5）'); }
+    check(page.errs.length === 0, '沒有程式錯誤 ' + page.errs.join(' / '));
+    await ctx.close(); }
+  { // 6. 從課文朗讀頁（舊作業連結，入口收起）進來：維持原本回朗讀頁
+    const ctx = await newCtx();
+    const page = await go(ctx, base);
+    await page.waitForSelector('#list .card');
+    check(!(await page.getAttribute('#vocabLink', 'href')).includes('from=home'), '作業連結（入口收起）：入口連結不帶 from=home');
+    await page.goto(B + 'vocab.html?sheet=' + SID + '&tab=八上&lesson=L6');   // 舊的單字練習連結、或從朗讀頁來
+    await page.waitForSelector('#setup:not([hidden])');
+    const href = await page.getAttribute('#backLink', 'href');
+    check(!href.includes('home=1') && (await page.getAttribute('#backLink', 'aria-label')) === '回朗讀練習', '沒有 from 的單字練習：返回照原本回朗讀練習（' + href + '）');
+    await Promise.all([page.waitForURL(/index/), page.click('#backLink')]);
+    await page.waitForSelector('#list .card');
+    check(await page.isHidden('#hub') && await page.isVisible('#hubShow') && new URL(page.url()).searchParams.get('lesson') === 'L6', '回到第 6 課的整課朗讀（和階段 1 相同）');
+    await page.click('#hubShow');
+    check((await page.getAttribute('#vocabLink', 'href')).includes('from=home'), '按「回首頁：顯示全部練習」後：入口連結改成從首頁出發（from=home）');
+    await page.goto(B + 'battle.html?sheet=' + SID + '&tab=八上&lesson=L6');
+    await page.waitForSelector('#setup:not([hidden])');
+    check(!(await page.getAttribute('#backLink', 'href')).includes('home=1'), '沒有 from 的單字對戰：返回照原本回朗讀頁');
+    await page.goto(B + 'index.html?sheet=' + SID + '&tab=八上&lesson=L6&home=1&class=1');
+    await page.waitForSelector('#list .card');
+    check(await page.isVisible('#hub') && new URL(page.url()).searchParams.get('class') === '1', 'home=1 不影響課堂模式的 class=1');
+    check(page.errs.length === 0, '沒有程式錯誤 ' + page.errs.join(' / '));
+    await ctx.close(); }
+
   await browser.close();
   console.log('\n通過 ' + ok + '，失敗 ' + bad);
   if (bad) process.exit(1);

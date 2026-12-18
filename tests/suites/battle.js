@@ -148,6 +148,6 @@ async function waitQ(page){ await page.waitForFunction(()=>{const o=document.que
 
   console.log('\n## 朗讀頁面入口');
   await page.goto(B+'?sheet='+SID+'&tab=八上'); await page.waitForSelector('.card');
-  const href=await page.getAttribute('#battleLink','href'); check(href==='battle.html?sheet='+SID+'&tab=%E5%85%AB%E4%B8%8A&lesson=L5','入口網址：'+decodeURIComponent(href));
+  const href=await page.getAttribute('#battleLink','href'); check(href==='battle.html?sheet='+SID+'&tab=%E5%85%AB%E4%B8%8A&lesson=L5&from=home','入口網址（從首頁出發，帶 from=home）：'+decodeURIComponent(href));
   console.log('\nERRORS',errs); console.log(`\n通過 ${ok}，失敗 ${bad}`); await browser.close();
 })();
