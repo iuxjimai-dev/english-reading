@@ -660,16 +660,16 @@
   }
 
   // 「單字對戰」「單字練習」入口：帶著同一份試算表和冊別過去
+  // 首頁各入口的網址：每個入口各自檢查，少了哪一個都不影響其他入口
   function updateBattleLink() {
     var a = document.getElementById('battleLink');
-    if (!a) return;
     var q = [];
     if (rawSheet && state.sheetId) q.push('sheet=' + encodeURIComponent(state.sheetId));
     if (state.tab && !state.usingSample) q.push('tab=' + encodeURIComponent(state.tab.name));
     if (state.current && !state.usingSample) q.push('lesson=' + encodeURIComponent(state.current));
     var qs = q.length ? '?' + q.join('&') : '';
     var link = window.WordKit ? WordKit.link : function (u) { return u; };   // 課堂模式（?class=1）要帶過去
-    a.href = link('battle.html' + qs);
+    if (a) a.href = link('battle.html' + qs);
     var v = document.getElementById('vocabLink');
     if (v) v.href = link('vocab.html' + qs);
     var ex = document.getElementById('examLink');
@@ -916,7 +916,8 @@
     }
     if (!state.isDefault) {
       $('#subTitle').textContent = '英文朗讀練習・老師的句子';
-      $('#teacherLink').href = 'teacher.html?sheet=' + encodeURIComponent(state.sheetId);
+      var tl = $('#teacherLink');
+      if (tl) tl.href = 'teacher.html?sheet=' + encodeURIComponent(state.sheetId);
     }
     SheetLoader.load(state.sheetId, {
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
