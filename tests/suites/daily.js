@@ -135,6 +135,10 @@ async function playWords(page, stopAfter) {
     await page.waitForFunction(() => /第 5 課/.test(document.getElementById('dailyCard').innerText));
     check(new URL(page.url()).searchParams.get('lesson') === 'L5' && (await page.$$('#list .card')).length === 19, '用課次選單換到第 5 課：網址、今日卡片、句子都換了');
     await page.screenshot({ path: path.join(OUT, 'daily-home-360.png') });
+    { const vp = await ctx.newPage(); await vp.goto(B + 'vocab.html?sheet=' + SID + '&tab=八上&lesson=L6&daily=1'); await vp.waitForSelector('#dailyGo');
+      const gb = await vp.evaluate(() => Math.round(document.querySelector('#dailyGo').getBoundingClientRect().bottom));
+      check(gb <= 640, '360×640 單字練習的今日練習：「開始練單字」在第一個畫面（下緣 ' + gb + 'px）');
+      await vp.screenshot({ path: path.join(OUT, 'daily-vocab-gate-360.png') }); await vp.close(); }
     check(page.errs.length === 0, '沒有程式錯誤 ' + page.errs.join(' / '));
     await ctx.close(); }
 

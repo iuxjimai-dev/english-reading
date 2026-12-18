@@ -217,14 +217,15 @@ body.in-practice .class-badge { bottom: auto; top: 4px; top: calc(4px + env(safe
   display: inline-block; margin: 2px 0 4px; padding: 1px 10px; border-radius: 99px; font-size: .82rem; font-weight: 800;
   background: #fff3b0; color: #6b5a10; border: 1px solid #e3cf6a;
 }
-.daily-gate h2 { margin: 4px 0 6px; }
+.daily-gate h2 { margin: 0 0 4px; font-size: 1.3rem; }
+.daily-gate .result-actions { margin-top: 8px; }
 .daily-how { margin: 0 0 8px; font-size: .95rem; }
 .daily-words { list-style: none; margin: 0 0 10px; padding: 0; text-align: left; }
 .daily-words li {
-  display: flex; flex-wrap: wrap; align-items: center; padding: 8px 10px; margin-top: 6px; border-radius: 10px;
+  display: flex; flex-wrap: wrap; align-items: center; padding: 4px 10px; margin-top: 4px; border-radius: 10px; min-height: 40px;
   background: #fffdf4; border: 2px solid #e8e1c8; color: #2a2a2a;
 }
-.daily-words b { font-size: 1.15rem; margin-right: 8px; }
+.daily-words b { font-size: 1.08rem; margin-right: 8px; }
 .daily-words .zh { margin-left: 6px; }
 .daily-words .fill-tag { margin: 0 0 0 auto; }
 .daily-warn { margin-top: 10px; font-size: .9rem; }
