@@ -12,7 +12,35 @@
 
 - 一律用**繁體中文、台灣用語**回覆，就算老師打的是簡體字也一樣。
 - 說明操作時寫出點哪裡、選什麼，一步一步來；少用技術名詞。
-- 老師要求直接推送到 `main`，不用開分支或 PR。
+- 一般小修改：老師要求直接推送到 `main`，不用開分支或 PR。
+- **依《English-Hub-Final-Spec》分階段修改時（2026-12 起）**：每個階段在獨立的測試分支（例如 `claude/stage0-1-maintenance`）上做，每個修正一個 commit、可以單獨 `git revert`；**老師驗收同意後才合併到 `main`**，不自己合併、不部署、不改試算表、不搬資料。完成報告要寫基準 SHA、commit SHA、修改清單、測試結果（通過和失敗）、預覽方式、限制和回復方式。
+
+## 測試站（Cloudflare Pages，2026-12 起）
+
+- 測試站只發布 **`preview` 分支**（Cloudflare Pages 專案 `english-hub-preview`）；正式網站（GitHub Pages）只發布 `main`，兩邊互不影響。測試站是另一個網域，學習紀錄自動和正式網站分開。
+- `preview` 分支＝某個測試分支＋一個「測試站專用」commit（`_headers` noindex、`404.html`、`_preview/`、每頁的 noindex 和左下角「測試站 PREVIEW｜階段｜commit」標籤；805 虛擬教室不加）。**`preview` 分支和這些檔案絕對不可以合併到 `main`**，也不要從 `preview` 開新分支做功能。
+- 更新：`git checkout preview && git pull`，`python3 _preview/build.py <測試分支> "<階段文字>"`，`git push -f origin preview`（說明在 preview 分支的 `_preview/README.md`）。每次都從測試分支重新產生，網址不變。
+
+## 維護分工（重要）
+
+| 範圍 | 誰維護 | 規則 |
+|------|--------|------|
+| 主網站（`index.html`、`app.js`、`vocab`、`battle`、`exam`、`quiz`、`teacher`、共用的 `config.js`／`sheet.js`／`words.js`／`icons.js`…、`monster/`、`tests/`） | Claude Code／Duet | 照本檔案的規則改 |
+| `classroom805.html`（805 虛擬教室）本體 | ChatGPT | 主網站**只維護入口連結**（首頁 `#classroomLink`），網址固定為 `classroom805.html`；**不修改它的內容**。教室有新版時，由老師提供整個檔案直接整檔替換，不和主網站的改動混在同一個 commit。 |
+
+- `classroom805.html` 完全獨立：不載入主網站任何 JS／CSS，只用自己的 localStorage key（`a722ButtonCap`、`a722RunToggle`、`a722Span`、`a722Touch`），所以主網站改共用程式不會影響它。
+- `monster/index.html`（答單字打怪）**依賴主網站的共用程式**，改這些介面之前要先確認打怪還能用（見下方「共用程式的依賴」）。兩款單字遊戲（單字對戰、答單字打怪）各自維持，不合併、不重做。
+
+### 共用程式的依賴（改了要測打怪）
+
+打怪載入 `../config.js`、`../sheet.js`、`../words.js`，用到這些介面（名稱、參數、回傳格式都不能改；要改就同時改打怪並測試）：
+
+- `CONFIG.SHEET_ID`、`CONFIG.TABS`、`CONFIG.VERSION_TAB`、`CONFIG.WORD_TAB_SUFFIX`
+- `SheetLoader.load`、`SheetLoader.parseCSV`、`SheetLoader.versions`、`SheetLoader.bookLabel`、`SheetLoader.errorMessage`、`SheetLoader.extractSheetId`
+- `WordKit.parseWords`（打怪的 `parseExtra` 依**相同的列篩選條件、相同順序**對齊多出來的欄位，所以 `parseWords` 收哪些列的規則改了，打怪的提示會對錯字）、`WordKit.distractors`、`WordKit.EXAM_TAB`
+- 網址參數 `?sheet=`、`?tab=`、`?lesson=`（逗號分隔）
+
+改 `config.js`、`sheet.js`、`words.js` 後，至少跑 `tests/run.js` 裡的 `stage1-navigation`（含打怪開啟、選課）和相關測試。
 
 ## 帳號規則（重要）
 
@@ -64,6 +92,7 @@
 - 單字分頁名稱＝冊別＋`單字`（例如「八上單字」），欄位：`課次`、`編號`、`單字`、`詞性`、`中文`、`必背`、`備註`。前 5 列要有「單字」；`單字`、`中文` 都有才算一筆；`課次` 留白沿用上一列；`必背` 有填就算（「否、N、0、X、-」不算）。用 `SheetLoader.load` 讀，再用 `parseWords(tab.csv)` 解析，所以這些分頁不會出現在朗讀頁面。
 - 讀不到試算表、網址的 sheet 看不懂、或沒有單字分頁：用 `SAMPLE_WORDS`（10 個，冊別名稱「範例」）並顯示提示。
 - 網址參數：`?sheet=`、`?tab=`（冊別，不含「單字」）、`?lesson=`（可用逗號分隔多課）。朗讀頁面的 `#battleLink` 由 `app.js` 的 `updateBattleLink` 帶入目前的 sheet／tab／lesson。
+- 回朗讀頁（`#backLink`；對戰 `backUrl()`、單字練習 `indexUrl()`，規則相同）：帶 `tab` 和 `lesson`。`state.origin`＝網址帶來、找得到的冊別＋**網址的第一課**（多課時）。同一冊時：只選一課就回**那一課**（和標題「八上 L5」一致，學生在功能裡換課也回換過的課）；選多課時出發課在裡面就回出發課，否則回自然排序第一課；選「全部」回出發課，沒有出發課只帶冊別。瀏覽器的返回鍵是回到離開前的朗讀頁（瀏覽紀錄），不受這個規則影響。會考單字本沒有課文：有出發課回出發的冊課，否則回 `index.html` 不帶 `tab`（不會出現「找不到會考」）。範例單字不帶冊課。
 - 題型（`pickType`）：前 2 題只有看英文選中文，第 3 題起加看中文選英文，第 5 題起加聽發音（需要 speechSynthesis），連擊 ≥3 才加拼字題（`spellSlots`：只挖「連續 3 個以上英文字母」裡的一個字母，多半挖母音；點、撇號、空格不挖，a.m. 不出；備註含「認識字彙」的字不出拼字題）。選項（`distractors`）依序從「同課同詞性 → 同課 → 同詞性 → 全部」挑，而且和題目、其他選項不能太像（`closeness`）：2＝英文互相包含（字依序出現，複數 s 算同一字）、中文某個意思相同、去掉「去在的一下…」後相同、或在 `CONFIG.BATTLE_SAME_MEANING` 同一組；1＝中文一個是另一個的子序列（星期／星期一）。先排除 ≥1，不夠才只排除 2，單字真的太少才不管。`window.BattleQuiz` 是給測試用的。改出題規則後，用真的七上、八上單字分頁跑一次，列出被擋下的組合檢查。答錯的字插回兩題後。
 - 傷害：`BASE_DAMAGE × min(2.2, 1 + 0.2 × (連擊-1))`。魔王血量 `clamp(單字數×12, 50, BOSS_HP)`。調整數值時，用 Node 模擬不同答對率的勝率和時間（README 有目前的結果）。
 - 角色（`HEROES`，4 個）和魔王（`BOSS_TYPES`，6 種 × 8 種顏色，依課次在冊別裡的順序決定；多課／全部加皇冠成為大魔王）都是原創 SVG，**不要畫成任何現有遊戲或卡通的角色**。
@@ -80,9 +109,10 @@
 ## 單字練習（`vocab.html`、`vocab.js`、`vocab.css`）
 
 - 和單字對戰用同一份單字分頁；`?sheet=`、`?tab=`、`?lesson=`（逗號分隔多課）和對戰相同。也讀句子分頁（`tabNames` 含 `CONFIG.TABS`），用來找**課文例句**（`exampleFor`：同一課優先，最後一個字可以加 s/es/d/ed/ing，括號、sb/sth 會去掉，`/` 分開的寫法都試）。選課畫面同對戰（冊別、課次複選、只練必背、念單字的聲音），設定存 `enReadingPractice.vocab.settings.v1`（`mustOnly`、`zhFirst`、`sound`、`lastBook`），和對戰的設定分開。
+- 網址的冊別或課次找不到（單字練習、對戰相同）：`start()` 最後呼叫 `checkWanted(want)`，用 `showNotice` 明確提示。冊別找不到：「找不到「九下」這一冊，先打開「七上」。請在下面重新選課。」；課次找不到（比對網址的 `lesson` 和最後的 `state.sel`）：「在「七上」找不到「第 9 課」。」，再說明「已經先選好找得到的課次」或「目前選的是「全部」，請在下面重新選課」。停在選課畫面，不會自動開始。用範例單字時不提示（另有範例的提示）。
 - 共用程式在 `words.js`（`WordKit`）：`parseWords`、`isMust`、`recognizeOnly`、`spellSlots`、`spellable`、`letterSlots`、`closeness`、`zhMeanings`、`distractors(w, field, n, pool)`、`makeSpeaker(snd, pickVoice)`（念單字和音效錯開的邏輯，對戰也用它）、`Stars`、課堂模式。`battle.js` 的同名函式現在都是指向 `WordKit` 的別名，**改出題規則改 `words.js`**。
 - 熟練度：`WordKit.Stars`，存在 `enReadingPractice.wordStars.v1`＝`{ "試算表ID|冊別": { "單字小寫|中文": { s: 0~4, t: 上次練習時間 } } }`。學習模式每個單字每個階段（選擇題、拼字）：第一次就答對 +1，每答錯一次 -1，答錯後再答對不加。對戰每答對一題 +1（`answer()` 裡，範例單字不記）。單字卡、配對不改。`Stars.avg` 是選課畫面每個課次的平均（小數一位）；`Stars.review` 是今日複習（星星少→最久沒練，`CONFIG.VOCAB_REVIEW_COUNT` 個，從整冊挑、照只練必背）。
-- 學習模式：`CONFIG.VOCAB_GROUP_SIZE`（5）個一組，階段 `intro`（自動念兩次 `sayTwice`、例句）→ `say`（語音辨識，`Matcher.buildWords` + `bestResult` ≥ `PASS_THRESHOLD`；沒有 SpeechRecognition 或不是安全連線就不排這一步；麥克風被拒時 `run.noMic` 讓之後的組都跳過）→ `quiz`（聽發音選中文、看中文選英文交錯，答錯的字換題型放到隊伍最後，直到答對）→ `spell`（只有必背且 `spellable`；第 1 步挖 `spellSlots` 的一個字母＋3 個干擾字母，第 2 步挖 `letterSlots` 的一半（至少 2 個），第 3 步全部字母打亂；拼錯同一步重來）→ `result`（這組結果，最後一組有「去打魔王！」連到 `battle.html` 同一冊同一課）。
+- 學習模式：`CONFIG.VOCAB_GROUP_SIZE`（5）個一組，階段 `intro`（自動念兩次 `sayTwice`、例句）→ `say`（語音辨識，`Matcher.buildWords` + `bestResult` ≥ `PASS_THRESHOLD`；沒有 SpeechRecognition 或不是安全連線就不排這一步；麥克風被拒時 `run.noMic` 讓之後的組都跳過）→ `quiz`（聽發音選中文、看中文選英文交錯，答錯的字換題型放到隊伍最後，直到答對）→ `spell`（只有必背且 `spellable`；第 1 步挖 `spellSlots` 的一個字母＋3 個干擾字母，第 2 步挖 `letterSlots` 的一半（至少 2 個），第 3 步全部字母打亂；拼錯同一步重來）→ `result`（這組結果，最後一組有「去打魔王！」連到 `battle.html` 同一冊同一課；今日複習完改成 `bossLabel`「用「第 2 課」（或「整冊」）的單字去打魔王」，下面 `.boss-scope` 說明今日複習是從整冊挑的字、對戰用選課畫面的範圍）。
 - 單字卡：「還不會」插回第 3 張之後，全部按「會」才結束；`zhFirst` 時正面中文、翻面才念英文。配對：`pickPairs` 挑 `CONFIG.MATCH_PAIRS` 個彼此 `closeness` < 2、中文不重複的字；配錯加 `MATCH_PENALTY_SECONDS`；紀錄 `enReadingPractice.vocab.v1`＝`{ match: { best: { "試算表ID|冊別|課次選法[|必背][|N組]": { ms, date } } } }`（N組只在不足 `MATCH_PAIRS` 時加）。
 - 回饋一律溫和：答錯選項加 `.miss`（灰藍虛線框），正確答案放在 `.gentle`（淡黃底），**不用紅字**，並念出正確答案。音效 `Snd` 是輕柔的提示音，和對戰一樣有 `busyMs/pause/resume` 給 `makeSpeaker` 用。
 - 練習畫面釘住，做法和對戰相同（`html.in-practice`、`body.in-practice` position fixed、`--app-h`、touchmove 擋下但 `.scrollable` 除外、scroll/resize 時 `unscroll`）。差別是題目區 `#stage` 本身是 `.scrollable`、可以捲動（內容長也不會被切掉），所以不需要 `autoFit`。選課畫面照常捲動。
@@ -123,6 +153,7 @@
 - 換日用 `today()`＝`window.__EXAM_TODAY || ExamCore.ymd(new Date())`（測試用 addInitScript 設定）。
 - 紀錄不要不見：`INAPP` 正規式（LINE、FBAN/FBAV、Instagram、微信、KakaoTalk、Threads、TikTok）→ `#inappBar` 每次打開都顯示、可關；第一次（沒有 `device.v1.a2hs`、不是 standalone）顯示 `#a2hs` 教學，設定裡 `#a2hsBtn` 可再開；第一次 `save()` 時呼叫 `navigator.storage.persist()`。
 - 課堂模式：store 只放在記憶體（臨時學生「課堂模式」），不問名字、不跳教學、不寫 localStorage、不呼叫 persist。
+- 存檔失敗（`ExamCore.save` 回 false：手機空間不夠、私密瀏覽）：`save()` 呼叫 `saveWarn(true)`，畫面下方固定 `#saveWarn.save-warn`（role=alert）「這次沒辦法儲存紀錄…」；下次存成功就藏起來。每答一題都會存，所以有 `#saveWarnOk`「知道了」：按了之後這次打開網頁就不再顯示（`saveWarnClosed`），避免一直擋住按鈕。
 - 單字對戰：`battle.js` 的 `SPECIAL`（`__today__` 今天學的字、`__review__` 錯題本）只在會考單字本＋非課堂模式＋有目前學生時出現（`.chip-special`，和主題互斥），用 `ExamCore.todayKeys`／`reviewKeys` 篩字；`battle.html` 載入 `exam-core.js`。
 - `window.ExamApp`（`_store()`、`_run()`、`_day()`、`_data`、`today`、`INAPP`、`clozeQ`、`pickVoice`）給測試用。測試：假試算表「七上單字」（含 `Apple`、`child (children)`）＋「會考單字」4 主題 80 字（60 必背、有例句、一個沒中文）；Node 測盒子間隔、課本比對、12 天新字不重複、積壓 40 個、打卡和中斷；Playwright 測問名字、加入主畫面、課本字優先、打卡、睡前、第 2 天複習（自測）、中斷和回來訊息、單字表標記、進度、設定、多位學生和刪除、積壓暫停、FB／IG 提醒、standalone、課堂模式不寫入、對戰和單字練習的冊別名稱與特別範圍、360×640／1920×1080。第二份測試（假資料：動詞含備註 `過去式 stole`、`be (am, is, are)`、`child (children)`、`ice cream`、`a lot`）：Node 測 clozeFind 各種找法和找不到、inflectWord 拼字表、干擾選項字尾一致與退回原形、錯題本加入／畢業、weeklyPick 補題、weekRecord 最高分、monthStats 跨月；Playwright 用 `__fakeToday` 測填空題（只出學過的字、念整句）、答錯說明、錯題本列表和畢業提示、週五預告／週六開放／重玩保留最高分、月成績單數字和箭頭／「—」／跨年／兩位學生分開／360×640 放得下、每天統計、課堂模式不顯示、美式聲音（`getVoices` 假清單時要連 `SpeechSynthesisUtterance` 一起換掉，否則設定 voice 會丟錯）。第三份測試（快速篩選，假資料：食物 12 基本＋2 進階、課本有 3 個；動物 6；學校 12）：Node 測抽題範圍（基本／進階）、課本字優先、隨機、9 題門檻、不足 10 題全對、剩下的字一併放入／沒過不放、答錯進錯題本、重測只抽沒學的、「這個我會」扣回新字數和換字、`screenCleanDay`、只做篩選不打卡（篩光、這個我會拿光、學完其他字才打卡）、sq 不算進 q／acc、monthStats 的 sc、suggest 剩餘字數；Playwright 測第一次提示（好／先跳過）、依序測下一個主題、進度頁按鈕、再測、這個我會答對／答錯／沒得換、月成績單（只篩選時練習題數 0、答對率 —、打卡 0 天；本月上月並排、沒有箭頭）和 360×640、課堂模式不寫入。
 
@@ -132,19 +163,22 @@
 - 開關：`WordKit.mountClassToggle(host)` 放一個 `#classToggle`（朗讀頁頁尾 `#classToggleHost`、對戰和單字練習選課畫面最下面）。開啟時 `confirmBox`（頁面內的 `#cmDialog`，**不用 alert／confirm**，Esc、點背景可關）顯示「這台裝置要切換成課堂模式嗎？課堂模式適合教室大螢幕：不記錄個人熟練度，紀錄是本班共用的。」確定後寫入 `classMode.v1='1'`，拿掉網址的 `class` 參數再重新載入。關閉：右下角 `#classBadge`（現在是按鈕）或開著的 `#classToggle` → 確認框「關閉課堂模式」→ 刪掉設定、拿掉網址 `class` 再重新載入。對戰／練習中（`in-battle`、`in-practice`）標籤 `pointer-events: none`。切換**只動 `classMode.v1`**，個人紀錄和 `class.v1` 都不能清。
 - 三個頁面都會 `WordKit.showClassBadge()`（右下角 `.class-badge`，對戰／練習中移到上方中間；樣式在 `style.css`）。
 - 不累積熟練度：`Stars.add` 在課堂模式直接不寫入。單字練習的選課畫面不顯示星星和今日複習，改顯示 `#classNote`。
+- 朗讀頁（朗讀、分段跟讀、句子重組）在課堂模式**不讀也不寫**個人紀錄：`app.js` 的 `CLASS_MODE`（＝`WordKit.CLASS_MODE`）時 `loadStore()` 回空的、`loadStars` 回 `{}`，`saveRecord` 不寫 `enReadingPractice.v2`、`stars.v1`；分數和星星只留在這次的畫面。設定（`settings.v1`）照常存。
 - 紀錄另外存在 `enReadingPractice.class.v1`＝`{ battle: { best: {...} }, match: { best: {...} }, hidden: {...} }`，key 格式和個人紀錄相同，畫面顯示「本班紀錄」。隱藏魔王的解鎖、徽章、新角色存在 `hidden`（格式同 `enReadingPractice.battle.hidden.v1`），和個人的分開。寫入前先 `WordKit.classStore()` 重新讀，避免蓋掉另一頁寫的。
 - 網址 `class=1` 開的課堂模式，連結要帶著 `class=1`（用開關開的不用帶，`link` 只在 `CLASS_FROM_URL` 時加）：一律用 `WordKit.link(url)` 包起來（朗讀頁的 `#battleLink`、`#vocabLink`，對戰頁的返回和 `#vocabLink`，單字練習的返回、`#battleLink`、「去打魔王！」）。朗讀頁 `setUrl` 只改 tab／lesson，所以 class 會保留。
 
 ## 首頁入口（`index.html` 的 `.hub`）
 
+- `updateBattleLink` 每個入口各自檢查存不存在（`if (a)`），首頁少了任何一個非必要入口都不會壞；`#teacherLink` 也一樣。
 - 標題下面分四區 `.hub-group`：每天練（`#readLink` 錨點到 `#readStart`＝課次列、`#vocabLink`）、考前衝刺（`#examLink`）、玩著學（`#battleLink`、`#monsterLink`、`#classroomLink`）、老師專區（`#quizLink`、`#teacherLink`，虛線框、按鈕較小）。原本頁尾的老師專區連結搬到這裡，`id` 不變（`app.js` 會改它的 `href`）。手機一欄、640px 以上兩欄；樣式在 `style.css` 的「首頁入口」。
-- `#monsterLink` 由 `updateBattleLink` 只帶 `sheet`。
+- `#monsterLink` 由 `updateBattleLink` 帶 `sheet`、`tab`、`lesson`（`monster/?...`，不用 `WordKit.link`，打怪沒有課堂模式）。打怪找不到這一冊或這些課時，照它自己的預設（`GAME.DEFAULT_BOOK`、有記憶提示的課），不顯示提示（打怪本體這次沒改）。
 
 ## 網址參數（`index.html`）
 
 - `?sheet=`：試算表 ID 或完整網址；沒帶就用 `CONFIG.SHEET_ID`。看不懂的值顯示錯誤，不會改讀預設試算表。
 - `?tab=`：冊別。有帶時以網址為準；找不到這一冊（或沒有句子）就顯示錯誤提示框和可選的冊別，**不會改讀第一個分頁**。沒帶時依序用：學生上次選的冊別 → `CONFIG.DEFAULT_TAB` → 第一個有句子的冊別。
 - `?lesson=`：課次，只在第一次打開時使用；沒有就打開最後一課。
+- **作業連結收起入口**：網址的 `lesson` 找得到時（`selectTab` 裡），`collapseHub(true)` 把 `#hub` 藏起來、顯示 `#hubShow`「回首頁：顯示全部練習」（`aria-expanded`），讓學生一打開就看到句子（360×640、412×800 第一張句子卡在第一個畫面）；按下去 `collapseHub(false)` 並捲回最上面。沒帶課次、課次找不到時不收起（首頁照舊）。從單字練習、對戰按「朗讀練習」回來（會帶課次）也會收起。
 - 切換冊別或課次時，用 `history.replaceState` 更新 `tab`、`lesson`，保留 `sheet`。
 - `openExternalBrowser=1`：LINE 內建瀏覽器的轉址（`index.html`、`teacher.html`、`battle.html` 的 `<head>` 裡都有）。
 
@@ -199,7 +233,8 @@
 | `vendor/qrcode.js` | qrcode-generator 2.0.4（MIT，Kazuhiko Arase），全域函式 `qrcode` |
 | `audio/` | 示範 MP3 |
 | `docs/project-instructions.md` | 給 claude.ai「專案」用的指示，負責選句、做講義、寫入試算表 |
-| `classroom805.html` | 805 虛擬教室：老師提供的 three.js 單一檔案 3D 教室。**老師之後改這個檔案，要以專案檔案 `/mnt/project-files/classroom805/classroom805.html`（2026-12 小遊戲版）為底再改**，所以改網站上的檔案後也要把新版存回那裡。原本的教室造型和前幾個模式不要大改。2026-12 加了這些：**門**（`makeDoor`、`setDoor`、`toggleDoor`、`doorBlocks`、`DOOR_OPEN_DEG`）前後門往教室內開，點門（或英文學習的卡片「開門／關門」）就開關，有轉動動畫；前門只開 52 度、開的時候抬高 0.155 避開講台，後門 60 度（再大會撞到書架、畚箕、掃把）；門板碰撞是門板上 4 個點；`item.at` 跟著門板中心移動；`doors` 陣列是之後接走廊或其他空間用的。`highlight`／`pqMark` 的原色存在 `material.userData.base`（共用材質不會一直變色）。**方位題**（八上 L6）：CSS 接在 `</style>` 前（`#posQuiz`），JS 是倒數第二個 `<script>`（`POS_QUESTIONS` 題目、`POS_PHRASES` 片語、`pq*` 函式）；`#learn`「方位題」按鈕（`mode = 3`），點物件改成念單字。每題用物件真實位置：`stand` 站點、`pqSolve` 依面板位置微調鏡頭讓目標露出來，`pqMark` 黃色＝目標、藍色＝參考物件。成績頁有名字（`gNameBox`，只放記憶體、不存）、答對題數、作答秒數（`pq.ms`，只算看題目到按答案）、這次打開網頁後的最佳（`gScoreCard`，先比答對、同分比秒數）。**小遊戲**（最後一個 `<script>`，`mode = 4`，`#learn`「小遊戲」，`G` 狀態，共用 `pq.box` 面板，找東西時加 `.g-bar` 變成上方橫條、`body.game-on`）：英文尋寶（`FIND_WORDS`、`FIND_LEVELS` 簡單／普通／挑戰、`FIND_COUNTS`；點錯念「That's a/an X. Try again!」，冠詞由 `gNoun` 決定：教室裡只有一個的用 the）、找找看（`HIDE_ITEMS` 手機／便當／鑰匙／遙控器，`PROP_SHAPES` 造型，`HIDE_SPOTS` 句子和位置 `at`、提示的參考物件 `ref`；東西放在 `hide` 圖層，外面包一顆看不見的球 r 0.17 方便點，不玩時圖層隱藏）、收集挑戰（`COLLECT_STYLES` 選擇 1 分 60 秒／挖空 2 分 90 秒／全拼 3 分 120 秒，`COLLECT_SKIP` 不出題；計時在切到背景時暫停、彈出題目時照走；每樣東西只答一次）。三個遊戲沒用提示、第一次點對才算答對，計時只算找的時間。測試：jsdom 執行整頁（把 `THREE.WebGLRenderer` 換成空殼、canvas 2D 換成 Proxy、`speechSynthesis` 換成記錄文字），呼叫 `pick`／`gTap`／`pqAnswer` 跑完整流程；門用 `doorPoint`、`doorBlocks` 檢查開關前後的碰撞；找找看的位置用 Raycaster 從教室裡可站的點看得到、下面有支撐面。方位題另外逐題檢查站點 `free()`、目標投影在空著的範圍、射線先打到目標。首頁 `#classroomLink` 是入口（純連結，`app.js` 不處理） |
+| `docs/ui-backlog.md` | 後續介面改版清單：實機驗收發現、暫不影響功能的介面問題（只記錄，改版階段再處理） |
+| `classroom805.html` | 805 虛擬教室：老師提供的 three.js 單一檔案 3D 教室。**本體由 ChatGPT 維護（見「維護分工」），Claude Code／Duet 不修改內容，新版由老師整檔替換**。以下是 2026-12 版的內容說明（參考用）：**門**（`makeDoor`、`setDoor`、`toggleDoor`、`doorBlocks`、`DOOR_OPEN_DEG`）前後門往教室內開，點門（或英文學習的卡片「開門／關門」）就開關，有轉動動畫；前門只開 52 度、開的時候抬高 0.155 避開講台，後門 60 度（再大會撞到書架、畚箕、掃把）；門板碰撞是門板上 4 個點；`item.at` 跟著門板中心移動；`doors` 陣列是之後接走廊或其他空間用的。`highlight`／`pqMark` 的原色存在 `material.userData.base`（共用材質不會一直變色）。**方位題**（八上 L6）：CSS 接在 `</style>` 前（`#posQuiz`），JS 是倒數第二個 `<script>`（`POS_QUESTIONS` 題目、`POS_PHRASES` 片語、`pq*` 函式）；`#learn`「方位題」按鈕（`mode = 3`），點物件改成念單字。每題用物件真實位置：`stand` 站點、`pqSolve` 依面板位置微調鏡頭讓目標露出來，`pqMark` 黃色＝目標、藍色＝參考物件。成績頁有名字（`gNameBox`，只放記憶體、不存）、答對題數、作答秒數（`pq.ms`，只算看題目到按答案）、這次打開網頁後的最佳（`gScoreCard`，先比答對、同分比秒數）。**小遊戲**（最後一個 `<script>`，`mode = 4`，`#learn`「小遊戲」，`G` 狀態，共用 `pq.box` 面板，找東西時加 `.g-bar` 變成上方橫條、`body.game-on`）：英文尋寶（`FIND_WORDS`、`FIND_LEVELS` 簡單／普通／挑戰、`FIND_COUNTS`；點錯念「That's a/an X. Try again!」，冠詞由 `gNoun` 決定：教室裡只有一個的用 the）、找找看（`HIDE_ITEMS` 手機／便當／鑰匙／遙控器，`PROP_SHAPES` 造型，`HIDE_SPOTS` 句子和位置 `at`、提示的參考物件 `ref`；東西放在 `hide` 圖層，外面包一顆看不見的球 r 0.17 方便點，不玩時圖層隱藏）、收集挑戰（`COLLECT_STYLES` 選擇 1 分 60 秒／挖空 2 分 90 秒／全拼 3 分 120 秒，`COLLECT_SKIP` 不出題；計時在切到背景時暫停、彈出題目時照走；每樣東西只答一次）。三個遊戲沒用提示、第一次點對才算答對，計時只算找的時間。測試：jsdom 執行整頁（把 `THREE.WebGLRenderer` 換成空殼、canvas 2D 換成 Proxy、`speechSynthesis` 換成記錄文字），呼叫 `pick`／`gTap`／`pqAnswer` 跑完整流程；門用 `doorPoint`、`doorBlocks` 檢查開關前後的碰撞；找找看的位置用 Raycaster 從教室裡可站的點看得到、下面有支撐面。方位題另外逐題檢查站點 `free()`、目標投影在空著的範圍、射線先打到目標。首頁 `#classroomLink` 是入口（純連結，`app.js` 不處理） |
 | `monster/index.html` | 答單字打怪：單一檔案（CSS、JS 都內嵌），首頁「玩著學」的 `#monsterLink` 連過來。載入 `../config.js`、`../sheet.js`、`../words.js` 讀試算表的「冊別＋單字」分頁（不含會考單字），用 `WordKit.parseWords`＋自己的 `parseExtra` 讀多出來的欄位 `記憶提示`、`搭配詞`、`搭配詞中文`（同樣的列篩選條件，順序對齊；八上 L5、L6 已填，提示開頭【標籤】顯示成 `.tag`）；錯誤選項 `WordKit.distractors(raw, 'zh', 3, 同冊)`；例句 `exampleFor` 從同名句子分頁找（同 vocab.js 的 `wordRegex`，`<mark>` 標出）。網址 `?sheet=&tab=&lesson=L5,L6`；沒帶 lesson 用 `GAME.DEFAULT_LESSONS`，再沒有就選有記憶提示的課。開始畫面 `#pick` 選冊別、課次（`D`）；結束畫面「換課次」`#rangeBtn`。拼字 `normSpell`／`spellTargets`（不分大小寫、彎撇號、多空白、括號、`/`）。共用程式不存在（雙擊用 file:// 開啟）或讀不到試算表時用最上面的內建 `WORDS`（`BUILTIN`），數值在 `GAME`。一局 10 題、3 條命、提示魔法 2 次、每隻魔龍 3 題打倒後換下一隻；答完顯示學習卡，拼對才能下一題。3D 用內嵌的 three.js r159 `build/three.min.js`（開頭的 `console.warn(...),` 換成 `void `；在 `<!-- three.js r159 ... -->` 下面那一行，不要改），`createArena()` 用基本形狀組出騎士和魔龍（`VARIANTS` 熔岩／冰霜／劇毒，換色含天空、霧、地面裂紋、環境反射）、粒子、劍氣、火球；動作用 `tw()` 補間＋狀態物件 `ms`／`hs`，每格 `animate()` 算姿勢。音效 `Snd` 用 Web Audio 合成，右上角可靜音。WebGL 不能用時 `G3` 是 null，改用 2D SVG（`.flat-only`）。不用表情符號，圖示用內嵌 SVG。測試：Playwright 加 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` 才有 WebGL；`--disable-3d-apis` 測 2D 備用。 |
 
 `CONFIG.TEMPLATE_SHEET`（範本試算表，給「建立範本副本」按鈕）目前是空的，老師說之後會自己填。
@@ -220,6 +255,9 @@
 
 ### 測試
 
+- **自動化測試在 `tests/`**（說明見 `tests/README.md`）：`NODE_PATH=$(npm root -g) node tests/run.js`（全部）或 `node tests/run.js stage1 exam`（只跑名稱含這些字的）。`run.js` 自己開一個靜態伺服器（隨機埠、不快取），逐一執行 `tests/suites/*.js`，紀錄和截圖放 `tests/output/`（不進 git）。每個測試用自己的瀏覽器 context（localStorage 互不影響），試算表一律 `page.route` 回傳假資料，**不碰真的學生資料、不寫試算表**。
+- 有幾組（battle-fit、battle-pin、compat-old-devices、quiz、textbook-versions、vocab）要用真的七上／八上 CSV：先 `node tests/fetch-real-data.js`（唯讀下載到 `tests/.realdata/`，不進 git，因為是課本內容）。
+- 改共用程式（`config.js`、`sheet.js`、`words.js`）一定要跑 `stage1-navigation`（含打怪）。
 - 雲端環境請用名為 **english-reading** 的環境，它允許連到 docs.google.com，可以讀取真的試算表。預設環境連不到，只能用 `page.route('https://docs.google.com/**', ...)` 回傳假資料。
 - 比對邏輯：`node -e "const M=require('./matcher.js'); ..."`。
 - 畫面：先在本機用 `python3 -m http.server` 開網站，再用 Playwright 開手機尺寸（例如 `devices['Pixel 7']`）。

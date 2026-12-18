@@ -121,6 +121,23 @@
     n.innerHTML = html;
     n.hidden = false;
   }
+  // 網址指定的冊別、課次找不到：明確告訴學生，不默默換成別的範圍（選課畫面不會自動開始）
+  function checkWanted(want) {
+    if (state.usingSample || !state.book) return;
+    var asked = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var where = '「' + esc(bookLabel(state.book.name)) + '」', msg = [];
+    if (want && state.book.name !== want) {
+      msg.push('找不到「' + esc(want) + '」這一冊，先打開' + where + '。');
+      if (asked.length) msg.push('請在下面重新選課。');
+    } else {
+      var bad = asked.filter(function (l) { return state.sel.indexOf(l) < 0; });
+      if (bad.length) {
+        msg.push('在' + where + '找不到' + bad.map(function (l) { return '「' + esc(lessonLabel(l)) + '」'; }).join('、') + '。');
+        msg.push(state.sel[0] !== ALL ? '已經先選好找得到的課次。' : '目前選的是「全部」，請在下面重新選課。');
+      }
+    }
+    if (msg.length) showNotice(Icons.svg('warn') + ' ' + msg.join('<br>'));
+  }
 
   /* ================= 角色與魔王（原創 SVG） ================= */
   var SHADOW = '<ellipse cx="60" cy="144" rx="34" ry="6" fill="rgba(0,0,0,.28)"/>';
@@ -544,10 +561,24 @@
     $('#where').textContent = where || '';
   }
 
+  // 回朗讀頁的網址：帶回冊別和課次，避免學生回去時被換到最新一課。
+  // 課次：畫面上選的是哪一課就回哪一課（和標題「八上 L5」一致）；選多課時，出發課在裡面就回出發課，
+  // 否則回選的第一課；選「全部」時回出發課（同一冊時），沒有出發課就只帶冊別。
+  // 會考單字本沒有課文：有出發的冊課就回那裡，否則只回首頁（朗讀頁照「上次的冊別、最新一課」的規則）。
   function backUrl() {
     var u = new URL('index.html', location.href);
     if (rawSheet) u.searchParams.set('sheet', state.sheetId);
-    if (state.book) u.searchParams.set('tab', state.book.name);
+    if (state.book && !state.usingSample) {
+      var name = state.book.name, o = state.origin, lesson = '';
+      if (WordKit.isExamBook(name)) {
+        if (o) { name = o.book; lesson = o.lesson; } else name = '';
+      } else if (state.sel[0] !== ALL && !isSpecial()) {
+        var sel = state.sel.slice().sort(naturalSort);
+        lesson = o && o.book === name && sel.indexOf(o.lesson) >= 0 ? o.lesson : sel[0];
+      } else if (o && o.book === name) lesson = o.lesson;
+      if (name) u.searchParams.set('tab', name);
+      if (name && lesson) u.searchParams.set('lesson', lesson);
+    }
     return WordKit.link(u.pathname.split('/').pop() + u.search);
   }
   // 「單字練習」入口：帶著同一份試算表、冊別、課次過去
@@ -1767,9 +1798,16 @@
       state.books.filter(function (b) { return b.name === bset.lastBook[state.sheetId]; })[0] ||
       state.books.filter(function (b) { return b.name === CONFIG.DEFAULT_TAB; })[0] || state.books[0];
     selectBook(book);
-    var wantLesson = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(function (l) { return state.lessons.indexOf(l) >= 0; });
-    if (wantLesson.length) { state.sel = wantLesson; renderSetup(); }
+    var asked = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var wantLesson = book.name === want || !want ? asked.filter(function (l) { return state.lessons.indexOf(l) >= 0; }) : [];
+    if (!state.usingSample) {
+      // 從朗讀頁（或單字練習）帶來的冊課：回朗讀頁時回到這裡
+      if (want && book.name === want && wantLesson.length && !WordKit.isExamBook(want)) state.origin = { book: want, lesson: wantLesson[0] };
+    }
+    if (wantLesson.length) state.sel = wantLesson;
+    renderSetup();
     show('setup');
+    checkWanted(want);
   }
 
   function init() {

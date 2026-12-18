@@ -1,0 +1,5 @@
+# 測試產生的截圖和紀錄
+tests/output/
+# 從老師公開試算表下載的真實分頁（只給測試用，不放進儲存庫）
+tests/.realdata/
+node_modules/

@@ -509,6 +509,13 @@ table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark);
 .hub .battle-entry {
   margin: 8px 4px 0; min-height: 46px; padding: 6px 14px; font-size: 1rem; border-width: 2px;
 }
+/* 作業連結打開時收起入口區，只留這顆按鈕 */
+.hub-show {
+  display: block; margin: 10px auto 0; min-height: 40px; padding: 6px 16px; border-radius: 999px;
+  border: 2px solid rgba(243, 240, 230, .5); background: rgba(0, 0, 0, .18); color: var(--chalk-white);
+  font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer;
+}
+.hub-show[hidden], .hub[hidden] { display: none; }
 /* 老師專區：學生比較不會用到，顏色淡一點、按鈕小一點 */
 .hub-teacher { background: transparent; border-style: dashed; }
 .hub-teacher .battle-entry { min-height: 40px; font-size: .9rem; padding: 4px 12px; box-shadow: 0 3px 0 rgba(0, 0, 0, .2); }

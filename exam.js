@@ -35,9 +35,25 @@
   var store = CLASS_MODE ? E.emptyStore() : E.load();
   if (CLASS_MODE) E.addStudent(store, '課堂模式', today());
   var persistAsked = false;
+  // 存不進去（手機空間不夠、私密瀏覽、瀏覽器擋下）：明確告訴學生，不假裝存好了；下次存成功就收起來。
+  // 每答一題都會存，所以按「知道了」之後，這次打開網頁就不再跳出來（避免一直擋住按鈕）。
+  var saveWarnClosed = false;
+  function saveWarn(on) {
+    var el = document.getElementById('saveWarn');
+    if (!on || saveWarnClosed) { if (el) el.hidden = true; return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'saveWarn'; el.className = 'save-warn'; el.setAttribute('role', 'alert');
+      el.innerHTML = '<p>' + Icons.svg('warn') + ' 這次沒辦法儲存紀錄（可能是手機空間不夠，或用了私密瀏覽）。可以繼續練習，但關掉網頁後，今天的進度可能不見。</p>' +
+        '<button type="button" id="saveWarnOk" class="save-warn-ok">知道了</button>';
+      document.body.appendChild(el);
+      document.getElementById('saveWarnOk').addEventListener('click', function () { saveWarnClosed = true; el.hidden = true; });
+    }
+    el.hidden = false;
+  }
   function save() {
     if (CLASS_MODE) return;
-    E.save(store);
+    saveWarn(!E.save(store));
     if (!persistAsked) {
       persistAsked = true;
       // 請瀏覽器不要在空間不夠時自動清掉這個網站的資料

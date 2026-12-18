@@ -298,3 +298,10 @@ body.on-report .battle-head { padding-top: 6px; padding-bottom: 6px; }
 .rp-tip .ic { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
 .rp-back { display: flex; width: 100%; max-width: 520px; margin: 10px auto 0; justify-content: center; }
 .rp-back .ic { width: 1.2em; height: 1.2em; margin-right: 6px; }
+
+/* 存不進去的提醒：固定在畫面下方，練習中也看得到 */
+.save-warn { position: fixed; left: 8px; right: 8px; bottom: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 60; max-width: 560px; margin: 0 auto; padding: 8px 12px; border-radius: 12px; background: #fff4cc; color: #5c3d00; border: 2px solid #e0b84a; font-size: .92rem; line-height: 1.45; box-shadow: 0 4px 0 rgba(0, 0, 0, .15); }
+.save-warn[hidden] { display: none; }
+.save-warn .ic { width: 1.2em; height: 1.2em; vertical-align: -.25em; }
+.save-warn p { margin: 0 0 6px; }
+.save-warn-ok { display: block; margin-left: auto; min-height: 44px; padding: 6px 18px; font: inherit; font-weight: 700; color: #5c3d00; background: #fff; border: 2px solid #e0b84a; border-radius: 10px; cursor: pointer; }

@@ -24,6 +24,10 @@
 
   function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v || d; } catch (e) { return d; } }
   function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 私密模式等情況存不了就算了 */ } }
+  // 課堂模式（教室大螢幕、共用裝置）：朗讀分數和分段跟讀、句子重組的星星都只放在這次打開的頁面裡，
+  // 不讀、也不寫這台裝置的個人紀錄（enReadingPractice.v2、stars.v1）。設定（語速、冊別…）照常保存。
+  var CLASS_MODE = !!(window.WordKit && WordKit.CLASS_MODE);
+  function saveRecord(k, v) { if (!CLASS_MODE) saveJSON(k, v); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -34,6 +38,7 @@
 
   // 讀取進度；第一次使用新版時，把舊版進度搬成「預設試算表的七上」
   function loadStore() {
+    if (CLASS_MODE) return { best: {} };
     var store = loadJSON(STORE_KEY, null);
     if (store && store.best) return store;
     store = { best: {} };
@@ -48,7 +53,7 @@
   }
 
   function loadStars() {
-    var s = loadJSON(STARS_KEY, {});
+    var s = CLASS_MODE ? {} : loadJSON(STARS_KEY, {});
     if (!s || typeof s !== 'object') s = {};
     MODES.forEach(function (m) { if (m.id !== 'read' && (!s[m.id] || typeof s[m.id] !== 'object')) s[m.id] = {}; });
     return s;
@@ -97,7 +102,7 @@
   function setStar(m, r) {
     if (!state.stars[m]) state.stars[m] = {};
     state.stars[m][progKey(r)] = 1;
-    saveJSON(STARS_KEY, state.stars);
+    saveRecord(STARS_KEY, state.stars);
   }
   // 目前模式下，這一句算不算完成（朗讀看分數，其他模式看星星）
   function isDone(r) { return mode() === 'read' ? isPassed(r) : hasStar(mode(), r); }
@@ -447,7 +452,7 @@
     var prev = bestOf(card.row);
     if (prev === null || res.percent > prev) {
       state.store.best[k] = res.percent;
-      saveJSON(STORE_KEY, state.store);
+      saveRecord(STORE_KEY, state.store);
     }
     updateBadge(card);
     updateProgress();
@@ -655,16 +660,16 @@
   }
 
   // 「單字對戰」「單字練習」入口：帶著同一份試算表和冊別過去
+  // 首頁各入口的網址：每個入口各自檢查，少了哪一個都不影響其他入口
   function updateBattleLink() {
     var a = document.getElementById('battleLink');
-    if (!a) return;
     var q = [];
     if (rawSheet && state.sheetId) q.push('sheet=' + encodeURIComponent(state.sheetId));
     if (state.tab && !state.usingSample) q.push('tab=' + encodeURIComponent(state.tab.name));
     if (state.current && !state.usingSample) q.push('lesson=' + encodeURIComponent(state.current));
     var qs = q.length ? '?' + q.join('&') : '';
     var link = window.WordKit ? WordKit.link : function (u) { return u; };   // 課堂模式（?class=1）要帶過去
-    a.href = link('battle.html' + qs);
+    if (a) a.href = link('battle.html' + qs);
     var v = document.getElementById('vocabLink');
     if (v) v.href = link('vocab.html' + qs);
     var ex = document.getElementById('examLink');
@@ -672,9 +677,9 @@
     // 單字小考：只帶試算表（它自己的 class 參數是班級，不能加課堂模式的 class=1）
     var z = document.getElementById('quizLink');
     if (z) z.href = 'quiz.html' + (rawSheet && state.sheetId ? '?sheet=' + encodeURIComponent(state.sheetId) : '');
-    // 答單字打怪：只帶試算表，冊別和課次在它自己的開始畫面選
+    // 答單字打怪：帶試算表、冊別、課次（打怪本身看得懂 tab、lesson；直接打開打怪時照它原本的預設）
     var mo = document.getElementById('monsterLink');
-    if (mo) mo.href = 'monster/' + (rawSheet && state.sheetId ? '?sheet=' + encodeURIComponent(state.sheetId) : '');
+    if (mo) mo.href = 'monster/' + qs;
   }
 
   function selectLesson(lesson, updateUrl) {
@@ -692,6 +697,15 @@
   }
 
   function naturalSort(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
+
+  // 作業連結（網址有指定、而且找得到的課次）：收起首頁入口區，讓學生一打開就看到句子；#hubShow 可以再打開
+  function collapseHub(on) {
+    var hub = document.getElementById('hub'), btn = document.getElementById('hubShow');
+    if (!hub || !btn) return;
+    hub.hidden = !!on;
+    btn.hidden = !on;
+    btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+  }
 
   // 切換冊別；wantLesson 是網址指定的課次（只在第一次打開時使用）
   function selectTab(tab, updateUrl, wantLesson) {
@@ -712,7 +726,8 @@
     if (wantLesson) {
       var w = String(wantLesson).trim().toLowerCase();
       lesson = state.lessons.filter(function (l) { return l.toLowerCase() === w; })[0] || null;
-      if (!lesson) notice('🔍「' + esc(bookLabel(tab.name)) + '」裡找不到「' + esc(wantLesson) + '」這一課，先顯示最新的一課。', { id: 'lesson' });
+      if (lesson) collapseHub(true);
+      else notice('🔍「' + esc(bookLabel(tab.name)) + '」裡找不到「' + esc(wantLesson) + '」這一課，先顯示最新的一課。', { id: 'lesson' });
     }
     renderBooks();
     selectLesson(lesson || state.lessons[state.lessons.length - 1], !!updateUrl);
@@ -777,6 +792,8 @@
   }
 
   function bindUI() {
+    var hubShow = document.getElementById('hubShow');
+    if (hubShow) hubShow.addEventListener('click', function () { collapseHub(false); window.scrollTo(0, 0); });
     $('#toggleZh').addEventListener('click', function () {
       state.settings.hideZh = !state.settings.hideZh;
       $all('.zh.peek').forEach(function (z) { z.classList.remove('peek'); });
@@ -911,7 +928,8 @@
     }
     if (!state.isDefault) {
       $('#subTitle').textContent = '英文朗讀練習・老師的句子';
-      $('#teacherLink').href = 'teacher.html?sheet=' + encodeURIComponent(state.sheetId);
+      var tl = $('#teacherLink');
+      if (tl) tl.href = 'teacher.html?sheet=' + encodeURIComponent(state.sheetId);
     }
     SheetLoader.load(state.sheetId, {
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,

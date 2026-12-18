@@ -189,6 +189,23 @@
     showNotice(ic('cards') + ' ' + reason + '<br>先用內建的 10 個範例單字練習。');
   }
   function showNotice(html) { var n = $('#vocabNotice'); n.innerHTML = html; n.hidden = false; }
+  // 網址指定的冊別、課次找不到：明確告訴學生，不默默換成別的範圍（選課畫面不會自動開始）
+  function checkWanted(want) {
+    if (state.usingSample || !state.book) return;
+    var asked = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var where = '「' + esc(bookLabel(state.book.name)) + '」', msg = [];
+    if (want && state.book.name !== want) {
+      msg.push('找不到「' + esc(want) + '」這一冊，先打開' + where + '。');
+      if (asked.length) msg.push('請在下面重新選課。');
+    } else {
+      var bad = asked.filter(function (l) { return state.sel.indexOf(l) < 0; });
+      if (bad.length) {
+        msg.push('在' + where + '找不到' + bad.map(function (l) { return '「' + esc(lessonLabel(l)) + '」'; }).join('、') + '。');
+        msg.push(state.sel[0] !== ALL ? '已經先選好找得到的課次。' : '目前選的是「全部」，請在下面重新選課。');
+      }
+    }
+    if (msg.length) showNotice(ic('warn') + ' ' + msg.join('<br>'));
+  }
   function bookLabel(name) { return K.bookLabel(name, state.versions); }
 
   /* ================= 選課畫面 ================= */
@@ -215,6 +232,26 @@
     return K.link(u.pathname.split('/').pop() + u.search);
   }
   function battleUrl() { return pageUrl('battle.html', true); }
+  // 回朗讀頁的網址：帶回冊別和課次，避免學生回去時被換到最新一課。
+  // 課次：畫面上選的是哪一課就回哪一課（和標題「八上 L5」一致）；選多課時，出發課在裡面就回出發課，
+  // 否則回選的第一課；選「全部」時回出發課（同一冊時），沒有出發課就只帶冊別。
+  // 會考單字本沒有課文：有出發的冊課就回那裡，否則只回首頁（朗讀頁照「上次的冊別、最新一課」的規則）。
+  function indexUrl() {
+    var u = new URL('index.html', location.href);
+    if (rawSheet) u.searchParams.set('sheet', state.sheetId);
+    if (state.book && !state.usingSample) {
+      var name = state.book.name, o = state.origin, lesson = '';
+      if (K.isExamBook(name)) {
+        if (o) { name = o.book; lesson = o.lesson; } else name = '';
+      } else if (state.sel[0] !== ALL) {
+        var sel = state.sel.slice().sort(naturalSort);
+        lesson = o && o.book === name && sel.indexOf(o.lesson) >= 0 ? o.lesson : sel[0];
+      } else if (o && o.book === name) lesson = o.lesson;
+      if (name) u.searchParams.set('tab', name);
+      if (name && lesson) u.searchParams.set('lesson', lesson);
+    }
+    return K.link(u.pathname.split('/').pop() + u.search);
+  }
 
   function selectBook(book) {
     state.book = book;
@@ -266,7 +303,7 @@
     $('#matchBest').innerHTML = rec ? ic('medal') + ' 配對遊戲' + REC_NAME + '：<b>' + fmtSec(rec.ms) + '</b>' : '';
     $('#classNote').hidden = !CLASS_MODE;
     updateTitle(bookLabel(state.book.name) + ' ' + selLabel());
-    $('#backLink').href = pageUrl('index.html', false);
+    $('#backLink').href = indexUrl();
     $('#battleLink').href = battleUrl();
     $('#examLink').href = K.link('exam.html' + (rawSheet ? '?sheet=' + encodeURIComponent(state.sheetId) : ''));
   }
@@ -724,6 +761,12 @@
     }
   }
 
+  // 今日複習完的「去打魔王」：題目是選課畫面選的範圍，不是剛複習的字，按鈕上寫清楚
+  function bossLabel(review) {
+    if (!review) return '去打魔王！';
+    var scope = state.sel[0] === ALL ? '整冊' : state.sel.slice().sort(naturalSort).map(lessonLabel).join('、');
+    return '用「' + scope + '」的單字去打魔王';
+  }
   // 一組做完：這一組的結果
   function groupResult() {
     hush();
@@ -742,7 +785,8 @@
       ? '<h2 class="win">' + ic('trophy') + ' ' + (run.review ? '今日複習完成！' : '這次的單字都學完了！') + '</h2>'
       : '<h2 class="win">' + ic('party') + ' 第 ' + (run.gi + 1) + ' 組完成！</h2>';
     var actions = last
-      ? '<a class="big-btn boss-btn" id="toBoss" href="' + esc(battleUrl()) + '">' + ic('sword') + ' 去打魔王！</a>' +
+      ? '<a class="big-btn boss-btn" id="toBoss" href="' + esc(battleUrl()) + '">' + ic('sword') + ' ' + bossLabel(run.review) + '</a>' +
+        (run.review ? '<p class="boss-scope">今日複習是從整冊挑的字；對戰用的是選課畫面選的範圍。</p>' : '') +
         '<button type="button" class="big-btn ghost" id="again">' + ic('repeat') + ' 再學一次</button>' +
         '<button type="button" class="big-btn ghost" id="toSetup">' + ic('books') + ' 回選課</button>'
       : '<button type="button" class="big-btn" id="nextGroup">' + ic('next') + ' 下一組（第 ' + (run.gi + 2) + ' / ' + run.groups.length + ' 組）</button>' +
@@ -950,9 +994,16 @@
       state.books.filter(function (b) { return b.name === vset.lastBook[state.sheetId]; })[0] ||
       state.books.filter(function (b) { return b.name === CONFIG.DEFAULT_TAB; })[0] || state.books[0];
     selectBook(book);
-    var wantLesson = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(function (l) { return state.lessons.indexOf(l) >= 0; });
-    if (wantLesson.length) { state.sel = wantLesson; renderSetup(); }
+    var asked = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var wantLesson = book.name === want || !want ? asked.filter(function (l) { return state.lessons.indexOf(l) >= 0; }) : [];
+    if (!state.usingSample) {
+      // 從朗讀頁（或對戰頁）帶來的冊課：回朗讀頁時回到這裡
+      if (want && book.name === want && wantLesson.length && !K.isExamBook(want)) state.origin = { book: want, lesson: wantLesson[0] };
+    }
+    if (wantLesson.length) state.sel = wantLesson;
+    renderSetup();
     show('setup');
+    checkWanted(want);
   }
   // 舊版 Chrome（84 以前）flex 版面不支援 gap：加上 no-flexgap，讓 CSS 改用 margin
   function detectFlexGap() {
