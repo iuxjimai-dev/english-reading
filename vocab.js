@@ -812,7 +812,7 @@
     updateTitle(bookLabel(book.name) + ' ' + lesson);
     $('#backLink').href = dailyIndexUrl();
     var skip = $('#dailySkip');
-    if (skip) { skip.href = dailyIndexUrl('read'); skip.hidden = false; }
+    if (skip) skip.href = dailyIndexUrl('read');
     showDailyGate();
     return true;
   }
@@ -831,20 +831,26 @@
     var html;
     if (p.lessonDone) {
       html = '<h2 class="win">' + ic('check') + ' 這一課的句子都練過一輪了</h2><p>回首頁可以從頭再練一輪，或換一課。</p><div class="result-actions">' + home + '</div>';
+    } else if (!left.length && dailySentsDone()) {
+      html = '<h2 class="win">' + ic('party') + ' 今天練完了！</h2><p>今天的單字和句子都練過了。明天會接著念下面的句子。</p>' +
+        '<div class="result-actions">' + home.replace('big-btn ghost', 'big-btn') + '</div>';
     } else if (!left.length) {
       html = '<h2 class="win">' + ic('check') + ' ' + (p.words.length ? '今天的單字練完了！' : '今天的句子沒有要先學的單字') + '</h2>' +
         '<p>接著開口念今天的句子吧！</p><div class="result-actions">' + readBtn + home + '</div>';
     } else {
       var done = p.words.length - left.length;
       html = '<h2>' + ic('cards') + ' 今天要練 ' + left.length + ' 個單字' + (done ? '（已練 ' + done + ' 個）' : '') + '</h2>' +
+        (dailySentsDone() ? '<p class="daily-sents-done">' + ic('check') + ' 今天的句子已經念完了，單字想練再練。</p>' : '') +
         '<p class="daily-how">這些字都在今天要念的句子裡。認識 → 跟著念 → 選擇題' + (left.some(spellWord) ? ' → 必背字補一個字母' : '') + '。</p>' +
         '<ul class="daily-words">' + left.map(function (w) {
           return '<li><b lang="en">' + esc(w.en) + '</b>' + posHtml(w) + '<span class="zh">' + esc(w.zh) + '</span>' +
             (d.fill[DC.wordKey(w)] ? '<span class="fill-tag">本課其他重要單字</span>' : '') + '</li>';
         }).join('') + '</ul>' +
         '<div class="result-actions"><button type="button" class="big-btn" id="dailyGo">' + ic('next') + ' 開始練單字</button>' +
-        '<a class="big-btn ghost" id="dailyRead" href="' + esc(dailyIndexUrl('read')) + '">' + ic('mic') + ' 先念句子</a></div>';
+        (dailySentsDone() ? '<a class="big-btn ghost" id="dailyHomeAlt" href="' + esc(dailyIndexUrl()) + '">' + ic('home') + ' 回首頁</a>'
+          : '<a class="big-btn ghost" id="dailyRead" href="' + esc(dailyIndexUrl('read')) + '">' + ic('mic') + ' 先念句子</a>') + '</div>';
     }
+    dailySkipShow();
     stage('<div class="result-card daily-gate">' + html + dailyWarnHtml() + '</div>');
     if ($('#dailyGo')) $('#dailyGo').addEventListener('click', function () {
       Snd.ensure(); wakeTTS();
@@ -858,13 +864,28 @@
     DC.markWord(d.rec, DC.wordKey(w), dailyToday());
     if (!DC.save(dailyLS(), d.store)) d.saveFail = true;
   }
+  // 上方的「先念句子」：句子已經念完就不顯示
+  function dailySkipShow() {
+    var skip = $('#dailySkip');
+    if (skip) skip.hidden = dailySentsDone();
+  }
+  // 今天的句子是不是都念過了（學生可能先念句子、後練單字）
+  function dailySentsDone() {
+    var d = state.daily;
+    return !!(d && d.plan && !d.plan.lessonDone && DC.progress(d.plan).sentencesDone);
+  }
   function dailyResult(list, perfect) {
+    var all = dailySentsDone() && !dailyLeft().length;   // 句子先念完了：單字也練完＝今天練完了
+    var acts = all
+      ? '<a class="big-btn" id="toHome" href="' + esc(dailyIndexUrl()) + '">' + ic('home') + ' 回首頁</a>'
+      : '<a class="big-btn" id="toRead" href="' + esc(dailyIndexUrl('read')) + '">' + ic('mic') + ' 下一步：開口念句子</a>' +
+        '<a class="big-btn ghost" id="toHome" href="' + esc(dailyIndexUrl()) + '">' + ic('home') + ' 回首頁</a>';
     stage('<div class="result-card group-result">' +
-      '<h2 class="win">' + ic('trophy') + ' 今天的單字練完了！</h2>' +
+      '<h2 class="win">' + ic(all ? 'party' : 'trophy') + (all ? ' 今天練完了！' : ' 今天的單字練完了！') + '</h2>' +
+      (all ? '<p class="daily-all">今天的單字和句子都練過了。明天會接著念下面的句子。</p>' : '') +
       '<p>' + (perfect ? ic('sparkle') + ' 全部一次就答對！' : '標「再練練」的單字，點一下聽發音，多念幾次。') + '</p>' +
       '<ul class="wrong-list">' + list + '</ul>' +
-      '<div class="result-actions"><a class="big-btn" id="toRead" href="' + esc(dailyIndexUrl('read')) + '">' + ic('mic') + ' 下一步：開口念句子</a>' +
-      '<a class="big-btn ghost" id="toHome" href="' + esc(dailyIndexUrl()) + '">' + ic('home') + ' 回首頁</a></div>' + dailyWarnHtml() + '</div>');
+      '<div class="result-actions">' + acts + '</div>' + dailyWarnHtml() + '</div>');
     var g = run.group;
     $all('#stage .say-word').forEach(function (b) { b.addEventListener('click', function () { say(g[+b.getAttribute('data-i')].en); }); });
   }

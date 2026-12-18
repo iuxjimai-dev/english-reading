@@ -220,6 +220,8 @@ body.in-practice .class-badge { bottom: auto; top: 4px; top: calc(4px + env(safe
 .daily-gate h2 { margin: 0 0 4px; font-size: 1.3rem; }
 .daily-gate .result-actions { margin-top: 8px; }
 .daily-how { margin: 0 0 8px; font-size: .95rem; }
+.daily-sents-done { margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: #e8f6ee; color: #1d6b3f; font-size: .95rem; }
+.daily-sents-done .ic { vertical-align: -3px; }
 .daily-words { list-style: none; margin: 0 0 10px; padding: 0; text-align: left; }
 .daily-words li {
   display: flex; flex-wrap: wrap; align-items: center; padding: 4px 10px; margin-top: 4px; border-radius: 10px; min-height: 40px;

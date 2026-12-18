@@ -912,8 +912,9 @@
       msg = '今天的 ' + pr.wTotal + ' 個單字、' + pr.sTotal + ' 個句子都練過了。明天會接著念下面的句子。';
       btns = readBtn('再念一次今天的句子');
     } else if (pr.sentencesDone) {
-      msg = '句子都念完了，還有 ' + pr.wLeft + ' 個單字可以練。';
-      btns = vocabBtn('繼續練單字');
+      title = '今天的句子念完了';
+      msg = '很棒！今天的 ' + pr.sTotal + ' 個句子都開口念過了。還有 ' + pr.wLeft + ' 個單字沒練，想練再練。';
+      btns = vocabBtn('練剩下的單字') + readBtn('再念一次今天的句子', 'dc-alt');
     } else {
       if (pr.started) msg = '繼續練習：還剩 ' + (pr.wLeft ? pr.wLeft + ' 個單字、' : '') + pr.sLeft + ' 個句子。';
       else if (pr.wTotal) msg = '先學今天句子裡的 ' + pr.wTotal + ' 個單字，再開口念 ' + pr.sTotal + ' 個句子。';
@@ -1016,7 +1017,7 @@
       html = '<h2>' + ic('party') + ' 今天練完了！</h2><p>今天的單字和句子都練過了。明天會接著念下面的句子。</p>' +
         '<div class="dc-btns"><button type="button" class="dc-main" data-end="home">' + ic('home') + '回首頁</button></div>';
     } else if (pr.sentencesDone) {
-      html = '<h2>' + ic('check') + ' 句子都念完了！</h2><p>還有 ' + pr.wLeft + ' 個單字沒練，要去練嗎？</p>' +
+      html = '<h2>' + ic('check') + ' 今天的句子念完了！</h2><p>很棒，今天的 ' + pr.sTotal + ' 個句子都開口念過了。還有 ' + pr.wLeft + ' 個單字沒練，想練再練。</p>' +
         '<div class="dc-btns"><a class="dc-main" href="' + esc(dailyVocabUrl()) + '">' + ic('cards') + '練剩下的單字</a>' +
         '<button type="button" class="dc-alt" data-end="home">回首頁</button></div>';
     } else {
