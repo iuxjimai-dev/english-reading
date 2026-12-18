@@ -563,3 +563,25 @@ body.in-battle .class-badge, body.in-practice .class-badge { pointer-events: non
 .cm-cancel { border: 3px solid #2c4a3e; background: #fff; color: #2c4a3e; }
 .cm-ok { border: 3px solid #1f362d; background: #2c4a3e; color: #f5e27a; }
 .no-flexgap .cm-actions > * + * { margin-left: 10px; }
+
+/* ===== 教師專區（teacher-zone.html，階段 2a） ===== */
+.tz-page .board h1 .ic { width: 1em; height: 1em; vertical-align: -.12em; }
+.tz-type { border: 2px solid #c9d6cf; border-radius: 10px; padding: 6px 10px 8px; margin: 10px 0; }
+.tz-type legend { font-weight: 700; color: var(--board-dark); padding: 0 4px; }
+.tz-radio { display: flex; align-items: flex-start; padding: 6px 0; cursor: pointer; }
+.tz-radio input { width: 22px; height: 22px; margin: 3px 10px 0 0; flex: none; }
+.tz-radio span { display: flex; flex-direction: column; }
+.tz-radio small { color: var(--ink-soft); font-size: .88rem; line-height: 1.5; }
+.tz-state { margin: 0 0 6px; }
+.tz-on { color: #7a4a00; }
+.tz-class-host { background: var(--board); border-radius: 12px; padding: 4px 8px; text-align: center; }
+.tz-class-host .class-toggle { margin: 6px 0; }
+.tz-tools .tz-tool {
+  display: flex; align-items: center; min-height: 60px; padding: 8px 12px; margin-top: 8px; border-radius: 12px;
+  border: 2px solid #c9d6cf; background: #fff; color: var(--ink); text-decoration: none;
+}
+.tz-tool .ic { width: 26px; height: 26px; margin-right: 12px; color: var(--board); flex: none; }
+.tz-tool span { display: flex; flex-direction: column; }
+.tz-tool b { color: var(--board-dark); }
+.tz-tool small { color: var(--ink-soft); font-size: .88rem; }
+.big-btn .ic { width: 1.1em; height: 1.1em; margin-right: 4px; vertical-align: -.15em; }

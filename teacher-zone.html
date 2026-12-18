@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f362d">
+  <title>教師專區｜國中英文練習</title>
+  <script>
+    // 從 LINE 內建瀏覽器開啟時，改用手機預設瀏覽器開啟
+    (function () {
+      try {
+        if (/\bLine\//i.test(navigator.userAgent || '')) {
+          var u = new URL(location.href);
+          if (!u.searchParams.has('openExternalBrowser')) {
+            u.searchParams.set('openExternalBrowser', '1');
+            location.replace(u.toString());
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="teacher-page tz-page">
+  <header class="board">
+    <h1><i data-ic="user"></i> 教師專區</h1>
+    <p class="sub" id="tzSub">產生作業連結、教室上課、單字小考</p>
+  </header>
+
+  <main class="teacher">
+    <!-- 1. 作業連結、每日練習連結 -->
+    <section class="card step" id="linkSection">
+      <h2><span class="step-no">1</span>給學生的連結</h2>
+      <p id="tzLoad" class="hint" aria-live="polite">正在讀取試算表…</p>
+      <div id="linkForm" hidden>
+        <label class="field"><span>冊別</span><select id="tzBook"></select></label>
+        <label class="field"><span>課次</span><select id="tzLesson"></select></label>
+        <fieldset class="tz-type">
+          <legend>連結種類</legend>
+          <label class="tz-radio"><input type="radio" name="tzType" value="read" checked>
+            <span><b>朗讀作業</b><small>打開直接看到這一課的全部句子（和以前的作業連結一樣）</small></span></label>
+          <label class="tz-radio"><input type="radio" name="tzType" value="daily">
+            <span><b>每日練習</b><small>打開是這一課的「今日英語練習」：先學今天句子裡的單字，再開口念句子；每天接著練</small></span></label>
+        </fieldset>
+        <label class="field"><span>學生網址</span><input id="tzUrl" type="text" readonly></label>
+        <div class="link-actions">
+          <button type="button" id="tzCopy" class="big-btn"><i data-ic="share"></i> 複製網址</button>
+          <a id="tzOpen" class="big-btn ghost" target="_blank" rel="noopener"><i data-ic="eye"></i> 打開看看</a>
+        </div>
+        <p id="tzCopyMsg" class="hint" aria-live="polite"></p>
+        <div class="qr-box">
+          <img id="tzQr" alt="學生網址的 QR Code">
+          <a id="tzQrDl" class="big-btn" download="學生網址QRCode.png"><i data-ic="plus"></i> 下載 QR Code</a>
+          <p class="hint">iPhone 如果按了沒反應，請長按 QR Code 圖片，選「加入照片」。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 課堂模式 -->
+    <section class="card step" id="classSection">
+      <h2><span class="step-no">2</span>課堂模式（教室大螢幕）</h2>
+      <p id="tzClassState" class="tz-state"></p>
+      <ul>
+        <li>課堂模式適合全班一起用一台電腦或電視：<b>不記錄個人的進度和熟練度</b>，對戰、配對的紀錄是本班共用的。</li>
+        <li>課堂模式不排「今日英語練習」，首頁改成「全班一起練習」。</li>
+        <li>要關閉：按下面的按鈕，或按畫面右下角的「課堂模式」標籤。只會關掉課堂模式，<b>不會清掉學生的紀錄</b>。</li>
+      </ul>
+      <div class="tz-class-host" id="classToggleHost"></div>
+    </section>
+
+    <!-- 3. 其他工具 -->
+    <section class="card step" id="toolSection">
+      <h2><span class="step-no">3</span>其他工具</h2>
+      <div class="tz-tools">
+        <a id="quizLink" class="tz-tool" href="quiz.html"><i data-ic="pencil"></i><span><b>單字小考小幫手</b><small>導師早自修考單字：電腦念單字，考完對答案</small></span></a>
+        <a id="sheetLink" class="tz-tool" href="teacher.html"><i data-ic="list"></i><span><b>用自己的試算表</b><small>放自己的句子、檢查試算表、產生小考連結</small></span></a>
+      </div>
+    </section>
+
+    <!-- 4. 說明 -->
+    <section class="card step">
+      <h2><span class="step-no">4</span>簡單說明</h2>
+      <ul>
+        <li><b>今日英語練習</b>：每天依課文順序排 3 個句子（句子長就少排），先學這幾句裡的單字（約 5 個），再開口念句子，大約 10 分鐘。今天沒念完的句子，明天會先排回來。一課練完不會自動換課，學生可以從頭再練一輪或自己換課。</li>
+        <li>「已練習」是指學生有開口念（或在不能用語音辨識時自己確認念過），<b>不代表已經學會</b>。</li>
+        <li>學生的進度存在<b>學生自己的手機或平板</b>（瀏覽器裡），換手機、清除瀏覽資料或用私密瀏覽就不會留下來。</li>
+        <li>舊的作業連結照常可以用；每日練習連結只是多一個選擇。</li>
+      </ul>
+    </section>
+
+    <p class="back"><a id="homeLink" href="./">← 回到學生練習頁面</a></p>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="sheet.js"></script>
+  <script src="icons.js"></script>
+  <script src="words.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="teacher-zone.js"></script>
+</body>
+</html>
