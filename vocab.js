@@ -758,6 +758,12 @@
     }
   }
 
+  // 今日複習完的「去打魔王」：題目是選課畫面選的範圍，不是剛複習的字，按鈕上寫清楚
+  function bossLabel(review) {
+    if (!review) return '去打魔王！';
+    var scope = state.sel[0] === ALL ? '整冊' : state.sel.slice().sort(naturalSort).map(lessonLabel).join('、');
+    return '用「' + scope + '」的單字去打魔王';
+  }
   // 一組做完：這一組的結果
   function groupResult() {
     hush();
@@ -776,7 +782,8 @@
       ? '<h2 class="win">' + ic('trophy') + ' ' + (run.review ? '今日複習完成！' : '這次的單字都學完了！') + '</h2>'
       : '<h2 class="win">' + ic('party') + ' 第 ' + (run.gi + 1) + ' 組完成！</h2>';
     var actions = last
-      ? '<a class="big-btn boss-btn" id="toBoss" href="' + esc(battleUrl()) + '">' + ic('sword') + ' 去打魔王！</a>' +
+      ? '<a class="big-btn boss-btn" id="toBoss" href="' + esc(battleUrl()) + '">' + ic('sword') + ' ' + bossLabel(run.review) + '</a>' +
+        (run.review ? '<p class="boss-scope">今日複習是從整冊挑的字；對戰用的是選課畫面選的範圍。</p>' : '') +
         '<button type="button" class="big-btn ghost" id="again">' + ic('repeat') + ' 再學一次</button>' +
         '<button type="button" class="big-btn ghost" id="toSetup">' + ic('books') + ' 回選課</button>'
       : '<button type="button" class="big-btn" id="nextGroup">' + ic('next') + ' 下一組（第 ' + (run.gi + 2) + ' / ' + run.groups.length + ' 組）</button>' +
