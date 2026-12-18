@@ -156,6 +156,7 @@
 - 開關：`WordKit.mountClassToggle(host)` 放一個 `#classToggle`（朗讀頁頁尾 `#classToggleHost`、對戰和單字練習選課畫面最下面）。開啟時 `confirmBox`（頁面內的 `#cmDialog`，**不用 alert／confirm**，Esc、點背景可關）顯示「這台裝置要切換成課堂模式嗎？課堂模式適合教室大螢幕：不記錄個人熟練度，紀錄是本班共用的。」確定後寫入 `classMode.v1='1'`，拿掉網址的 `class` 參數再重新載入。關閉：右下角 `#classBadge`（現在是按鈕）或開著的 `#classToggle` → 確認框「關閉課堂模式」→ 刪掉設定、拿掉網址 `class` 再重新載入。對戰／練習中（`in-battle`、`in-practice`）標籤 `pointer-events: none`。切換**只動 `classMode.v1`**，個人紀錄和 `class.v1` 都不能清。
 - 三個頁面都會 `WordKit.showClassBadge()`（右下角 `.class-badge`，對戰／練習中移到上方中間；樣式在 `style.css`）。
 - 不累積熟練度：`Stars.add` 在課堂模式直接不寫入。單字練習的選課畫面不顯示星星和今日複習，改顯示 `#classNote`。
+- 朗讀頁（朗讀、分段跟讀、句子重組）在課堂模式**不讀也不寫**個人紀錄：`app.js` 的 `CLASS_MODE`（＝`WordKit.CLASS_MODE`）時 `loadStore()` 回空的、`loadStars` 回 `{}`，`saveRecord` 不寫 `enReadingPractice.v2`、`stars.v1`；分數和星星只留在這次的畫面。設定（`settings.v1`）照常存。
 - 紀錄另外存在 `enReadingPractice.class.v1`＝`{ battle: { best: {...} }, match: { best: {...} }, hidden: {...} }`，key 格式和個人紀錄相同，畫面顯示「本班紀錄」。隱藏魔王的解鎖、徽章、新角色存在 `hidden`（格式同 `enReadingPractice.battle.hidden.v1`），和個人的分開。寫入前先 `WordKit.classStore()` 重新讀，避免蓋掉另一頁寫的。
 - 網址 `class=1` 開的課堂模式，連結要帶著 `class=1`（用開關開的不用帶，`link` 只在 `CLASS_FROM_URL` 時加）：一律用 `WordKit.link(url)` 包起來（朗讀頁的 `#battleLink`、`#vocabLink`，對戰頁的返回和 `#vocabLink`，單字練習的返回、`#battleLink`、「去打魔王！」）。朗讀頁 `setUrl` 只改 tab／lesson，所以 class 會保留。
 

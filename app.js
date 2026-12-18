@@ -24,6 +24,10 @@
 
   function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v || d; } catch (e) { return d; } }
   function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 私密模式等情況存不了就算了 */ } }
+  // 課堂模式（教室大螢幕、共用裝置）：朗讀分數和分段跟讀、句子重組的星星都只放在這次打開的頁面裡，
+  // 不讀、也不寫這台裝置的個人紀錄（enReadingPractice.v2、stars.v1）。設定（語速、冊別…）照常保存。
+  var CLASS_MODE = !!(window.WordKit && WordKit.CLASS_MODE);
+  function saveRecord(k, v) { if (!CLASS_MODE) saveJSON(k, v); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -34,6 +38,7 @@
 
   // 讀取進度；第一次使用新版時，把舊版進度搬成「預設試算表的七上」
   function loadStore() {
+    if (CLASS_MODE) return { best: {} };
     var store = loadJSON(STORE_KEY, null);
     if (store && store.best) return store;
     store = { best: {} };
@@ -48,7 +53,7 @@
   }
 
   function loadStars() {
-    var s = loadJSON(STARS_KEY, {});
+    var s = CLASS_MODE ? {} : loadJSON(STARS_KEY, {});
     if (!s || typeof s !== 'object') s = {};
     MODES.forEach(function (m) { if (m.id !== 'read' && (!s[m.id] || typeof s[m.id] !== 'object')) s[m.id] = {}; });
     return s;
@@ -97,7 +102,7 @@
   function setStar(m, r) {
     if (!state.stars[m]) state.stars[m] = {};
     state.stars[m][progKey(r)] = 1;
-    saveJSON(STARS_KEY, state.stars);
+    saveRecord(STARS_KEY, state.stars);
   }
   // 目前模式下，這一句算不算完成（朗讀看分數，其他模式看星星）
   function isDone(r) { return mode() === 'read' ? isPassed(r) : hasStar(mode(), r); }
@@ -447,7 +452,7 @@
     var prev = bestOf(card.row);
     if (prev === null || res.percent > prev) {
       state.store.best[k] = res.percent;
-      saveJSON(STORE_KEY, state.store);
+      saveRecord(STORE_KEY, state.store);
     }
     updateBadge(card);
     updateProgress();
