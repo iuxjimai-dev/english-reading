@@ -233,7 +233,8 @@
   }
   function battleUrl() { return pageUrl('battle.html', true); }
   // 回朗讀頁的網址：帶回冊別和課次，避免學生回去時被換到最新一課。
-  // 課次：從朗讀頁帶來的「出發課」優先（還是同一冊時）；沒有就用目前選的第一課；選「全部」就不帶。
+  // 課次：畫面上選的是哪一課就回哪一課（和標題「八上 L5」一致）；選多課時，出發課在裡面就回出發課，
+  // 否則回選的第一課；選「全部」時回出發課（同一冊時），沒有出發課就只帶冊別。
   // 會考單字本沒有課文：有出發的冊課就回那裡，否則只回首頁（朗讀頁照「上次的冊別、最新一課」的規則）。
   function indexUrl() {
     var u = new URL('index.html', location.href);
@@ -242,8 +243,10 @@
       var name = state.book.name, o = state.origin, lesson = '';
       if (K.isExamBook(name)) {
         if (o) { name = o.book; lesson = o.lesson; } else name = '';
+      } else if (state.sel[0] !== ALL) {
+        var sel = state.sel.slice().sort(naturalSort);
+        lesson = o && o.book === name && sel.indexOf(o.lesson) >= 0 ? o.lesson : sel[0];
       } else if (o && o.book === name) lesson = o.lesson;
-      else if (state.sel[0] !== ALL) lesson = state.sel.slice().sort(naturalSort)[0];
       if (name) u.searchParams.set('tab', name);
       if (name && lesson) u.searchParams.set('lesson', lesson);
     }

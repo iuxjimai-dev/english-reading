@@ -79,7 +79,14 @@ const fmt = p => JSON.stringify(p);
       check(await page.isHidden(notice), '範圍都找得到：不顯示提示');
       await page.click('.chip-l[data-lesson="L3"]');   // 加選 L3：仍回到出發的 L2
       p = qp(await page.getAttribute('#backLink', 'href'));
-      check(p.lesson === 'L2', '加選其他課：仍回出發的 L2：' + fmt(p));
+      check(p.lesson === 'L2', '加選其他課（出發課還在裡面）：仍回出發的 L2：' + fmt(p));
+      await page.click('.chip-l[data-lesson="L2"]');   // 取消 L2：只剩 L3（標題是 L3）→ 回 L3
+      p = qp(await page.getAttribute('#backLink', 'href'));
+      check(p.lesson === 'L3' && (await page.textContent('#where')).includes('L3'), '改成只選 L3：回 L3（和標題一致）：' + fmt(p));
+      if (pg === 'vocab') check(qp(await page.getAttribute('#battleLink', 'href')).lesson === 'L3', '只選 L3 時，去單字對戰也帶 L3（對戰返回同樣回 L3）');
+      await page.click('.chip-l[data-lesson="L1"]');   // L1＋L3，出發課不在裡面 → 回第一課 L1
+      p = qp(await page.getAttribute('#backLink', 'href'));
+      check(p.lesson === 'L1', '選 L1＋L3（沒有出發課）：回第一課 L1：' + fmt(p));
       await page.click('.chip-l[data-lesson="__all__"]');
       p = qp(await page.getAttribute('#backLink', 'href'));
       check(p.tab === '七上' && p.lesson === 'L2', '改選全部：仍回出發的 L2：' + fmt(p));
