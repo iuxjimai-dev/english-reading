@@ -389,7 +389,7 @@ async function drive(page, wrong = []) {
       await page.click(`#examNav [data-go="${scr}"]`);
       const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(ov <= 0, `${vp.width}×${vp.height} ${scr}：沒有橫向捲動（${ov}）`);
-      if (scr === 'home' || scr === 'list') await page.screenshot({ path: `ex-${scr}-${vp.width}.png`, fullPage: false });
+      if (scr === 'home' || scr === 'list') await page.screenshot({ path: (process.env.OUT || ".") + `/ex-${scr}-${vp.width}.png`, fullPage: false });
     }
     await page.click('#examNav [data-go="home"]');
     await page.click('#methodSeg [data-v="quiz"]');
@@ -397,7 +397,7 @@ async function drive(page, wrong = []) {
     await page.waitForSelector('#qOpts');
     const box = await page.evaluate(() => { const b = document.querySelector('#qOpts .opt:last-child').getBoundingClientRect(); return { bottom: b.bottom, h: innerHeight, sy: scrollY }; });
     check(box.bottom <= box.h && box.sy === 0, `${vp.width}×${vp.height} 小測驗：選項在畫面內`);
-    await page.screenshot({ path: `ex-quiz-${vp.width}.png` });
+    await page.screenshot({ path: (process.env.OUT || ".") + `/ex-quiz-${vp.width}.png` });
     await page.click('#quitBtn');
   }
   await page.setViewportSize({ width: 412, height: 800 });
