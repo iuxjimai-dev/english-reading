@@ -172,6 +172,7 @@
 - `?sheet=`：試算表 ID 或完整網址；沒帶就用 `CONFIG.SHEET_ID`。看不懂的值顯示錯誤，不會改讀預設試算表。
 - `?tab=`：冊別。有帶時以網址為準；找不到這一冊（或沒有句子）就顯示錯誤提示框和可選的冊別，**不會改讀第一個分頁**。沒帶時依序用：學生上次選的冊別 → `CONFIG.DEFAULT_TAB` → 第一個有句子的冊別。
 - `?lesson=`：課次，只在第一次打開時使用；沒有就打開最後一課。
+- **作業連結收起入口**：網址的 `lesson` 找得到時（`selectTab` 裡），`collapseHub(true)` 把 `#hub` 藏起來、顯示 `#hubShow`「回首頁：顯示全部練習」（`aria-expanded`），讓學生一打開就看到句子（360×640、412×800 第一張句子卡在第一個畫面）；按下去 `collapseHub(false)` 並捲回最上面。沒帶課次、課次找不到時不收起（首頁照舊）。從單字練習、對戰按「朗讀練習」回來（會帶課次）也會收起。
 - 切換冊別或課次時，用 `history.replaceState` 更新 `tab`、`lesson`，保留 `sheet`。
 - `openExternalBrowser=1`：LINE 內建瀏覽器的轉址（`index.html`、`teacher.html`、`battle.html` 的 `<head>` 裡都有）。
 

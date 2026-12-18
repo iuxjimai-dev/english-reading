@@ -698,6 +698,15 @@
 
   function naturalSort(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
 
+  // 作業連結（網址有指定、而且找得到的課次）：收起首頁入口區，讓學生一打開就看到句子；#hubShow 可以再打開
+  function collapseHub(on) {
+    var hub = document.getElementById('hub'), btn = document.getElementById('hubShow');
+    if (!hub || !btn) return;
+    hub.hidden = !!on;
+    btn.hidden = !on;
+    btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+  }
+
   // 切換冊別；wantLesson 是網址指定的課次（只在第一次打開時使用）
   function selectTab(tab, updateUrl, wantLesson) {
     stopAll();
@@ -717,7 +726,8 @@
     if (wantLesson) {
       var w = String(wantLesson).trim().toLowerCase();
       lesson = state.lessons.filter(function (l) { return l.toLowerCase() === w; })[0] || null;
-      if (!lesson) notice('🔍「' + esc(bookLabel(tab.name)) + '」裡找不到「' + esc(wantLesson) + '」這一課，先顯示最新的一課。', { id: 'lesson' });
+      if (lesson) collapseHub(true);
+      else notice('🔍「' + esc(bookLabel(tab.name)) + '」裡找不到「' + esc(wantLesson) + '」這一課，先顯示最新的一課。', { id: 'lesson' });
     }
     renderBooks();
     selectLesson(lesson || state.lessons[state.lessons.length - 1], !!updateUrl);
@@ -782,6 +792,8 @@
   }
 
   function bindUI() {
+    var hubShow = document.getElementById('hubShow');
+    if (hubShow) hubShow.addEventListener('click', function () { collapseHub(false); window.scrollTo(0, 0); });
     $('#toggleZh').addEventListener('click', function () {
       state.settings.hideZh = !state.settings.hideZh;
       $all('.zh.peek').forEach(function (z) { z.classList.remove('peek'); });

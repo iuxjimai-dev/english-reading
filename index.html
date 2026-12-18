@@ -36,7 +36,7 @@
     <h1><span id="siteName">英文朗讀練習</span><span id="where" class="where"></span></h1>
     <p class="sub" id="subTitle">Read it aloud! 聽、念、錄，一句一句練</p>
     <div id="books" class="books" role="group" aria-label="冊別" hidden></div>
-    <div class="hub">
+    <div class="hub" id="hub">
       <section class="hub-group hub-daily" aria-label="每天練">
         <h2 class="hub-title">每天練<span class="hub-note">課本句子和單字</span></h2>
         <div class="hub-btns">
@@ -66,6 +66,8 @@
         </div>
       </section>
     </div>
+    <!-- 老師的作業連結（網址有指定課次）打開時，上面的入口區會收起來、直接看到句子；按這個再打開 -->
+    <button type="button" id="hubShow" class="hub-show" aria-controls="hub" aria-expanded="false" hidden>回首頁：顯示全部練習</button>
   </header>
 
   <nav class="sticky" id="readStart" aria-label="課次">
