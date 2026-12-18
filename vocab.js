@@ -189,6 +189,23 @@
     showNotice(ic('cards') + ' ' + reason + '<br>先用內建的 10 個範例單字練習。');
   }
   function showNotice(html) { var n = $('#vocabNotice'); n.innerHTML = html; n.hidden = false; }
+  // 網址指定的冊別、課次找不到：明確告訴學生，不默默換成別的範圍（選課畫面不會自動開始）
+  function checkWanted(want) {
+    if (state.usingSample || !state.book) return;
+    var asked = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var where = '「' + esc(bookLabel(state.book.name)) + '」', msg = [];
+    if (want && state.book.name !== want) {
+      msg.push('找不到「' + esc(want) + '」這一冊，先打開' + where + '。');
+      if (asked.length) msg.push('請在下面重新選課。');
+    } else {
+      var bad = asked.filter(function (l) { return state.sel.indexOf(l) < 0; });
+      if (bad.length) {
+        msg.push('在' + where + '找不到' + bad.map(function (l) { return '「' + esc(lessonLabel(l)) + '」'; }).join('、') + '。');
+        msg.push(state.sel[0] !== ALL ? '已經先選好找得到的課次。' : '目前選的是「全部」，請在下面重新選課。');
+      }
+    }
+    if (msg.length) showNotice(ic('warn') + ' ' + msg.join('<br>'));
+  }
   function bookLabel(name) { return K.bookLabel(name, state.versions); }
 
   /* ================= 選課畫面 ================= */
@@ -976,6 +993,7 @@
     if (wantLesson.length) state.sel = wantLesson;
     renderSetup();
     show('setup');
+    checkWanted(want);
   }
   // 舊版 Chrome（84 以前）flex 版面不支援 gap：加上 no-flexgap，讓 CSS 改用 margin
   function detectFlexGap() {
