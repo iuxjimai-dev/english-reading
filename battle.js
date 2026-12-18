@@ -34,6 +34,8 @@
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   var params = new URLSearchParams(location.search);
+  // 從首頁進來（from=home）：返回鍵回首頁（index.html 加 home=1，不收起入口）；沒有 from 時照原本回朗讀頁
+  var fromHome = params.get('from') === 'home';
   var rawSheet = params.get('sheet');
   var sheetId = rawSheet ? SheetLoader.extractSheetId(rawSheet) : CONFIG.SHEET_ID;
   var bset = Object.assign({ hero: 'knight', sound: true, easy: false, mustOnly: false, compact: false, lastBook: {} }, loadJSON(BSET_KEY, {}));
@@ -579,6 +581,7 @@
       if (name) u.searchParams.set('tab', name);
       if (name && lesson) u.searchParams.set('lesson', lesson);
     }
+    if (fromHome) u.searchParams.set('home', '1');
     return WordKit.link(u.pathname.split('/').pop() + u.search);
   }
   // 「單字練習」入口：帶著同一份試算表、冊別、課次過去
@@ -589,6 +592,7 @@
       u.searchParams.set('tab', state.book.name);
       if (state.sel[0] !== ALL && !isSpecial()) u.searchParams.set('lesson', state.sel.join(','));
     }
+    if (fromHome) u.searchParams.set('from', 'home');   // 從首頁來的，去單字練習後返回也回首頁
     return WordKit.link(u.pathname.split('/').pop() + u.search);
   }
 
@@ -655,6 +659,7 @@
     renderBadges();
     updateTitle(bookLabel(state.book.name) + ' ' + selLabel());
     $('#backLink').href = backUrl();
+    if (fromHome) { $('#backLink').setAttribute('aria-label', '回首頁'); var bl = $('#backLink .lbl'); if (bl) bl.innerHTML = '&nbsp;首頁'; }
     $('#vocabLink').href = vocabUrl();
     $('#examLink').href = WordKit.link('exam.html' + (rawSheet ? '?sheet=' + encodeURIComponent(state.sheetId) : ''));
   }

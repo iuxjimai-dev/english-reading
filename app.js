@@ -65,6 +65,12 @@
   var DC = window.DailyCore || null;
   var wantDaily = params.get('daily') === '1';
   var wantDailyRead = wantDaily && params.get('step') === 'read';
+  // 從首頁進單字練習、對戰，按返回回來時帶 home=1：留在首頁（不收起入口），冊別、課次照帶回來的。
+  // 用過就從網址拿掉，學生重新整理、把網址傳出去時還是原本的樣子。
+  var wantHome = params.get('home') === '1';
+  if (wantHome) {
+    try { var hu = new URL(location.href); hu.searchParams.delete('home'); history.replaceState(null, '', hu.pathname + hu.search + hu.hash); } catch (e) {}
+  }
   var sheetId = rawSheet ? SheetLoader.extractSheetId(rawSheet) : CONFIG.SHEET_ID;
 
   var state = {
@@ -688,12 +694,16 @@
     if (state.current && !state.usingSample) q.push('lesson=' + encodeURIComponent(state.current));
     var qs = q.length ? '?' + q.join('&') : '';
     var link = window.WordKit ? WordKit.link : function (u) { return u; };   // 課堂模式（?class=1）要帶過去
-    if (a) a.href = link('battle.html' + qs);
+    // 從首頁進去的單字練習、對戰：加 from=home，按返回回到首頁（不是整課朗讀）。
+    // 首頁入口收起時（作業連結）不加，維持原本「回朗讀頁」的規則。
+    var hubEl = document.getElementById('hub');
+    var fq = hubEl && !hubEl.hidden ? (qs ? qs + '&' : '?') + 'from=home' : qs;
+    if (a) a.href = link('battle.html' + fq);
     var v = document.getElementById('vocabLink');
-    if (v) v.href = link('vocab.html' + qs);
+    if (v) v.href = link('vocab.html' + fq);
     // 課本複習：單字練習的「今日複習」（從整冊挑比較不熟的字）
     var rv = document.getElementById('reviewLink');
-    if (rv) rv.href = link('vocab.html' + (qs ? qs + '&' : '?') + 'review=1');
+    if (rv) rv.href = link('vocab.html' + (fq ? fq + '&' : '?') + 'review=1');
     var ex = document.getElementById('examLink');
     if (ex) ex.href = link('exam.html' + (rawSheet && state.sheetId ? '?sheet=' + encodeURIComponent(state.sheetId) : ''));
     // 單字小考：只帶試算表（它自己的 class 參數是班級，不能加課堂模式的 class=1）
@@ -735,6 +745,7 @@
     hub.hidden = !!on;
     btn.hidden = !on;
     btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+    updateBattleLink();   // 入口連結的 from=home 跟著首頁是否顯示
   }
 
   // 切換冊別；wantLesson 是網址指定的課次（只在第一次打開時使用）
@@ -757,13 +768,13 @@
       var w = String(wantLesson).trim().toLowerCase();
       lesson = state.lessons.filter(function (l) { return l.toLowerCase() === w; })[0] || null;
       // 每日練習的連結（daily=1）留在首頁、顯示今日練習；一般作業連結收起入口、直接看句子
-      if (lesson) { if (!wantDaily) collapseHub(true); }
+      if (lesson) { if (!wantDaily && !wantHome) collapseHub(true); }
       else notice('🔍「' + esc(bookLabel(tab.name)) + '」裡找不到「' + esc(wantLesson) + '」這一課，先顯示最新的一課。', { id: 'lesson' });
     }
     renderBooks();
     selectLesson(lesson || state.lessons[state.lessons.length - 1], !!updateUrl);
     if (wantDailyRead && lesson && dailyOn()) enterDailyRead(false);
-    wantDaily = wantDailyRead = false;   // 只在第一次打開時使用
+    wantDaily = wantDailyRead = wantHome = false;   // 只在第一次打開時使用
   }
 
   function bookButtons() {

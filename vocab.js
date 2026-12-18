@@ -29,6 +29,8 @@
   function fmtSec(ms) { return (Math.round(ms / 100) / 10).toFixed(1) + ' 秒'; }
 
   var params = new URLSearchParams(location.search);
+  // 從首頁進來（from=home）：返回鍵回首頁（index.html 加 home=1，不收起入口）；沒有 from 時照原本回朗讀頁
+  var fromHome = params.get('from') === 'home';
   var rawSheet = params.get('sheet');
   var sheetId = rawSheet ? SheetLoader.extractSheetId(rawSheet) : CONFIG.SHEET_ID;
   var vset = Object.assign({ mustOnly: false, zhFirst: false, sound: true, lastBook: {} }, loadJSON(VSET_KEY, {}));
@@ -231,6 +233,7 @@
       u.searchParams.set('tab', state.book.name);
       if (withLessons && state.sel[0] !== ALL) u.searchParams.set('lesson', state.sel.slice().sort(naturalSort).join(','));
     }
+    if (fromHome) u.searchParams.set('from', 'home');   // 從首頁來的，去對戰後返回也回首頁
     return K.link(u.pathname.split('/').pop() + u.search);
   }
   function battleUrl() { return pageUrl('battle.html', true); }
@@ -252,6 +255,7 @@
       if (name) u.searchParams.set('tab', name);
       if (name && lesson) u.searchParams.set('lesson', lesson);
     }
+    if (fromHome) u.searchParams.set('home', '1');
     return K.link(u.pathname.split('/').pop() + u.search);
   }
 
@@ -306,6 +310,7 @@
     $('#classNote').hidden = !CLASS_MODE;
     updateTitle(bookLabel(state.book.name) + ' ' + selLabel());
     $('#backLink').href = indexUrl();
+    backLabel(fromHome);
     $('#battleLink').href = battleUrl();
     $('#examLink').href = K.link('exam.html' + (rawSheet ? '?sheet=' + encodeURIComponent(state.sheetId) : ''));
   }
@@ -781,6 +786,13 @@
    * 首頁的「今日英語練習」帶來：今天句子裡的單字用學習模式練一次（必背字的拼字只做第 1 步），
    * 練完接著回朗讀頁念句子。規則和紀錄在 daily-core.js（enReadingPractice.daily.v1）；課堂模式、範例單字不用。 */
   var memLS = { getItem: function () { return null; }, setItem: function () { throw new Error('no storage'); } };
+  // 返回鍵的字：回首頁或回朗讀練習（看從哪裡來）
+  function backLabel(home) {
+    var b = $('#backLink'), l = b && b.querySelector('.lbl');
+    if (!b) return;
+    b.setAttribute('aria-label', home ? '回首頁' : '回朗讀練習');
+    if (l) l.innerHTML = '&nbsp;' + (home ? '首頁' : '朗讀練習');
+  }
   function dailyLS() { try { return window.localStorage || memLS; } catch (e) { return memLS; } }
   function dailyToday() { return window.__DAILY_TODAY || DC.ymd(new Date()); }
   function dailyIndexUrl(step) {
@@ -811,6 +823,7 @@
     if (!DC.save(dailyLS(), store)) d.saveFail = true;
     updateTitle(bookLabel(book.name) + ' ' + lesson);
     $('#backLink').href = dailyIndexUrl();
+    backLabel(true);
     var skip = $('#dailySkip');
     if (skip) skip.href = dailyIndexUrl('read');
     showDailyGate();
