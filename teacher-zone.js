@@ -24,7 +24,7 @@
 
   // 學生網址：朗讀作業＝?tab=&lesson=（打開直接看整課句子）；每日練習再加 daily=1
   function studentUrl() {
-    var u = new URL('index.html', siteDir());
+    var u = new URL('./', siteDir());   // 和 teacher.js 的學生網址同樣格式
     if (!isDefault) u.searchParams.set('sheet', sheetId);
     u.searchParams.set('tab', $('#tzBook').value);
     u.searchParams.set('lesson', $('#tzLesson').value);

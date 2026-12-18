@@ -309,9 +309,12 @@ async function playWords(page, stopAfter) {
     await page.waitForSelector('#linkForm:not([hidden])');
     const books = await page.$$eval('#tzBook option', o => o.map(x => x.value));
     check(books.join() === '七上,八上', '冊別選單：' + books.join());
+    { const ip = await ctx.newPage(); await ip.goto(B + base); await ip.waitForSelector('#list .card');
+      const tl = await ip.getAttribute('#teacherLink', 'href'); await ip.goto(B + tl); await ip.waitForSelector('#linkForm:not([hidden])');
+      check(await ip.inputValue('#tzBook') === '八上' && await ip.inputValue('#tzLesson') === 'L6', '從首頁（八上 L6）進教師專區：預先選好八上 第 6 課'); await ip.close(); }
     await page.selectOption('#tzBook', '八上'); await page.selectOption('#tzLesson', 'L6');
     let u = new URL(await page.inputValue('#tzUrl'));
-    check(u.pathname.endsWith('/index.html') && u.searchParams.get('sheet') === SID && u.searchParams.get('tab') === '八上' && u.searchParams.get('lesson') === 'L6' && !u.searchParams.has('daily'), '朗讀作業連結（和以前一樣）：' + u.search);
+    check(u.pathname.endsWith('/') && u.searchParams.get('sheet') === SID && u.searchParams.get('tab') === '八上' && u.searchParams.get('lesson') === 'L6' && !u.searchParams.has('daily'), '朗讀作業連結（和以前一樣）：' + u.search);
     await page.check('input[name="tzType"][value="daily"]');
     u = new URL(await page.inputValue('#tzUrl'));
     check(u.searchParams.get('daily') === '1' && u.searchParams.get('lesson') === 'L6', '每日練習連結加 daily=1：' + u.search);

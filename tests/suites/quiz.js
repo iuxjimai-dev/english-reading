@@ -288,7 +288,7 @@ async function runAll(page) {
     console.log('   battleLink', await page.$eval('#battleLink', a => a.getAttribute('href')));
     // 階段 2a：單字小考入口從首頁搬到教師專區（首頁頁尾 #teacherLink → teacher-zone.html）
     const tz = await page.$eval('#teacherLink', a => a.getAttribute('href'));
-    check(tz === 'teacher-zone.html?sheet=' + SID, '首頁頁尾的教師專區連結：' + tz);
+    check(tz.startsWith('teacher-zone.html?sheet=' + SID), '首頁頁尾的教師專區連結（帶著試算表、冊別、課次）：' + tz);
     await page.screenshot({ path: SP + '/qz-index.png' });
     await page.goto(B + tz);
     await page.waitForSelector('#quizLink');

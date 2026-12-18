@@ -702,6 +702,9 @@
     // 答單字打怪：帶試算表、冊別、課次（打怪本身看得懂 tab、lesson；直接打開打怪時照它原本的預設）
     var mo = document.getElementById('monsterLink');
     if (mo) mo.href = 'monster/' + qs;
+    // 教師專區：帶著目前的試算表、冊別、課次（產生連結時預先選好）
+    var tl = document.getElementById('teacherLink');
+    if (tl) tl.href = 'teacher-zone.html' + qs;
   }
 
   function selectLesson(lesson, updateUrl) {
