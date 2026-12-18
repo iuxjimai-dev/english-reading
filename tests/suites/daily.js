@@ -198,6 +198,24 @@ async function playWords(page, stopAfter) {
     await page.waitForSelector('#list .card .daily-line');
     const nums = await page.$$eval('#list .card .num', x => x.map(e => e.textContent));
     check(nums.join() === '第 4 句,第 5 句,第 6 句', '隔天接著念第 4～6 句：' + nums.join());
+    const c4 = await page.$('#list .card');
+    await page.evaluate(t => window.__srNext.push(t), await c4.$eval('.en', e => e.textContent));
+    await (await c4.$('.btn-speak')).click();
+    await page.waitForFunction(() => document.querySelectorAll('.daily-line.done').length === 1, null, { timeout: 5000 });
+    { const e = await page.textContent('#dailyEnd'); check(e.includes('還有 2 句') && !e.includes('念完了'), '隔天只念了 1 句：最下面顯示還有 2 句'); }
+    await page.close();
+    page = await go(ctx, base + '&daily=1', '2026-12-02');
+    await waitCard(page);
+    check(/句子\s*1\s*\/\s*3/.test(await cardText(page)) && /繼續練習/.test(await cardText(page)), '同一天中途離開再打開：保留 1/3，顯示繼續練習');
+    await page.close();
+    page = await go(ctx, base + '&daily=1', '2026-12-04');   // 中間隔一天沒開
+    await waitCard(page);
+    await page.click('#dailyReadAlt');
+    await page.waitForSelector('#list .card .daily-line');
+    const nums3 = await page.$$eval('#list .card .num', x => x.map(e => e.textContent));
+    check(nums3[0] === '第 5 句' && nums3[1] === '第 6 句' && nums3.length === 3, '再過兩天：沒念完的第 5、6 句先排回來，再接新的句子：' + nums3.join());
+    check((await store(page)).lessons[SID + '|八上|L6'].sdone.L6_4 === '2026-12-02', '念過的第 4 句記在 sdone，不會再排');
+    check(page.errs.length === 0, '沒有程式錯誤 ' + page.errs.join(' / '));
     await page.close(); await ctx.close(); }
 
   console.log('\n## 3. 先念句子、單字沒練不算完成、中途離開再回來');
@@ -208,11 +226,14 @@ async function playWords(page, stopAfter) {
     await page.waitForSelector('#list .card .daily-line');
     check((await page.$$eval('.daily-self:not([hidden])', x => x.length)) === 3, '沒有語音辨識：每句都有「我已經念過了」');
     for (const b of await page.$$('.daily-self')) await b.click();
-    check((await page.textContent('#dailyEnd')).includes('還有 5 個單字'), '句子念完、單字沒練：誠實顯示還有 5 個單字');
+    { const e = await page.textContent('#dailyEnd');
+      check(e.includes('今天的句子念完了') && e.includes('還有 5 個單字') && e.includes('想練再練') && !e.includes('今天練完了'), '句子念完、單字沒練：正向回饋＋誠實顯示還有 5 個單字（不寫今天練完了）：' + e.replace(/\s+/g, ' ')); }
+    await page.screenshot({ path: path.join(OUT, 'daily-end-sents-done.png'), fullPage: true });
     await page.click('#dailyHome');
     await waitCard(page);
     const t = await cardText(page);
-    check(/單字\s*0\s*\/\s*5/.test(t) && /句子\s*3\s*\/\s*3/.test(t) && t.includes('繼續練單字') && !t.includes('今天練完了'), '首頁：句子 3/3、單字 0/5，不算今天練完（' + t + '）');
+    check(/單字\s*0\s*\/\s*5/.test(t) && /句子\s*3\s*\/\s*3/.test(t) && t.includes('今天的句子念完了') && t.includes('練剩下的單字') && t.includes('想練再練') && !t.includes('今天練完了'), '首頁：句子 3/3、單字 0/5，句子念完的正向回饋，不算今天練完（' + t + '）');
+    await page.screenshot({ path: path.join(OUT, 'daily-home-sents-done.png') });
     await Promise.all([page.waitForURL(/vocab\.html/), page.click('#dailyGo')]);
     const r = await playWords(page, 2);
     check(r === 'stopped', '練到一半（答對 2 題）');
@@ -220,7 +241,22 @@ async function playWords(page, stopAfter) {
     await waitCard(page);
     const t3 = await cardText(page);
     // 選擇題答對 2 題：不用拼字的字答對就算練過；必背字要拼完才算，所以是 0～2 個（看抽到哪幾個字）
-    check(/繼續練單字/.test(t3) && /單字\s*[0-2]\s*\/\s*5/.test(t3), '離開後回首頁：只算真的練完的字（沒練的、跳過的不算）：' + t3);
+    check(/練剩下的單字/.test(t3) && /單字\s*[0-2]\s*\/\s*5/.test(t3), '離開後回首頁：只算真的練完的字（沒練的、跳過的不算）：' + t3);
+    await Promise.all([page.waitForURL(/vocab\.html/), page.click('#dailyGo')]);
+    await page.waitForSelector('.daily-gate');
+    const gate = await page.textContent('.daily-gate');
+    check(gate.includes('今天的句子已經念完了') && !gate.includes('今天練完了') && !(await page.$('#dailyRead')) && await page.isHidden('#dailySkip'), '再進單字練習：開始畫面說明句子已經念完、只剩單字，不再出現「先念句子」');
+    await page.screenshot({ path: path.join(OUT, 'daily-gate-after-read.png') });
+    check(await playWords(page) === 'done', '把剩下的單字練完');
+    { const g = await page.textContent('.group-result');
+      check(g.includes('今天練完了') && !await page.$('#toRead') && await page.isVisible('#toHome'), '先念句子、後練單字：結果顯示「今天練完了」，主按鈕回首頁，不再叫學生去念句子'); }
+    await page.screenshot({ path: path.join(OUT, 'daily-words-after-read.png') });
+    await Promise.all([page.waitForURL(/index\.html/), page.click('#toHome')]);
+    await waitCard(page);
+    const t4 = await cardText(page);
+    check(t4.includes('今天練完了') && /單字\s*5\s*\/\s*5/.test(t4) && /句子\s*3\s*\/\s*3/.test(t4), '回首頁：今天練完了（' + t4 + '）');
+    { const vp = await ctx.newPage(); await vp.goto(B + 'vocab.html?sheet=' + SID + '&tab=八上&lesson=L6&daily=1'); await vp.waitForSelector('.daily-gate');
+      check((await vp.textContent('.daily-gate')).includes('今天練完了') && !await vp.$('#toRead'), '今天都練完後再打開單字的今日練習：顯示今天練完了'); await vp.close(); }
     check(page.errs.length === 0, '沒有程式錯誤 ' + page.errs.join(' / '));
     await ctx.close(); }
 
@@ -336,6 +372,58 @@ async function playWords(page, stopAfter) {
     const page = await go(ctx, 'teacher-zone.html?class=1');
     await page.waitForSelector('#tzClassState b');
     check((await page.textContent('#tzClassState')).includes('課堂模式（開）') && await page.isVisible('#classBadge'), '網址 class=1：教師專區顯示課堂模式開著、右下角有標籤可以關');
+    await ctx.close(); }
+
+  console.log('\n## 8. 每日練習不影響其他紀錄（會考單字本、個人紀錄、課堂模式）');
+  { const other = {
+      'enReadingPractice.exam.v1': JSON.stringify({ v: 1, cur: 's1', students: { s1: { name: '小明', w: { 'apple|n.': { b: 2, due: '2026-12-02' } }, days: { '2026-11-30': { done: 1 } }, stats: {} } } }),
+      'enReadingPractice.exam.device.v1': '{"a2hs":1}',
+      'enReadingPractice.quiz.v1': '{"TEST|八上|701":{"plan":{"items":[]},"date":"2026-11-30"}}',
+      'enReadingPractice.battle.v1': '{"best":{"TEST|八上|L6":{"ms":50000}}}',
+      'enReadingPractice.battle.hidden.v1': '{"books":{"TEST|八上":{"unlocked":{"L6":"2026-11-30"}}}}',
+      'enReadingPractice.class.v1': '{"battle":{"best":{"TEST|八上|L6":{"ms":40000}}}}',
+      'enReadingPractice.vocab.v1': '{"match":{"best":{"TEST|八上|L6":{"ms":30000}}}}',
+      'enReadingPractice.stars.v1': '{"chunk":{"TEST|八上|L6_1":1}}'
+    };
+    const ctx = await newCtx({ seed: Object.assign({ 'enReadingPractice.v2': '{"best":{"x":90}}' }, other) });
+    const page = await go(ctx, base + '&daily=1');
+    await waitCard(page);
+    await Promise.all([page.waitForURL(/vocab\.html/), page.click('#dailyGo')]);
+    check(await playWords(page) === 'done', '個人模式：單字練完');
+    await Promise.all([page.waitForURL(/index\.html/), page.click('#toRead')]);
+    await page.waitForSelector('#list .card .daily-line');
+    for (const c of await page.$$('#list .card')) {
+      const n = (await page.$$('.daily-line.done')).length + 1;
+      await page.evaluate(t => window.__srNext.push(t), await c.$eval('.en', e => e.textContent));
+      await (await c.$('.btn-speak')).click();
+      await page.waitForFunction(n => document.querySelectorAll('.daily-line.done').length >= n, n, { timeout: 5000 });
+    }
+    check((await page.textContent('#dailyEnd')).includes('今天練完了'), '個人模式：今天練完了');
+    const after = await page.evaluate(ks => ks.map(k => localStorage.getItem(k)), Object.keys(other));
+    const changed = Object.keys(other).filter((k, i) => after[i] !== other[k]);
+    check(changed.length === 0, '會考單字本、小考、對戰、隱藏魔王、本班紀錄、配對、分段星星都沒被動到' + (changed.length ? '：' + changed.join() : ''));
+    const v2 = JSON.parse(await page.evaluate(() => localStorage.getItem('enReadingPractice.v2')));
+    check(v2.best.x === 90 && Object.keys(v2.best).some(k => k.includes('|八上|L6_')), '朗讀進度（v2）：原本的保留，念的句子照原本規則記分數');
+    check(!!(await page.evaluate(() => localStorage.getItem('enReadingPractice.wordStars.v1'))), '單字星星照原本規則增加（只影響每日選字的排序）');
+    const exam = JSON.parse(await page.evaluate(() => localStorage.getItem('enReadingPractice.exam.v1')));
+    check(Object.keys(exam.students.s1.days).join() === '2026-11-30', '會考單字本沒有因為每日練習打卡或新增日子');
+    check(page.errs.length === 0, '沒有程式錯誤 ' + page.errs.join(' / '));
+    await ctx.close(); }
+  { const sc = SID + '|八上|L6';
+    const seed = JSON.stringify({ v: 1, lessons: { [sc]: { cur: 1, last: 'L6_1', round: 1, wseen: {}, sdone: { L6_1: '2026-11-30' }, plan: { date: '2026-11-30', round: 1, sents: ['L6_1'], words: [], wd: {}, sd: { L6_1: 'sr' } } } } });
+    const ctx = await newCtx({ seed: { [KEY]: seed } });
+    const page = await go(ctx, base + '&daily=1&class=1');
+    await waitCard(page);
+    await page.click('#dailyCard a[href="#readStart"]');
+    const c = await page.$('#list .card');
+    await page.evaluate(t => window.__srNext.push(t), await c.$eval('.en', e => e.textContent));
+    await (await c.$('.btn-speak')).click(); await page.waitForTimeout(600);
+    check(await page.evaluate(k => localStorage.getItem(k), KEY) === seed && !(await page.$('.daily-line')), '課堂模式念句子：學生原本的每日紀錄一個字都沒變，也不顯示每日標記');
+    await page.goto(B + 'vocab.html?sheet=' + SID + '&tab=八上&lesson=L6&daily=1&class=1');
+    await page.waitForSelector('#setup:not([hidden]), #practice:not([hidden])');
+    await page.waitForTimeout(300);
+    check(!(await page.$('.daily-gate')) && await page.evaluate(k => localStorage.getItem(k), KEY) === seed, '課堂模式打開每日單字連結：照一般單字練習，不讀不寫每日紀錄');
+    check(page.errs.length === 0, '沒有程式錯誤 ' + page.errs.join(' / '));
     await ctx.close(); }
 
   await browser.close();
