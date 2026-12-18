@@ -12,7 +12,29 @@
 
 - 一律用**繁體中文、台灣用語**回覆，就算老師打的是簡體字也一樣。
 - 說明操作時寫出點哪裡、選什麼，一步一步來；少用技術名詞。
-- 老師要求直接推送到 `main`，不用開分支或 PR。
+- 一般小修改：老師要求直接推送到 `main`，不用開分支或 PR。
+- **依《English-Hub-Final-Spec》分階段修改時（2026-12 起）**：每個階段在獨立的測試分支（例如 `claude/stage0-1-maintenance`）上做，每個修正一個 commit、可以單獨 `git revert`；**老師驗收同意後才合併到 `main`**，不自己合併、不部署、不改試算表、不搬資料。完成報告要寫基準 SHA、commit SHA、修改清單、測試結果（通過和失敗）、預覽方式、限制和回復方式。
+
+## 維護分工（重要）
+
+| 範圍 | 誰維護 | 規則 |
+|------|--------|------|
+| 主網站（`index.html`、`app.js`、`vocab`、`battle`、`exam`、`quiz`、`teacher`、共用的 `config.js`／`sheet.js`／`words.js`／`icons.js`…、`monster/`、`tests/`） | Claude Code／Duet | 照本檔案的規則改 |
+| `classroom805.html`（805 虛擬教室）本體 | ChatGPT | 主網站**只維護入口連結**（首頁 `#classroomLink`），網址固定為 `classroom805.html`；**不修改它的內容**。教室有新版時，由老師提供整個檔案直接整檔替換，不和主網站的改動混在同一個 commit。 |
+
+- `classroom805.html` 完全獨立：不載入主網站任何 JS／CSS，只用自己的 localStorage key（`a722ButtonCap`、`a722RunToggle`、`a722Span`、`a722Touch`），所以主網站改共用程式不會影響它。
+- `monster/index.html`（答單字打怪）**依賴主網站的共用程式**，改這些介面之前要先確認打怪還能用（見下方「共用程式的依賴」）。兩款單字遊戲（單字對戰、答單字打怪）各自維持，不合併、不重做。
+
+### 共用程式的依賴（改了要測打怪）
+
+打怪載入 `../config.js`、`../sheet.js`、`../words.js`，用到這些介面（名稱、參數、回傳格式都不能改；要改就同時改打怪並測試）：
+
+- `CONFIG.SHEET_ID`、`CONFIG.TABS`、`CONFIG.VERSION_TAB`、`CONFIG.WORD_TAB_SUFFIX`
+- `SheetLoader.load`、`SheetLoader.parseCSV`、`SheetLoader.versions`、`SheetLoader.bookLabel`、`SheetLoader.errorMessage`、`SheetLoader.extractSheetId`
+- `WordKit.parseWords`（打怪的 `parseExtra` 依**相同的列篩選條件、相同順序**對齊多出來的欄位，所以 `parseWords` 收哪些列的規則改了，打怪的提示會對錯字）、`WordKit.distractors`、`WordKit.EXAM_TAB`
+- 網址參數 `?sheet=`、`?tab=`、`?lesson=`（逗號分隔）
+
+改 `config.js`、`sheet.js`、`words.js` 後，至少跑 `tests/run.js` 裡的 `stage1-navigation`（含打怪開啟、選課）和相關測試。
 
 ## 帳號規則（重要）
 
@@ -199,7 +221,7 @@
 | `vendor/qrcode.js` | qrcode-generator 2.0.4（MIT，Kazuhiko Arase），全域函式 `qrcode` |
 | `audio/` | 示範 MP3 |
 | `docs/project-instructions.md` | 給 claude.ai「專案」用的指示，負責選句、做講義、寫入試算表 |
-| `classroom805.html` | 805 虛擬教室：老師提供的 three.js 單一檔案 3D 教室。**老師之後改這個檔案，要以專案檔案 `/mnt/project-files/classroom805/classroom805.html`（2026-12 小遊戲版）為底再改**，所以改網站上的檔案後也要把新版存回那裡。原本的教室造型和前幾個模式不要大改。2026-12 加了這些：**門**（`makeDoor`、`setDoor`、`toggleDoor`、`doorBlocks`、`DOOR_OPEN_DEG`）前後門往教室內開，點門（或英文學習的卡片「開門／關門」）就開關，有轉動動畫；前門只開 52 度、開的時候抬高 0.155 避開講台，後門 60 度（再大會撞到書架、畚箕、掃把）；門板碰撞是門板上 4 個點；`item.at` 跟著門板中心移動；`doors` 陣列是之後接走廊或其他空間用的。`highlight`／`pqMark` 的原色存在 `material.userData.base`（共用材質不會一直變色）。**方位題**（八上 L6）：CSS 接在 `</style>` 前（`#posQuiz`），JS 是倒數第二個 `<script>`（`POS_QUESTIONS` 題目、`POS_PHRASES` 片語、`pq*` 函式）；`#learn`「方位題」按鈕（`mode = 3`），點物件改成念單字。每題用物件真實位置：`stand` 站點、`pqSolve` 依面板位置微調鏡頭讓目標露出來，`pqMark` 黃色＝目標、藍色＝參考物件。成績頁有名字（`gNameBox`，只放記憶體、不存）、答對題數、作答秒數（`pq.ms`，只算看題目到按答案）、這次打開網頁後的最佳（`gScoreCard`，先比答對、同分比秒數）。**小遊戲**（最後一個 `<script>`，`mode = 4`，`#learn`「小遊戲」，`G` 狀態，共用 `pq.box` 面板，找東西時加 `.g-bar` 變成上方橫條、`body.game-on`）：英文尋寶（`FIND_WORDS`、`FIND_LEVELS` 簡單／普通／挑戰、`FIND_COUNTS`；點錯念「That's a/an X. Try again!」，冠詞由 `gNoun` 決定：教室裡只有一個的用 the）、找找看（`HIDE_ITEMS` 手機／便當／鑰匙／遙控器，`PROP_SHAPES` 造型，`HIDE_SPOTS` 句子和位置 `at`、提示的參考物件 `ref`；東西放在 `hide` 圖層，外面包一顆看不見的球 r 0.17 方便點，不玩時圖層隱藏）、收集挑戰（`COLLECT_STYLES` 選擇 1 分 60 秒／挖空 2 分 90 秒／全拼 3 分 120 秒，`COLLECT_SKIP` 不出題；計時在切到背景時暫停、彈出題目時照走；每樣東西只答一次）。三個遊戲沒用提示、第一次點對才算答對，計時只算找的時間。測試：jsdom 執行整頁（把 `THREE.WebGLRenderer` 換成空殼、canvas 2D 換成 Proxy、`speechSynthesis` 換成記錄文字），呼叫 `pick`／`gTap`／`pqAnswer` 跑完整流程；門用 `doorPoint`、`doorBlocks` 檢查開關前後的碰撞；找找看的位置用 Raycaster 從教室裡可站的點看得到、下面有支撐面。方位題另外逐題檢查站點 `free()`、目標投影在空著的範圍、射線先打到目標。首頁 `#classroomLink` 是入口（純連結，`app.js` 不處理） |
+| `classroom805.html` | 805 虛擬教室：老師提供的 three.js 單一檔案 3D 教室。**本體由 ChatGPT 維護（見「維護分工」），Claude Code／Duet 不修改內容，新版由老師整檔替換**。以下是 2026-12 版的內容說明（參考用）：**門**（`makeDoor`、`setDoor`、`toggleDoor`、`doorBlocks`、`DOOR_OPEN_DEG`）前後門往教室內開，點門（或英文學習的卡片「開門／關門」）就開關，有轉動動畫；前門只開 52 度、開的時候抬高 0.155 避開講台，後門 60 度（再大會撞到書架、畚箕、掃把）；門板碰撞是門板上 4 個點；`item.at` 跟著門板中心移動；`doors` 陣列是之後接走廊或其他空間用的。`highlight`／`pqMark` 的原色存在 `material.userData.base`（共用材質不會一直變色）。**方位題**（八上 L6）：CSS 接在 `</style>` 前（`#posQuiz`），JS 是倒數第二個 `<script>`（`POS_QUESTIONS` 題目、`POS_PHRASES` 片語、`pq*` 函式）；`#learn`「方位題」按鈕（`mode = 3`），點物件改成念單字。每題用物件真實位置：`stand` 站點、`pqSolve` 依面板位置微調鏡頭讓目標露出來，`pqMark` 黃色＝目標、藍色＝參考物件。成績頁有名字（`gNameBox`，只放記憶體、不存）、答對題數、作答秒數（`pq.ms`，只算看題目到按答案）、這次打開網頁後的最佳（`gScoreCard`，先比答對、同分比秒數）。**小遊戲**（最後一個 `<script>`，`mode = 4`，`#learn`「小遊戲」，`G` 狀態，共用 `pq.box` 面板，找東西時加 `.g-bar` 變成上方橫條、`body.game-on`）：英文尋寶（`FIND_WORDS`、`FIND_LEVELS` 簡單／普通／挑戰、`FIND_COUNTS`；點錯念「That's a/an X. Try again!」，冠詞由 `gNoun` 決定：教室裡只有一個的用 the）、找找看（`HIDE_ITEMS` 手機／便當／鑰匙／遙控器，`PROP_SHAPES` 造型，`HIDE_SPOTS` 句子和位置 `at`、提示的參考物件 `ref`；東西放在 `hide` 圖層，外面包一顆看不見的球 r 0.17 方便點，不玩時圖層隱藏）、收集挑戰（`COLLECT_STYLES` 選擇 1 分 60 秒／挖空 2 分 90 秒／全拼 3 分 120 秒，`COLLECT_SKIP` 不出題；計時在切到背景時暫停、彈出題目時照走；每樣東西只答一次）。三個遊戲沒用提示、第一次點對才算答對，計時只算找的時間。測試：jsdom 執行整頁（把 `THREE.WebGLRenderer` 換成空殼、canvas 2D 換成 Proxy、`speechSynthesis` 換成記錄文字），呼叫 `pick`／`gTap`／`pqAnswer` 跑完整流程；門用 `doorPoint`、`doorBlocks` 檢查開關前後的碰撞；找找看的位置用 Raycaster 從教室裡可站的點看得到、下面有支撐面。方位題另外逐題檢查站點 `free()`、目標投影在空著的範圍、射線先打到目標。首頁 `#classroomLink` 是入口（純連結，`app.js` 不處理） |
 | `monster/index.html` | 答單字打怪：單一檔案（CSS、JS 都內嵌），首頁「玩著學」的 `#monsterLink` 連過來。載入 `../config.js`、`../sheet.js`、`../words.js` 讀試算表的「冊別＋單字」分頁（不含會考單字），用 `WordKit.parseWords`＋自己的 `parseExtra` 讀多出來的欄位 `記憶提示`、`搭配詞`、`搭配詞中文`（同樣的列篩選條件，順序對齊；八上 L5、L6 已填，提示開頭【標籤】顯示成 `.tag`）；錯誤選項 `WordKit.distractors(raw, 'zh', 3, 同冊)`；例句 `exampleFor` 從同名句子分頁找（同 vocab.js 的 `wordRegex`，`<mark>` 標出）。網址 `?sheet=&tab=&lesson=L5,L6`；沒帶 lesson 用 `GAME.DEFAULT_LESSONS`，再沒有就選有記憶提示的課。開始畫面 `#pick` 選冊別、課次（`D`）；結束畫面「換課次」`#rangeBtn`。拼字 `normSpell`／`spellTargets`（不分大小寫、彎撇號、多空白、括號、`/`）。共用程式不存在（雙擊用 file:// 開啟）或讀不到試算表時用最上面的內建 `WORDS`（`BUILTIN`），數值在 `GAME`。一局 10 題、3 條命、提示魔法 2 次、每隻魔龍 3 題打倒後換下一隻；答完顯示學習卡，拼對才能下一題。3D 用內嵌的 three.js r159 `build/three.min.js`（開頭的 `console.warn(...),` 換成 `void `；在 `<!-- three.js r159 ... -->` 下面那一行，不要改），`createArena()` 用基本形狀組出騎士和魔龍（`VARIANTS` 熔岩／冰霜／劇毒，換色含天空、霧、地面裂紋、環境反射）、粒子、劍氣、火球；動作用 `tw()` 補間＋狀態物件 `ms`／`hs`，每格 `animate()` 算姿勢。音效 `Snd` 用 Web Audio 合成，右上角可靜音。WebGL 不能用時 `G3` 是 null，改用 2D SVG（`.flat-only`）。不用表情符號，圖示用內嵌 SVG。測試：Playwright 加 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` 才有 WebGL；`--disable-3d-apis` 測 2D 備用。 |
 
 `CONFIG.TEMPLATE_SHEET`（範本試算表，給「建立範本副本」按鈕）目前是空的，老師說之後會自己填。
@@ -220,6 +242,9 @@
 
 ### 測試
 
+- **自動化測試在 `tests/`**（說明見 `tests/README.md`）：`NODE_PATH=$(npm root -g) node tests/run.js`（全部）或 `node tests/run.js stage1 exam`（只跑名稱含這些字的）。`run.js` 自己開一個靜態伺服器（隨機埠、不快取），逐一執行 `tests/suites/*.js`，紀錄和截圖放 `tests/output/`（不進 git）。每個測試用自己的瀏覽器 context（localStorage 互不影響），試算表一律 `page.route` 回傳假資料，**不碰真的學生資料、不寫試算表**。
+- 有幾組（battle-fit、battle-pin、compat-old-devices、quiz、textbook-versions、vocab）要用真的七上／八上 CSV：先 `node tests/fetch-real-data.js`（唯讀下載到 `tests/.realdata/`，不進 git，因為是課本內容）。
+- 改共用程式（`config.js`、`sheet.js`、`words.js`）一定要跑 `stage1-navigation`（含打怪）。
 - 雲端環境請用名為 **english-reading** 的環境，它允許連到 docs.google.com，可以讀取真的試算表。預設環境連不到，只能用 `page.route('https://docs.google.com/**', ...)` 回傳假資料。
 - 比對邏輯：`node -e "const M=require('./matcher.js'); ..."`。
 - 畫面：先在本機用 `python3 -m http.server` 開網站，再用 Playwright 開手機尺寸（例如 `devices['Pixel 7']`）。
