@@ -121,7 +121,7 @@
 
 ## 單字小考小幫手（`quiz.html`、`quiz.js`、`quiz.css`）
 
-- 使用者是**不是英文老師的導師**，在教室電視或手機上操作：按鈕、字都要大，流程簡單。首頁 `#quizLink`（`app.js` 的 `updateBattleLink` 只帶 `sheet`，**不能用 `WordKit.link`**，因為 quiz 的 `class` 參數是班級，不是課堂模式）。老師專區 `#quizSection` 產生連結（`quizUrl()`，載入非預設試算表時加 `sheet=`）。
+- 使用者是**不是英文老師的導師**，在教室電視或手機上操作：按鈕、字都要大，流程簡單。入口在教師專區 `#quizLink`（`teacher-zone.js` 只帶 `sheet`，**不能用 `WordKit.link`**，因為 quiz 的 `class` 參數是班級，不是課堂模式；`app.js` 的 `updateBattleLink` 對首頁的 `#quizLink` 也是同樣規則，目前首頁已經沒有這個入口）。老師專區 `#quizSection` 產生連結（`quizUrl()`，載入非預設試算表時加 `sheet=`）。
 - 資料：`冊別 + CONFIG.QUIZ_TAB_SUFFIX`（「八上附錄」）分頁，欄位 `課次、編號、單字、詞性、中文、念法`（前 5 列要有「單字」）。`parseQuiz`、`buildBook`：課次照**試算表出現順序**（七上的 Get Ready 在 L1 前，不能自然排序），同課依編號數字排；單字 key＝`課次#編號`。念的文字＝念法 || 單字。和「八上單字」分頁無關，不要混用。
 - 網址：`class`（班級，進度 key）、`book`、`mode`（en 念英文 3 次／zh 顯示中文＋詞性、不出聲）、`end`（next 跨課接著考／fill 本課剩不到 N 個時用本課已考過的字隨機補滿，`next` 跳到下一課開頭／loop 本課從頭再輪）、`sheet`。沒有 `class` → `#pick` 選班級（預填上次 `enReadingPractice.quiz.settings.v1` 或 `CONFIG.QUIZ_DEFAULT`），確定後轉到完整網址。
 - 範圍 `plan = { items: [{ i, r, n }], next, nextRound, wrapped, kind: seq|manual|random, start, round }`：`planFrom(start, round)`、`prevPlan(plan)`（◀，回傳 `{ start, round }`）、`manualPlan`、`randomPlan`（不改進度）。`rangeLabel`：連續的字合併成「第 5 課 31～32、第 6 課 1～3」，複習補的字只寫「第 5 課複習 2 個」，第 2 輪以後寫「第 5 課（第 2 輪）1～4」。
@@ -134,7 +134,7 @@
 
 ## 會考單字本（`exam.html`、`exam.js`、`exam.css`、`exam-core.js`）
 
-- 對象是普通班、低動機的學生：畫面簡單、一次一點點、回饋溫和（不用紅字、不責備）。入口：首頁 `#examLink`（`app.js` 的 `updateBattleLink` 用 `link('exam.html' + sheet)`）、單字練習和單字對戰標題列的 `#examLink`。
+- 對象是普通班、低動機的學生：畫面簡單、一次一點點、回饋溫和（不用紅字、不責備）。入口：首頁 `#examLink`（延伸學習裡；九年級在自由練習下面；`app.js` 的 `updateBattleLink` 用 `link('exam.html' + sheet)`）、單字練習和單字對戰標題列的 `#examLink`。
 - 資料：`CONFIG.EXAM_TAB`（「會考單字」）分頁，欄位同單字分頁再加 `例句`、`例句翻譯`（`parseWords` 回傳 `ex`、`exZh`）；`課次` 欄放**主題**，照試算表出現順序（不自然排序）。`中文` 空白的字 `parseWords` 本來就不收。`必背` 打勾＝基本 1200，留白＝進階 800。
 - 這個分頁也以「單字」結尾，所以單字練習、對戰把它當成冊別「會考」（`WordKit.EXAM_BOOK`），畫面名稱用 `WordKit.bookLabel` 改成「會考單字本」（`isExamBook` 時不自然排序課次）。三頁的 `tabNames` 都要加 `WordKit.EXAM_TAB`。
 - 課本出現過的字：每次打開都把所有其他「…單字」分頁 `parseWords` 後交給 `ExamCore.textbookSet`，比對用 `normEn`（小寫、去括號內容、去 `…`、只留字母 `' -`）＋ `variants`（整個、用 `/ ， ; ；` 切開的每一段），所以老師新增課本單字會自動更新。
@@ -167,18 +167,36 @@
 - 紀錄另外存在 `enReadingPractice.class.v1`＝`{ battle: { best: {...} }, match: { best: {...} }, hidden: {...} }`，key 格式和個人紀錄相同，畫面顯示「本班紀錄」。隱藏魔王的解鎖、徽章、新角色存在 `hidden`（格式同 `enReadingPractice.battle.hidden.v1`），和個人的分開。寫入前先 `WordKit.classStore()` 重新讀，避免蓋掉另一頁寫的。
 - 網址 `class=1` 開的課堂模式，連結要帶著 `class=1`（用開關開的不用帶，`link` 只在 `CLASS_FROM_URL` 時加）：一律用 `WordKit.link(url)` 包起來（朗讀頁的 `#battleLink`、`#vocabLink`，對戰頁的返回和 `#vocabLink`，單字練習的返回、`#battleLink`、「去打魔王！」）。朗讀頁 `setUrl` 只改 tab／lesson，所以 class 會保留。
 
-## 首頁入口（`index.html` 的 `.hub`）
+## 首頁（`index.html` 的 `#hub`，階段 2a 改版）
 
-- `updateBattleLink` 每個入口各自檢查存不存在（`if (a)`），首頁少了任何一個非必要入口都不會壞；`#teacherLink` 也一樣。
-- 標題下面分四區 `.hub-group`：每天練（`#readLink` 錨點到 `#readStart`＝課次列、`#vocabLink`）、考前衝刺（`#examLink`）、玩著學（`#battleLink`、`#monsterLink`、`#classroomLink`）、老師專區（`#quizLink`、`#teacherLink`，虛線框、按鈕較小）。原本頁尾的老師專區連結搬到這裡，`id` 不變（`app.js` 會改它的 `href`）。手機一欄、640px 以上兩欄；樣式在 `style.css` 的「首頁入口」。
-- `#monsterLink` 由 `updateBattleLink` 帶 `sheet`、`tab`、`lesson`（`monster/?...`，不用 `WordKit.link`，打怪沒有課堂模式）。打怪找不到這一冊或這些課時，照它自己的預設（`GAME.DEFAULT_BOOK`、有記憶提示的課），不顯示提示（打怪本體這次沒改）。
+- 由上到下：`#books`（冊別，在 `#hub` 外面）→ `#hub`：`#lessonRow`／`#lessonSel`（課次選單，`renderLessonSel`）→ `#dailyCard`（今日英語練習，`renderDailyCard`）→ 自由練習 `.free-grid` 2×2（`#vocabLink` 單字學習、`#readLink` 課文朗讀＝錨點 `#readStart`、`#reviewLink` 課本複習＝`vocab.html?…&review=1`、`#gameBtn` 遊戲挑戰 → 展開 `#gamePanel` 裡的 `#battleLink`、`#monsterLink`）→ `#examSpot`（九年級時 `placeExam` 把 `#examLink` 搬到這裡）→ `<details id="moreBox">` 延伸學習（`#examLink`、`#classroomLink`）。頁尾 `#teacherLink` → `teacher-zone.html`（非預設試算表帶 `sheet`）。原本的 `#quizLink` 搬到教師專區。
+- `updateBattleLink` 每個入口各自檢查存不存在（`if (a)`），少了任何一個非必要入口都不會壞。`#monsterLink` 帶 `sheet`、`tab`、`lesson`（不用 `WordKit.link`，打怪沒有課堂模式）。
+- 首頁圖示用 `<i data-ic>`（`init` 呼叫 `Icons.fill()`）；新寫的首頁元素不用表情符號（朗讀卡片裡原本的不在此限）。舊瀏覽器：新 CSS 不用 flex gap（用 margin），grid 有 `grid-gap`。
+- 版面要求：360×640 第一個畫面看得到冊別、課次、今日卡片和它的主按鈕（`tests/suites/daily.js` 檢查）。
+
+## 今日英語練習（階段 2a，`daily-core.js`）
+
+- 定位：以聽說朗讀為核心、單字為基礎。每天依課文順序排句子（預設 3 句，`DailyCore.DEF`：`sentences` 3、`words` 5、`extra` 2（單字不夠時最多補幾個本課必背字）、`longWords` 40（今天句子的總字數上限，至少 1 句））。昨天沒念完的句子先排回來；一課排完 `plan.lessonDone`（**不自動換課**），首頁「從頭再練一輪」＝`DailyCore.restart`（`round`+1）。**句子不產生、不改寫**。
+- 單字＝今天句子裡出現的本課單字（`findSpan`：大小寫、標點、字的邊界、規則變化、`IRR` 不規則表、備註的變化形（過去式／複數…）、be 動詞＋縮寫、sb/sth 可以是 1～3 個字、one's 換成所有格代名詞、`/` 的替代寫法；**不會把 day 配到 Thursday、tour 配到 tourist**）。排序：必背先 → 最近沒在每日練習練過的先 → 星星少的先 → 出現順序；不夠時補本課必背字（`s: ''`，畫面標「本課其他重要單字」），不硬湊。星星只影響排序。
+- 一天的計畫建好就固定（`ensure` 同一天沿用；教材刪了句子就拿掉，全部不見才重排；上次最後一句被刪掉時從第一個沒念過的句子接著排）。
+- 紀錄 `enReadingPractice.daily.v1`＝`{ v:1, lessons: { "試算表ID|冊別|課次": { cur, last, round, wseen:{單字key:日期}, sdone:{句子key:日期}, plan:{ date, round, sents:[L6_1…], words:[{k, s}], wd:{k:1}, sd:{句子key:'sr'|'self'}, lessonDone? } } } }`。單字 key＝`WordKit` 同樣的 `英文小寫|中文`、句子 key＝`課次_編號`。日期用裝置的本地日期（`DailyCore.ymd`；測試用 `window.__DAILY_TODAY`）。`load` 壞掉當成空的、`save` 失敗回 false（畫面顯示「沒辦法儲存」提醒，照常練）。**不改任何既有紀錄的格式**。
+- 首頁 `renderDailyCard`：只看不寫（`dailyPeek` 在複本上 `ensure`），按「開始今日練習」「先念句子」才 `dailyCommit` 存檔。狀態：沒開始／繼續練習（還剩 N 個單字、M 個句子）／句子念完但單字沒練（誠實顯示）／今天練完了／這一課練過一輪了。主按鈕：還有單字就去 `vocab.html?…&daily=1`，否則念句子。**沒有連續天數、點數、解鎖**。課堂模式：卡片變成「全班一起練習」，不讀不寫 daily 紀錄；範例句子（讀不到試算表）不顯示卡片。
+- 念句子（`enterDailyRead`，網址 `&daily=1&step=read`）：`body.daily-read`，收起 `#hub` 和 `.sticky`，顯示 `#dailyBar`（回首頁、進度）；`lessonRows()` 只回傳計畫的句子；`decorateDaily` 在每張卡片最上面加 `.daily-line`（完成狀況、`.daily-self`「我已經念過了」）、最下面 `#dailyEnd`。完成＝**真的開口念**：朗讀的 `evaluate` 有結果（分數高低都算）、分段跟讀念**整句**（`modes.js` 的 `A.onAttempt(card, whole)`）→ `'sr'`；聽示範、句子重組、分段念一段不算。沒有語音辨識，或出現錯誤／沒聽到（`showMsg`、`A.onTrouble`）時才顯示「我已經念過了」→ `'self'`（`'sr'` 不會被蓋掉）。
+- 單字練習 `vocab.html?tab=&lesson=&daily=1`（`startDaily`，課堂模式、範例單字、找不到這一課時照一般流程）：先顯示開始畫面（列出今天的字；學生按按鈕後語音才念得出來），`startLearn(剩下的字, false, true)`：`run.daily` 時拼字只做第 1 步、不用拼字的字選擇題答對就 `dailyDone`、必背字拼字第 1 步拼對才算；結果頁主按鈕「下一步：開口念句子」（不出現打魔王）；上方 `#dailySkip`「先念句子」；離開回首頁的今日練習。`?review=1`：選課畫面提示並標出「今日複習」（不自動開始，因為手機語音要使用者按過按鈕）。
+- 用語：已練習、今天練完了、繼續練習。**已練習不等於已學會**，畫面不寫「學會」「精熟」。
+- 測試：`tests/suites/daily-core.js`（Node，真實七上、八上所有課：句子順序、配對、必背先、星星、補字、長句、換日、教材改變、紀錄壞掉、存不進去）、`tests/suites/daily.js`（Playwright：首頁、完整流程、先念句子、中途離開、課堂模式、範例、存檔失敗、一課練完、舊作業連結、自己的試算表、九年級、各種螢幕、教師專區）。改配對規則後用真實資料列出每個字配到的寫法檢查。
+
+## 教師專區（`teacher-zone.html`、`teacher-zone.js`）
+
+- 首頁頁尾 `#teacherLink` 進來。給學生的連結：冊別、課次、種類（朗讀作業＝`?tab=&lesson=`，每日練習再加 `daily=1`），複製、打開、QR Code（畫法同 `teacher.js` 的 `drawQR`，複製一份在 `teacher-zone.js`，**`teacher.js` 沒改**）。課堂模式狀態和 `WordKit.mountClassToggle`。其他工具：`quiz.html`（只帶 `sheet`，quiz 的 `class` 參數是班級）、`teacher.html`（用自己的試算表）。`window.TeacherZone.studentUrl` 給測試用。
 
 ## 網址參數（`index.html`）
 
 - `?sheet=`：試算表 ID 或完整網址；沒帶就用 `CONFIG.SHEET_ID`。看不懂的值顯示錯誤，不會改讀預設試算表。
 - `?tab=`：冊別。有帶時以網址為準；找不到這一冊（或沒有句子）就顯示錯誤提示框和可選的冊別，**不會改讀第一個分頁**。沒帶時依序用：學生上次選的冊別 → `CONFIG.DEFAULT_TAB` → 第一個有句子的冊別。
 - `?lesson=`：課次，只在第一次打開時使用；沒有就打開最後一課。
-- **作業連結收起入口**：網址的 `lesson` 找得到時（`selectTab` 裡），`collapseHub(true)` 把 `#hub` 藏起來、顯示 `#hubShow`「回首頁：顯示全部練習」（`aria-expanded`），讓學生一打開就看到句子（360×640、412×800 第一張句子卡在第一個畫面）；按下去 `collapseHub(false)` 並捲回最上面。沒帶課次、課次找不到時不收起（首頁照舊）。從單字練習、對戰按「朗讀練習」回來（會帶課次）也會收起。
+- `?daily=1`：打開這一課的今日英語練習（留在首頁、不收起入口）；`&step=read` 直接到念句子（課堂模式、範例不理會）。
+- **作業連結收起入口**：網址的 `lesson` 找得到、而且沒有 `daily=1` 時（`selectTab` 裡），`collapseHub(true)` 把 `#hub` 藏起來、顯示 `#hubShow`「回首頁：顯示全部練習」（`aria-expanded`），讓學生一打開就看到句子（360×640、412×800 第一張句子卡在第一個畫面）；按下去 `collapseHub(false)` 並捲回最上面。沒帶課次、課次找不到時不收起（首頁照舊）。從單字練習、對戰按「朗讀練習」回來（會帶課次）也會收起。
 - 切換冊別或課次時，用 `history.replaceState` 更新 `tab`、`lesson`，保留 `sheet`。
 - `openExternalBrowser=1`：LINE 內建瀏覽器的轉址（`index.html`、`teacher.html`、`battle.html` 的 `<head>` 裡都有）。
 
@@ -202,6 +220,7 @@
 - `enReadingPractice.class.v1`：課堂模式的本班紀錄（對戰、配對），和個人紀錄分開。
 - `enReadingPractice.classMode.v1`：這台裝置是否記住課堂模式（`'1'`）。
 - `enReadingPractice.exam.v1`：會考單字本（學生→單字，見「會考單字本」）；`enReadingPractice.exam.device.v1`：這台裝置看過加入主畫面教學。
+- `enReadingPractice.daily.v1`：今日英語練習（見「今日英語練習」），依「試算表|冊別|課次」分開。
 - `enReadingPractice.quiz.v1`：單字小考每一班的下一次範圍（見「單字小考小幫手」）；`enReadingPractice.quiz.settings.v1`：上次用的班級、冊別、考法。
 - 改了 `CONFIG.SHEET_ID`，學生在舊試算表的進度不會帶過去。改 key 的格式前，要先寫好搬移舊資料的程式。
 
@@ -222,7 +241,9 @@
 | `quiz.html` / `quiz.js` / `quiz.css` | 單字小考小幫手（導師早自修用） |
 | `exam.html` / `exam.js` / `exam.css` / `exam-core.js` | 會考單字本（`exam-core.js` 是規則，Node 可測） |
 | `words.js` | 單字共用程式（`WordKit`）：讀單字、選項規則、拼字挖空、念單字、熟練度、課堂模式；`index.html`、`battle.html`、`vocab.html` 都載入 |
-| `teacher.html` / `teacher.js` | 老師專區：讀取並檢查試算表、統計冊數課數句數、產生學生網址、複製網址、下載 QR Code（含檔名和冊別文字） |
+| `daily-core.js` | 今日英語練習的規則（`DailyCore`：選句、選字、配對、紀錄），不碰畫面，Node 可 `require`；`index.html`、`vocab.html` 載入 |
+| `teacher-zone.html` / `teacher-zone.js` | 教師專區：學生連結（朗讀作業／每日練習＋QR）、課堂模式、小考和自己的試算表入口 |
+| `teacher.html` / `teacher.js` | 用自己的試算表（原本的老師專區）：讀取並檢查試算表、統計冊數課數句數、產生學生網址、複製網址、下載 QR Code（含檔名和冊別文字） |
 | `sheet.js` | 讀取試算表（`SheetLoader`）：`extractSheetId`、`copyUrl`、`load`、`usableTabs`、`errorMessage` |
 | `matcher.js` | 朗讀比對邏輯，可以用 Node 直接 `require` 測試 |
 | `segmenter.js` | 切段落、字卡、打亂（`Segmenter`），可以用 Node 直接 `require` 測試 |
@@ -234,6 +255,7 @@
 | `audio/` | 示範 MP3 |
 | `docs/project-instructions.md` | 給 claude.ai「專案」用的指示，負責選句、做講義、寫入試算表 |
 | `docs/ui-backlog.md` | 後續介面改版清單：實機驗收發現、暫不影響功能的介面問題（只記錄，改版階段再處理） |
+| `docs/verification-backlog.md` | 自動化測試做不到、要實機或老師確認的項目（各階段累積，驗完要更新狀態） |
 | `classroom805.html` | 805 虛擬教室：老師提供的 three.js 單一檔案 3D 教室。**本體由 ChatGPT 維護（見「維護分工」），Claude Code／Duet 不修改內容，新版由老師整檔替換**。以下是 2026-12 版的內容說明（參考用）：**門**（`makeDoor`、`setDoor`、`toggleDoor`、`doorBlocks`、`DOOR_OPEN_DEG`）前後門往教室內開，點門（或英文學習的卡片「開門／關門」）就開關，有轉動動畫；前門只開 52 度、開的時候抬高 0.155 避開講台，後門 60 度（再大會撞到書架、畚箕、掃把）；門板碰撞是門板上 4 個點；`item.at` 跟著門板中心移動；`doors` 陣列是之後接走廊或其他空間用的。`highlight`／`pqMark` 的原色存在 `material.userData.base`（共用材質不會一直變色）。**方位題**（八上 L6）：CSS 接在 `</style>` 前（`#posQuiz`），JS 是倒數第二個 `<script>`（`POS_QUESTIONS` 題目、`POS_PHRASES` 片語、`pq*` 函式）；`#learn`「方位題」按鈕（`mode = 3`），點物件改成念單字。每題用物件真實位置：`stand` 站點、`pqSolve` 依面板位置微調鏡頭讓目標露出來，`pqMark` 黃色＝目標、藍色＝參考物件。成績頁有名字（`gNameBox`，只放記憶體、不存）、答對題數、作答秒數（`pq.ms`，只算看題目到按答案）、這次打開網頁後的最佳（`gScoreCard`，先比答對、同分比秒數）。**小遊戲**（最後一個 `<script>`，`mode = 4`，`#learn`「小遊戲」，`G` 狀態，共用 `pq.box` 面板，找東西時加 `.g-bar` 變成上方橫條、`body.game-on`）：英文尋寶（`FIND_WORDS`、`FIND_LEVELS` 簡單／普通／挑戰、`FIND_COUNTS`；點錯念「That's a/an X. Try again!」，冠詞由 `gNoun` 決定：教室裡只有一個的用 the）、找找看（`HIDE_ITEMS` 手機／便當／鑰匙／遙控器，`PROP_SHAPES` 造型，`HIDE_SPOTS` 句子和位置 `at`、提示的參考物件 `ref`；東西放在 `hide` 圖層，外面包一顆看不見的球 r 0.17 方便點，不玩時圖層隱藏）、收集挑戰（`COLLECT_STYLES` 選擇 1 分 60 秒／挖空 2 分 90 秒／全拼 3 分 120 秒，`COLLECT_SKIP` 不出題；計時在切到背景時暫停、彈出題目時照走；每樣東西只答一次）。三個遊戲沒用提示、第一次點對才算答對，計時只算找的時間。測試：jsdom 執行整頁（把 `THREE.WebGLRenderer` 換成空殼、canvas 2D 換成 Proxy、`speechSynthesis` 換成記錄文字），呼叫 `pick`／`gTap`／`pqAnswer` 跑完整流程；門用 `doorPoint`、`doorBlocks` 檢查開關前後的碰撞；找找看的位置用 Raycaster 從教室裡可站的點看得到、下面有支撐面。方位題另外逐題檢查站點 `free()`、目標投影在空著的範圍、射線先打到目標。首頁 `#classroomLink` 是入口（純連結，`app.js` 不處理） |
 | `monster/index.html` | 答單字打怪：單一檔案（CSS、JS 都內嵌），首頁「玩著學」的 `#monsterLink` 連過來。載入 `../config.js`、`../sheet.js`、`../words.js` 讀試算表的「冊別＋單字」分頁（不含會考單字），用 `WordKit.parseWords`＋自己的 `parseExtra` 讀多出來的欄位 `記憶提示`、`搭配詞`、`搭配詞中文`（同樣的列篩選條件，順序對齊；八上 L5、L6 已填，提示開頭【標籤】顯示成 `.tag`）；錯誤選項 `WordKit.distractors(raw, 'zh', 3, 同冊)`；例句 `exampleFor` 從同名句子分頁找（同 vocab.js 的 `wordRegex`，`<mark>` 標出）。網址 `?sheet=&tab=&lesson=L5,L6`；沒帶 lesson 用 `GAME.DEFAULT_LESSONS`，再沒有就選有記憶提示的課。開始畫面 `#pick` 選冊別、課次（`D`）；結束畫面「換課次」`#rangeBtn`。拼字 `normSpell`／`spellTargets`（不分大小寫、彎撇號、多空白、括號、`/`）。共用程式不存在（雙擊用 file:// 開啟）或讀不到試算表時用最上面的內建 `WORDS`（`BUILTIN`），數值在 `GAME`。一局 10 題、3 條命、提示魔法 2 次、每隻魔龍 3 題打倒後換下一隻；答完顯示學習卡，拼對才能下一題。3D 用內嵌的 three.js r159 `build/three.min.js`（開頭的 `console.warn(...),` 換成 `void `；在 `<!-- three.js r159 ... -->` 下面那一行，不要改），`createArena()` 用基本形狀組出騎士和魔龍（`VARIANTS` 熔岩／冰霜／劇毒，換色含天空、霧、地面裂紋、環境反射）、粒子、劍氣、火球；動作用 `tw()` 補間＋狀態物件 `ms`／`hs`，每格 `animate()` 算姿勢。音效 `Snd` 用 Web Audio 合成，右上角可靜音。WebGL 不能用時 `G3` 是 null，改用 2D SVG（`.flat-only`）。不用表情符號，圖示用內嵌 SVG。測試：Playwright 加 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` 才有 WebGL；`--disable-3d-apis` 測 2D 備用。 |
 

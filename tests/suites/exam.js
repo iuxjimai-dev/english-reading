@@ -428,7 +428,8 @@ async function drive(page, wrong = []) {
     check(vp.errs.length === 0, '單字練習沒有程式錯誤');
     await vp.close();
     const ip = await openPage(ctx, 'index.html?sheet=' + SID);
-    await ip.waitForSelector('#examLink');
+    // 階段 2a：首頁的會考單字本在收合的「延伸學習」裡（九年級才放在外面），等連結帶上試算表就好
+    await ip.waitForFunction(sid => { const a = document.querySelector('#examLink'); return a && (a.getAttribute('href') || '').includes(sid); }, SID, { timeout: 10000 });
     check((await ip.getAttribute('#examLink', 'href')).includes('exam.html?sheet=' + SID), '首頁有會考單字本入口：' + await ip.getAttribute('#examLink', 'href'));
     await ip.close();
   }

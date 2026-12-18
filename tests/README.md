@@ -18,8 +18,8 @@ NODE_PATH=$(npm root -g) node tests/run.js stage1 exam   # 只跑檔名含這些
 
 - **不碰真的學生資料**：每組測試用自己的瀏覽器 context（localStorage 是空的、互不影響），需要舊紀錄時用 `addInitScript` 寫入假資料。
 - **不寫試算表**：試算表一律用 `page.route('https://docs.google.com/**', ...)` 回傳假的 htmlview 和 CSV。
-- `fetch-real-data.js` 只讀取老師公開試算表的幾個分頁（課本內容，不放進儲存庫，`.gitignore` 已排除 `tests/.realdata/`）。沒有下載時，用到真實資料的幾組（battle-fit、battle-pin、compat-old-devices、quiz、textbook-versions、vocab）會失敗。
-- 語音合成、語音辨識在沙盒裡沒有，測試換成假的（記錄念的文字、依 `window.__say`／`__srNext` 回傳辨識結果）。真正的麥克風、手機實機、805 虛擬教室的 3D 效能都測不到。
+- `fetch-real-data.js` 只讀取老師公開試算表的幾個分頁（課本內容，不放進儲存庫，`.gitignore` 已排除 `tests/.realdata/`）。沒有下載時，用到真實資料的幾組（battle-fit、battle-pin、compat-old-devices、daily、daily-core、quiz、textbook-versions、vocab）會失敗。
+- 語音合成、語音辨識在沙盒裡沒有，測試換成假的（記錄念的文字、依 `window.__say`／`__srNext` 回傳辨識結果）。真正的麥克風、手機實機、805 虛擬教室的 3D 效能都測不到，這些記在 `docs/verification-backlog.md`。
 
 ## 各組在測什麼
 
@@ -35,6 +35,8 @@ NODE_PATH=$(npm root -g) node tests/run.js stage1 exam   # 只跑檔名含這些
 | `quiz.js` | 單字小考小幫手 |
 | `exam.js`、`exam-cloze-book-weekly-report.js`、`exam-screening.js` | 會考單字本 |
 | `textbook-versions.js` | 課本版本標示 |
+| `daily-core.js` | 階段 2a：今日英語練習的規則（Node，不開瀏覽器）。真實七上、八上每一課排完一輪：每天 1～3 句、依課文順序、沒念完的隔天先排、一課完成不換課、從頭再練一輪；單字配對（詞形變化、片語、one's、不會錯配）、必背先、星星只影響排序、不硬湊、沒有單字也能念；同一天沿用、換日、教材改變、紀錄壞掉、存不進去 |
+| `daily.js` | 階段 2a：首頁改版和今日英語練習（Playwright，真實八上資料）。首頁版面和入口、完整流程（單字→念句子、拼字只做第 1 步、低分也算、聽示範不算、自己確認）、同一天和隔天、先念句子、中途離開、課堂模式、範例句子、存檔失敗、紀錄壞掉、一課練完、舊作業連結、自己的試算表、九年級、長名稱、360×640～1920×1080、課本複習、教師專區 |
 
 這些測試是 2026-12 從開發時的測試檔整理進來的（`stage1-navigation.js`、`class-mode-isolation.js` 是新寫的）。更早的測試檔沒有留下來，這裡只包含上表這些。
 

@@ -286,9 +286,14 @@ async function runAll(page) {
     await page.goto(B + 'index.html?sheet=' + SID);
     await page.waitForTimeout(1500);
     console.log('   battleLink', await page.$eval('#battleLink', a => a.getAttribute('href')));
-    const href = await page.$eval('#quizLink', a => a.getAttribute('href'));
-    check(href === 'quiz.html?sheet=' + SID, '首頁入口連結：' + href);
+    // 階段 2a：單字小考入口從首頁搬到教師專區（首頁頁尾 #teacherLink → teacher-zone.html）
+    const tz = await page.$eval('#teacherLink', a => a.getAttribute('href'));
+    check(tz === 'teacher-zone.html?sheet=' + SID, '首頁頁尾的教師專區連結：' + tz);
     await page.screenshot({ path: SP + '/qz-index.png' });
+    await page.goto(B + tz);
+    await page.waitForSelector('#quizLink');
+    const href = await page.$eval('#quizLink', a => a.getAttribute('href'));
+    check(href === 'quiz.html?sheet=' + SID, '教師專區的單字小考連結（只帶試算表）：' + href);
     await page.goto(B + 'teacher.html');
     const tu = await page.$eval('#quizUrl', e => e.value);
     check(/quiz\.html\?class=809&book=%E5%85%AB%E4%B8%8A&mode=en&end=next$/.test(tu), '老師專區預設網址：' + decodeURIComponent(tu));
