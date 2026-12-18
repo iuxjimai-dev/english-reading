@@ -37,8 +37,10 @@
 
   var state = {
     sheetId: sheetId, usingSample: false,
-    books: [], book: null, lessons: [], sel: [ALL], versions: {}
+    books: [], book: null, lessons: [], sel: [ALL], versions: {},
+    daily: null   // 今日練習（?daily=1）：{ book, lesson, store, scope, rec, plan, byKey, fill, saveFail }
   };
+  var DC = window.DailyCore || null;
 
   /* ================= 紀錄（配對遊戲） ================= */
   // 課堂模式：存成「本班紀錄」，和個人紀錄分開
@@ -385,6 +387,7 @@
   }
   function quit() {
     hush();
+    if (state.daily) { run = null; location.href = dailyIndexUrl(); return; }   // 今日練習：回首頁的今日練習
     if (run && run.mode === 'match') stopMatchTimer();
     run = null;
     renderSetup();
@@ -399,9 +402,9 @@
   function chunk(list, n) { var out = []; for (var i = 0; i < list.length; i += n) out.push(list.slice(i, i + n)); return out; }
   function spellWord(w) { return w.must && K.spellable(w); }
 
-  function startLearn(words, review) {
-    var order = review ? words.slice() : words.slice().sort(function (a, b) { return naturalSort(a.lesson, b.lesson); });
-    run = { mode: 'learn', review: review, words: words, groups: chunk(order, CONFIG.VOCAB_GROUP_SIZE || 5), gi: 0, noMic: false };
+  function startLearn(words, review, daily) {
+    var order = review || daily ? words.slice() : words.slice().sort(function (a, b) { return naturalSort(a.lesson, b.lesson); });
+    run = { mode: 'learn', review: review, daily: !!daily, words: words, groups: chunk(order, CONFIG.VOCAB_GROUP_SIZE || 5), gi: 0, noMic: false };
     show('practice');
     startGroup();
   }
@@ -439,7 +442,8 @@
     }).join('') + '</span>';
   }
   function learnTop(frac) {
-    var title = (run.review ? '今日複習' : '學習模式') + '・第 ' + (run.gi + 1) + ' / ' + run.groups.length + ' 組';
+    var title = run.daily ? '今日練習・單字' + (run.groups.length > 1 ? '（第 ' + (run.gi + 1) + ' / ' + run.groups.length + ' 組）' : '')
+      : (run.review ? '今日複習' : '學習模式') + '・第 ' + (run.gi + 1) + ' / ' + run.groups.length + ' 組';
     setTop(title, phaseDots(), (run.gi + (run.pi + Math.min(1, frac || 0)) / run.phases.length) / run.groups.length);
   }
   function idxOf(w) { return run.group.indexOf(w); }
@@ -464,6 +468,7 @@
     var note = w.note ? '<p class="note">' + esc(w.note) + '</p>' : '';
     stage('<div class="learn-card intro">' +
       '<p class="step-tip">' + ic('bulb') + ' 認識新單字（' + (run.i + 1) + ' / ' + n + '）</p>' +
+      (run.daily && state.daily.fill[DC.wordKey(w)] ? '<p class="fill-tag">本課其他重要單字</p>' : '') +
       '<div class="big-word" lang="en">' + esc(w.en) + '</div>' +
       '<div class="meaning">' + posHtml(w) + '<span class="zh">' + esc(w.zh) + '</span></div>' + note +
       '<div class="card-stars">' + starNote(w) + '</div>' +
@@ -634,6 +639,7 @@
     $all('#qOpts .opt').forEach(function (b) { b.disabled = true; if (norm(q.options[+b.getAttribute('data-i')]) === norm(q.answer)) b.classList.add('right'); });
     if (ok) {
       learnRight(w);
+      if (run.daily && !spellWord(w)) dailyDone(w);   // 今日練習：不用拼字的字，選擇題答對就算練過
       run.done++;
       Snd.play('ok');
       (q.type === 'zh2en' ? say(w.en) : wait(0)).then(function () { return wait(500); }).then(function () { if (run && run.q === q) showQuiz(); });
@@ -695,7 +701,7 @@
     var stepName = ['', '補上缺少的字母', '補上一半的字母', '把字母排成這個單字'][run.step];
     stage('<div class="learn-card spell">' +
       '<p class="step-tip">' + ic('letters') + ' 拼字（' + (run.si + 1) + ' / ' + n + '）・' + stepName + '</p>' +
-      '<div class="steps3">' + [1, 2, 3].map(function (s) { return '<i class="' + (s < run.step ? 'done' : s === run.step ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+      (run.daily ? '' : '<div class="steps3">' + [1, 2, 3].map(function (s) { return '<i class="' + (s < run.step ? 'done' : s === run.step ? 'on' : '') + '"></i>'; }).join('') + '</div>') +
       '<div class="meaning">' + posHtml(w) + '<span class="zh">' + esc(w.zh) + '</span><button type="button" class="say-btn" id="spSay" aria-label="聽發音">' + ic('sound') + '</button></div>' +
       '<div class="slots" id="slots" lang="en"></div>' +
       '<div class="bank" id="bank" lang="en"></div>' +
@@ -741,10 +747,13 @@
     if (ok) {
       $('#slots').classList.add('right');
       Snd.play('ok');
-      if (run.step === 3) learnRight(w);
+      // 今日練習的拼字只做第 1 步（補一個字母）；自由練習照原本三步
+      if (run.step === 3 || run.daily) learnRight(w);
+      if (run.daily) dailyDone(w);
       say(w.en).then(function () { return wait(400); }).then(function () {
         if (!run || run.sp !== sp) return;
-        if (run.step < 3) run.step++;
+        if (run.daily) { run.si++; run.step = 1; }
+        else if (run.step < 3) run.step++;
         else { run.si++; run.step = 1; }
         showSpell();
       });
@@ -768,6 +777,98 @@
     return '用「' + scope + '」的單字去打魔王';
   }
   // 一組做完：這一組的結果
+  /* ================= 今日練習（階段 2a，?daily=1） =================
+   * 首頁的「今日英語練習」帶來：今天句子裡的單字用學習模式練一次（必背字的拼字只做第 1 步），
+   * 練完接著回朗讀頁念句子。規則和紀錄在 daily-core.js（enReadingPractice.daily.v1）；課堂模式、範例單字不用。 */
+  var memLS = { getItem: function () { return null; }, setItem: function () { throw new Error('no storage'); } };
+  function dailyLS() { try { return window.localStorage || memLS; } catch (e) { return memLS; } }
+  function dailyToday() { return window.__DAILY_TODAY || DC.ymd(new Date()); }
+  function dailyIndexUrl(step) {
+    var d = state.daily, u = new URL('index.html', location.href);
+    if (rawSheet) u.searchParams.set('sheet', state.sheetId);
+    u.searchParams.set('tab', d.book.name);
+    u.searchParams.set('lesson', d.lesson);
+    u.searchParams.set('daily', '1');
+    if (step) u.searchParams.set('step', step);
+    return u.pathname.split('/').pop() + u.search;
+  }
+  function dailyWarnHtml() {
+    return state.daily && state.daily.saveFail ? '<p class="gentle daily-warn" role="alert">這台裝置沒辦法儲存今天的進度（可能是私密瀏覽或空間不夠），練習照常可以做。</p>' : '';
+  }
+  function startDaily(book, lesson) {
+    var rows = (book.sentences || []).filter(function (r) { return r.lesson === lesson; });
+    if (!rows.length) return false;
+    var words = book.words.filter(function (w) { return w.lesson === lesson; });
+    var store = DC.load(dailyLS()), scope = DC.scopeKey(state.sheetId, book.name, lesson);
+    var r = DC.ensure(store, scope, {
+      rows: rows, words: words, today: dailyToday(),
+      stars: function (w) { return Stars.get(state.sheetId, book.name, w); }
+    });
+    var d = { book: book, lesson: lesson, store: store, scope: scope, rec: r.rec, plan: r.plan, byKey: {}, fill: {}, saveFail: false };
+    words.forEach(function (w) { d.byKey[DC.wordKey(w)] = w; });
+    r.plan.words.forEach(function (x) { if (!x.s) d.fill[x.k] = 1; });
+    state.daily = d;
+    if (!DC.save(dailyLS(), store)) d.saveFail = true;
+    updateTitle(bookLabel(book.name) + ' ' + lesson);
+    $('#backLink').href = dailyIndexUrl();
+    var skip = $('#dailySkip');
+    if (skip) { skip.href = dailyIndexUrl('read'); skip.hidden = false; }
+    showDailyGate();
+    return true;
+  }
+  function dailyLeft() {
+    var d = state.daily, p = d.plan;
+    return p.words.filter(function (x) { return !p.wd[x.k] && d.byKey[x.k]; }).map(function (x) { return d.byKey[x.k]; });
+  }
+  // 開始前的畫面（也讓手機的語音在學生按下按鈕後才開始念）
+  function showDailyGate() {
+    var d = state.daily, p = d.plan, left = dailyLeft();
+    run = { mode: 'gate' };
+    show('practice');
+    setTop('今日練習・單字', esc(bookLabel(d.book.name) + ' ' + lessonLabel(d.lesson)), p.words.length ? (p.words.length - left.length) / p.words.length : 1);
+    var readBtn = '<a class="big-btn" id="toRead" href="' + esc(dailyIndexUrl('read')) + '">' + ic('mic') + ' 下一步：開口念句子</a>';
+    var home = '<a class="big-btn ghost" id="toHome" href="' + esc(dailyIndexUrl()) + '">' + ic('home') + ' 回首頁</a>';
+    var html;
+    if (p.lessonDone) {
+      html = '<h2 class="win">' + ic('check') + ' 這一課的句子都練過一輪了</h2><p>回首頁可以從頭再練一輪，或換一課。</p><div class="result-actions">' + home + '</div>';
+    } else if (!left.length) {
+      html = '<h2 class="win">' + ic('check') + ' ' + (p.words.length ? '今天的單字練完了！' : '今天的句子沒有要先學的單字') + '</h2>' +
+        '<p>接著開口念今天的句子吧！</p><div class="result-actions">' + readBtn + home + '</div>';
+    } else {
+      var done = p.words.length - left.length;
+      html = '<h2>' + ic('cards') + ' 今天要練 ' + left.length + ' 個單字' + (done ? '（已練 ' + done + ' 個）' : '') + '</h2>' +
+        '<p class="daily-how">這些字都在今天要念的句子裡。認識 → 跟著念 → 選擇題' + (left.some(spellWord) ? ' → 必背字補一個字母' : '') + '。</p>' +
+        '<ul class="daily-words">' + left.map(function (w) {
+          return '<li><b lang="en">' + esc(w.en) + '</b>' + posHtml(w) + '<span class="zh">' + esc(w.zh) + '</span>' +
+            (d.fill[DC.wordKey(w)] ? '<span class="fill-tag">本課其他重要單字</span>' : '') + '</li>';
+        }).join('') + '</ul>' +
+        '<div class="result-actions"><button type="button" class="big-btn" id="dailyGo">' + ic('next') + ' 開始練單字</button>' +
+        '<a class="big-btn ghost" id="dailyRead" href="' + esc(dailyIndexUrl('read')) + '">' + ic('mic') + ' 先念句子</a></div>';
+    }
+    stage('<div class="result-card daily-gate">' + html + dailyWarnHtml() + '</div>');
+    if ($('#dailyGo')) $('#dailyGo').addEventListener('click', function () {
+      Snd.ensure(); wakeTTS();
+      startLearn(dailyLeft(), false, true);
+    });
+  }
+  // 一個字練過了（選擇題答對；必背字是拼字第 1 步拼對）
+  function dailyDone(w) {
+    var d = state.daily;
+    if (!d) return;
+    DC.markWord(d.rec, DC.wordKey(w), dailyToday());
+    if (!DC.save(dailyLS(), d.store)) d.saveFail = true;
+  }
+  function dailyResult(list, perfect) {
+    stage('<div class="result-card group-result">' +
+      '<h2 class="win">' + ic('trophy') + ' 今天的單字練完了！</h2>' +
+      '<p>' + (perfect ? ic('sparkle') + ' 全部一次就答對！' : '標「再練練」的單字，點一下聽發音，多念幾次。') + '</p>' +
+      '<ul class="wrong-list">' + list + '</ul>' +
+      '<div class="result-actions"><a class="big-btn" id="toRead" href="' + esc(dailyIndexUrl('read')) + '">' + ic('mic') + ' 下一步：開口念句子</a>' +
+      '<a class="big-btn ghost" id="toHome" href="' + esc(dailyIndexUrl()) + '">' + ic('home') + ' 回首頁</a></div>' + dailyWarnHtml() + '</div>');
+    var g = run.group;
+    $all('#stage .say-word').forEach(function (b) { b.addEventListener('click', function () { say(g[+b.getAttribute('data-i')].en); }); });
+  }
+
   function groupResult() {
     hush();
     run.phase = 'result';
@@ -781,6 +882,7 @@
         posHtml(w) + '<span class="zh">' + esc(w.zh) + '</span><span class="mark ' + (r.wrong ? 'again' : 'good') + '">' + (r.wrong ? '再練練' : ic('check') + ' 一次就對') + '</span>' + starNote(w) + '</button></li>';
     }).join('');
     var perfect = run.res.every(function (r) { return !r.wrong; });
+    if (last && run.daily) return dailyResult(list, perfect);
     var head = last
       ? '<h2 class="win">' + ic('trophy') + ' ' + (run.review ? '今日複習完成！' : '這次的單字都學完了！') + '</h2>'
       : '<h2 class="win">' + ic('party') + ' 第 ' + (run.gi + 1) + ' 組完成！</h2>';
@@ -1001,9 +1103,18 @@
       if (want && book.name === want && wantLesson.length && !K.isExamBook(want)) state.origin = { book: want, lesson: wantLesson[0] };
     }
     if (wantLesson.length) state.sel = wantLesson;
+    // 今日練習：網址 daily=1、找得到這一冊的這一課（課堂模式、範例單字不用）
+    if (params.get('daily') === '1' && DC && !CLASS_MODE && !state.usingSample && book.name === want && wantLesson.length === 1 &&
+        startDaily(book, wantLesson[0])) return;
     renderSetup();
     show('setup');
     checkWanted(want);
+    // 首頁「課本複習」：打開就指到「今日複習」（要學生自己按，手機的語音才念得出來）
+    if (params.get('review') === '1' && !CLASS_MODE && !state.usingSample && !$('#reviewBtn').disabled) {
+      showNotice(ic('calendar') + ' 課本複習：按下面的「今日複習」開始，會從整冊挑比較不熟的單字。');
+      $('#reviewBtn').classList.add('pulse');
+      setTimeout(function () { try { $('#reviewBtn').scrollIntoView({ block: 'center' }); } catch (e) { /* 忽略 */ } }, 50);
+    }
   }
   // 舊版 Chrome（84 以前）flex 版面不支援 gap：加上 no-flexgap，讓 CSS 改用 margin
   function detectFlexGap() {
