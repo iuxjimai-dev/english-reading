@@ -249,6 +249,10 @@ console.log('會考單字本合併存檔（同一位學生開兩個分頁）');
   // keepCur：檔案裡的 cur 固定是「我的學習」的那一份，這個分頁照樣用自己的學生
   r = E.commit(A, id, baseA, ls, other); baseA = r.base;
   check(J(ls, E.KEY).cur === other && A.cur === id && E.current(A) === A.students[id], 'keepCur：檔案的 cur 是指定的學生（退回舊版時打開它），這個分頁還是用自己的');
+  // keepCur false：「我的學習」還沒對應、別人在用時，檔案原本的 cur 不動
+  const C2 = E.load(ls); C2.cur = other; E.save(C2, ls);
+  E.grade(A.students[id], 'a|n.', true, '2027-01-06'); r = E.commit(A, id, baseA, ls, false); baseA = r.base;
+  check(J(ls, E.KEY).cur === other && A.cur === id && J(ls, E.KEY).students[id], 'keepCur false：檔案原本的 cur 不動（退回舊版時不會打開別人的紀錄），這個學生照樣存進去');
   // 存不進去
   const bad2 = { getItem: k => ls.getItem(k), setItem: () => { throw new Error('quota'); } };
   check(E.commit(A, id, baseA, bad2).ok === false, '存不進去時回報失敗');

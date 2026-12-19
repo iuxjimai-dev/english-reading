@@ -158,7 +158,7 @@ var ExamCore = (function () {
     return mine;
   }
   // store：這個分頁的整份紀錄（會被更新成最新的）；id：這個分頁的學生；base：上次 commit 回傳的 base（第一次用載入時的樣子）
-  // keepCur：退回舊版時，舊版打開的學生（全站學習者時＝「我的學習」對應的那一份；沒給就用這位學生）
+  // keepCur：退回舊版時，舊版打開的學生（全站學習者時＝「我的學習」對應的那一份；沒給就用這位學生；false＝檔案原本的不動）
   function commit(store, id, base, ls, keepCur) {
     var disk = load(ls), mine = store.students[id];
     if (mine) {
@@ -166,7 +166,7 @@ var ExamCore = (function () {
       if (d && base) merge3(base, mine, d);
       disk.students[id] = mine;
     }
-    disk.cur = keepCur && disk.students[keepCur] ? keepCur : (mine ? id : disk.cur);
+    if (keepCur !== false) disk.cur = keepCur && disk.students[keepCur] ? keepCur : (mine ? id : disk.cur);
     var ok = save(disk, ls);
     // 這個分頁也換成最新的名單（其他學生用最新讀到的；這個學生物件保持同一個）
     Object.keys(store).forEach(function (k) { if (k !== 'students') store[k] = disk[k]; });

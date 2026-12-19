@@ -60,7 +60,7 @@
     if (CLASS_MODE) return;
     if (LR) {
       if (!store.cur) return;
-      var r = E.commit(store, store.cur, stuBase, null, LR.examOf(LR.DEF));
+      var r = E.commit(store, store.cur, stuBase, null, keepCur());
       stuBase = r.base;
       saveWarn(!r.ok);
     } else saveWarn(!E.save(store));
@@ -215,6 +215,9 @@
   // 第一次用某位學習者打開會考單字本：這支手機有「還沒對應」的會考紀錄時，請學生自己選哪一份是他的
   // （只依學生選擇，不比對名字）；都不是、或沒有，就建立新的。一份紀錄只能對應一位學習者。
   var linkMode = false;
+  // 寫進檔案的 cur（退回舊版時舊版打開的學生）：「我的學習」對應的那一份；「我的學習」還沒對應時，
+  // 「我的學習」自己在用就是這一份，別人在用就保留檔案原本的（不要讓舊版打開別人的紀錄）
+  function keepCur() { return LR.examOf(LR.DEF) || (LR.isDefault() ? null : false); }
   function freeExamIds() { return Object.keys(store.students).filter(function (id) { return !LR.examOwner(id); }); }
   function useStudent(id) {
     store.cur = id;
@@ -225,7 +228,7 @@
   function createLinked() {
     var id = E.addStudent(store, LR.name(), today());
     stuBase = null;
-    var r = E.commit(store, id, null, null, LR.examOf(LR.DEF));
+    var r = E.commit(store, id, null, null, keepCur());
     stuBase = r.base;
     if (!r.ok) { saveWarn(true); }
     var lk = LR.linkExam(LR.current(), id);
