@@ -1,4 +1,4 @@
-// 階段 2a+：既有學習紀錄的升級、退回相容性（git archive 取出正式版 main、階段 2a，和目前的 2a+ 在同一個網址輪流上線）
+// 階段 2a+：既有學習紀錄的升級、退回相容性（git archive 取出正式版 main、階段 2a、階段 2a+（bc09651），在同一個網址輪流上線）
 // 用真實的八上句子、單字（tests/.realdata/），假的語音合成和語音辨識；每個情境用自己的瀏覽器 context。
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -252,9 +252,13 @@ async function signature(ctx, ver) {
     MAIN = exportVersion('main', mainRef);
     V2A = exportVersion('stage2a', process.env.STAGE2A_REF || '2279ecd');
     const sha = r => execSync('git -C "' + ROOT + '" rev-parse --short ' + r).toString().trim();
-    console.log('版本：正式版 main＝' + sha(mainRef) + '、階段 2a＝' + sha(process.env.STAGE2A_REF || '2279ecd') + '、階段 2a+＝工作目錄');
+    console.log('版本：正式版 main＝' + sha(mainRef) + '、階段 2a＝' + sha(process.env.STAGE2A_REF || '2279ecd') + '、階段 2a+＝' + sha(process.env.STAGE2AP_REF || 'bc09651'));
   } catch (e) { check(false, '取不到舊版本（需要 git 和 main、2279ecd）：' + e.message); console.log('\n通過 ' + ok + '，失敗 ' + bad); process.exit(1); }
-  const PLUS = ROOT;
+  // 這組測試固定比較「正式版、2a、2a+」三個已完成的版本（2a+ 用 git 取出 bc09651，不受之後的開發影響）；
+  // 全站學習者版本的升級、退回在 compat-learners.js。
+  let PLUS;
+  try { PLUS = exportVersion('stage2aplus', process.env.STAGE2AP_REF || 'bc09651'); }
+  catch (e) { check(false, '取不到階段 2a+（bc09651）：' + e.message); console.log('\n通過 ' + ok + '，失敗 ' + bad); process.exit(1); }
   const srv = await serve();
   const B0 = 'http://127.0.0.1:' + srv.address().port + '/';
   B = B0;   // go()／signature 用同一個網址（同一個網域＝同一份 localStorage）
