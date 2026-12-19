@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="no-zoom">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f362d">
+  <title>我的學習紀錄｜國中英文練習</title>
+  <meta name="description" content="課文朗讀、單字遊戲，加上會考 2000 單字本，用手機每天練一點。">
+  <script>
+    // 從 LINE 內建瀏覽器開啟時，改用手機預設瀏覽器開啟
+    (function () {
+      try {
+        if (/\bLine\//i.test(navigator.userAgent || '')) {
+          var u = new URL(location.href);
+          if (!u.searchParams.has('openExternalBrowser')) {
+            u.searchParams.set('openExternalBrowser', '1');
+            location.replace(u.toString());
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="record.css">
+</head>
+<body class="rec-page">
+  <header class="board rec-board">
+    <a id="recBack" class="rec-back" href="index.html" aria-label="回首頁"><i data-ic="home"></i><span>首頁</span></a>
+    <h1><i data-ic="calendar"></i> 我的學習紀錄</h1>
+  </header>
+
+  <div id="inappBar" class="rec-inapp" role="alert" hidden>
+    <i data-ic="warn"></i><span>你現在是用 LINE、Facebook 等 App 裡的瀏覽器開的。這裡的紀錄和 Chrome、Safari 的紀錄是分開的，請用平常練習的瀏覽器打開。</span>
+    <button type="button" id="inappClose" aria-label="關閉提醒"><i data-ic="close"></i></button>
+  </div>
+
+  <main class="rec" id="recMain">
+    <!-- 今天 -->
+    <section class="rec-card rec-today" id="recToday" aria-label="今天的學習"></section>
+
+    <!-- 月曆 -->
+    <section class="rec-card rec-month" aria-labelledby="recTitle">
+      <div class="rec-nav">
+        <button type="button" id="recPrev" class="rec-arrow" aria-label="上個月"><i data-ic="left"></i></button>
+        <h2 id="recTitle">　</h2>
+        <button type="button" id="recNext" class="rec-arrow" aria-label="下個月"><i data-ic="right"></i></button>
+      </div>
+      <div class="rec-grid" id="recGrid" role="grid"></div>
+      <ul class="rec-legend" aria-label="圖例">
+        <li><span class="rc-sw full"><i data-ic="check"></i></span>完成每日任務</li>
+        <li><span class="rc-sw part"><em></em></span>有練習（部分完成）</li>
+        <li><span class="rc-sw"></span>還沒練習</li>
+      </ul>
+      <div class="rec-stats" id="recStats"></div>
+      <details class="rec-how">
+        <summary>這些數字怎麼算？</summary>
+        <ul>
+          <li><b>有學習的天數</b>：當天至少完成 1 個「今日英語練習」的單字或句子。同一天練好幾課，也只算 1 天。</li>
+          <li><b>完成每日任務</b>：當天至少有一課，把當天排的單字和句子全部完成。</li>
+          <li><b>單字練習</b>：每天完成的單字數加起來。同一天同一個字只算 1 次；不同天再練，每天各算 1 次。</li>
+          <li><b>句子朗讀</b>：每天開口念完的句子數加起來，算法和單字相同。</li>
+          <li>這些是<b>練習的次數</b>，不是「學會」的數量；已練習不等於已學會。</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- 點日期看細節 -->
+    <section class="rec-card rec-day" id="recDay" aria-live="polite" hidden></section>
+
+    <!-- 提醒 -->
+    <section class="rec-note" id="recNote">
+      <p id="recSince"></p>
+      <ul>
+        <li>只有「今日英語練習」完成的單字和句子會記在這裡；自由練習、作業連結、會考單字本和遊戲不算。</li>
+        <li>紀錄只存在<b>這支手機（或電腦）的這個瀏覽器</b>裡，網站不會上傳。家長請用孩子平常練習的手機和瀏覽器查看。</li>
+        <li>換手機、換瀏覽器、清除瀏覽資料、用無痕模式，紀錄可能看不到或不見。</li>
+        <li>好幾個人共用同一支手機時，紀錄會混在一起。</li>
+        <li>這是自己的學習紀錄，不是正式成績，也不是作業繳交的證明。</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="sheet.js"></script>
+  <script src="icons.js"></script>
+  <script src="words.js"></script>
+  <script src="daily-core.js"></script>
+  <script src="record.js"></script>
+</body>
+</html>

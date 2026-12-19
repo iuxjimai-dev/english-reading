@@ -255,7 +255,7 @@ var DailyCore = (function () {
   }
   function progress(plan) {
     plan = plan || { sents: [], words: [], wd: {}, sd: {} };
-    var wDone = plan.words.filter(function (x) { return plan.wd && plan.wd[x.k]; }).length;
+    var wDone = plan.words.filter(function (x) { return x && plan.wd && plan.wd[x.k]; }).length;
     var sDone = plan.sents.filter(function (k) { return plan.sd && plan.sd[k]; }).length;
     var wTotal = plan.words.length, sTotal = plan.sents.length;
     return {
@@ -266,6 +266,103 @@ var DailyCore = (function () {
       done: !plan.lessonDone && sTotal > 0 && sDone === sTotal && wDone === wTotal,
       lessonDone: !!plan.lessonDone
     };
+  }
+
+  /* ---------------- 每日學習紀錄（階段 2a+） ----------------
+   * 在同一份紀錄裡「新增」days 欄位（lessons 完全不動，舊版程式會忽略它）：
+   *   since: 第一次記錄的日期
+   *   days: { "YYYY-MM-DD": { "試算表|冊別|課次": { w:[單字key], s:[句子key], wt, st, full } } }
+   * 日期＝實際完成的那一天（裝置的本地日期）。w／s 同一天不重複。
+   * wt／st／full 只在「當天的計畫」（plan.date＝那一天）時記錄：昨天的計畫過了午夜才做完，
+   * 完成的字和句子算今天有練習，但不算今天（也不補算昨天）完整完成。 */
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  function strList(a) { return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string'; }) : []; }
+  function addTo(arr, k) { if (arr.indexOf(k) < 0) arr.push(k); }
+  function dayEntry(store, date, scope) {
+    if (!store.days || typeof store.days !== 'object' || Array.isArray(store.days)) store.days = {};
+    var d = store.days[date];
+    if (!d || typeof d !== 'object' || Array.isArray(d)) d = store.days[date] = {};
+    var e = d[scope];
+    if (!e || typeof e !== 'object' || Array.isArray(e)) e = d[scope] = { w: [], s: [] };
+    e.w = strList(e.w); e.s = strList(e.s);
+    return e;
+  }
+  // 把今天的計畫（plan.date＝today）完成的字和句子同步進當天紀錄
+  function syncPlan(e, plan, today) {
+    if (!plan || plan.date !== today || plan.lessonDone) return;
+    plan.words.forEach(function (x) { if (x && plan.wd && plan.wd[x.k]) addTo(e.w, x.k); });
+    plan.sents.forEach(function (k) { if (plan.sd && plan.sd[k]) addTo(e.s, k); });
+    e.wt = plan.words.length; e.st = plan.sents.length;
+    if (progress(plan).done) e.full = 1;
+  }
+  // 完成一個字（kind 'w'）或一個句子（kind 's'）時呼叫；只寫 store，存檔由 commit 負責
+  function logItem(store, scope, rec, kind, k, today) {
+    today = today || ymd();
+    if (!store.since || !DATE_RE.test(store.since) || store.since > today) store.since = today;
+    var e = dayEntry(store, today, scope);
+    if (k) addTo(kind === 's' ? e.s : e.w, k);
+    syncPlan(e, rec && rec.plan, today);
+    return e;
+  }
+  function markWordLog(store, scope, rec, k, today) { markWord(rec, k, today); return logItem(store, scope, rec, 'w', k, today); }
+  function markSentLog(store, scope, rec, k, how, today) { markSent(rec, k, how, today); return logItem(store, scope, rec, 's', k, today); }
+
+  // 讀取某一天的紀錄（只讀、不改 store）：只看這份試算表；今天另外併入「今天的計畫」裡已完成的項目
+  // （階段 2a 升級上來當天練過的、或另一個分頁剛練的，都看得到；過去的日子不推算）
+  function dayView(store, sheetId, date, today) {
+    var out = {}, pre = sheetId + '|';
+    var d = store && store.days && store.days[date];
+    if (d && typeof d === 'object') Object.keys(d).forEach(function (sc) {
+      if (sc.indexOf(pre) !== 0) return;
+      var e = d[sc];
+      if (!e || typeof e !== 'object') return;
+      out[sc] = { w: strList(e.w).slice(), s: strList(e.s).slice(), wt: +e.wt || 0, st: +e.st || 0, full: e.full ? 1 : 0 };
+    });
+    if (date === today && store && store.lessons) Object.keys(store.lessons).forEach(function (sc) {
+      if (sc.indexOf(pre) !== 0) return;
+      var rec = store.lessons[sc], p = rec && rec.plan;
+      if (!p || p.date !== today || p.lessonDone || !Array.isArray(p.sents) || !Array.isArray(p.words)) return;
+      var e = out[sc] || { w: [], s: [], wt: 0, st: 0, full: 0 };
+      syncPlan(e, fixRec(rec).plan, today);
+      out[sc] = e;
+    });
+    Object.keys(out).forEach(function (sc) { if (!out[sc].w.length && !out[sc].s.length && !out[sc].wt && !out[sc].st) delete out[sc]; });
+    return out;
+  }
+  // 一天的狀態：'none' 尚未學習／'part' 部分完成／'full' 完整完成（至少一課當天任務全部完成）
+  function dayStatus(view) {
+    var any = false, full = false;
+    Object.keys(view).forEach(function (sc) { var e = view[sc]; if (e.w.length || e.s.length) any = true; if (e.full) full = true; });
+    return full ? 'full' : any ? 'part' : 'none';
+  }
+  // 一天的練習量：單字＝當天完成的不重複單字（跨課相同的字只算一次）；句子＝當天完成的不重複句子
+  function dayCounts(view) {
+    var w = {}, s = {};
+    Object.keys(view).forEach(function (sc) {
+      view[sc].w.forEach(function (k) { w[k] = 1; });
+      view[sc].s.forEach(function (k) { s[sc + '#' + k] = 1; });
+    });
+    return { w: Object.keys(w).length, s: Object.keys(s).length };
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function monthDays(ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7); return new Date(y, m, 0).getDate(); }
+  // 月統計（只算這份試算表）：
+  //   learn 有學習的天數（部分完成＋完整完成；同一天練幾課都只算 1 天）
+  //   full  完整完成每日任務的天數
+  //   w／s  每天的練習量加總（同一天重複練不重複算；不同天練同一個字，每天各算一次）
+  //   days  { 日期: 'part'|'full' }
+  function monthStats(store, sheetId, ym, today) {
+    var o = { ym: ym, learn: 0, full: 0, w: 0, s: 0, days: {} };
+    for (var d = 1, n = monthDays(ym); d <= n; d++) {
+      var date = ym + '-' + pad2(d);
+      if (today && date > today) break;
+      var v = dayView(store, sheetId, date, today), st = dayStatus(v);
+      if (st === 'none') continue;
+      var c = dayCounts(v);
+      o.days[date] = st; o.learn++; if (st === 'full') o.full++;
+      o.w += c.w; o.s += c.s;
+    }
+    return o;
   }
 
   /* ---------------- 讀寫 ---------------- */
@@ -280,13 +377,68 @@ var DailyCore = (function () {
     try { ls.setItem(KEY, JSON.stringify(store)); return true; } catch (e) { return false; }
   }
 
+  /* ---------------- 合併存檔（階段 2a+） ----------------
+   * 存檔前先重新讀一次，把「別的分頁剛存的」合併進來，降低兩個分頁互相蓋掉的機會：
+   *   - 其他課（scope）一律用最新讀到的（這個分頁沒有動）
+   *   - 這一課：計畫日期較新的優先；同一天同一輪、同樣的句子 → 完成狀況取聯集；否則用這個分頁的
+   *   - days：每天每課的單字、句子取聯集，full 任一邊有就算
+   * 回傳 { ok, store }：store 是合併後的新物件，呼叫的地方要改用它（rec＝store.lessons[scope]）。 */
+  function sameList(a, b) { return Array.isArray(a) && Array.isArray(b) && a.join('\n') === b.join('\n'); }
+  function mergeRec(mine, disk) {
+    if (!disk || typeof disk !== 'object') return mine;
+    disk = fixRec(JSON.parse(JSON.stringify(disk)));
+    var mp = mine.plan, dp = disk.plan;
+    if (!dp) return mine;
+    if (!mp) return disk;
+    if (dp.date > mp.date || (dp.date === mp.date && (dp.round || 1) > (mp.round || 1))) return disk;
+    if (dp.date === mp.date && (dp.round || 1) === (mp.round || 1) && sameList(dp.sents, mp.sents)) {
+      Object.keys(dp.wd || {}).forEach(function (k) { if (dp.wd[k]) mp.wd[k] = 1; });
+      Object.keys(dp.sd || {}).forEach(function (k) { if (dp.sd[k] && mp.sd[k] !== 'sr') mp.sd[k] = dp.sd[k] === 'sr' ? 'sr' : 'self'; });
+      ['wseen', 'sdone'].forEach(function (f) {
+        Object.keys(disk[f] || {}).forEach(function (k) { if (!mine[f][k] || disk[f][k] > mine[f][k]) mine[f][k] = disk[f][k]; });
+      });
+    }
+    return mine;
+  }
+  function mergeDays(into, from) {
+    if (!from || typeof from !== 'object') return;
+    if (from.since && DATE_RE.test(from.since) && (!into.since || from.since < into.since)) into.since = from.since;
+    var fd = from.days;
+    if (!fd || typeof fd !== 'object' || Array.isArray(fd)) return;
+    Object.keys(fd).forEach(function (date) {
+      if (!DATE_RE.test(date) || !fd[date] || typeof fd[date] !== 'object') return;
+      Object.keys(fd[date]).forEach(function (sc) {
+        var f = fd[date][sc];
+        if (!f || typeof f !== 'object') return;
+        var e = dayEntry(into, date, sc);
+        strList(f.w).forEach(function (k) { addTo(e.w, k); });
+        strList(f.s).forEach(function (k) { addTo(e.s, k); });
+        if (+f.wt > (+e.wt || 0)) e.wt = +f.wt;
+        if (+f.st > (+e.st || 0)) e.st = +f.st;
+        if (f.full) e.full = 1;
+      });
+    });
+  }
+  function commit(ls, store, scope) {
+    var disk = load(ls), out = disk;
+    var mine = JSON.parse(JSON.stringify(store));
+    if (scope && mine.lessons[scope]) out.lessons[scope] = mergeRec(fixRec(mine.lessons[scope]), disk.lessons[scope]);
+    mergeDays(out, mine);
+    // 這個分頁有、但最新讀到的沒有的課（例如紀錄被清掉之後）也補回去
+    Object.keys(mine.lessons).forEach(function (sc) { if (!out.lessons[sc]) out.lessons[sc] = mine.lessons[sc]; });
+    out.v = out.v || 1;
+    return { ok: save(ls, out), store: out };
+  }
+
   return {
     KEY: KEY, DEF: DEF, IRR: IRR,
     ymd: ymd, wordKey: wordKey, sentKey: sentKey, scopeKey: scopeKey, countWords: countWords,
     noteForms: noteForms, matchers: matchers, findSpan: findSpan, inSentence: inSentence,
     pickSentences: pickSentences, pickWords: pickWords, makePlan: makePlan, ensure: ensure, restart: restart,
     markWord: markWord, markSent: markSent, progress: progress, fixRec: fixRec,
-    load: load, save: save
+    load: load, save: save,
+    logItem: logItem, markWordLog: markWordLog, markSentLog: markSentLog, commit: commit,
+    dayView: dayView, dayStatus: dayStatus, dayCounts: dayCounts, monthStats: monthStats, monthDays: monthDays
   };
 })();
 if (typeof module !== 'undefined') module.exports = DailyCore;

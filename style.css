@@ -716,3 +716,16 @@ body.in-battle .class-badge, body.in-practice .class-badge { pointer-events: non
 .tz-tool b { color: var(--board-dark); }
 .tz-tool small { color: var(--ink-soft); font-size: .88rem; }
 .big-btn .ic { width: 1.1em; height: 1.1em; margin-right: 4px; vertical-align: -.15em; }
+
+/* 首頁「我的學習紀錄」（階段 2a+）：在今日卡片下面，比主按鈕低調 */
+.record-link {
+  display: flex; align-items: center; min-height: 52px; margin-top: 8px; padding: 6px 12px; border-radius: 12px;
+  border: 2px solid rgba(245, 226, 122, .7); background: rgba(0, 0, 0, .22); color: var(--chalk-white); text-decoration: none;
+}
+.record-link[hidden] { display: none; }
+.record-link > .ic { flex: none; width: 28px; height: 28px; margin-right: 10px; color: var(--chalk); }
+.record-link .rl-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.record-link .rl-text b { font-size: 1rem; color: var(--chalk); }
+.record-link .rl-text small { font-size: .9rem; font-weight: 700; line-height: 1.4; }
+.record-link .rl-text small b { font-size: 1.1rem; color: var(--chalk); margin: 0 1px; }
+.record-link .rl-go { width: 22px; height: 22px; margin: 0 0 0 6px; color: var(--chalk); }

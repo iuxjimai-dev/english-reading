@@ -1,0 +1,140 @@
+/* 我的學習紀錄（record.html，階段 2a+）：黑板綠、米白、黃色；手機直式為主 */
+/* 舊瀏覽器：不用 flex gap（用 margin），grid 先寫 grid-gap */
+.rec-page { background: var(--board); }
+.rec-board { position: relative; padding-left: 92px; padding-right: 12px; }
+.rec-board h1 { font-size: 1.45rem; }
+.rec-board h1 .ic { width: 1.1em; height: 1.1em; vertical-align: -.18em; }
+.rec-back {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; min-height: 44px; padding: 4px 12px; border-radius: 12px;
+  border: 2px solid var(--chalk); color: var(--chalk); text-decoration: none; font-weight: 800; font-size: 1rem;
+}
+.rec-back .ic { width: 20px; height: 20px; margin-right: 4px; }
+
+.rec-inapp {
+  display: flex; align-items: center; margin: 8px 10px 0; padding: 8px 10px; border-radius: 10px;
+  background: #fff3cd; color: #6b4a00; font-weight: 700; font-size: .95rem; line-height: 1.45;
+}
+.rec-inapp[hidden] { display: none; }
+.rec-inapp > .ic, .rec-inapp > i { flex: none; margin-right: 8px; width: 22px; height: 22px; }
+.rec-inapp > span { flex: 1 1 auto; min-width: 0; }
+.rec-inapp button { flex: none; min-width: 44px; min-height: 44px; border: 0; background: none; color: inherit; }
+
+.rec { max-width: 560px; margin: 0 auto; padding: 10px 10px 28px; }
+.rec-card {
+  background: var(--paper); color: var(--ink); border-radius: 14px; padding: 12px 12px 14px; margin-bottom: 12px;
+  border: 3px solid var(--chalk); box-shadow: 0 5px 0 rgba(0, 0, 0, .22);
+}
+.rec-card[hidden] { display: none; }
+.rec-card h2 { margin: 0; font-size: 1.2rem; font-weight: 900; color: var(--board-dark); }
+.rec-card h2 .ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; color: var(--board); }
+
+/* 今天 */
+.rec-today { background: var(--chalk-soft); }
+.rec-today.st-full { background: #fff0a8; }
+.rt-date { margin: 2px 0 0; font-weight: 700; color: var(--ink-soft); }
+.rt-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.rt-list li {
+  display: flex; flex-wrap: wrap; align-items: center; padding: 6px 8px; margin-top: 4px; border-radius: 10px;
+  background: rgba(255, 255, 255, .75); font-size: 1rem;
+}
+.rt-list li b { margin-right: 10px; color: var(--board-dark); }
+.rt-list li span { font-weight: 700; }
+.rt-full {
+  display: inline-flex; align-items: center; margin-left: auto; font-style: normal; font-weight: 800; font-size: .9rem;
+  color: #2f6b3f; background: #e4f6e8; border-radius: 99px; padding: 2px 8px;
+}
+.rt-full .ic { width: 16px; height: 16px; margin-right: 3px; }
+.rt-msg { margin: 8px 0 0; font-weight: 700; line-height: 1.5; color: #4a4030; }
+.rt-go { display: flex; margin-top: 10px; }
+
+/* 月曆 */
+.rec-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.rec-nav h2 { text-align: center; flex: 1 1 auto; font-size: 1.25rem; }
+.rec-arrow {
+  flex: none; width: 48px; height: 48px; border-radius: 12px; border: 2px solid var(--board); background: #fff;
+  color: var(--board-dark); display: inline-flex; align-items: center; justify-content: center; font-family: inherit;
+}
+.rec-arrow .ic { width: 24px; height: 24px; }
+.rec-arrow:disabled { opacity: .3; }
+.rec-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-gap: 4px; gap: 4px; }
+.rc-h { text-align: center; font-size: .9rem; color: var(--ink-soft); font-weight: 800; padding: 2px 0; }
+.rc-d {
+  position: relative; height: 50px; min-width: 0; padding: 0; border-radius: 10px; border: 2px solid #e6e1cf;
+  background: #fff; color: var(--ink); font-family: inherit; font-size: 1.05rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.rc-d.empty { border: 0; background: transparent; }
+.rc-d .rc-n { font-style: normal; position: relative; }
+/* 有練習（部分完成）：淡黃底＋小圓點 */
+.rc-d.part { background: #fff6c9; border-color: #e7c84f; color: #5c4700; }
+.rc-d.part em { position: absolute; left: 50%; bottom: 5px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #d29a00; }
+/* 完成每日任務：黃色＋勾 */
+.rc-d.full { background: var(--chalk); border-color: #c9a400; color: var(--board-dark); font-weight: 900; }
+.rc-d.full .ic { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; color: #2f6b3f; }
+.rc-d.future { background: #f6f4ec; color: #b9b4a3; border-color: #efebdc; opacity: .6; }
+.rc-d.today { box-shadow: inset 0 0 0 3px var(--board); }
+.rc-d.sel { outline: 3px solid #d2691e; outline-offset: 1px; }
+
+.rec-legend { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; margin: 10px 0 0; padding: 0; font-size: .92rem; font-weight: 700; color: #4a4030; }
+.rec-legend li { display: inline-flex; align-items: center; margin: 2px 8px; }
+.rc-sw {
+  position: relative; display: inline-block; width: 22px; height: 22px; margin-right: 5px; border-radius: 6px;
+  border: 2px solid #e6e1cf; background: #fff; vertical-align: middle;
+}
+.rc-sw.part { background: #fff6c9; border-color: #e7c84f; }
+.rc-sw.part em { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #d29a00; }
+.rc-sw.full { background: var(--chalk); border-color: #c9a400; }
+.rc-sw.full .ic { position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; color: #2f6b3f; }
+
+/* 本月統計 2×2 */
+.rec-stats { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 8px; gap: 8px; margin-top: 12px; }
+.rs {
+  display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 12px;
+  background: #f3f7f4; border: 2px solid #cfe0d5; text-align: center;
+}
+.rs-l { font-size: .95rem; font-weight: 800; color: var(--board-dark); }
+.rs b { font-size: 1.9rem; line-height: 1.15; color: var(--board-dark); font-family: var(--en); }
+.rs-u { font-size: .85rem; color: var(--ink-soft); font-weight: 700; }
+.rs-learn { background: #fff6c9; border-color: #e7c84f; }
+.rs-full { background: #fff0a8; border-color: #c9a400; }
+
+.rec-how { margin-top: 10px; font-size: .95rem; line-height: 1.55; }
+.rec-how summary { cursor: pointer; font-weight: 800; color: var(--board-dark); min-height: 40px; display: flex; align-items: center; }
+.rec-how ul { margin: 4px 0 0; padding-left: 1.2em; }
+.rec-how li { margin: 3px 0; }
+
+/* 點日期 */
+.rec-day { position: relative; }
+.rd-head { display: flex; flex-wrap: wrap; align-items: center; padding-right: 44px; }
+.rd-head h2 { margin-right: 8px; }
+.rd-st { font-weight: 800; font-size: .9rem; border-radius: 99px; padding: 2px 10px; background: #eee; }
+.rd-st.st-full { background: var(--chalk); color: var(--board-dark); }
+.rd-st.st-part { background: #fff6c9; color: #5c4700; }
+.rd-close { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: none; color: var(--ink-soft); }
+.rd-close .ic { width: 22px; height: 22px; }
+.rd-lesson { margin-top: 10px; padding-top: 8px; border-top: 2px dashed #e6e1cf; }
+.rd-lesson h3 { margin: 0 0 4px; font-size: 1.05rem; display: flex; flex-wrap: wrap; align-items: center; }
+.rd-lesson p { margin: 4px 0; font-weight: 700; }
+.rd-lesson p .ic { width: 1.1em; height: 1.1em; vertical-align: -.2em; margin-right: 4px; color: var(--board); }
+.rd-words { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; }
+.rd-words li { margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 99px; background: #f3f7f4; border: 1px solid #cfe0d5; font-weight: 700; }
+.rd-words li span { font-family: var(--en); }
+.rd-words li small { margin-left: 4px; color: var(--ink-soft); font-weight: 700; }
+.rd-empty { margin: 8px 0 0; color: var(--ink-soft); font-weight: 700; }
+
+/* 提醒 */
+.rec-note { color: var(--chalk-white); font-size: .95rem; line-height: 1.6; padding: 0 4px; }
+.rec-note p { margin: 4px 0 6px; }
+.rec-note p .ic { width: 1.1em; height: 1.1em; vertical-align: -.2em; color: var(--chalk); }
+.rec-note b { color: var(--chalk); }
+.rec-note ul { margin: 0; padding-left: 1.2em; }
+.rec-class p { font-weight: 700; line-height: 1.6; }
+.rec-class .dc-main, .rec-card > .dc-main { display: flex; margin-top: 8px; }
+
+@media (max-width: 380px) {
+  .rec-board { padding-left: 86px; }
+  .rec-board h1 { font-size: 1.25rem; }
+  .rc-d { height: 46px; font-size: 1rem; }
+  .rs b { font-size: 1.6rem; }
+}

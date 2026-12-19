@@ -715,6 +715,13 @@
     // 教師專區：帶著目前的試算表、冊別、課次（產生連結時預先選好）
     var tl = document.getElementById('teacherLink');
     if (tl) tl.href = 'teacher-zone.html' + qs;
+    // 我的學習紀錄（階段 2a+）：帶試算表、冊別、課次（返回時回到這裡）；課堂模式不顯示
+    ['recordLink', 'recordLink2'].forEach(function (id) {
+      var r = document.getElementById(id);
+      if (!r) return;
+      r.href = 'record.html' + qs;
+      if (id === 'recordLink2') r.hidden = CLASS_MODE;
+    });
   }
 
   function selectLesson(lesson, updateUrl) {
@@ -864,10 +871,21 @@
     var r = DC.ensure(store, dailyScope(), dailyInput());
     return { scope: dailyScope(), store: store, rec: r.rec, plan: r.plan, peek: true };
   }
+  // 存檔：先重新讀一次再合併（降低另一個分頁剛存的被蓋掉的機會），然後改用合併後的紀錄
   function dailySave() {
-    var ok = DC.save(ls(), state.daily.store);
-    if (!ok) state.dailySaveFail = true;
-    return ok;
+    var d = state.daily, r = DC.commit(ls(), d.store, d.scope);
+    d.store = r.store;
+    if (r.store.lessons[d.scope]) { d.rec = r.store.lessons[d.scope]; d.plan = d.rec.plan || d.plan; }
+    if (!r.ok) state.dailySaveFail = true;
+    else askPersist();
+    return r.ok;
+  }
+  // 第一次存檔時請瀏覽器盡量保留紀錄（不保證，瀏覽器可以不答應）
+  var persistAsked = false;
+  function askPersist() {
+    if (persistAsked) return;
+    persistAsked = true;
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
   }
   // 開始（或繼續）今天的練習：存下今天的計畫
   function dailyCommit() {
@@ -894,7 +912,21 @@
       '<span class="dc-item' + (pr.sentencesDone ? ' done' : '') + '">' + ic(pr.sentencesDone ? 'check' : 'mic') + '句子<b>' + pr.sDone + '</b>/&nbsp;' + pr.sTotal + '</span>' +
     '</div>';
   }
+  // 首頁的「我的學習紀錄」：直接顯示本月有學習幾天、完成每日任務幾天（只讀，不寫紀錄）
+  function renderRecordLink() {
+    var a = document.getElementById('recordLink'), sum = document.getElementById('recordSum');
+    if (!a) return;
+    if (!DC || CLASS_MODE || !state.sheetId) { a.hidden = true; return; }
+    a.hidden = false;
+    if (!sum) return;
+    var t = dailyToday(), m;
+    try { m = DC.monthStats(DC.load(ls()), state.sheetId, t.slice(0, 7), t); } catch (e) { m = null; }
+    sum.innerHTML = m && m.learn
+      ? '本月有學習 <b>' + m.learn + '</b> 天・完成每日任務 <b>' + m.full + '</b> 天'
+      : '這個月還沒有紀錄，完成今日練習就會記下來';
+  }
   function renderDailyCard() {
+    renderRecordLink();
     var box = document.getElementById('dailyCard');
     if (!box) return;
     if (!DC || !state.tab || !state.current || state.usingSample || !lessonRows(state.current).length) { box.hidden = true; return; }
@@ -1041,7 +1073,7 @@
     if (!state.dailyRead || !state.daily || !card || !card.row) return;
     var k = DC.sentKey(card.row);
     if (state.daily.plan.sents.indexOf(k) < 0) return;
-    DC.markSent(state.daily.rec, k, how, dailyToday());
+    DC.markSentLog(state.daily.store, state.daily.scope, state.daily.rec, k, how, dailyToday());
     dailySave();
     paintDailyLine(card);
     paintDailyEnd();

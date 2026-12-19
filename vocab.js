@@ -820,7 +820,7 @@
     words.forEach(function (w) { d.byKey[DC.wordKey(w)] = w; });
     r.plan.words.forEach(function (x) { if (!x.s) d.fill[x.k] = 1; });
     state.daily = d;
-    if (!DC.save(dailyLS(), store)) d.saveFail = true;
+    dailyCommitSave(d);
     updateTitle(bookLabel(book.name) + ' ' + lesson);
     $('#backLink').href = dailyIndexUrl();
     backLabel(true);
@@ -828,6 +828,18 @@
     if (skip) skip.href = dailyIndexUrl('read');
     showDailyGate();
     return true;
+  }
+  // 存檔：先重新讀一次再合併（另一個分頁剛存的不會被蓋掉），然後改用合併後的紀錄
+  var persistAsked = false;
+  function dailyCommitSave(d) {
+    var r = DC.commit(dailyLS(), d.store, d.scope);
+    d.store = r.store;
+    if (r.store.lessons[d.scope]) { d.rec = r.store.lessons[d.scope]; d.plan = d.rec.plan || d.plan; }
+    if (!r.ok) { d.saveFail = true; return; }
+    if (!persistAsked) {
+      persistAsked = true;
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
+    }
   }
   function dailyLeft() {
     var d = state.daily, p = d.plan;
@@ -874,8 +886,8 @@
   function dailyDone(w) {
     var d = state.daily;
     if (!d) return;
-    DC.markWord(d.rec, DC.wordKey(w), dailyToday());
-    if (!DC.save(dailyLS(), d.store)) d.saveFail = true;
+    DC.markWordLog(d.store, d.scope, d.rec, DC.wordKey(w), dailyToday());
+    dailyCommitSave(d);
   }
   // 上方的「先念句子」：句子已經念完就不顯示
   function dailySkipShow() {

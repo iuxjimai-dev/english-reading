@@ -44,6 +44,8 @@
       </div>
       <!-- 今日英語練習：先學今天句子裡的單字，再開口念句子（app.js 的 renderDailyCard 畫內容） -->
       <section id="dailyCard" class="daily-card" aria-label="今日英語練習" hidden></section>
+      <!-- 我的學習紀錄（階段 2a+）：本月有學習幾天、完成每日任務幾天（app.js 的 renderRecordLink） -->
+      <a id="recordLink" class="record-link" href="record.html" hidden><i data-ic="calendar"></i><span class="rl-text"><b>我的學習紀錄</b><small id="recordSum">學習日曆和本月統計</small></span><i data-ic="next" class="rl-go"></i></a>
       <section class="hub-group hub-free" aria-label="自由練習">
         <h2 class="hub-title">自由練習<span class="hub-note">想練什麼就練什麼</span></h2>
         <div class="free-grid">
@@ -63,6 +65,7 @@
         <summary>延伸學習</summary>
         <div class="more-btns" id="moreBtns">
           <a id="examLink" class="more-btn exam-entry" href="exam.html"><i data-ic="book"></i><span><b>會考單字本</b><small>每天背一點會考 2000 單字</small></span></a>
+          <a id="recordLink2" class="more-btn record-entry" href="record.html"><i data-ic="calendar"></i><span><b>我的學習紀錄</b><small>學習日曆和本月統計</small></span></a>
           <a id="classroomLink" class="more-btn classroom-entry" href="classroom805.html"><i data-ic="school"></i><span><b>805 虛擬教室</b><small>在 3D 教室裡學英文</small></span></a>
         </div>
       </details>
