@@ -188,6 +188,17 @@
 - 用語：已練習、今天練完了、繼續練習。**已練習不等於已學會**，畫面不寫「學會」「精熟」。
 - 測試：`tests/suites/daily-core.js`（Node，真實七上、八上所有課：句子順序、配對、必背先、星星、補字、長句、換日、教材改變、紀錄壞掉、存不進去）、`tests/suites/daily.js`（Playwright：首頁、完整流程、先念句子再練單字的完成提示、中途離開、同一天再打開、隔幾天沒念完的句子排回來、課堂模式、範例、存檔失敗、一課練完、舊作業連結、自己的試算表、九年級、各種螢幕、教師專區、不影響會考單字本／小考／對戰／本班紀錄、課堂模式不動學生的每日紀錄）。改配對規則後用真實資料列出每個字配到的寫法檢查。
 
+## 每日學習紀錄（階段 2a+，`record.html`、`record.js`、`record.css`）
+
+- 自動打卡：**沒有打卡按鈕**。今日練習完成一個單字（`vocab.js` 的 `dailyDone` → `DC.markWordLog`）或句子（`app.js` 的 `dailyMark` → `DC.markSentLog`）時，同時寫進每日紀錄。完成標準完全沿用 2a，不另外判定。只開網站、遊戲、805、自由練習、作業連結、會考單字本都不記。
+- 資料：在 `enReadingPractice.daily.v1` **新增** `since`（第一次記錄的日期）和 `days`＝`{ "YYYY-MM-DD": { "試算表|冊別|課次": { w:[單字key], s:[句子key], wt, st, full } } }`。`lessons` 的格式**不變**，版本號不變；2a 和正式版都會留著這兩個欄位（2a 的 `load` 整份讀、整份存）。日期＝**實際完成**的日期。`w`／`s` 同一天不重複；`wt`／`st`／`full` 只在 `plan.date`＝那一天時寫（`syncPlan`），所以昨天的計畫過了午夜才做完：完成的項目算今天有練習、不算今天完整完成、也不補算昨天。
+- 讀：`dayView(store, sheetId, date, today)` 只看這份試算表的課；**今天**另外併入 `plan.date === today` 的計畫已完成的項目（2a 升級上來當天練的、另一個分頁剛練的都看得到；過去的日子不推算）。`dayStatus`：`full`（至少一課 full）／`part`（有任何 w 或 s）／`none`。`dayCounts`：單字 key 跨課去重、句子以「課＋句子 key」計。`monthStats(store, sheetId, 'YYYY-MM', today)`＝`{ learn, full, w, s, days }`（未來日期不算）。
+- 存檔：`DC.commit(ls, store, scope)` 先重新讀一次再合併（其他課用最新讀到的；這一課計畫日期新的優先、同一天同一輪同樣的句子取聯集、`sr` 不會被 `self` 蓋掉；days 取聯集；不認識的欄位保留），回傳 `{ ok, store }`，呼叫的地方要改用合併後的 `store`／`rec`／`plan`（`app.js` 的 `dailySave`、`vocab.js` 的 `dailyCommitSave`）。第一次存成功時呼叫 `navigator.storage.persist()`（不保證）。限制：兩個分頁在**同一毫秒**存檔仍可能蓋掉；同一天「從頭再練一輪」時舊一輪的分頁存檔以新一輪為準。
+- 首頁 `#recordLink`（今日卡片下面，`renderRecordLink` 在 `renderDailyCard` 時更新：「本月有學習 N 天・完成每日任務 M 天」）、延伸學習 `#recordLink2`；網址 `record.html` + sheet／tab／lesson（`updateBattleLink`）。課堂模式隱藏。
+- `record.html`：`#recToday`（今天各課進度）→ 月曆 `#recGrid`（`.rc-d.full`／`.part`／`.future`／`.today`／`.sel`，按鈕、未來 disabled）、`#recPrev`／`#recNext`（最早到 `since` 的月份、最晚到這個月；網址 `month=YYYY-MM` 可指定）、`#recStats` 四格、`.rec-how` 算法說明 → `#recDay` 點日期的細節（各課完成的單字 en／zh、第幾句）→ `#recNote`（紀錄開始日期、只算今日練習、只存在這個瀏覽器、換裝置清資料、共用手機、不是正式成績）。`#inappBar` 在 LINE／FB 等內建瀏覽器時提醒。**只讀不寫**；所有紀錄內容都 `esc` 後才放進畫面。課堂模式顯示 `.rec-class`，不讀個人紀錄。`window.RecordPage` 給測試用。
+- 會考單字本的打卡、連續天數、月成績單**沒有改**，兩邊的紀錄和規則各自獨立。
+- 測試：`tests/suites/daily-log.js`（Node 規則）、`record.js`（畫面、自動記錄、極端操作）、`compat-upgrade.js`（正式版／2a／2a+ 同網址輪流上線的升級、退回）。改每日紀錄的格式或存檔方式後三組都要跑。
+
 ## 教師專區（`teacher-zone.html`、`teacher-zone.js`）
 
 - 首頁頁尾 `#teacherLink` 進來。給學生的連結：冊別、課次、種類（朗讀作業＝`?tab=&lesson=`，每日練習再加 `daily=1`），複製、打開、QR Code（畫法同 `teacher.js` 的 `drawQR`，複製一份在 `teacher-zone.js`，**`teacher.js` 沒改**）。課堂模式狀態和 `WordKit.mountClassToggle`。其他工具：`quiz.html`（只帶 `sheet`，quiz 的 `class` 參數是班級）、`teacher.html`（用自己的試算表）。`window.TeacherZone.studentUrl` 給測試用。
@@ -222,7 +233,7 @@
 - `enReadingPractice.class.v1`：課堂模式的本班紀錄（對戰、配對），和個人紀錄分開。
 - `enReadingPractice.classMode.v1`：這台裝置是否記住課堂模式（`'1'`）。
 - `enReadingPractice.exam.v1`：會考單字本（學生→單字，見「會考單字本」）；`enReadingPractice.exam.device.v1`：這台裝置看過加入主畫面教學。
-- `enReadingPractice.daily.v1`：今日英語練習（見「今日英語練習」），依「試算表|冊別|課次」分開。
+- `enReadingPractice.daily.v1`：今日英語練習（見「今日英語練習」），依「試算表|冊別|課次」分開；階段 2a+ 在同一份裡加了 `since`、`days`（見「每日學習紀錄」）。
 - `enReadingPractice.quiz.v1`：單字小考每一班的下一次範圍（見「單字小考小幫手」）；`enReadingPractice.quiz.settings.v1`：上次用的班級、冊別、考法。
 - 改了 `CONFIG.SHEET_ID`，學生在舊試算表的進度不會帶過去。改 key 的格式前，要先寫好搬移舊資料的程式。
 
@@ -244,6 +255,7 @@
 | `exam.html` / `exam.js` / `exam.css` / `exam-core.js` | 會考單字本（`exam-core.js` 是規則，Node 可測） |
 | `words.js` | 單字共用程式（`WordKit`）：讀單字、選項規則、拼字挖空、念單字、熟練度、課堂模式；`index.html`、`battle.html`、`vocab.html` 都載入 |
 | `daily-core.js` | 今日英語練習的規則（`DailyCore`：選句、選字、配對、紀錄），不碰畫面，Node 可 `require`；`index.html`、`vocab.html` 載入 |
+| `record.html` / `record.js` / `record.css` | 我的學習紀錄（階段 2a+）：今日練習的學習日曆、本月統計，只讀不寫 |
 | `teacher-zone.html` / `teacher-zone.js` | 教師專區：學生連結（朗讀作業／每日練習＋QR）、課堂模式、小考和自己的試算表入口 |
 | `teacher.html` / `teacher.js` | 用自己的試算表（原本的老師專區）：讀取並檢查試算表、統計冊數課數句數、產生學生網址、複製網址、下載 QR Code（含檔名和冊別文字） |
 | `sheet.js` | 讀取試算表（`SheetLoader`）：`extractSheetId`、`copyUrl`、`load`、`usableTabs`、`errorMessage` |
@@ -259,6 +271,7 @@
 | `docs/ui-backlog.md` | 後續介面改版清單：實機驗收發現、暫不影響功能的介面問題（只記錄，改版階段再處理） |
 | `docs/verification-backlog.md` | 自動化測試做不到、要實機或老師確認的項目（各階段累積，驗完要更新狀態） |
 | `docs/maintenance-backlog.md` | 後續維護清單（不屬於功能階段、老師同意之後再處理的項目，例如著作權聲明、隱私說明、分支保護、儲存庫公開狀態；**還沒執行**）。已決定**不做**程式碼壓縮、混淆、禁止右鍵／開發者工具 |
+| `docs/stage2a-plus-release.md` | 階段 2a+（每日學習紀錄）正式部署前準備：版本、測試結果、相容性測試、和 2a 一起或分開發布、回復方式（**等老師授權才部署**） |
 | `docs/stage2a-release.md` | 階段 2a 正式部署前準備：版本、驗收結果、部署步驟、資料、回復方式（**等老師授權才部署**） |
 | `docs/stage2b-candidates.md` | 階段 2b 候選項目（老師提出、只記錄，**還沒開發**；不做的項目也寫在裡面） |
 | `classroom805.html` | 805 虛擬教室：老師提供的 three.js 單一檔案 3D 教室。**本體由 ChatGPT 維護（見「維護分工」），Claude Code／Duet 不修改內容，新版由老師整檔替換**。以下是 2026-12 版的內容說明（參考用）：**門**（`makeDoor`、`setDoor`、`toggleDoor`、`doorBlocks`、`DOOR_OPEN_DEG`）前後門往教室內開，點門（或英文學習的卡片「開門／關門」）就開關，有轉動動畫；前門只開 52 度、開的時候抬高 0.155 避開講台，後門 60 度（再大會撞到書架、畚箕、掃把）；門板碰撞是門板上 4 個點；`item.at` 跟著門板中心移動；`doors` 陣列是之後接走廊或其他空間用的。`highlight`／`pqMark` 的原色存在 `material.userData.base`（共用材質不會一直變色）。**方位題**（八上 L6）：CSS 接在 `</style>` 前（`#posQuiz`），JS 是倒數第二個 `<script>`（`POS_QUESTIONS` 題目、`POS_PHRASES` 片語、`pq*` 函式）；`#learn`「方位題」按鈕（`mode = 3`），點物件改成念單字。每題用物件真實位置：`stand` 站點、`pqSolve` 依面板位置微調鏡頭讓目標露出來，`pqMark` 黃色＝目標、藍色＝參考物件。成績頁有名字（`gNameBox`，只放記憶體、不存）、答對題數、作答秒數（`pq.ms`，只算看題目到按答案）、這次打開網頁後的最佳（`gScoreCard`，先比答對、同分比秒數）。**小遊戲**（最後一個 `<script>`，`mode = 4`，`#learn`「小遊戲」，`G` 狀態，共用 `pq.box` 面板，找東西時加 `.g-bar` 變成上方橫條、`body.game-on`）：英文尋寶（`FIND_WORDS`、`FIND_LEVELS` 簡單／普通／挑戰、`FIND_COUNTS`；點錯念「That's a/an X. Try again!」，冠詞由 `gNoun` 決定：教室裡只有一個的用 the）、找找看（`HIDE_ITEMS` 手機／便當／鑰匙／遙控器，`PROP_SHAPES` 造型，`HIDE_SPOTS` 句子和位置 `at`、提示的參考物件 `ref`；東西放在 `hide` 圖層，外面包一顆看不見的球 r 0.17 方便點，不玩時圖層隱藏）、收集挑戰（`COLLECT_STYLES` 選擇 1 分 60 秒／挖空 2 分 90 秒／全拼 3 分 120 秒，`COLLECT_SKIP` 不出題；計時在切到背景時暫停、彈出題目時照走；每樣東西只答一次）。三個遊戲沒用提示、第一次點對才算答對，計時只算找的時間。測試：jsdom 執行整頁（把 `THREE.WebGLRenderer` 換成空殼、canvas 2D 換成 Proxy、`speechSynthesis` 換成記錄文字），呼叫 `pick`／`gTap`／`pqAnswer` 跑完整流程；門用 `doorPoint`、`doorBlocks` 檢查開關前後的碰撞；找找看的位置用 Raycaster 從教室裡可站的點看得到、下面有支撐面。方位題另外逐題檢查站點 `free()`、目標投影在空著的範圍、射線先打到目標。首頁 `#classroomLink` 是入口（純連結，`app.js` 不處理） |

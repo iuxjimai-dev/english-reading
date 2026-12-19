@@ -18,7 +18,7 @@ NODE_PATH=$(npm root -g) node tests/run.js stage1 exam   # 只跑檔名含這些
 
 - **不碰真的學生資料**：每組測試用自己的瀏覽器 context（localStorage 是空的、互不影響），需要舊紀錄時用 `addInitScript` 寫入假資料。
 - **不寫試算表**：試算表一律用 `page.route('https://docs.google.com/**', ...)` 回傳假的 htmlview 和 CSV。
-- `fetch-real-data.js` 只讀取老師公開試算表的幾個分頁（課本內容，不放進儲存庫，`.gitignore` 已排除 `tests/.realdata/`）。沒有下載時，用到真實資料的幾組（battle-fit、battle-pin、compat-old-devices、daily、daily-core、quiz、textbook-versions、vocab）會失敗。
+- `fetch-real-data.js` 只讀取老師公開試算表的幾個分頁（課本內容，不放進儲存庫，`.gitignore` 已排除 `tests/.realdata/`）。沒有下載時，用到真實資料的幾組（battle-fit、battle-pin、compat-old-devices、compat-upgrade、daily、daily-core、quiz、record、textbook-versions、vocab）會失敗。
 - 語音合成、語音辨識在沙盒裡沒有，測試換成假的（記錄念的文字、依 `window.__say`／`__srNext` 回傳辨識結果）。真正的麥克風、手機實機、805 虛擬教室的 3D 效能都測不到，這些記在 `docs/verification-backlog.md`。
 
 ## 各組在測什麼
@@ -37,6 +37,9 @@ NODE_PATH=$(npm root -g) node tests/run.js stage1 exam   # 只跑檔名含這些
 | `textbook-versions.js` | 課本版本標示 |
 | `daily-core.js` | 階段 2a：今日英語練習的規則（Node，不開瀏覽器）。真實七上、八上每一課排完一輪：每天 1～3 句、依課文順序、沒念完的隔天先排、一課完成不換課、從頭再練一輪；單字配對（詞形變化、片語、one's、不會錯配）、必背先、星星只影響排序、不硬湊、沒有單字也能念；同一天沿用、換日、教材改變、紀錄壞掉、存不進去 |
 | `daily.js` | 階段 2a：首頁改版和今日英語練習（Playwright，真實八上資料）。首頁版面和入口、完整流程（單字→念句子、拼字只做第 1 步、低分也算、聽示範不算、自己確認）、同一天和隔天、先念句子、中途離開、課堂模式、範例句子、存檔失敗、紀錄壞掉、一課練完、舊作業連結、自己的試算表、九年級、長名稱、360×640～1920×1080、課本複習、教師專區 |
+| `daily-log.js` | 階段 2a+：每日學習紀錄的規則（Node）。同一天不重複、完整完成的判定、跨午夜（任務日期和完成日期）、跨課跨冊的天數和練習量、試算表隔離、跨月、未來日期、從 2a 升級（今天用計畫顯示、過去不推算）、合併存檔（兩個分頁、換日、換一輪、存不進去、紀錄壞掉、不認識的欄位保留）、被竄改的紀錄、一年的紀錄大小 |
+| `record.js` | 階段 2a+：首頁「我的學習紀錄」入口和 `record.html`（Playwright，真實八上資料）。入口位置和內容、只開網站或遊戲不打卡、完整一天、部分完成、跨日跨課、點日期、反覆重新整理不寫入、同一天重複練習、跨午夜、兩個分頁和快速連點、課堂模式、範例資料、存不進去、切換試算表、月份切換、竄改網址和紀錄（XSS）、320～1920 各尺寸、表情符號、舊裝置 CSS |
+| `compat-upgrade.js` | 階段 2a+：既有學習紀錄的升級和退回。用 `git archive` 取出正式版 `main` 和階段 2a（`2279ecd`，可用環境變數 `STAGE2A_REF` 改），和目前的程式在**同一個網址**輪流上線（同一份 localStorage），模擬有 19 種既有紀錄的學生：正式版 → 2a+ → 關掉瀏覽器再開 → 退回 2a → 退回正式版 → 再升級；以及 2a 練到一半 → 2a+ 接著練。每一步比對既有紀錄沒有被刪除、覆蓋、重設，並確認朗讀進度、單字星星、對戰紀錄、隱藏魔王、會考單字本的畫面讀得到。需要 git 和 `main`、`2279ecd` |
 
 這些測試是 2026-12 從開發時的測試檔整理進來的（`stage1-navigation.js`、`class-mode-isolation.js` 是新寫的）。更早的測試檔沒有留下來，這裡只包含上表這些。
 
