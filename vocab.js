@@ -36,6 +36,14 @@
   var vset = Object.assign({ mustOnly: false, zhFirst: false, sound: true, lastBook: {} }, loadJSON(VSET_KEY, {}));
   if (!vset.lastBook || typeof vset.lastBook !== 'object') vset.lastBook = {};
   function saveSet() { saveJSON(VSET_KEY, vset); }
+  // 全站學習者（learner.js）：個人紀錄的 key；「我的學習」用原本的 key 和 vset.lastBook，其他學習者各自一份
+  var LR = window.Learner || null;
+  function pk(k) { return LR ? LR.key(k) : k; }
+  function lastBookGet() { return LR && !LR.isDefault() ? LR.pref('vocabBook', sheetId) : vset.lastBook[sheetId]; }
+  function lastBookSet(name) {
+    if (LR && !LR.isDefault()) { if (!CLASS_MODE) LR.setPref('vocabBook', sheetId, name); return; }
+    vset.lastBook[sheetId] = name; saveSet();
+  }
 
   var state = {
     sheetId: sheetId, usingSample: false,
@@ -48,13 +56,13 @@
   // 課堂模式：存成「本班紀錄」，和個人紀錄分開
   function matchStore() {
     if (CLASS_MODE) { var c = K.classStore(); return (c.match && c.match.best) ? c.match : { best: {} }; }
-    var s = loadJSON(VBEST_KEY, {});
+    var s = loadJSON(pk(VBEST_KEY), {});
     return (s.match && s.match.best) ? s.match : { best: {} };
   }
   function saveMatchStore(m) {
     if (CLASS_MODE) { var c = K.classStore(); c.match = m; K.saveClassStore(c); return; }
-    var s = loadJSON(VBEST_KEY, {}); if (!s || typeof s !== 'object') s = {};
-    s.match = m; saveJSON(VBEST_KEY, s);
+    var s = loadJSON(pk(VBEST_KEY), {}); if (!s || typeof s !== 'object') s = {};
+    s.match = m; saveJSON(pk(VBEST_KEY), s);
   }
   var REC_NAME = CLASS_MODE ? '本班紀錄' : '你的最快紀錄';
 
@@ -266,8 +274,7 @@
     book.words.forEach(function (w) { if (!seen[w.lesson]) { seen[w.lesson] = 1; state.lessons.push(w.lesson); } });
     if (!K.isExamBook(book.name)) state.lessons.sort(naturalSort);   // 會考單字本的主題照試算表順序
     state.sel = [ALL];
-    vset.lastBook[state.sheetId] = book.name;
-    saveSet();
+    lastBookSet(book.name);
     renderSetup();
   }
 
@@ -1139,7 +1146,7 @@
     state.books.sort(bookOrder);
     var want = (params.get('tab') || '').trim();
     var book = state.books.filter(function (b) { return b.name === want; })[0] ||
-      state.books.filter(function (b) { return b.name === vset.lastBook[state.sheetId]; })[0] ||
+      state.books.filter(function (b) { return b.name === lastBookGet(); })[0] ||
       state.books.filter(function (b) { return b.name === CONFIG.DEFAULT_TAB; })[0] || state.books[0];
     selectBook(book);
     var asked = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
@@ -1179,6 +1186,7 @@
     Icons.fill();
     K.showClassBadge();
     K.mountClassToggle($('#classToggleHost'));
+    if (LR && LR.ui) { LR.ui.mountTag(document.getElementById('learnerTag')); LR.ui.boot(); }
     applySound();
     bindSetup();
     bindPage();

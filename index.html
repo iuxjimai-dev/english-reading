@@ -30,11 +30,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="learner.css">
 </head>
 <body>
   <header class="board">
     <h1><span id="siteName">英文朗讀練習</span><span id="where" class="where"></span></h1>
     <p class="sub" id="subTitle">Read it aloud! 聽、念、錄，一句一句練</p>
+    <div id="learnerBar" class="lr-bar" hidden></div>
     <div id="books" class="books" role="group" aria-label="冊別" hidden></div>
     <div class="hub" id="hub">
       <!-- 選課次（冊別在上面一排） -->
@@ -78,6 +80,7 @@
   <div id="dailyBar" class="daily-bar" hidden>
     <button type="button" id="dailyHome" class="daily-home"><i data-ic="home"></i> 回首頁</button>
     <span class="daily-bar-text"><b>今日練習・念句子</b><span id="dailyBarProg"></span></span>
+    <span id="learnerTag" class="lr-tag-host" hidden></span>
   </div>
 
   <nav class="sticky" id="readStart" aria-label="課次">
@@ -124,6 +127,7 @@
   <script src="modes.js"></script>
   <script src="voices.js"></script>
   <script src="icons.js"></script>
+  <script src="learner.js"></script>
   <script src="words.js"></script>
   <script src="daily-core.js"></script>
   <script src="app.js"></script>

@@ -366,15 +366,17 @@ var DailyCore = (function () {
   }
 
   /* ---------------- 讀寫 ---------------- */
+  // 全站學習者（learner.js）：「我的學習」用原本的 key，其他學習者各自一份
+  function curKey() { return (typeof Learner !== 'undefined' && Learner && Learner.key) ? Learner.key(KEY) : KEY; }
   function load(ls) {
     var s = null;
-    try { s = JSON.parse(ls.getItem(KEY)); } catch (e) { s = null; }
+    try { s = JSON.parse(ls.getItem(curKey())); } catch (e) { s = null; }
     if (!s || typeof s !== 'object' || !s.lessons || typeof s.lessons !== 'object') s = { v: 1, lessons: {} };
     return s;
   }
   // 存不進去（私密瀏覽、空間不夠）回 false，網站照常可以用
   function save(ls, store) {
-    try { ls.setItem(KEY, JSON.stringify(store)); return true; } catch (e) { return false; }
+    try { ls.setItem(curKey(), JSON.stringify(store)); return true; } catch (e) { return false; }
   }
 
   /* ---------------- 合併存檔（階段 2a+） ----------------

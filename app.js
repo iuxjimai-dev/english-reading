@@ -27,7 +27,11 @@
   // 課堂模式（教室大螢幕、共用裝置）：朗讀分數和分段跟讀、句子重組的星星都只放在這次打開的頁面裡，
   // 不讀、也不寫這台裝置的個人紀錄（enReadingPractice.v2、stars.v1）。設定（語速、冊別…）照常保存。
   var CLASS_MODE = !!(window.WordKit && WordKit.CLASS_MODE);
-  function saveRecord(k, v) { if (!CLASS_MODE) saveJSON(k, v); }
+  function saveRecord(k, v) { if (!CLASS_MODE) saveJSON(pk(k), v); }
+  // 全站學習者（learner.js）：個人紀錄的 key。「我的學習」用原本的 key，其他學習者各自一份。
+  var LR = window.Learner || null;
+  function pk(k) { return LR ? LR.key(k) : k; }
+  function isDefaultLearner() { return !LR || LR.isDefault(); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -39,21 +43,22 @@
   // 讀取進度；第一次使用新版時，把舊版進度搬成「預設試算表的七上」
   function loadStore() {
     if (CLASS_MODE) return { best: {} };
-    var store = loadJSON(STORE_KEY, null);
+    var store = loadJSON(pk(STORE_KEY), null);
     if (store && store.best) return store;
     store = { best: {} };
-    var old = loadJSON(OLD_STORE_KEY, null);
+    // 很舊的進度只屬於「我的學習」（新增的學習者從空白開始，不複製別人的紀錄）
+    var old = isDefaultLearner() ? loadJSON(OLD_STORE_KEY, null) : null;
     if (old && old.best) {
       Object.keys(old.best).forEach(function (k) {
         store.best[CONFIG.SHEET_ID + '|' + LEGACY_TAB + '|' + k] = old.best[k];
       });
     }
-    saveJSON(STORE_KEY, store);
+    saveJSON(pk(STORE_KEY), store);
     return store;
   }
 
   function loadStars() {
-    var s = CLASS_MODE ? {} : loadJSON(STARS_KEY, {});
+    var s = CLASS_MODE ? {} : loadJSON(pk(STARS_KEY), {});
     if (!s || typeof s !== 'object') s = {};
     MODES.forEach(function (m) { if (m.id !== 'read' && (!s[m.id] || typeof s[m.id] !== 'object')) s[m.id] = {}; });
     return s;
@@ -101,6 +106,19 @@
   if (!MODES.some(function (m) { return m.id === state.settings.mode; }) || !window.PracticeModes) state.settings.mode = 'read';
 
   function tabName() { return state.tab ? state.tab.name : ''; }
+  // 上次用的冊別、課次（依學習者）：「我的學習」的冊別照舊存在 settings.v1 的 lastTab（退回舊版也看得到），
+  // 其他學習者存在自己的 prefs；課次是新功能，每個人都存在自己的 prefs（我的學習＝enReadingPractice.prefs.v1）。
+  function lastTabGet() {
+    if (!isDefaultLearner()) return LR.pref('lastTab', state.sheetId);
+    return state.settings.lastTab[state.sheetId];
+  }
+  function lastTabSet(name) {
+    if (!isDefaultLearner()) { if (!CLASS_MODE) LR.setPref('lastTab', state.sheetId, name); return; }
+    state.settings.lastTab[state.sheetId] = name;
+    saveSettings();
+  }
+  function lastLessonGet(tab) { return LR && !CLASS_MODE ? LR.pref('lastLesson', state.sheetId + '|' + tab) : undefined; }
+  function lastLessonSet(tab, lesson) { if (LR && !CLASS_MODE && !state.usingSample) LR.setPref('lastLesson', state.sheetId + '|' + tab, lesson); }
   // 畫面上顯示的冊別（加上課本版本）；進度、網址、MP3 路徑都還是用原本的分頁名稱
   function bookLabel(name) { return SheetLoader.bookLabel(name, state.versions); }
   function progKey(r) { return state.sheetId + '|' + tabName() + '|' + r.lesson + '_' + r.id; }
@@ -124,7 +142,30 @@
   function setStar(m, r) {
     if (!state.stars[m]) state.stars[m] = {};
     state.stars[m][progKey(r)] = 1;
+    // 存檔前先讀最新的（同一位學習者在另一個分頁拿到的星星也留著）
+    if (CLASS_MODE) return;
+    var disk = loadJSON(pk(STARS_KEY), {});
+    if (disk && typeof disk === 'object') {
+      Object.keys(disk).forEach(function (mm) {
+        if (!disk[mm] || typeof disk[mm] !== 'object') return;
+        if (!state.stars[mm] || typeof state.stars[mm] !== 'object') state.stars[mm] = {};
+        Object.keys(disk[mm]).forEach(function (kk) { if (disk[mm][kk]) state.stars[mm][kk] = disk[mm][kk]; });
+      });
+    }
     saveRecord(STARS_KEY, state.stars);
+  }
+  // 朗讀最高分：存檔前先讀最新的，每一句取較高的分數（同一位學習者開兩個分頁時，不會蓋掉另一邊的分數）
+  function saveStoreMerged() {
+    if (CLASS_MODE) return;
+    var disk = loadJSON(pk(STORE_KEY), null);
+    if (disk && disk.best && typeof disk.best === 'object') {
+      Object.keys(disk.best).forEach(function (kk) {
+        var v = disk.best[kk];
+        if (typeof v === 'number' && !(state.store.best[kk] >= v)) state.store.best[kk] = v;
+      });
+      Object.keys(disk).forEach(function (f) { if (f !== 'best' && !(f in state.store)) state.store[f] = disk[f]; });
+    }
+    saveRecord(STORE_KEY, state.store);
   }
   // 目前模式下，這一句算不算完成（朗讀看分數，其他模式看星星）
   function isDone(r) { return mode() === 'read' ? isPassed(r) : hasStar(mode(), r); }
@@ -476,7 +517,7 @@
     var prev = bestOf(card.row);
     if (prev === null || res.percent > prev) {
       state.store.best[k] = res.percent;
-      saveRecord(STORE_KEY, state.store);
+      saveStoreMerged();
     }
     updateBadge(card);
     updateProgress();
@@ -730,6 +771,7 @@
     if (state.current !== lesson || state.tab !== state.dailyTab) { state.daily = null; leaveDailyUI(); }
     state.current = lesson;
     state.dailyTab = state.tab;
+    lastLessonSet(tabName(), lesson);
     renderList();
     updateProgress();
     updateTitle();
@@ -751,12 +793,14 @@
     if (!hub || !btn) return;
     hub.hidden = !!on;
     btn.hidden = !on;
+    document.body.classList.toggle('hub-collapsed', !!on);
     btn.setAttribute('aria-expanded', on ? 'false' : 'true');
     updateBattleLink();   // 入口連結的 from=home 跟著首頁是否顯示
   }
 
   // 切換冊別；wantLesson 是網址指定的課次（只在第一次打開時使用）
-  function selectTab(tab, updateUrl, wantLesson) {
+  // useMemory：沒有指定課次時，打開這位學習者上次在這一冊用的課次（網址有指定冊別時不用，維持舊連結的規則）
+  function selectTab(tab, updateUrl, wantLesson, useMemory) {
     stopAll();
     state.tab = tab;
     state.rows = tab.rows;
@@ -764,8 +808,7 @@
     state.lessons = [];
     state.rows.forEach(function (r) { if (!seen[r.lesson]) { seen[r.lesson] = 1; state.lessons.push(r.lesson); } });
     state.lessons.sort(naturalSort);
-    state.settings.lastTab[state.sheetId] = tab.name;
-    saveSettings();
+    lastTabSet(tab.name);
     $('.sticky').hidden = false;
     $('.toolbar').hidden = false;
     $('#modes').hidden = !window.PracticeModes;
@@ -777,6 +820,10 @@
       // 每日練習的連結（daily=1）留在首頁、顯示今日練習；一般作業連結收起入口、直接看句子
       if (lesson) { if (!wantDaily && !wantHome) collapseHub(true); }
       else notice('🔍「' + esc(bookLabel(tab.name)) + '」裡找不到「' + esc(wantLesson) + '」這一課，先顯示最新的一課。', { id: 'lesson' });
+    }
+    if (!lesson && !wantLesson && useMemory) {
+      var mem = lastLessonGet(tab.name);
+      if (mem && state.lessons.indexOf(mem) >= 0) lesson = mem;
     }
     renderBooks();
     selectLesson(lesson || state.lessons[state.lessons.length - 1], !!updateUrl);
@@ -1150,7 +1197,7 @@
       var b = e.target.closest && e.target.closest('.book');
       if (!b) return;
       var tab = findTab(b.getAttribute('data-book'));
-      if (tab && tab !== state.tab) { removeNotice('lesson'); selectTab(tab, true); }
+      if (tab && tab !== state.tab) { removeNotice('lesson'); selectTab(tab, true, null, true); }
     });
     var list = $('#list');
     list.addEventListener('click', function (e) {
@@ -1222,8 +1269,8 @@
       else showTabMissing(urlTab);
       return;
     }
-    var chosen = findTab(state.settings.lastTab[state.sheetId]) || findTab(CONFIG.DEFAULT_TAB) || state.tabs[0];
-    selectTab(chosen, false, urlLesson);
+    var chosen = findTab(lastTabGet()) || findTab(CONFIG.DEFAULT_TAB) || state.tabs[0];
+    selectTab(chosen, false, urlLesson, true);
   }
 
   // 預設試算表讀不到時，先用內建範例練習
@@ -1252,6 +1299,15 @@
     if (window.WordKit) {   // 課堂模式：右下角小標籤、頁尾的開關
       WordKit.showClassBadge();
       WordKit.mountClassToggle(document.getElementById('classToggleHost'));
+    }
+    if (LR && LR.ui) {   // 全站學習者：首頁的學習者列、念句子時上方的名字
+      LR.ui.setup({ sheetId: state.sheetId, onSwitch: function () {
+        // 換人：回到首頁、不帶冊別課次，打開這位學習者自己上次的冊別和課次
+        location.href = 'index.html' + (rawSheet && state.sheetId ? '?sheet=' + encodeURIComponent(state.sheetId) : '');
+      } });
+      LR.ui.mountBar(document.getElementById('learnerBar'));
+      LR.ui.mountTag(document.getElementById('learnerTag'));
+      LR.ui.boot();
     }
     renderModes();
     applySettings();

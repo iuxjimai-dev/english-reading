@@ -69,22 +69,41 @@
   function fmtSec(n) { return String(Math.round(n * 10) / 10); }
   // 課堂模式（網址 ?class=1）：紀錄存成「本班紀錄」，和學生自己手機上的個人紀錄分開；也不累積熟練度
   var CLASS_MODE = WordKit.CLASS_MODE;
+  // 全站學習者（learner.js）：個人紀錄的 key；「我的學習」用原本的 key 和 bset.lastBook，其他學習者各自一份
+  var LR = window.Learner || null;
+  function pk(k) { return LR ? LR.key(k) : k; }
+  function lastBookGet() { return LR && !LR.isDefault() ? LR.pref('battleBook', state.sheetId) : bset.lastBook[state.sheetId]; }
+  function lastBookSet(name) {
+    if (LR && !LR.isDefault()) { if (!CLASS_MODE) LR.setPref('battleBook', state.sheetId, name); return; }
+    bset.lastBook[state.sheetId] = name; saveJSON(BSET_KEY, bset);
+  }
   var classData = CLASS_MODE ? WordKit.classStore() : null;
-  var store = CLASS_MODE ? (classData.battle || (classData.battle = { best: {} })) : loadJSON(BEST_KEY, { best: {} });
+  var store = CLASS_MODE ? (classData.battle || (classData.battle = { best: {} })) : loadJSON(pk(BEST_KEY), { best: {} });
   if (!store.best) store.best = {};
-  function saveStore() { if (CLASS_MODE) { var cd = WordKit.classStore(); cd.battle = store; WordKit.saveClassStore(cd); } else saveJSON(BEST_KEY, store); }
+  // 存檔前先讀最新的：另一個分頁（同一位學習者）剛存的紀錄也留著，同一個範圍取比較快的
+  function saveStore() {
+    if (CLASS_MODE) { var cd = WordKit.classStore(); cd.battle = store; WordKit.saveClassStore(cd); return; }
+    var disk = loadJSON(pk(BEST_KEY), null);
+    if (disk && disk.best && typeof disk.best === 'object') {
+      Object.keys(disk.best).forEach(function (k) {
+        var d = disk.best[k], m = store.best[k];
+        if (d && typeof d.ms === 'number' && (!m || !(m.ms <= d.ms))) store.best[k] = d;
+      });
+    }
+    saveJSON(pk(BEST_KEY), store);
+  }
   var REC_NAME = CLASS_MODE ? '本班紀錄' : '你的最快紀錄';
 
   // 隱藏魔王的解鎖和徽章：個人存在 HIDDEN_KEY，課堂模式存在 enReadingPractice.class.v1 的 hidden（分開）
   function loadHidden() {
-    var h = CLASS_MODE ? (WordKit.classStore().hidden || {}) : loadJSON(HIDDEN_KEY, {});
+    var h = CLASS_MODE ? (WordKit.classStore().hidden || {}) : loadJSON(pk(HIDDEN_KEY), {});
     if (!h || typeof h !== 'object') h = {};
     if (!h.books || typeof h.books !== 'object') h.books = {};
     if (!h.heroes || typeof h.heroes !== 'object') h.heroes = {};
     return h;
   }
   function saveHidden(h) {
-    if (CLASS_MODE) { var cd = WordKit.classStore(); cd.hidden = h; WordKit.saveClassStore(cd); } else saveJSON(HIDDEN_KEY, h);
+    if (CLASS_MODE) { var cd = WordKit.classStore(); cd.hidden = h; WordKit.saveClassStore(cd); } else saveJSON(pk(HIDDEN_KEY), h);
   }
   var hiddenData = loadHidden();
   function bookHidden(create) {
@@ -507,6 +526,8 @@
   function examToday() { return window.__EXAM_TODAY || ExamCore.ymd(new Date()); }
   function examStudent() {
     if (typeof ExamCore === 'undefined' || WordKit.CLASS_MODE || !state.book || !WordKit.isExamBook(state.book.name)) return null;
+    // 全站學習者：讀「目前學習者對應的」會考紀錄（還沒對應就沒有特別範圍）
+    if (LR) { var x = LR.examOf(), es = ExamCore.load(); return x && es.students[x] ? es.students[x] : null; }
     return ExamCore.current(ExamCore.load());
   }
   function specialKeys(sel) {
@@ -603,8 +624,7 @@
     book.words.forEach(function (w) { if (!seen[w.lesson]) { seen[w.lesson] = 1; state.lessons.push(w.lesson); } });
     if (!WordKit.isExamBook(book.name)) state.lessons.sort(naturalSort);   // 會考單字本的主題照試算表順序
     state.sel = [ALL];
-    bset.lastBook[state.sheetId] = book.name;
-    saveJSON(BSET_KEY, bset);
+    lastBookSet(book.name);
     renderSetup();
   }
 
@@ -1800,7 +1820,7 @@
     state.books.sort(bookOrder);
     var want = (params.get('tab') || '').trim();
     var book = state.books.filter(function (b) { return b.name === want; })[0] ||
-      state.books.filter(function (b) { return b.name === bset.lastBook[state.sheetId]; })[0] ||
+      state.books.filter(function (b) { return b.name === lastBookGet(); })[0] ||
       state.books.filter(function (b) { return b.name === CONFIG.DEFAULT_TAB; })[0] || state.books[0];
     selectBook(book);
     var asked = (params.get('lesson') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
@@ -1819,6 +1839,7 @@
     Icons.fill();
     WordKit.showClassBadge();
     WordKit.mountClassToggle($('#classToggleHost'));
+    if (LR && LR.ui) { LR.ui.mountTag(document.getElementById('learnerTag')); LR.ui.boot(); }
     applySound();
     applyCompact();
     applyFs();

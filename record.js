@@ -1,6 +1,6 @@
 /* ============================================================
  *  我的學習紀錄（階段 2a+）：今日英語練習的學習日曆和本月統計
- *  只讀 enReadingPractice.daily.v1（規則在 daily-core.js 的 dayView／monthStats），不寫任何紀錄。
+ *  只讀 enReadingPractice.daily.v1（目前學習者的那一份，見 learner.js；規則在 daily-core.js 的 dayView／monthStats），不寫任何紀錄。
  *  只看目前這份試算表（網址的 sheet，沒帶就是預設試算表）；課堂模式不讀個人紀錄。
  * ============================================================ */
 (function () {
@@ -145,6 +145,12 @@
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
     $('#recBack').href = homeUrl();
     if (window.WordKit && WordKit.showClassBadge) WordKit.showClassBadge();
+    // 全站學習者：兩位以上時顯示是誰的紀錄（可以在這裡換人，換了就重新載入這一頁）
+    if (window.Learner && Learner.ui && !CLASS_MODE) {
+      Learner.ui.setup({ sheetId: sheetId });
+      Learner.ui.mountTag(document.getElementById('learnerTag'), { switchable: true });
+      Learner.ui.boot();
+    }
     var INAPP = /\bLine\/|FBAN|FBAV|FB_IAB|FBIOS|Instagram|MicroMessenger|KAKAOTALK|Threads|Barcelona|TikTok|musical_ly|BytedanceWebview/i;
     if (INAPP.test(navigator.userAgent || '')) $('#inappBar').hidden = false;
     $('#inappClose').addEventListener('click', function () { $('#inappBar').hidden = true; });

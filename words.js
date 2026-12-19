@@ -248,7 +248,8 @@ var WordKit = (function () {
   function wordKey(w) { return norm(w.en) + '|' + String(w.zh || '').trim(); }
   var Stars = {
     max: MAX_STARS,
-    _all: function () { var a = loadJSON(STARS_KEY, {}); return a && typeof a === 'object' ? a : {}; },
+    _key: function () { return window.Learner ? Learner.key(STARS_KEY) : STARS_KEY; },   // 全站學習者：各自一份
+    _all: function () { var a = loadJSON(this._key(), {}); return a && typeof a === 'object' ? a : {}; },
     get: function (sheetId, book, w) {
       var b = this._all()[sheetId + '|' + book] || {}, r = b[wordKey(w)];
       return r ? r.s || 0 : 0;
@@ -265,7 +266,7 @@ var WordKit = (function () {
       r.s = Math.max(0, Math.min(MAX_STARS, (r.s || 0) + delta));
       r.t = Date.now();
       b[wordKey(w)] = r;
-      saveJSON(STARS_KEY, all);
+      saveJSON(this._key(), all);
       return r.s;
     },
     // 平均幾顆星（小數一位）
