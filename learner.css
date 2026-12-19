@@ -1,0 +1,127 @@
+/* ============================================================
+ *  全站學習者（learner.js）的畫面：首頁學習者列、各頁的名字、學習者面板
+ *  舊瀏覽器：不用 flex gap（用 margin）、不用 inset。
+ * ============================================================ */
+
+/* 首頁學習者列（標題下面、冊別上面） */
+.lr-bar { max-width: 720px; margin: 10px auto 0; }
+.lr-bar[hidden] { display: none; }
+.lr-bar-btn {
+  display: flex; align-items: center; width: 100%; min-height: 44px; padding: 4px 12px; border-radius: 12px;
+  border: 2px dashed rgba(245, 226, 122, .55); background: rgba(0, 0, 0, .18); color: var(--chalk-white, #f3f0e6);
+  font-family: inherit; font-size: 1rem; text-align: left; cursor: pointer;
+}
+.lr-bar-btn.many { border-style: solid; border-color: rgba(245, 226, 122, .8); background: rgba(0, 0, 0, .28); }
+.lr-bar-btn > .ic { flex: none; width: 24px; height: 24px; margin-right: 8px; color: var(--chalk, #f5e27a); }
+.lr-who { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; }
+.lr-who .lr-name { color: var(--chalk, #f5e27a); font-size: 1.05rem; overflow-wrap: anywhere; margin-right: 6px; }
+.lr-who small { font-size: .9rem; font-weight: 700; opacity: .9; }
+.lr-act { flex: none; display: inline-flex; align-items: center; margin-left: 8px; font-size: .92rem; font-weight: 800; color: var(--chalk-white, #f3f0e6); }
+.lr-bar-btn.many .lr-act { color: var(--chalk, #f5e27a); }
+.lr-act.warn { color: #ffcf9e; }
+.lr-act .ic { width: 18px; height: 18px; margin-left: 2px; }
+/* 作業連結收起首頁時：只有一位學習者就不顯示（讓第一句一打開就看得到）；兩位以上照樣顯示名字 */
+body.hub-collapsed .lr-bar:not(.has-many) { display: none; }
+/* 念句子（學習途中）不提供換人，改在上方列顯示名字 */
+body.daily-read .lr-bar { display: none; }
+
+/* 各頁標題列的名字 */
+.lr-tag-host[hidden] { display: none; }
+.lr-tag {
+  display: inline-flex; align-items: center; max-width: 11em; padding: 2px 10px 2px 6px; border-radius: 999px;
+  background: #fff8d6; border: 2px solid #ecd987; color: #3d3418; font-size: .9rem; font-weight: 800; line-height: 1.5;
+  font-family: inherit; vertical-align: middle;
+}
+.lr-tag .ic { flex: none; width: 18px; height: 18px; margin-right: 3px; color: #2c4a3e; }
+.lr-tag-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-tag-btn { cursor: pointer; min-height: 36px; }
+.daily-bar .lr-tag-host { margin-left: auto; padding-left: 8px; }
+.board .lr-tag-host { display: block; margin: 6px auto 0; text-align: center; }
+
+/* 學習者面板（從下面滑出來） */
+html.lr-open, html.lr-open body { overflow: hidden; }
+/* 面板上按封存、刪除時的確認框要蓋在面板上面 */
+html.lr-open .cm-dialog { z-index: 130; }
+.lr-back {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 120;
+  background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center;
+}
+.lr-back.forced { background: rgba(20, 35, 29, .92); }
+.lr-sheet {
+  width: 100%; max-width: 560px; max-height: 92%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: #fffdf4; color: #2a2a2a; border-radius: 18px 18px 0 0; padding: 14px 16px 18px;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0, 0, 0, .35);
+  font-size: 1rem; line-height: 1.5; text-align: left;
+}
+@media (min-width: 600px) { .lr-back { align-items: center; } .lr-sheet { border-radius: 18px; } }
+.lr-head { display: flex; align-items: center; margin-bottom: 8px; }
+.lr-head h2 { flex: 1 1 auto; margin: 0; font-size: 1.25rem; color: #1f362d; display: flex; align-items: center; }
+.lr-head h2 .ic { width: 26px; height: 26px; margin-right: 6px; color: #2c4a3e; }
+.lr-x { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 2px solid #c9d6cf; background: #fff; color: #2c4a3e; cursor: pointer; }
+.lr-x .ic { width: 22px; height: 22px; }
+.lr-msg { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #e4f6e8; border: 2px solid #9fd3ad; color: #1f5a2e; font-weight: 700; }
+.lr-warn { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #fff3dc; border: 2px solid #f0c67a; color: #6b4a00; font-weight: 700; }
+
+.lr-list { margin: 0 0 12px; }
+.lr-row { display: flex; align-items: stretch; margin-bottom: 8px; }
+.lr-pick {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; min-height: 56px; padding: 6px 12px; border-radius: 12px;
+  border: 2px solid #c9d6cf; background: #fff; color: #2a2a2a; font-family: inherit; font-size: 1rem; text-align: left; cursor: pointer;
+}
+.lr-pick .ic { flex: none; width: 26px; height: 26px; margin-right: 10px; color: #2c4a3e; }
+.lr-pick span { display: flex; flex-direction: column; min-width: 0; }
+.lr-pick b { font-size: 1.1rem; overflow-wrap: anywhere; }
+.lr-pick small { font-size: .88rem; color: #5b5b5b; font-weight: 700; }
+.lr-row.cur .lr-pick { border-color: #2c4a3e; background: #2c4a3e; color: #f5e27a; }
+.lr-row.cur .lr-pick .ic { color: #f5e27a; }
+.lr-row.cur .lr-pick small { color: #f3f0e6; }
+.lr-more {
+  flex: none; width: 52px; margin-left: 8px; border-radius: 12px; border: 2px solid #c9d6cf; background: #fff; color: #2c4a3e; cursor: pointer;
+}
+.lr-more[aria-expanded="true"] { border-color: #2c4a3e; background: #fff8d6; }
+.lr-more .ic { width: 22px; height: 22px; }
+.lr-edit { margin: -2px 0 12px; padding: 10px 12px; border-radius: 12px; background: #fff8d6; border: 2px solid #ecd987; }
+
+.lr-lbl { display: flex; align-items: center; font-weight: 800; color: #1f362d; margin-bottom: 4px; }
+.lr-lbl .ic { width: 20px; height: 20px; margin-right: 4px; }
+.lr-line { display: flex; align-items: stretch; }
+.lr-input {
+  flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 6px 10px; border-radius: 10px; border: 2px solid #9fb3a9;
+  font-size: 1.05rem; font-family: inherit; background: #fff; color: #2a2a2a;
+}
+.lr-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 6px 14px; border-radius: 10px;
+  border: 2px solid #1f362d; background: #2c4a3e; color: #f5e27a; font-size: 1rem; font-weight: 800; font-family: inherit; cursor: pointer;
+}
+.lr-line .lr-btn { flex: none; margin-left: 8px; }
+.lr-btn .ic { width: 18px; height: 18px; margin-right: 4px; }
+.lr-ghost { background: #fff; color: #2c4a3e; border-color: #9fb3a9; }
+.lr-edit .lr-archive { margin-top: 10px; }
+.lr-add { padding: 10px 12px; border-radius: 12px; border: 2px dashed #9fb3a9; margin-bottom: 12px; }
+.lr-note { margin: 6px 0 0; font-size: .9rem; color: #5b5b5b; font-weight: 700; }
+.lr-err { margin: 4px 0 0; font-size: .95rem; color: #8a4b00; font-weight: 800; }
+.lr-err:empty { display: none; }
+
+.lr-sec { margin: 0 0 10px; border: 2px solid #c9d6cf; border-radius: 12px; padding: 0 12px; background: #fff; }
+.lr-sec > summary { min-height: 48px; display: flex; align-items: center; font-weight: 800; color: #1f362d; cursor: pointer; list-style-position: inside; }
+.lr-sec[open] { padding-bottom: 10px; }
+.lr-exam { display: flex; flex-wrap: wrap; align-items: center; padding: 8px 0; border-top: 1px solid #e3ebe6; }
+.lr-exam > div:first-child { flex: 1 1 12em; min-width: 0; display: flex; flex-direction: column; }
+.lr-exam b { overflow-wrap: anywhere; }
+.lr-exam small { font-size: .88rem; color: #5b5b5b; font-weight: 700; }
+.lr-exam .lr-own { color: #1f5a2e; }
+.lr-exam-act { display: flex; flex-wrap: wrap; }
+.lr-exam-act .lr-btn { margin: 4px 0 0 8px; min-height: 44px; padding: 4px 10px; font-size: .95rem; }
+.lr-check { padding: 6px 0; border-top: 1px solid #e3ebe6; }
+.lr-check ul { margin: 4px 0 0; padding-left: 1.2em; font-size: .92rem; }
+.lr-ask { display: flex; align-items: flex-start; font-weight: 800; padding: 6px 0; }
+.lr-ask input { width: 24px; height: 24px; margin: 0 8px 0 0; flex: none; }
+.lr-notes { margin: 6px 0 0; padding-left: 1.2em; font-size: .92rem; color: #3d3d3d; }
+.lr-notes li { margin-bottom: 4px; }
+
+/* 單字練習、對戰的標題列：名字跟在標題後面 */
+.battle-head h1 .lr-tag-host { display: inline-block; margin: 0 0 0 6px; vertical-align: middle; }
+.battle-head h1 .lr-tag { font-size: .8rem; letter-spacing: 0; }
+
+/* 會考單字本設定頁：刪除自己的會考紀錄（不是主要按鈕，顏色低調但看得出是刪除） */
+.ex-danger { margin-top: 10px; color: #8a4b00; border-color: #d9a65a; }

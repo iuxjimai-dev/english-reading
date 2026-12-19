@@ -91,6 +91,91 @@ var ExamCore = (function () {
     try { ls.setItem(KEY, JSON.stringify(store)); return true; } catch (e) { return false; }
   }
 
+  /* ---------- 合併存檔（全站學習者整合） ----------
+   * 原本的 save 是把記憶體裡的整份寫回去：兩個分頁同時開著時，後存的會把另一個分頁剛練的蓋掉。
+   * commit 改成：先重新讀最新的，「其他學生」一律用最新讀到的；「這個學生」做三方合併：
+   *   base＝這個分頁上次讀到／存進去的樣子，mine＝這個分頁現在的樣子，disk＝最新讀到的樣子。
+   *   - 單字（w）、每週挑戰（weeks）：每個 key 分開看，這個分頁沒動過的用 disk 的，動過的用這個分頁的
+   *   - 每天的紀錄（days）：同上；兩邊同一天都動過時，完成清單（rd、nd）取聯集、打卡任一邊有就算
+   *   - 每天統計（stats）：兩邊同一天都動過時，數字＝base＋兩邊各自增加的（不會重複算，也不會少算）
+   *   - 其他欄位（設定、名字…）：這個分頁沒改的用 disk 的
+   * 合併結果直接寫進 mine（保留物件本身，畫面拿著的 day、單字紀錄不會失效），回傳 { ok, base }。
+   * 限制：同一個字在兩個分頁都作答時，以後存的為準（單字的盒子沒辦法相加）。 */
+  function clone(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function assignInPlace(target, src) {
+    Object.keys(target).forEach(function (k) { if (!(k in src)) delete target[k]; });
+    Object.keys(src).forEach(function (k) { target[k] = clone(src[k]); });
+  }
+  function isMap(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function mergeEntry(f, b, m, d) {
+    if (f === 'days' && isMap(m) && isMap(d)) {
+      var out = clone(m);
+      ['rd', 'nd'].forEach(function (x) {
+        if (!Array.isArray(out[x])) out[x] = [];
+        (Array.isArray(d[x]) ? d[x] : []).forEach(function (k) { if (out[x].indexOf(k) < 0) out[x].push(k); });
+      });
+      if (d.done) out.done = d.done;
+      if ((+d.night || 0) > (+out.night || 0)) out.night = d.night;
+      return out;
+    }
+    if (f === 'stats' && isMap(m) && isMap(d)) {
+      var o2 = clone(m), bb = isMap(b) ? b : {};
+      Object.keys(d).forEach(function (k) {
+        var bv = +bb[k] || 0, mv = +m[k] || 0, dv = +d[k] || 0;
+        o2[k] = k === 'ck' ? (mv || dv ? 1 : 0) : bv + (mv - bv) + (dv - bv);
+      });
+      return o2;
+    }
+    return clone(m);
+  }
+  function merge3(base, mine, disk) {
+    var keys = {};
+    [mine, disk].forEach(function (o) { Object.keys(o).forEach(function (k) { keys[k] = 1; }); });
+    Object.keys(keys).forEach(function (f) {
+      var b = base[f], m = mine[f], d = disk[f];
+      if ((f === 'w' || f === 'days' || f === 'stats' || f === 'weeks') && isMap(m) && isMap(d)) {
+        var bm = isMap(b) ? b : {}, sub = {};
+        [m, d].forEach(function (o) { Object.keys(o).forEach(function (k) { sub[k] = 1; }); });
+        Object.keys(sub).forEach(function (k) {
+          var mineSame = same(m[k], bm[k]), diskSame = same(d[k], bm[k]);
+          if (mineSame && !diskSame) {   // 只有別的分頁改了：用 disk 的（物件留著，內容換掉）
+            if (d[k] === undefined) delete m[k];
+            else if (isMap(m[k]) && isMap(d[k])) assignInPlace(m[k], d[k]);
+            else m[k] = clone(d[k]);
+          } else if (!mineSame && !diskSame && d[k] !== undefined && m[k] !== undefined) {   // 兩邊都改了
+            var mg = mergeEntry(f, bm[k], m[k], d[k]);
+            if (isMap(m[k]) && isMap(mg)) assignInPlace(m[k], mg); else m[k] = mg;
+          }
+          // 只有這個分頁改了、或兩邊一樣：保留這個分頁的
+        });
+      } else if (same(m, b) && !same(d, b)) {
+        if (d === undefined) delete mine[f];
+        else if (isMap(m) && isMap(d)) assignInPlace(m, d);
+        else mine[f] = clone(d);
+      }
+    });
+    return mine;
+  }
+  // store：這個分頁的整份紀錄（會被更新成最新的）；id：這個分頁的學生；base：上次 commit 回傳的 base（第一次用載入時的樣子）
+  // keepCur：退回舊版時，舊版打開的學生（全站學習者時＝「我的學習」對應的那一份；沒給就用這位學生）
+  function commit(store, id, base, ls, keepCur) {
+    var disk = load(ls), mine = store.students[id];
+    if (mine) {
+      var d = disk.students[id];
+      if (d && base) merge3(base, mine, d);
+      disk.students[id] = mine;
+    }
+    disk.cur = keepCur && disk.students[keepCur] ? keepCur : (mine ? id : disk.cur);
+    var ok = save(disk, ls);
+    // 這個分頁也換成最新的名單（其他學生用最新讀到的；這個學生物件保持同一個）
+    Object.keys(store).forEach(function (k) { if (k !== 'students') store[k] = disk[k]; });
+    store.students = disk.students;
+    if (mine) store.cur = id;   // 這個分頁繼續用這位學生（寫進檔案的 cur 可能是 keepCur）
+    return { ok: ok, base: clone(mine) };
+  }
+  function snapshot(store, id) { return clone(store.students[id]); }
+
   /* ---------- 單字狀態 ---------- */
   function status(rec) { return !rec ? 'new' : rec.st === 'k' ? 'known' : rec.st === 'r' ? 'review' : 'learning'; }
   function starsOf(rec) { return rec ? (rec.m ? 4 : [0, 0, 1, 2, 3, 3, 4][rec.b] || 0) : 0; }
@@ -695,6 +780,7 @@ var ExamCore = (function () {
     ymd: ymd, addDays: addDays, diffDays: diffDays,
     normEn: normEn, variants: variants, textbookSet: textbookSet, inTextbook: inTextbook, wordKey: wordKey,
     emptyStore: emptyStore, addStudent: addStudent, removeStudent: removeStudent, load: load, save: save, current: current,
+    commit: commit, merge3: merge3, snapshot: snapshot,
     status: status, starsOf: starsOf, inScope: inScope, learn: learn, grade: grade, mark: mark,
     dueList: dueList, newCandidates: newCandidates, makeDay: makeDay, ensureDay: ensureDay, refreshNew: refreshNew,
     moreReview: moreReview, moreNew: moreNew, addDone: addDone, checkDone: checkDone, counts: counts,
