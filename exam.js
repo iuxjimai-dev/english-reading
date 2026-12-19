@@ -34,6 +34,11 @@
   // 課堂模式：不問名字、不記錄（只放在記憶體裡，關掉就沒了）
   var store = CLASS_MODE ? E.emptyStore() : E.load();
   if (CLASS_MODE) E.addStudent(store, '課堂模式', today());
+  // 全站學習者（learner.js）：會考單字本的學生由「目前的學習者」決定（學習者名單裡記著對應的會考學生 ID）。
+  // 還沒對應之前不用 store.cur（那是舊版「最後選的學生」，不一定是這位學習者）；start() 再決定。
+  var LR = !CLASS_MODE && window.Learner && Learner.ui ? Learner : null;
+  var stuBase = null;   // 合併存檔用：這個分頁上次讀到／存進去的這位學生（E.commit 的 base）
+  if (LR) store.cur = null;
   var persistAsked = false;
   // 存不進去（手機空間不夠、私密瀏覽、瀏覽器擋下）：明確告訴學生，不假裝存好了；下次存成功就收起來。
   // 每答一題都會存，所以按「知道了」之後，這次打開網頁就不再跳出來（避免一直擋住按鈕）。
@@ -53,7 +58,12 @@
   }
   function save() {
     if (CLASS_MODE) return;
-    saveWarn(!E.save(store));
+    if (LR) {
+      if (!store.cur) return;
+      var r = E.commit(store, store.cur, stuBase, null, LR.examOf(LR.DEF));
+      stuBase = r.base;
+      saveWarn(!r.ok);
+    } else saveWarn(!E.save(store));
     if (!persistAsked) {
       persistAsked = true;
       // 請瀏覽器不要在空間不夠時自動清掉這個網站的資料
@@ -61,6 +71,8 @@
     }
   }
   function stu() { return E.current(store); }
+  // 畫面上的名字：用全站學習者的暱稱（會考紀錄裡原本的名字不改，退回舊版時看到的還是原本的名字）
+  function stuName() { return LR ? LR.name() : (stu() ? stu().name : ''); }
 
   var data = { words: [], byKey: {}, topics: [], tb: {}, tbCount: 0 };
   function W(k) { return data.byKey[k]; }
@@ -145,7 +157,7 @@
     $all('#examNav button').forEach(function (b) { b.setAttribute('aria-current', b.getAttribute('data-go') === id ? 'page' : 'false'); });
     var s = stu();
     $('#whoBtn').hidden = CLASS_MODE || !s || id === 'who' || id === 'loading';
-    if (s) $('#whoName').textContent = s.name;
+    if (s) $('#whoName').textContent = stuName();
     fitHeight();
     window.scrollTo(0, 0);
   }
@@ -164,7 +176,7 @@
     var A = E.monthStats(s, ym), B = E.monthStats(s, pm), now = new Date();
     var mon = function (x) { return (+x.slice(5, 7)) + ' 月'; };
     function hh(n) { return (n < 10 ? '0' : '') + n; }
-    $('#rpName').textContent = s.name;
+    $('#rpName').textContent = stuName();
     $('#rpMonth').textContent = (+ym.slice(0, 4)) + ' 年 ' + mon(ym) + '成績單';
     $('#rpTime').textContent = t.replace(/-/g, '/') + ' ' + hh(now.getHours()) + ':' + hh(now.getMinutes());
     var rows = [
@@ -199,8 +211,92 @@
   }
   function notice(html) { var n = $('#examNotice'); n.innerHTML = html; n.hidden = !html; }
 
+  /* ================= 全站學習者：對應這位學習者的會考紀錄 ================= */
+  // 第一次用某位學習者打開會考單字本：這支手機有「還沒對應」的會考紀錄時，請學生自己選哪一份是他的
+  // （只依學生選擇，不比對名字）；都不是、或沒有，就建立新的。一份紀錄只能對應一位學習者。
+  var linkMode = false;
+  function freeExamIds() { return Object.keys(store.students).filter(function (id) { return !LR.examOwner(id); }); }
+  function useStudent(id) {
+    store.cur = id;
+    stuBase = E.snapshot(store, id);
+    linkMode = false;
+    enterHome();
+  }
+  function createLinked() {
+    var id = E.addStudent(store, LR.name(), today());
+    stuBase = null;
+    var r = E.commit(store, id, null, null, LR.examOf(LR.DEF));
+    stuBase = r.base;
+    if (!r.ok) { saveWarn(true); }
+    var lk = LR.linkExam(LR.current(), id);
+    if (!lk.ok && lk.why !== 'save') { notice(ic('warn') + ' 對應會考紀錄時出了問題，請重新整理再試一次。'); return; }
+    useStudent(id);
+  }
+  function renderLink() {
+    var free = freeExamIds();
+    linkMode = true;
+    $('#whoTitle').textContent = '這是你的會考單字本紀錄嗎？';
+    $('#whoSub').textContent = '這支手機已經有下面的會考單字本紀錄。如果有一份是「' + LR.name() + '」以前練的，請點它，接著練習；都不是，就建立新的。';
+    $('#whoList').innerHTML = free.map(function (id) {
+      var x = store.students[id], words = x.w ? Object.keys(x.w).length : 0;
+      return '<div class="who-row"><button type="button" class="who-pick who-link" data-id="' + esc(id) + '">' + ic('user') +
+        '<b>' + esc(x.name || '（沒有名字）') + '</b><small>最後使用 ' + esc(x.last || '—') + '・連續打卡 ' + E.streak(x, today()) + ' 天・學過 ' + words + ' 個字</small></button></div>';
+    }).join('');
+    $('#newName').hidden = true;
+    $('#addLbl').textContent = '都不是，幫我建立新的';
+    show('who');
+  }
+  function linkStart() {
+    var x = LR.examOf();
+    if (x && store.students[x]) return useStudent(x);
+    if (x) LR.unlinkExam(LR.current(), x);   // 原本對應的紀錄已經不在了（被刪除）：解除對應，重新選
+    if (!freeExamIds().length) return createLinked();
+    renderLink();
+  }
+  function pickLinked(id) {
+    var x = store.students[id];
+    if (!x) return;
+    K.confirmBox('確定「' + (x.name || '（沒有名字）') + '」這份會考紀錄是「' + LR.name() + '」的嗎？之後用「' + LR.name() + '」打開會考單字本，就會接著這份紀錄練習。選錯了，可以在首頁的學習者管理「取消對應」。', '是我的', '再看看', function () {
+      var r = LR.linkExam(LR.current(), id);
+      if (!r.ok) {
+        store = E.load(); store.cur = null;
+        notice(ic('warn') + ' ' + (r.why === 'taken' ? '這份紀錄剛剛已經對應給別人了，請重新選。' : '沒有成功，請再試一次。'));
+        return renderLink();
+      }
+      notice('');
+      useStudent(id);
+    });
+  }
+  // 設定頁：刪除「我的」會考紀錄（兩次確認；刪除後解除對應，下次打開會重新建立或選擇）
+  function deleteMine() {
+    var name = stuName();
+    K.confirmBox('要永久刪除「' + name + '」的會考單字本紀錄嗎？單字盒子、打卡、連續天數、每週挑戰和統計都會不見，不能復原。課本英語的學習紀錄不受影響。', '我確定要刪除', '取消', function () {
+      K.confirmBox('再確認一次：真的要永久刪除「' + name + '」的會考單字本紀錄嗎？', '永久刪除', '不要刪', function () {
+        var id = store.cur, disk = E.load();
+        delete disk.students[id];
+        if (disk.cur === id) disk.cur = Object.keys(disk.students)[0] || null;
+        if (!E.save(disk)) { saveWarn(true); return; }
+        LR.unlinkExam(LR.current(), id);
+        location.reload();
+      });
+    });
+  }
+
+  // 另一個分頁也在練同一位學生的會考單字本：提醒（合併存檔會盡量保留兩邊的進度，但同一個字兩邊都答時以後存的為準）
+  var otherTabWarned = false;
+  function onOtherTab(e) {
+    if (otherTabWarned || !e || e.key !== E.KEY || !store.cur || !stuBase) return;
+    var d = null;
+    try { d = JSON.parse(e.newValue); } catch (x) { d = null; }
+    var other = d && d.students && d.students[store.cur];
+    if (!other || JSON.stringify(other) === JSON.stringify(stuBase)) return;
+    otherTabWarned = true;
+    notice(ic('warn') + ' 另一個分頁也在用「' + esc(stuName()) + '」的會考單字本。為了避免進度互相蓋掉，請只留一個分頁練習。');
+  }
+
   /* ================= 誰在用 ================= */
   function renderWho() {
+    if (LR) { LR.ui.open(); return; }
     var ids = Object.keys(store.students);
     $('#whoTitle').textContent = ids.length ? '是誰在用呢？點自己的名字' : '你好！先告訴我你的名字';
     $('#whoSub').textContent = ids.length ? '也可以新增家裡其他人，每個人的進度分開記。' : '名字或暱稱都可以，只會存在這支手機裡。';
@@ -216,6 +312,8 @@
   }
   function bindWho() {
     $('#whoList').addEventListener('click', function (e) {
+      var lk = e.target.closest('.who-link');
+      if (lk) { pickLinked(lk.getAttribute('data-id')); return; }
       var p = e.target.closest('.who-pick'), d = e.target.closest('.who-del');
       if (p) { store.cur = p.getAttribute('data-id'); save(); enterHome(); }
       else if (d) {
@@ -226,6 +324,7 @@
       }
     });
     function add() {
+      if (LR && linkMode) { createLinked(); return; }
       var name = $('#newName').value.trim();
       if (!name) { $('#newName').focus(); $('#newName').classList.add('need'); return; }
       $('#newName').classList.remove('need');
@@ -1066,6 +1165,7 @@
       $('#loading').innerHTML = '';
       return;
     }
+    if (LR) return linkStart();
     if (!stu()) return renderWho();
     enterHome();
   }
@@ -1086,6 +1186,17 @@
     Icons.fill();
     K.showClassBadge();
     K.mountClassToggle($('#classToggleHost'));
+    if (LR) {
+      // 換人：重新打開會考單字本（用新的學習者對應的紀錄）；設定頁的「學生」卡片改成全站學習者
+      LR.ui.setup({ sheetId: sheetId, onSwitch: function () { location.href = 'exam.html' + (rawSheet ? '?sheet=' + encodeURIComponent(rawSheet) : ''); } });
+      $('#stuCard').innerHTML = '<h2>' + ic('user') + ' 學習者</h2>' +
+        '<p class="ex-sub">會考單字本的紀錄跟著全站的學習者：在首頁或這裡換人，兩邊都會一起換。每個人的會考紀錄分開記。</p>' +
+        '<button type="button" id="sWho" class="big-btn ghost">' + ic('users') + ' 換人或新增學習者</button>' +
+        '<button type="button" id="sDelMine" class="big-btn ghost ex-danger">' + ic('trash') + ' 刪除我的會考單字本紀錄…</button>';
+      $('#sDelMine').addEventListener('click', deleteMine);
+      window.addEventListener('storage', onOtherTab);
+      LR.ui.boot();
+    }
     bindKeep(); bindWho(); bindHome(); bindList(); bindSettings(); bindPage();
     fitHeight();
     $('#backLink').href = K.link('index.html' + (rawSheet ? '?sheet=' + encodeURIComponent(rawSheet) : ''));
@@ -1120,5 +1231,5 @@
   else init();
 
   // 給自動測試用
-  window.ExamApp = { _store: function () { return store; }, _run: function () { return run; }, _day: function () { return day; }, _data: data, today: today, INAPP: INAPP, clozeQ: clozeQ, pickVoice: pickVoice };
+  window.ExamApp = { _store: function () { return store; }, _run: function () { return run; }, _day: function () { return day; }, _data: data, today: today, INAPP: INAPP, clozeQ: clozeQ, pickVoice: pickVoice, _save: function () { save(); }, _go: function (v) { go(v); } };
 })();

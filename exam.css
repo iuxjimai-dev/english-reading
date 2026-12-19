@@ -178,6 +178,10 @@
 .who-pick .ic { width: 24px; height: 24px; margin-right: 8px; }
 .who-pick b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-pick small { flex: none; margin-left: 8px; color: var(--ink-soft); font-size: .85rem; }
+/* 全站學習者：選「哪一份會考紀錄是你的」，名字一行、辨識資訊放在下一行 */
+.who-link { flex-wrap: wrap; text-align: left; }
+.who-link b { flex: 1 1 60%; font-size: 1.15rem; }
+.who-link small { display: block; flex: 1 1 100%; margin: 2px 0 0 32px; white-space: normal; line-height: 1.4; }
 .who-del { flex: none; width: 52px; margin-left: 6px; border-radius: 12px; border: 2px solid #d8dcd9; background: #f6f6f2; color: #6b6b6b; cursor: pointer; }
 .who-del .ic { width: 22px; height: 22px; }
 .who-add { display: flex; margin-top: 10px; }
@@ -305,3 +309,5 @@ body.on-report .battle-head { padding-top: 6px; padding-bottom: 6px; }
 .save-warn .ic { width: 1.2em; height: 1.2em; vertical-align: -.25em; }
 .save-warn p { margin: 0 0 6px; }
 .save-warn-ok { display: block; margin-left: auto; min-height: 44px; padding: 6px 18px; font: inherit; font-weight: 700; color: #5c3d00; background: #fff; border: 2px solid #e0b84a; border-radius: 10px; cursor: pointer; }
+/* 窄螢幕原本會藏起最後使用日期；選紀錄時要看得到（辨識用） */
+@media (max-width: 400px) { .who-pick.who-link small { display: block; } }
