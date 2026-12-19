@@ -36,6 +36,11 @@ body.daily-read .lr-bar { display: none; }
 .lr-tag-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lr-tag-btn { cursor: pointer; min-height: 36px; }
 .daily-bar .lr-tag-host { margin-left: auto; padding-left: 8px; }
+/* 念句子頁上方列：窄螢幕、名字長時，「今日練習・念句子」至少保留 7 個字寬，名字縮短（…）不擠壓文字 */
+.daily-bar .daily-bar-text { flex: 1 1 auto; min-width: 7em; }
+.daily-bar .lr-tag-host { flex: 0 1 auto; min-width: 0; max-width: 42%; }
+.daily-bar .lr-tag { max-width: 100%; box-sizing: border-box; }
+.daily-bar .lr-tag-name { min-width: 0; }
 .board .lr-tag-host { display: block; margin: 6px auto 0; text-align: center; }
 
 /* 學習者面板（從下面滑出來） */

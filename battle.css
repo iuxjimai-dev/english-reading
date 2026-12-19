@@ -610,3 +610,11 @@ body.in-battle .class-badge { bottom: auto; top: 4px; top: calc(4px + env(safe-a
 .duel-stats .blue { background: #dcebff; }
 @media (prefers-reduced-motion: reduce) { .dsprite, .duel-side.shake .dopts { animation: none !important; } }
 body.in-duel #compactBtn { display: none; }
+
+/* ---------- 頁首放不下時分兩行（2026-12 階段 2c）：選課、結果畫面 ----------
+   手機直放時標題被右邊的按鈕擠成一個字一行。標題至少保留 6.5 個字寬，放不下時功能按鈕自動換到第二行並置中。
+   對戰中（in-battle）、練習中（in-practice）的釘住畫面不受影響（那裡另外有一行省略的寫法）。 */
+body:not(.in-battle):not(.in-practice) .battle-head { flex-wrap: wrap; }
+body:not(.in-battle):not(.in-practice) .battle-head h1 { flex: 1 1 6.5em; min-width: 6.5em; }
+body:not(.in-battle):not(.in-practice) .battle-head > .head-tools { margin-left: auto; margin-right: auto; flex-wrap: wrap; justify-content: center; }
+.no-flexgap body:not(.in-battle):not(.in-practice) .battle-head > .head-tools { margin-top: 6px; }
