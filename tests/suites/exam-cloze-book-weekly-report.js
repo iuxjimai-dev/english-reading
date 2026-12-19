@@ -64,6 +64,8 @@ async function newCtx(browser, o = {}) {
   await ctx.route('https://docs.google.com/**', sheetRoute);
   if (o.init) await ctx.addInitScript(o.init);
   if (o.store) await ctx.addInitScript(([k, v, d]) => { if (!localStorage.getItem('__seeded')) { localStorage.setItem(k, v); localStorage.setItem('__seeded', '1'); localStorage.setItem('enReadingPractice.exam.device.v1', '{"a2hs":1}'); if (d) localStorage.setItem('__fakeToday', d); } }, [KEY, o.store, o.today || '']);
+  // 全站學習者（階段 2c）：會考單字本用學習者的名字、對應的紀錄。放了舊紀錄時，「我的學習」對應那份紀錄目前的學生（只在還沒有名單時）
+  await ctx.addInitScript(([v, n]) => { const k = 'enReadingPractice.learners.v1'; if (localStorage.getItem(k)) return; let exam = null, name = n; try { const s = JSON.parse(v); if (s && s.cur && s.students[s.cur]) { exam = s.cur; name = s.students[s.cur].name; } } catch (e) { /* 沒有舊紀錄 */ } localStorage.setItem(k, JSON.stringify({ v: 1, last: 'me', ask: false, order: ['me'], list: { me: { name: name, created: '2026-12-01', exam: exam } } })); }, [o.store || '', o.learner || '小明']);
   await ctx.addInitScript(initMocks);
   return ctx;
 }
@@ -73,7 +75,8 @@ async function openPage(ctx, url) {
   return page;
 }
 const store = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
-const cur = async page => { const s = await store(page); return s && s.students[s.cur]; };
+// 這個分頁正在用的學生（全站學習者時，檔案裡的 cur 固定是「我的學習」那一份，所以看記憶體裡的）
+const cur = page => page.evaluate(() => { const s = window.ExamApp && ExamApp._store(); return s && s.students[s.cur]; });
 const txt = async (page, s) => (await page.textContent(s)).replace(/\s+/g, ' ').trim();
 async function setDay(page, d) { await page.evaluate(d => localStorage.setItem('__fakeToday', d), d); await page.reload(); await page.waitForSelector('#home:not([hidden])'); }
 async function state(page) {
@@ -455,7 +458,10 @@ async function drive(page, wrong = [], onQ) {
     check(rowsO.every(x => x === '—') && await page.$$eval('.rp-up', l => l.length) === 0, '上月（10 月）沒有紀錄：全部顯示「—」、沒有箭頭');
     // 換成小華：分開
     await page.click('#rpBack');
-    await page.click('#whoBtn'); await page.click('.who-pick >> text=小華');
+    // 全站學習者：新增學習者「小華」，第一次打開會考單字本時選「小華」那一份紀錄
+    await page.click('#whoBtn'); await page.waitForSelector('#lrPanel');
+    await page.fill('#lrNew', '小華'); await Promise.all([page.waitForNavigation(), page.click('.lr-addbtn')]);
+    await page.waitForSelector('.who-link'); await page.click('.who-link:has-text("小華")'); await page.click('#cmOk');
     await page.waitForSelector('#home:not([hidden])');
     await setDay(page, '2026-12-09');
     await page.click('#reportBtn');

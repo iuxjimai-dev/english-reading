@@ -50,6 +50,8 @@ async function newCtx(browser, o = {}) {
   await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
   await ctx.route('https://docs.google.com/**', sheetRoute);
   await ctx.addInitScript(initMocks);
+  // 全站學習者（階段 2c）：會考單字本用學習者的名字，不另外問名字。這裡先把「我的學習」叫做小明（只在還沒有名單時）
+  await ctx.addInitScript(n => { const k = 'enReadingPractice.learners.v1'; if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ v: 1, last: 'me', ask: false, order: ['me'], list: { me: { name: n, created: '2026-12-01', exam: null } } })); }, o.learner || '小明');
   if (o.init) await ctx.addInitScript(o.init);
   return ctx;
 }
@@ -61,7 +63,8 @@ async function openPage(ctx, url) {
 const URL0 = 'exam.html?sheet=' + SID;
 const KEY = 'enReadingPractice.exam.v1';
 const store = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
-const cur = async page => { const s = await store(page); return s && s.students[s.cur]; };
+// 這個分頁正在用的學生（全站學習者時，檔案裡的 cur 固定是「我的學習」那一份，所以看記憶體裡的）
+const cur = page => page.evaluate(() => { const s = window.ExamApp && ExamApp._store(); return s && s.students[s.cur]; });
 async function setDay(page, d) { await page.evaluate(d => localStorage.setItem('__fakeToday', d), d); await page.reload(); await page.waitForSelector('#home:not([hidden]), #who:not([hidden])'); }
 const txt = async (page, s) => (await page.textContent(s)).replace(/\s+/g, ' ').trim();
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B06}\u{2194}-\u{21FF}\u{FE0F}]/u;
@@ -182,17 +185,14 @@ async function drive(page, wrong = []) {
   const browser = await chromium.launch();
 
   // ================= 第一次打開 =================
-  console.log('\n## 第一次打開：問名字、加入主畫面教學');
+  console.log('\n## 第一次打開：用學習者的名字直接建立、加入主畫面教學');
   const ctx = await newCtx(browser);
   let page = await openPage(ctx, URL0);
-  await page.waitForSelector('#who:not([hidden])');
-  check((await txt(page, '#whoTitle')).includes('名字'), '先問名字：' + await txt(page, '#whoTitle'));
-  check(await page.isHidden('#examNav') && await page.isHidden('#whoBtn'), '還沒有名字：不顯示分頁和學生按鈕');
-  check(await page.isHidden('#inappBar'), '一般瀏覽器沒有內建瀏覽器提醒');
-  await page.click('#addBtn');
-  check(await page.isVisible('#who') && await page.evaluate(() => document.activeElement.id) === 'newName', '沒填名字按開始：停在原畫面');
-  await page.fill('#newName', '小明'); await page.click('#addBtn');
   await page.waitForSelector('#home:not([hidden])');
+  check(await page.isHidden('#who'), '這支手機沒有會考紀錄：不另外問名字，用學習者「小明」直接建立（全站學習者）');
+  check(await page.isHidden('#inappBar'), '一般瀏覽器沒有內建瀏覽器提醒');
+  { const L = await page.evaluate(() => JSON.parse(localStorage.getItem('enReadingPractice.learners.v1'))), S0 = await store(page);
+    check(L.list.me.exam && S0.students[L.list.me.exam].name === '小明' && S0.cur === L.list.me.exam, '建立的紀錄對應給「我的學習（小明）」'); }
   check(await page.isVisible('#a2hs'), '第一次使用：出現「加入主畫面」教學');
   check((await txt(page, '#a2hs')).includes('分享') && (await txt(page, '#a2hs')).includes('加入主畫面') && (await txt(page, '#a2hs')).includes('加到主畫面'), '教學有 iPhone（分享→加入主畫面）和安卓（選單→加到主畫面）');
   await page.click('#a2hsOk');
@@ -346,25 +346,31 @@ async function drive(page, wrong = []) {
   console.log('\n## 一支手機多位學生');
   const before = JSON.stringify((await cur(page)).w);
   await page.click('#whoBtn');
-  await page.waitForSelector('#who:not([hidden])');
-  check((await txt(page, '#whoList')).includes('小明'), '學生清單有小明');
-  await page.fill('#newName', '小華'); await page.click('#addBtn');
+  await page.waitForSelector('#lrPanel');
+  check((await txt(page, '#lrPanel')).includes('小明'), '按上方的名字：打開學習者面板，有小明');
+  await page.fill('#lrNew', '小華');
+  await Promise.all([page.waitForNavigation(), page.click('.lr-addbtn')]);
   await page.waitForSelector('#home:not([hidden])');
   check((await txt(page, '#whoName')) === '小華' && (await txt(page, '#dayTitle')).startsWith('第 1 天'), '小華從第 1 天開始');
   st = await cur(page);
   check(Object.keys(st.w).length === 0 && st.days['2026-12-20'].new.map(k => k.split('|')[0]).join() === 'child,apple,egg,milk,tiger', '小華的進度是空的、新字從頭開始');
-  await page.click('#whoBtn');
-  await page.click('.who-pick >> text=小明');
-  await page.waitForSelector('#home:not([hidden])');
-  check(JSON.stringify((await cur(page)).w) === before && (await txt(page, '#whoName')) === '小明', '換回小明：進度不變');
-  await page.click('#whoBtn');
-  const delBtn = await page.$('.who-row:has-text("小華") .who-del'); await delBtn.click();
-  check(await page.isVisible('#cmDialog') && (await txt(page, '#cmDialog')).includes('小華'), '刪除要先確認');
+  const huaId = await page.evaluate(() => ExamApp._store().cur);
+  // 小華刪除自己的會考紀錄（設定最下面，要確認兩次）
+  await page.click('#examNav [data-go="settings"]');
+  await page.click('#sDelMine');
+  check(await page.isVisible('#cmDialog') && (await txt(page, '#cmDialog')).includes('小華') && (await txt(page, '#cmDialog')).includes('不能復原'), '刪除要先確認，說明不能復原');
   await page.click('#cmDialog .cm-cancel');
   check(Object.keys((await store(page)).students).length === 2, '按取消：沒刪');
-  await (await page.$('.who-row:has-text("小華") .who-del')).click();
-  await page.click('#cmDialog .cm-ok');
-  check(Object.keys((await store(page)).students).length === 1 && (await txt(page, '#whoList')).indexOf('小華') < 0, '確定後刪掉小華，小明還在');
+  await page.click('#sDelMine'); await page.click('#cmDialog .cm-ok');
+  check((await txt(page, '#cmDialog')).includes('再確認一次'), '要確認第二次');
+  await Promise.all([page.waitForNavigation(), page.click('#cmDialog .cm-ok')]);
+  await page.waitForSelector('#home:not([hidden])');
+  { const S1 = await store(page);
+    check(!S1.students[huaId] && Object.keys(S1.students).some(k => S1.students[k].name === '小明' && JSON.stringify(S1.students[k].w) === before), '確定後只刪掉小華那一份，小明的紀錄還在；小華重新打開時從新的一份開始'); }
+  await page.click('#whoBtn'); await page.waitForSelector('#lrPanel');
+  await Promise.all([page.waitForNavigation(), page.click('.lr-pick:has-text("小明")')]);
+  await page.waitForSelector('#home:not([hidden])');
+  check(JSON.stringify((await cur(page)).w) === before && (await txt(page, '#whoName')) === '小明', '換回小明：進度不變');
   check(page.errs.length === 0, '沒有程式錯誤' + (page.errs.length ? '：' + page.errs.join(' / ') : ''));
   const em = await noEmoji(page); check(em.length === 0, '沒有表情符號' + (em.length ? '：' + em.join(' ') : ''));
 
@@ -437,24 +443,23 @@ async function drive(page, wrong = []) {
 
   // ================= App 內建瀏覽器 =================
   console.log('\n## App 內建瀏覽器提醒');
-  { const c = await newCtx(browser, { ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/400.0]' });
+  { const c = await newCtx(browser, { ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/400.0]', init: () => localStorage.setItem('enReadingPractice.exam.device.v1', '{"a2hs":1}') });
     const p = await openPage(c, URL0);
-    await p.waitForSelector('#who:not([hidden])');
+    await p.waitForSelector('#home:not([hidden])');
     check(await p.isVisible('#inappBar') && (await txt(p, '#inappBar')).includes('請點右上角，用 Chrome 或 Safari 打開，學習紀錄才不會不見'), 'FB 內建瀏覽器：上方提醒');
     await p.click('#inappClose');
     check(await p.isHidden('#inappBar'), '可以關掉');
-    await p.reload(); await p.waitForSelector('#who:not([hidden])');
+    await p.reload(); await p.waitForSelector('#home:not([hidden])');
     check(await p.isVisible('#inappBar'), '再打開又會出現');
     await c.close();
     const c2 = await newCtx(browser, { ua: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 Instagram 300.0' });
-    const p2 = await openPage(c2, URL0); await p2.waitForSelector('#who:not([hidden])');
+    const p2 = await openPage(c2, URL0); await p2.waitForSelector('#home:not([hidden])');
     check(await p2.isVisible('#inappBar'), 'Instagram 也有提醒');
     await c2.close(); }
 
   // 主畫面打開：不顯示教學
   { const c = await newCtx(browser, { init: () => { const m = window.matchMedia; window.matchMedia = q => q.includes('standalone') ? { matches: true, addListener() {}, addEventListener() {} } : m.call(window, q); } });
-    const p = await openPage(c, URL0); await p.waitForSelector('#who:not([hidden])');
-    await p.fill('#newName', 'A'); await p.click('#addBtn'); await p.waitForSelector('#home:not([hidden])');
+    const p = await openPage(c, URL0); await p.waitForSelector('#home:not([hidden])');
     check(await p.isHidden('#a2hs'), '從主畫面打開（standalone）：不顯示加入主畫面教學');
     await p.click('#examNav [data-go="settings"]'); await p.click('#a2hsBtn');
     check(await p.isVisible('#a2hs'), '設定裡也能打開教學');

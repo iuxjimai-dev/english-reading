@@ -43,6 +43,8 @@ async function newCtx(browser, o = {}) {
   await ctx.route('https://docs.google.com/**', sheetRoute);
   await ctx.addInitScript(() => { if (!localStorage.getItem('__dev')) { localStorage.setItem('enReadingPractice.exam.device.v1', '{"a2hs":1}'); localStorage.setItem('__dev', '1'); } });
   if (o.store) await ctx.addInitScript(([k, v]) => { if (!localStorage.getItem('__seeded')) { localStorage.setItem(k, v); localStorage.setItem('__seeded', '1'); } }, [KEY, o.store]);
+  // 全站學習者（階段 2c）：會考單字本用學習者的名字、對應的紀錄。放了舊紀錄時，「我的學習」對應那份紀錄目前的學生（只在還沒有名單時）
+  await ctx.addInitScript(([v, n]) => { const k = 'enReadingPractice.learners.v1'; if (localStorage.getItem(k)) return; let exam = null, name = n; try { const s = JSON.parse(v); if (s && s.cur && s.students[s.cur]) { exam = s.cur; name = s.students[s.cur].name; } } catch (e) { /* 沒有舊紀錄 */ } localStorage.setItem(k, JSON.stringify({ v: 1, last: 'me', ask: false, order: ['me'], list: { me: { name: name, created: '2026-12-01', exam: exam } } })); }, [o.store || '', o.learner || '小明']);
   await ctx.addInitScript(initMocks);
   return ctx;
 }
@@ -52,7 +54,8 @@ async function openPage(ctx, url) {
   return page;
 }
 const store = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
-const cur = async page => { const s = await store(page); return s && s.students[s.cur]; };
+// 這個分頁正在用的學生（全站學習者時，檔案裡的 cur 固定是「我的學習」那一份，所以看記憶體裡的）
+const cur = page => page.evaluate(() => { const s = window.ExamApp && ExamApp._store(); return s && s.students[s.cur]; });
 const txt = async (page, s) => (await page.textContent(s)).replace(/\s+/g, ' ').trim();
 const vis = (page, s) => page.isVisible(s);
 // 篩選作答：wrongSet 裡的字答錯
@@ -195,10 +198,8 @@ async function answerScreen(page, wrongSet = new Set()) {
     console.log('\n## 第一次使用的提示 → 從簡單的主題開始');
     const ctx = await newCtx(browser);
     const page = await openPage(ctx);
-    await page.waitForSelector('#who:not([hidden])');
-    await page.fill('#newName', '小明'); await page.click('#addBtn');
     await page.waitForSelector('#home:not([hidden])');
-    check(await vis(page, '#screenAsk'), '建立名字後出現提示');
+    check(await vis(page, '#screenAsk'), '第一次打開（用學習者的名字建立）後出現提示');
     check((await txt(page, '#screenAsk')).includes('你可能已經會很多字了！') && (await txt(page, '#screenAsk')).includes('要不要先花幾分鐘測一下？') && (await txt(page, '#screenYes')) === '好，從簡單的主題開始' && (await txt(page, '#screenNo')) === '先跳過', '提示文字和兩個按鈕');
     await page.click('#screenYes');
     await page.waitForSelector('#qOpts');
@@ -266,8 +267,6 @@ async function answerScreen(page, wrongSet = new Set()) {
     console.log('\n## 先跳過');
     const ctx = await newCtx(browser);
     const page = await openPage(ctx);
-    await page.waitForSelector('#who:not([hidden])');
-    await page.fill('#newName', '小華'); await page.click('#addBtn');
     await page.waitForSelector('#screenAsk:not([hidden])');
     await page.setViewportSize({ width: 360, height: 640 });
     await page.screenshot({ path: require('path').join(process.env.OUT || '.', 'sc-ask-360.png') });
@@ -328,8 +327,7 @@ async function answerScreen(page, wrongSet = new Set()) {
     console.log('\n## 最後一個字按「這個我會」、沒有可換的新字');
     const ctx = await newCtx(browser);
     const page = await openPage(ctx);
-    await page.waitForSelector('#who:not([hidden])');
-    await page.fill('#newName', 'A'); await page.click('#addBtn'); await page.waitForSelector('#screenAsk:not([hidden])'); await page.click('#screenNo');
+    await page.waitForSelector('#screenAsk:not([hidden])'); await page.click('#screenNo');
     // 只剩 5 個新字：把其他的都標成學過
     await page.evaluate(() => { const s = ExamApp._store(); const st = s.students[s.cur], d = ExamApp._day(); Object.keys(ExamApp._data.byKey).forEach(k => { if (d.new.indexOf(k) < 0) st.w[k] = { b: 2, st: '', due: '2026-12-20', seen: '2026-12-01' }; }); });
     await page.click('#goBtn'); await page.waitForSelector('#knowBtn');

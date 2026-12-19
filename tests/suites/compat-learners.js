@@ -210,8 +210,8 @@ async function fullDay(ctx, url, today) {
 
     // 2. 第二位學習者：從空白開始；會考單字本只列出還沒對應的小華，選「都不是」建立新的
     p = await go(ctx, HOME); await waitCard(p);
-    const before2 = pick(await lsAll(p), ME_KEYS);
     await addLearner(p, '弟弟');
+    const before2 = pick(await lsAll(p), ME_KEYS);   // 換成弟弟之後的「我的學習」紀錄（之後弟弟的練習都不能動到）
     check((await p.textContent('#learnerBar')).includes('弟弟') && (await p.textContent('#learnerBar')).includes('換人'), '新增「弟弟」後自動換成弟弟，首頁顯示「弟弟 在練習・換人」');
     await p.close();
     const s2 = await signature(ctx, 'new');
@@ -229,7 +229,7 @@ async function fullDay(ctx, url, today) {
     d = await dumpNow(ctx);
     const pre = 'enReadingPractice.u.' + did + '.';
     check(JSON.parse(d[pre + 'daily.v1']).days['2026-12-01'][sc5].full === 1 && d[pre + 'wordStars.v1'], '弟弟的每日紀錄、單字星星存在弟弟自己的 key');
-    check(JSON.stringify(pick(d, ME_KEYS)) === JSON.stringify(before2), '弟弟練習時：「我的學習」的所有個人紀錄一個字都沒變');
+    { const now2 = pick(d, ME_KEYS), diff = Object.keys(Object.assign({}, now2, before2)).filter(k => now2[k] !== before2[k]); check(diff.length === 0, '弟弟練習時：「我的學習」的所有個人紀錄一個字都沒變' + (diff.length ? '（變了：' + diff.map(k => k + ' ' + String(before2[k]).slice(0, 200) + ' → ' + String(now2[k]).slice(0, 200)).join(' / ') + '）' : '')); }
     check(!(KEY in d), '弟弟練習時：沒有建立「我的學習」的每日紀錄');
 
     // 3. 第三位學習者，念 1 句

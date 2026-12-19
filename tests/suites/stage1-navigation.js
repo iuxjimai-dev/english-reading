@@ -210,8 +210,7 @@ const fmt = p => JSON.stringify(p);
     Storage.prototype.setItem = function (k, v) { if (k === 'enReadingPractice.exam.v1' && window.__failSave !== false) throw new Error('QuotaExceededError'); return orig.apply(this, arguments); };
   };
   { const { ctx, page, errs } = await open('exam.html?sheet=' + SID, { init: failSave });
-    await page.waitForSelector('#who:not([hidden])');
-    await page.fill('#newName', '測試'); await page.click('#addBtn');
+    // 全站學習者：第一次打開直接用學習者建立會考紀錄（不問名字），建立時就要存檔
     await page.waitForSelector('#saveWarn:not([hidden])', { timeout: 5000 }).catch(() => {});
     const t = await page.textContent('#saveWarn').catch(() => '');
     check(await page.isVisible('#saveWarn') && t.includes('沒辦法儲存'), '存檔失敗：畫面下方提示：' + t.trim());
@@ -219,25 +218,22 @@ const fmt = p => JSON.stringify(p);
     await page.screenshot({ path: OUT + '/stage1-exam-savewarn.png' });
     await page.evaluate(() => { window.__failSave = false; });
     if (await page.isVisible('#a2hsOk')) await page.click('#a2hsOk');
-    await page.click('#whoBtn'); await page.fill('#newName', '第二位'); await page.click('#addBtn');
-    await page.waitForSelector('#home:not([hidden])');
+    await page.evaluate(() => ExamApp._save());
     check(await page.isHidden('#saveWarn'), '之後存成功：提示自動收起');
     await page.evaluate(() => { window.__failSave = true; });
-    await page.click('#whoBtn'); await page.fill('#newName', '第三位'); await page.click('#addBtn');
+    await page.evaluate(() => ExamApp._save());
     await page.waitForSelector('#saveWarn:not([hidden])', { timeout: 5000 }).catch(() => {});
     check(await page.isVisible('#saveWarn'), '又存不進去：提示再出現');
     const okBox = await page.$eval('#saveWarnOk', e => e.getBoundingClientRect().height);
     check(okBox >= 44, '「知道了」按鈕夠大（' + Math.round(okBox) + 'px）');
     await page.click('#saveWarnOk');
     check(await page.isHidden('#saveWarn'), '按「知道了」關掉');
-    await page.click('#whoBtn'); await page.fill('#newName', '第四位'); await page.click('#addBtn');
+    await page.evaluate(() => ExamApp._save());
     await page.waitForTimeout(300);
     check(await page.isHidden('#saveWarn'), '關掉之後再存失敗也不再擋住畫面（這次打開網頁內）');
     check(errs.length === 0, '沒有程式錯誤 ' + errs.join(' / '));
     await ctx.close(); }
   { const { ctx, page } = await open('exam.html?sheet=' + SID);
-    await page.waitForSelector('#who:not([hidden])');
-    await page.fill('#newName', '測試'); await page.click('#addBtn');
     await page.waitForSelector('#home:not([hidden])');
     check(!(await page.$('#saveWarn')) || await page.isHidden('#saveWarn'), '存檔正常：不顯示提示');
     await ctx.close(); }
