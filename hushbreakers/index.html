@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>破寂者 HUSHBREAKERS</title>
+<meta name="description" content="世界失去了聲音。你答對的每一個英文單字，都會變成光。3D 第一人稱英文單字競技遊戲。">
+<meta name="theme-color" content="#0f1a26">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./src/client/ui/fonts.css">
+<link rel="stylesheet" href="./src/client/ui/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="遊戲畫面"></canvas>
+<div id="boot"><p>正在為唱片調音…</p><i></i></div>
+
+<!-- 對戰畫面 -->
+<div id="hud" hidden>
+  <div id="vig"></div><div id="gray"></div>
+  <div id="flash"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="hitm"></div><div id="dirs"></div>
+  <div id="top"><div id="clock">0:00</div><div id="goal"></div><div id="storm" hidden><b>字風暴</b><span></span><i></i></div></div>
+  <ol id="rank"></ol><ul id="feed"></ul>
+  <div id="call"></div>
+  <div id="me"><div class="bar hp"><i></i><em></em></div><div class="bar sh"><i></i></div><div id="skills"><div class="sk" id="skDash"><i></i><b>衝刺</b><kbd>Shift</kbd></div><div class="sk" id="skUlt"><i></i><b>破寂</b><kbd>F</kbd></div></div></div>
+  <div id="ammo"><div id="tier"></div><div id="queue"></div><div id="word"></div></div>
+  <div id="lens"><canvas id="wave" width="880" height="72"></canvas><div id="plate"><div id="pq"></div><div id="ps"></div></div><div id="opts"></div><div id="lock"><i></i></div></div>
+  <div id="dead" hidden><h2></h2><p class="why"></p><div id="pz"></div><p class="auto"></p></div>
+  <div id="silent" hidden><b>失聲</b><span>答對一題，找回聲音</span><em></em></div>
+  <div id="coach" hidden></div>
+  <div id="board" hidden></div>
+  <i id="ghost" hidden></i>
+  <button id="btnMenu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <div id="touch" hidden><div id="stick"><i></i></div><button id="tFire" aria-label="發射"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button><button id="tJump">跳</button><button id="tDash">衝</button><button id="tUlt">破寂</button></div>
+</div>
+
+<main id="ui"></main>
+<div id="rotate" hidden><svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="42" rx="4"/><path d="M8 40c2 12 14 18 26 16M34 56l-6-5M34 56l-6 5"/></svg><p>把手機轉成橫的，視野比較大</p></div>
+<script type="module" src="./src/client/main.js"></script>
+</body>
+</html>
