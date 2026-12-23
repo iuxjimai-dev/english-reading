@@ -8,6 +8,7 @@ import { Save } from './save.js';
 import { Quiz } from './quiz.js';
 import { speak, unlock as unlockVoice, hush } from './speech.js';
 import { makeIcons } from './models.js';
+import { RULES } from './bubbles.js';
 import { MiniMap } from './minimap.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,7 +19,6 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem(SAVE))); } catch {
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(settings)); } catch { /* 無痕模式等情況 */ } };
 
 const saved = new Save(), bank = new WordBank(), quiz = new Quiz(saved);
-const QUIZ_EVERY = 180, QUIZ_COUNT = 3;   // 累計玩 3 分鐘，出 3 題
 const input = new Input(canvas);
 const lowPower = input.touch;
 let renderer;
@@ -53,7 +53,8 @@ addEventListener('resize', resize); resize();
 const world = buildWorld(scene, !lowPower);
 
 // ---- 畫面資訊 ----
-let msgTimer, hitTimer;
+let msgTimer, hitTimer, askWord = null;
+const say = (t, kind = '', ms = 1700) => { $('feed').textContent = t; $('feed').className = kind; $('feed').animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], ms); };
 const msg = (big, small = '', ms = 0) => {
   clearTimeout(msgTimer); $('msg').hidden = false;
   $('msg').children[0].textContent = big; $('msg').children[1].textContent = small;
@@ -67,26 +68,41 @@ const ui = {
   go() { msg('開始！', '', 700); },
   hit() { $('cross').classList.add('hit'); clearTimeout(hitTimer); hitTimer = setTimeout(() => $('cross').classList.remove('hit'), 110); },
   hurt(a) { $('hurt').animate([{ opacity: .9, transform: `rotate(${-a}rad)` }, { opacity: 0, transform: `rotate(${-a}rad)` }], 700); },
-  playTime(dt) {
-    saved.playSec += dt;
-    if ((this.keep = (this.keep || 0) + dt) > 10) { this.keep = 0; saved.write(); }
+  // ---- 單字泡泡 ----
+  nextWord(recent) { const w = bank.next(lessonIds(), saved, recent); return w && { w, options: bank.options(w, 3) }; },
+  ask(w) {
+    $('msg').hidden = true;
+    if (!saved.met.includes(w.id)) { saved.met.push(w.id); saved.write(); }
+    askWord = w; $('askZh').textContent = w.zh; $('ask').hidden = false; speak(w.say);
   },
-  // 回合之間：累計滿 3 分鐘就出題。回傳 true 表示要等作答完才繼續
-  quizBreak(g) {
-    const words = saved.playSec >= QUIZ_EVERY ? bank.pick(QUIZ_COUNT, lessonIds(), saved) : [];
-    saved.write(); if (!words.length) return false;
-    running = false; input.setActive(false); $('hud').hidden = $('msg').hidden = true;
-    quiz.run(bank.questions(words), { title: '休息一下，練 3 個單字', leave: false }).then(() => { saved.playSec = 0; saved.write(); if (g.state !== 'break') return; play(); g.advance(); });
-    return true;
+  askEnd(how, w) {
+    askWord = null; $('ask').hidden = true; if (!how) return;
+    if (how === 'right') say(`答對！能量 +${RULES.heal}，威力加倍`, 'good');
+    else { say(`${how === 'late' ? '對手搶到了，答案是' : '正確答案是'} ${w.say}`, 'note', 2600); if (how === 'wrong') speak(w.say); }
   },
+  answered(w, ok) { saved.answer(w.id, ok); },
+  ult() { say('單字大招！對手全部滑倒', 'ult', 2400); },
+  canRevive() { return bank.pool(lessonIds()).some((w) => w.ask); },
+  revive(g) {
+    const w = bank.next(lessonIds(), saved, g.log.slice(-6).map((l) => l.w.id));
+    if (!saved.met.includes(w.id)) saved.met.push(w.id);
+    running = false; input.setActive(false); $('msg').hidden = true;
+    // 對錯由 game 統一記錄，測驗畫面不重複記
+    const keep = quiz.save; quiz.save = { answer() {} };
+    quiz.run([{ type: 'choose', w, options: bank.options(w) }], { title: '答對就復活！', leave: false, hint: true }).then((res) => {
+      quiz.save = keep; if (g.state !== 'revive') return;
+      play(); g.reviveResult(w, res.right === 1); if (res.right) say('復活！', 'good');
+    });
+  },
+  showCard() { showCard(); },
   practice(g) { $('hud').classList.add('practice'); text($('roundNo'), `射擊練習　打中 ${g.hits} / 5`); if (g.hits === 5) msg('練習完成！'); },
   practiceDone(g) {
     const id = g.player.weapon.id; running = false; input.setActive(false); $('hud').hidden = $('msg').hidden = true;
     if (!saved.practice.includes(id)) saved.practice.push(id); saved.write(); openUnlock(id);
   },
   out(f, by) {
-    if (f.isPlayer) { msg('你被淘汰出場', game.alive(0) ? '看隊友表現' : '', 4300); showCard(); }
-    else if (by.isPlayer) $('feed').textContent = '你淘汰了一位對手！', $('feed').animate([{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], 1500);
+    if (f.isPlayer) { msg('你被淘汰出場', '', 4300); }
+    else if (by.isPlayer) say('你淘汰了一位對手！');
   },
   roundEnd(win, g, time) {
     pips($('pipsA'), g.score[0]); pips($('pipsB'), g.score[1]);
@@ -95,7 +111,7 @@ const ui = {
   over(g) {
     const won = g.score[0] > g.score[1];
     $('msg').hidden = true; $('hud').hidden = true; input.setActive(false); running = false;
-    $('endTitle').textContent = won ? '獲勝！' : '對手獲勝'; $('endScore').textContent = `${g.score[0]} 比 ${g.score[1]}`; $('end').hidden = false;
+    $('endTitle').textContent = won ? '獲勝！' : '對手獲勝'; $('endScore').textContent = `${g.score[0]} 比 ${g.score[1]}`; $('end').hidden = false; showEnd(g);
   },
   hud(g) {
     const p = g.player, hp = $('hp');
@@ -110,6 +126,9 @@ const ui = {
     const sec = Math.max(0, Math.ceil(g.clock)); text($('clock'), `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`); $('clock').classList.toggle('low', sec <= 10);
     $('scope').hidden = !g.zoom; $('tScope').classList.toggle('using', g.zoom);
     map.draw(g);
+    if (askWord) $('askBar').style.width = `${Math.max(0, 1 - g.bubbles.t / g.bubbles.life) * 100}%`;
+    const n = (g.right || 0) % RULES.ultAt; if (this.stars !== n) { this.stars = n; $('stars').firstElementChild.replaceChildren(...Array.from({ length: RULES.ultAt }, (_, i) => { const d = document.createElement('i'); d.className = i < n ? 'on' : ''; return d; })); }
+    $('power').hidden = !(p.alive && p.power > 0); if (p.power > 0) text($('power'), `威力加倍 ${Math.ceil(p.power)}`);
     const card = g.cardT > 0 && !!cardWord; if ($('card').hidden === card) { $('card').hidden = !card; document.body.classList.toggle('carding', card); }
     if (card) $('cardBar').firstElementChild.style.width = `${g.cardT / 3 * 100}%`; text($('gunName'), p.weapon.name); text($('ammo'), p.weapon.melee ? '' : p.reloading > 0 ? '補充中' : `${p.ammo}/${p.weapon.mag}`);
     $('cross').classList.toggle('lock', !!g.target); $('cross').style.visibility = p.alive ? '' : 'hidden';
@@ -157,7 +176,8 @@ function showCard() {
 }
 const sayCard = () => cardWord?.ask && speak(cardWord.say);
 $('cardSay').onclick = sayCard;
-addEventListener('keydown', (e) => { if (e.code === 'KeyV' && !e.repeat && running && !$('card').hidden) sayCard(); });
+addEventListener('keydown', (e) => { if (e.code === 'KeyV' && !e.repeat && running) { if (askWord) speak(askWord.say); else if (!$('card').hidden) sayCard(); } });
+$('ask').onclick = () => { if (askWord) speak(askWord.say); };
 
 // ---- 課次 ----
 const lessonIds = () => { const all = bank.lessons.map((l) => l.id), on = saved.lessons?.filter((i) => all.includes(i)); return on?.length ? on : all; };
@@ -187,6 +207,15 @@ $('btnLessons').onclick = () => openLessons('menu');
 $('lAll').onclick = () => { boxes().forEach((c) => { c.checked = true; }); countLessons(); };
 $('lNone').onclick = () => { boxes().forEach((c) => { c.checked = false; }); countLessons(); };
 $('lOk').onclick = () => { saved.lessons = boxes().filter((c) => c.checked).map((c) => c.value); saved.write(); labelLessons(); $('lessons').hidden = true; if (lessonsFrom === 'unlock') openUnlock(unlockId); else $('menu').hidden = false; };
+
+// ---- 結束畫面：這場遇到的單字、下一把武器 ----
+function showEnd(g) {
+  const got = new Map(); for (const l of g.log) got.set(l.w.id, { w: l.w, ok: l.ok === false || got.get(l.w.id)?.ok === false ? false : l.ok ?? got.get(l.w.id)?.ok ?? null });
+  $('endWordT').textContent = got.size ? `這場答對 ${g.right} 個單字` : '';
+  $('endWords').replaceChildren(...[...got.values()].map(({ w, ok }) => { const b = wordRow(w), e = document.createElement('em'); e.textContent = ok ? '答對' : ok === false ? '再練' : '沒打到'; e.className = ok ? 'yes' : ''; b.append(e); return b; }));
+  const next = WEAPON_LIST.find((w) => !has(w.id)); $('btnNext').hidden = !next;
+  if (next) { $('btnNext').textContent = `考 ${next.words} 個單字，拿${next.name}`; $('btnNext').onclick = () => { home(); openUnlock(next.id); }; }
+}
 
 // ---- 解鎖武器 ----
 let unlockId;

@@ -26,6 +26,7 @@
 | vendor/ | Three.js（MIT 授權） |
 | data/words/ | 單字表，一課一個檔案，index.json 是課次清單 |
 | js/words.js | 讀單字、挑字、產生題目 |
+| js/bubbles.js | 對戰中的單字泡泡 |
 | js/quiz.js | 測驗畫面 |
 | js/speech.js | 發音 |
 | js/save.js | 存檔、錯字紀錄、備份碼 |
@@ -43,5 +44,7 @@
 
 - 解鎖需要的單字數在 js/weapons.js 的 words，答對 8 成過關。
 - 答錯的字會優先再出現，之後答對 2 次才移出。
-- 累計對戰 3 分鐘，在回合結束時出 3 題（js/main.js 的 QUIZ_EVERY、QUIZ_COUNT）。
+- 對戰中每隔幾秒出現 3 顆單字泡泡，唸發音並顯示中文，打中正確的英文就補能量、威力加倍；沒打中會被對手搶走。
+- 每答對 3 個單字放一次大招；每回合第一次被淘汰時，答對 1 題就復活。
+- 以上數值都在 js/bubbles.js 最上面的 RULES，可以自己調整。
 - 進度存在瀏覽器的 `wordBlaster.save.v1`，設定存在 `deskbattle.settings`，都不含個人資料。

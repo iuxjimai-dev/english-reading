@@ -1,17 +1,17 @@
 // 進度只存在這台裝置。沒有姓名、帳號或任何個人資料。
 const KEY = 'wordBlaster.save.v1';
-const blank = () => ({ v: 1, unlocked: ['bubble'], practice: [], wrong: {}, seen: {}, right: 0, total: 0, playSec: 0, lessons: null });
+const blank = () => ({ v: 1, unlocked: ['bubble'], practice: [], wrong: {}, seen: {}, right: 0, total: 0, met: [], lessons: null });
 const num = (n, max = 1e7) => (Number.isFinite(n) && n > 0 ? Math.min(max, n) : 0);
 const ID = /^[\w-]{1,40}$/;
 
 // 讀進來的東西一律檢查過才用，壞掉的欄位用預設值
 export function clean(d) {
   const o = blank(); if (!d || typeof d !== 'object' || d.v !== 1) return o;
-  const ids = (a) => (Array.isArray(a) ? [...new Set(a.filter((x) => typeof x === 'string' && ID.test(x)))].slice(0, 500) : []);
+  const ids = (a) => (Array.isArray(a) ? [...new Set(a.filter((x) => typeof x === 'string' && ID.test(x)))].slice(0, 3000) : []);
   o.unlocked = [...new Set(['bubble', ...ids(d.unlocked)])]; o.practice = ids(d.practice);
   for (const [k, v] of Object.entries(d.wrong || {})) if (ID.test(k) && v) o.wrong[k] = { n: Math.round(num(v.n, 999)) || 1, ok: Math.round(num(v.ok, 9)) };
   for (const [k, v] of Object.entries(d.seen || {})) if (ID.test(k) && num(v)) o.seen[k] = Math.round(num(v, 9999));
-  o.right = Math.round(num(d.right)); o.total = Math.round(num(d.total)); o.playSec = num(d.playSec, 3600);
+  o.right = Math.round(num(d.right)); o.total = Math.round(num(d.total)); o.met = ids(d.met);
   if (Array.isArray(d.lessons)) o.lessons = ids(d.lessons);
   return o;
 }

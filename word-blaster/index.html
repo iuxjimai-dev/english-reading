@@ -21,11 +21,13 @@
   <div id="cross"><i></i></div>
   <div id="hurt"></div>
   <div id="status">
+    <div id="stars"><span></span>大招<em id="power" hidden></em></div>
     <div id="hpWrap"><div id="hp"></div><b id="hpNum"></b></div>
     <div id="gun"><img id="gunIcon" alt=""><span id="gunName"></span><b id="ammo"></b></div>
     <div id="gun2"><img id="gun2Icon" alt=""><span id="gun2Name"></span><kbd>Q</kbd></div>
   </div>
   <div id="feed"></div>
+  <button id="ask" hidden><svg viewBox="0 0 24 24" class="spk"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><b id="askZh"></b><small>打中正確的英文泡泡</small><span><i id="askBar"></i></span></button>
   <div id="card" hidden><b id="cardEn"></b><span id="cardZh"></span><small id="cardNote"></small><button id="cardSay"><svg viewBox="0 0 24 24" class="spk"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><span></span></button><div id="cardBar"><i></i></div></div>
   <div id="tip"></div>
 </div>
@@ -59,7 +61,8 @@
       <button data-v="easy">簡單</button><button data-v="normal">普通</button><button data-v="hard">困難</button>
     </div>
     <button id="btnStart" class="big">開始</button></div>
-    <div class="how" id="howKey"><b>WASD</b> 移動　<b>滑鼠</b> 轉視角　<b>左鍵</b> 射擊<br><b>空白鍵</b> 跳，空中再按一次二段跳　<b>R</b> 補充<br><b>Q</b> 或滾輪換武器　<b>右鍵</b> 開瞄準鏡　<b>Esc</b> 暫停</div>
+    <p class="rule">對戰中聽發音，打中<b>正確的英文泡泡</b>：補能量、威力加倍。答對 3 個就放<b>大招</b>！</p>
+    <div class="how" id="howKey"><b>WASD</b> 移動　<b>滑鼠</b> 轉視角　<b>左鍵</b> 射擊<br><b>空白鍵</b> 跳，空中再按一次二段跳　<b>R</b> 補充<br><b>Q</b> 或滾輪換武器　<b>右鍵</b> 開瞄準鏡　<b>V</b> 重聽單字　<b>Esc</b> 暫停</div>
     <div class="how" id="howTouch">左手拖曳移動，右手拖曳轉視角<br>按住「射擊」時手指滑動也能轉視角，「跳」連按兩下二段跳，橫拿比較好玩</div>
   </div>
 </section>
@@ -144,7 +147,9 @@
   <div class="panel">
     <h1 id="endTitle"></h1>
     <p class="sub" id="endScore"></p>
+    <h2 id="endWordT"></h2><div id="endWords" class="wlist"></div>
     <button id="btnAgain" class="big">再玩一場</button>
+    <button id="btnNext" class="plain"></button>
     <button id="btnHome" class="plain">回主選單</button>
   </div>
 </section>

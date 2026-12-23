@@ -126,3 +126,17 @@ body.carding #msg{display:none}body.carding #touch{pointer-events:none}body.card
 #gunGrid em{white-space:nowrap}
 #btnGunsOk,#lOk{position:sticky;bottom:0;z-index:2}
 @media (orientation:portrait) and (max-width:600px){body.is-touch #status{width:min(200px,calc(100vw - 150px))}}
+#ask{position:absolute;left:50%;top:calc(56px + var(--st));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:8px 16px 12px;pointer-events:auto;z-index:4;text-align:center;overflow:hidden;max-width:min(420px,92vw)}
+#ask b{font-size:21px}#ask small{display:block;font-size:12px;opacity:.85}#ask span{position:absolute;left:0;right:0;bottom:0;height:6px;background:#fff3}#askBar{display:block;height:100%;background:var(--yellow)}
+body.is-touch #hud{z-index:4}
+#stars{align-self:center;display:flex;align-items:center;gap:6px;background:#24352ecc;color:#fff;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap}
+#stars span{display:flex;gap:4px}#stars i{width:13px;height:13px;border-radius:50%;border:2.5px solid var(--yellow)}#stars i.on{background:var(--yellow)}
+#power{font-style:normal;background:var(--yellow);color:var(--ink);border-radius:5px;padding:0 6px}
+#feed{max-width:94vw}#feed.good{color:#ffe27a;font-size:24px}#feed.note{font-size:22px}#feed.ult{color:#ffe27a;font-size:30px}
+#hud.practice #stars{display:none}
+.rule{grid-column:1/-1;margin-top:14px;font-size:15px;line-height:1.6;background:#dcebfa;border-radius:10px;padding:7px 10px}
+.wlist em{font-style:normal;font-size:12px;font-weight:700;background:#fff8;border-radius:6px;padding:2px 7px}.wlist em.yes{background:#c9efce}
+@media (max-height:430px){.rule{margin-top:8px;font-size:13px;padding:4px 10px}.wide .how{margin-top:4px}#ask{top:calc(48px + var(--st));padding:4px 14px 9px}#ask b{font-size:18px}#ask small{display:none}#endWords{max-height:30vh}}
+@media (orientation:portrait) and (max-width:600px){#ask{top:calc(150px + var(--st))}#feed{font-size:17px}#feed.good,#feed.note{font-size:18px}#feed.ult{font-size:22px}}
+@media (orientation:portrait) and (max-width:600px){#feed{top:calc(150px + var(--st));bottom:auto}}
+@media (orientation:portrait) and (max-width:600px){#ask{top:calc(146px + var(--st));width:max-content;max-width:96vw;padding:5px 12px 10px}#ask small{display:none}#ask b{font-size:16px}}

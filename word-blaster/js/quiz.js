@@ -12,7 +12,8 @@ export class Quiz {
     $('qBack').onclick = () => this.back();
     addEventListener('keydown', (e) => this.key(e));
   }
-  run(questions, { title, leave }) {
+  run(questions, { title, leave, hint = false }) {
+    this.hint = hint;
     this.qs = questions; this.i = -1; this.right = 0; this.wrong = []; this.title = title;
     $('qLeave').hidden = !leave; this.root.hidden = false; this.next();
     return new Promise((r) => { this.done = r; });
@@ -27,7 +28,7 @@ export class Quiz {
     $('qBar').style.width = `${this.i / this.qs.length * 100}%`;
     $('qAsk').textContent = q.type === 'choose' ? '聽發音，選出單字' : '聽發音，拼出單字';
     // 拼字題附中文；沒有語音功能時，選字題也改看中文作答
-    $('qHint').textContent = q.type === 'spell' || !canSpeak ? q.w.zh : '';
+    $('qHint').textContent = q.type === 'spell' || this.hint || !canSpeak ? q.w.zh : '';
     $('qHintBtn').hidden = true; $('qResult').hidden = true; $('qNext').hidden = true; $('qResult').className = '';
     $('qOptions').hidden = q.type !== 'choose'; $('qSpell').hidden = q.type !== 'spell';
     if (q.type === 'choose') {
@@ -62,7 +63,7 @@ export class Quiz {
     if (ok) this.right++; else this.wrong.push(w);
     $('qResult').hidden = false; $('qResult').className = ok ? 'good' : 'miss'; $('qHintBtn').hidden = true;
     $('qResult').replaceChildren(...[ok ? '答對了！' : '正確答案', w.en, w.zh].map((t, i) => { const e = document.createElement(i === 1 ? 'b' : 'span'); e.textContent = t; return e; }));
-    $('qNext').hidden = false; $('qNext').textContent = this.i + 1 < this.qs.length ? '下一題' : '看結果';
+    $('qNext').hidden = false; $('qNext').textContent = this.i + 1 < this.qs.length ? '下一題' : this.hint ? '繼續' : '看結果';
     if (ok) this.auto = setTimeout(() => this.next(), 1400); else this.say();
     $('qNext').scrollIntoView({ block: 'nearest' });
   }

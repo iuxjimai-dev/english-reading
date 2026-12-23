@@ -105,6 +105,7 @@ export class Character {
       if (t > 3.2) r.visible = false;
       return;
     }
+    if (f.safe > 0) r.visible = Math.sin(f.safe * 22) > -0.4;   // 復活保護時閃爍
     if (this.bar) {
       this.bar.sp.visible = true;
       if (this.bar.last !== f.hp) {
