@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { box, merged, gunMesh } from './models.js?v=4';
+import { box, merged, gunMesh } from './models.js?v=5';
 
 // 大頭方塊學生。模型面向 -Z。
 const TEAM = [{ shirt: 0x3b8fe0, pants: 0x2b4470 }, { shirt: 0xef5a4c, pants: 0x4b3b52 }];
@@ -12,7 +12,7 @@ const LOOKS = [
   { hair: 0x8c5a2b, skin: 0xb97a50, bag: 0x7fe0ff, style: 4 },
 ];
 const TEAM_COLOR = ['#3b8fe0', '#ef5a4c'];
-let shadowTex;
+let shadowTex, shieldGeo, shieldLine;
 
 const faces = {};
 function faceMaterial(skin) {
@@ -71,6 +71,12 @@ export class Character {
     // 被淘汰時包住角色飄走的泡泡
     this.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.25, 24, 16), new THREE.MeshPhongMaterial({ color: 0xbff2ff, transparent: true, opacity: 0.38, shininess: 120, depthWrite: false }));
     this.bubble.position.y = 0.9; this.bubble.visible = false; this.root.add(this.bubble);
+    if (team === 1) {
+      shieldGeo ??= new THREE.IcosahedronGeometry(1.15, 1);
+      this.shield = new THREE.Mesh(shieldGeo, new THREE.MeshBasicMaterial({ color: 0x4fb4ff, transparent: true, opacity: 0.22, depthWrite: false, wireframe: false }));
+      this.shield.add(new THREE.Mesh(shieldGeo, shieldLine ??= new THREE.MeshBasicMaterial({ color: 0xd8f2ff, wireframe: true, transparent: true, opacity: 0.4, depthWrite: false })));
+      this.shield.position.y = 0.95; this.shield.visible = false; this.shieldK = 0; this.root.add(this.shield);
+    }
     if (showBar) {
       const cv = document.createElement('canvas'); cv.width = 128; cv.height = 20;
       this.bar = { cv, tex: new THREE.CanvasTexture(cv), last: -1, color: TEAM_COLOR[team] };
@@ -82,19 +88,27 @@ export class Character {
     this.reset();
   }
   reset() {
-    this.phase = 0; this.flip = 0; this.squash = 0; this.kick = 0; this.outT = -1;
+    this.phase = 0; this.flip = 0; this.squash = 0; this.kick = 0; this.outT = -1; this.pain = 0; this.glow = 0; this.slipT = 0; this.t = Math.random() * 6; if (this.shield) { this.shield.visible = false; this.shieldK = 0; }
     this.bubble.visible = false; this.root.visible = this.blob.visible = true;
     this.body.rotation.set(0, 0, 0); this.body.scale.set(1, 1, 1);
     if (this.bar) this.bar.last = -1;
   }
   setWeapon(w) { this.gun.clear(); this.gun.add(gunMesh(w.id)); this.melee = !!w.melee; }
   doubleJump() { this.flip = 1; }
+  hit(shield) { if (shield) this.glow = 1; else this.pain = 1; }
+  setShield(on, dt) {
+    if (!this.shield) return;
+    this.shieldK += ((on ? 1 : 0) - this.shieldK) * Math.min(1, dt * 9); this.glow = Math.max(0, this.glow - dt * 5);
+    // 護盾消失時往外散開
+    this.shield.visible = this.shieldK > 0.04; this.shield.scale.setScalar(on ? 0.6 + this.shieldK * 0.4 : 1 + (1 - this.shieldK) * 0.6);
+    this.shield.material.opacity = this.shieldK * (0.2 + this.glow * 0.45); this.shield.rotation.y += dt * 0.8;
+  }
   land() { this.squash = 1; }
   shot() { this.kick = 1; }
   eliminate() { this.outT = 0; this.bubble.visible = true; this.blob.visible = false; }
 
-  update(f, dt, floorY) {
-    const r = this.root;
+  update(f, dt, floorY, cheer = false) {
+    const r = this.root; this.t += dt;
     if (this.outT >= 0) {
       this.outT += dt;
       const t = this.outT, pop = Math.min(1, t * 5);
@@ -134,11 +148,19 @@ export class Character {
     const s = Math.sin(this.squash * Math.PI) * 0.14;
     this.body.scale.set(1 + s, 1 - s, 1 + s);
     this.body.position.y = 0.9 - s * 0.9 + (f.grounded ? Math.abs(Math.cos(this.phase)) * 0.05 * Math.min(1, sp / 5) : 0);
-    // 踩到香蕉：往後滑倒，再站起來
+    // 滑倒：往後倒下，再站起來
+    this.slipT = f.slip > 0 ? this.slipT + dt : 0;
     if (f.slip > 0) {
-      const k = Math.min(1, f.slip * 5, (1 - f.slip) * 8 + 0.2);
+      const k = Math.min(1, f.slip * 5, this.slipT * 8);
       this.body.rotation.x = k * 1.5; this.body.position.y = 0.9 - k * 0.5; this.legs[0].rotation.x = this.legs[1].rotation.x = 0.6; this.arms[0].rotation.x = this.arms[1].rotation.x = 2.4;
     }
+    // 被打中：身體往後縮一下
+    this.pain = Math.max(0, this.pain - dt * 6);
+    if (this.pain > 0 && f.slip <= 0) { this.body.rotation.x += Math.sin(this.pain * Math.PI) * 0.22; this.head.rotation.z = Math.sin(this.pain * 9) * 0.12; } else this.head.rotation.z = 0;
+    if (cheer) {   // 贏了：跳起來揮手
+      const j = Math.abs(Math.sin(this.t * 5));
+      this.body.position.y = 0.9 + j * 0.45; this.arms[0].rotation.x = this.arms[1].rotation.x = 2.8; this.arms[0].rotation.z = -0.3 - j * 0.3; this.arms[1].rotation.z = 0.3 + j * 0.3; this.legs[0].rotation.x = j * 0.5; this.legs[1].rotation.x = -j * 0.5;
+    } else { this.arms[0].rotation.z = 0; if (sp < 0.3 && f.grounded && f.slip <= 0) this.head.position.y = 0.12 + Math.sin(this.t * 2.4) * 0.012; }
     this.blob.position.set(f.pos.x, floorY + 0.03, f.pos.z);
     this.blob.scale.setScalar(Math.max(0.4, 1 - (f.pos.y - floorY) * 0.18));
   }

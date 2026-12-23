@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-version="4">
+<html lang="zh-Hant-TW" data-version="5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#2f8f6b">
 <title>桌上大對戰</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='10' cy='14' r='8' fill='%23ffc933'/><circle cx='19' cy='6' r='4' fill='%233b8fe0'/></svg>">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -21,7 +21,7 @@
   <div id="cross"><i></i></div>
   <div id="hurt"></div>
   <div id="status">
-    <div id="stars"><span></span>大招<em id="power" hidden></em></div>
+    <div id="chipRow"><div id="shieldChip"><span></span><span class="more"></span></div><div id="stars"><span></span><b>大招</b></div></div>
     <div id="hpWrap"><div id="hp"></div><b id="hpNum"></b></div>
     <div id="gun"><img id="gunIcon" alt=""><span id="gunName"></span><b id="ammo"></b></div>
     <div id="gun2"><img id="gun2Icon" alt=""><span id="gun2Name"></span><kbd>Q</kbd></div>
@@ -62,9 +62,10 @@
     </div>
     <button id="btnStart" class="big">開始</button></div>
     <p id="wordsMsg" class="rule bad" role="alert" hidden></p>
-    <p class="rule">對戰中聽發音，打中<b>正確的英文泡泡</b>：補能量、威力加倍。答對 3 個就放<b>大招</b>！</p>
+    <p class="rule">對手有<b>單字護盾</b>，平常幾乎打不動。打中<b>正確的英文泡泡</b>，護盾就破掉、對手滑倒，答對 3 個放<b>大招</b>。<b>答錯全隊滑倒扣能量！</b></p>
     <div class="how" id="howKey"><b>WASD</b> 移動　<b>滑鼠</b> 轉視角　<b>左鍵</b> 射擊<br><b>空白鍵</b> 跳，空中再按一次二段跳　<b>R</b> 補充<br><b>Q</b> 或滾輪換武器　<b>右鍵</b> 開瞄準鏡　<b>V</b> 重聽單字　<b>Esc</b> 暫停</div>
     <div class="how" id="howTouch">左手拖曳移動，右手拖曳轉視角<br>按住「射擊」時手指滑動也能轉視角，「跳」連按兩下二段跳，橫拿比較好玩</div>
+    <div class="two snd"><button class="plain" data-snd="fx"></button><button class="plain" data-snd="music"></button></div>
     <small id="ver"></small>
   </div>
 </section>
@@ -73,6 +74,7 @@
   <div class="panel">
     <h1>暫停</h1>
     <label class="row">視角靈敏度 <input type="range" id="sens" min="0.4" max="2.4" step="0.1"><output id="sensOut"></output></label>
+    <div class="two snd"><button class="plain" data-snd="fx"></button><button class="plain" data-snd="music"></button></div>
     <button id="btnResume" class="big">繼續</button>
     <button id="btnGuns2" class="plain">換武器</button>
     <button id="btnFull" class="plain">全螢幕</button>
@@ -172,6 +174,6 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
-<script type="module" src="js/main.js?v=4"></script>
+<script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>

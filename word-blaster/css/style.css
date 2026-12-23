@@ -141,3 +141,11 @@ body.is-touch #hud{z-index:4}
 @media (orientation:portrait) and (max-width:600px){#feed{top:calc(150px + var(--st));bottom:auto}}
 @media (orientation:portrait) and (max-width:600px){#ask{top:calc(146px + var(--st));width:max-content;max-width:96vw;padding:5px 12px 10px}#ask small{display:none}#ask b{font-size:16px}}
 #btnStart:disabled{opacity:.5}.rule.bad{background:#fbdcd8;font-weight:700}#ver{display:block;grid-column:1/-1;margin-top:8px;font-size:12px;opacity:.6}
+#shieldChip{align-self:center;background:#1f6fb8e6;color:#fff;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap}
+#shieldChip.open{background:var(--yellow);color:var(--ink);font-size:14px}#hud.practice #shieldChip{display:none}
+.snd{grid-column:1/-1;max-width:320px;margin-inline:auto;width:100%}.snd [aria-pressed=false]{opacity:.55}
+#end{background:linear-gradient(90deg,#24352e33,#24352e66)}
+#chipRow{align-self:center;display:flex;gap:5px;align-items:center;justify-content:center}#stars b{font-weight:800}
+#feed{top:calc(56px + var(--st));background:#24352ecc;border-radius:12px;padding:6px 14px;white-space:normal;text-align:center;width:max-content}
+@media (max-height:430px){#feed{top:calc(48px + var(--st))}#feed.good,#feed.note{font-size:18px}#feed.ult{font-size:22px}#shieldChip .more{display:none}}
+@media (orientation:portrait) and (max-width:600px){#shieldChip .more,#stars b{display:none}#feed{top:calc(146px + var(--st));max-width:96vw}#feed.good,#feed.note{font-size:16px}#feed.ult{font-size:19px}#shieldChip.open{font-size:12px}}

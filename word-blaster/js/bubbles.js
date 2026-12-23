@@ -4,9 +4,11 @@ import * as THREE from '../vendor/three.module.min.js';
 export const RULES = {
   first: 2, gap: 3.5,                        // 第一次出現、下一次出現的間隔秒數
   seconds: { easy: 14, normal: 11, hard: 9 },   // 沒打中的話，幾秒後被對手搶走
-  heal: 30, teamHeal: 20, power: 6, powerTimes: 2,   // 答對：自己補能量、隊友補能量、威力加倍秒數、倍數
-  foeHeal: 12,                               // 對手搶到時補的能量
-  ultAt: 3, ultDamage: 30, ultSlip: 1.6,     // 每答對幾個放大招、大招扣的能量、滑倒秒數
+  heal: 30, teamHeal: 20, power: 6, powerTimes: 1.5,   // 答對：自己補能量、隊友補能量、威力加倍秒數、倍數
+  shield: 0.12, open: 8,                     // 對手護盾：平常只受到幾成傷害；答對後護盾消失幾秒
+  slip: 1.3,                                 // 答對：對手滑倒秒數；答錯：我方全隊滑倒秒數
+  wrongHurt: 15, lateHurt: 12, foeHeal: 12,  // 答錯、沒打中時我方全隊扣的能量（最少留 1）；沒打中時對手補的能量
+  ultAt: 3, ultDamage: 30, ultSlip: 2,       // 每答對幾個放大招、大招扣的能量、滑倒秒數
   reviveHp: 70, reviveSafe: 2.5,             // 復活後的能量、保護秒數
 };
 const DIST = 7.5, R = 1.3;

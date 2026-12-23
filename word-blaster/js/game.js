@@ -1,10 +1,10 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { segBox, HALF_X, HALF_Z } from './world.js?v=4';
-import { Character } from './character.js?v=4';
-import { Bot, wrap } from './bot.js?v=4';
-import { WEAPONS, WEAPON_LIST } from './weapons.js?v=4';
-import { shotLook } from './models.js?v=4';
-import { Bubbles, RULES } from './bubbles.js?v=4';
+import { segBox, HALF_X, HALF_Z } from './world.js?v=5';
+import { Character } from './character.js?v=5';
+import { Bot, wrap } from './bot.js?v=5';
+import { WEAPONS, WEAPON_LIST } from './weapons.js?v=5';
+import { shotLook } from './models.js?v=5';
+import { Bubbles, RULES } from './bubbles.js?v=5';
 
 const R = 0.38, H = 1.75, SPEED = 6.2, GRAV = 22, JUMP = 8.3, JUMP2 = 7.8, STEP = 0.45;
 export const WIN_ROUNDS = 3, ROUND_SECONDS = 100;
@@ -27,7 +27,7 @@ export class Fighter {
   spawn(x, z, yaw) {
     this.pos.set(x, 0, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0;
     this.hp = 100; this.alive = true; this.grounded = true; this.air = 0; this.jumps = 2;
-    this.mags = this.slots.map((w) => w.mag); this.cool = 0; this.reloading = 0; this.slip = 0; this.slipSafe = 0; this.spotted = 0; this.power = 0; this.safe = 0;
+    this.mags = this.slots.map((w) => w.mag); this.cool = 0; this.reloading = 0; this.slip = 0; this.slipSafe = 0; this.spotted = 0; this.power = 0; this.safe = 0; this.rest = 0;
     this.equip(0);
     Object.assign(this.want, { x: 0, z: 0, jump: false, fire: false, reload: false });
   }
@@ -40,6 +40,7 @@ export class Game {
     Object.assign(this, { scene, camera, world, shadows, ui });
     this.fighters = []; this.bots = []; this.state = 'idle';
     this.yaw = 0; this.pitch = -0.08; this.camDist = 4.4; this.target = null;
+    this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.shake = 0; this.openT = 0;
     this.initPools(); this.bubbles = new Bubbles(scene);
   }
   get live() { return this.state === 'play' || this.state === 'practice'; }
@@ -53,9 +54,18 @@ export class Game {
     this.pm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), this.N);
     this.pm.frustumCulled = false; this.pm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.parts = Array.from({ length: this.N }, (_, i) => { this.pm.setColorAt(i, new THREE.Color(1, 1, 1)); return { p: V(), v: V(), life: 0, s: 0, spin: 0 }; });
-    this.pi = 0; this.dummy = new THREE.Object3D(); this.scene.add(this.pm);
+    this.pi = 0; this.partT = 0; this.dummy = new THREE.Object3D(); this.scene.add(this.pm);
+    // 地上擴散的光圈
+    const ring = new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2);
+    this.rings = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; this.scene.add(m); return { m, t: 9, size: 1 }; });
   }
+  ring(p, color, size) {
+    const r = this.rings.reduce((a, b) => (a.t > b.t ? a : b)); r.t = 0; r.size = size; r.m.material.color.set(color); r.m.position.set(p.x, p.y + 0.08, p.z); r.m.visible = true;
+  }
+  // 聲音：離玩家越遠越小聲
+  sfx(name, p) { this.ui.sfx?.(name, !p ? 1 : p === this.player?.pos ? 0.8 : 0.6 / (1 + p.distanceTo(this.camera.position) * 0.13)); }
   burst(p, colors, n, power) {
+    this.partT = 0.9;
     for (let k = 0; k < n; k++) {
       const i = this.pi = (this.pi + 1) % this.N, q = this.parts[i];
       q.p.copy(p); q.v.set(Math.random() - .5, Math.random() * .8, Math.random() - .5).multiplyScalar(power);
@@ -78,7 +88,7 @@ export class Game {
     }
     this.player = this.fighters[0];
     this.bots = this.fighters.filter((f) => f.bot).map((f) => f.bot);
-    this.score = [0, 0]; this.round = 0; this.log = []; this.right = 0;
+    this.outroOn = false; this.score = [0, 0]; this.round = 0; this.log = []; this.right = 0;
     this.nextRound();
   }
   nextRound() {
@@ -93,7 +103,7 @@ export class Game {
       f.spawn(s * 18, z, f.team ? Math.PI / 2 : -Math.PI / 2);
       f.char.reset(); f.bot?.reset();
     }
-    this.clock = ROUND_SECONDS; this.cardT = 0; this.revived = false; this.wordT = RULES.first; this.bubbles.hide(); this.zoom = false; this.watch = null; this.spotT = 0;
+    this.clock = ROUND_SECONDS; this.openT = 0; this.roundRight = 0; this.winner = null; this.cardT = 0; this.revived = false; this.wordT = RULES.first; this.bubbles.hide(); this.zoom = false; this.watch = null; this.spotT = 0;
     for (const s of this.shots) { s.on = false; s.m.visible = false; }
     this.yaw = this.player.yaw; this.pitch = -0.08; this.target = null;
     this.state = 'count'; this.timer = 2.4;
@@ -109,7 +119,7 @@ export class Game {
     for (const s of this.shots) { s.on = false; s.m.visible = false; }
     this.player.spawn(-18, 0, -Math.PI / 2);
     for (const f of this.fighters.slice(1)) { f.spawn(-10, 0, Math.PI / 2); this.placeTarget(f); }
-    this.yaw = -Math.PI / 2; this.pitch = -0.08; this.zoom = false; this.watch = null; this.spotT = 0; this.cardT = 0; this.bubbles.hide();
+    this.yaw = -Math.PI / 2; this.pitch = -0.08; this.zoom = false; this.watch = null; this.spotT = 0; this.cardT = 0; this.openT = 0; this.winner = null; this.bubbles.hide();
     this.state = 'practice'; this.moveT = 6; this.ui.practice(this);
   }
   placeTarget(f) {
@@ -150,13 +160,42 @@ export class Game {
 
     const n = Math.max(1, Math.ceil(dt * 60 - 0.01));
     for (let i = 0; i < n; i++) this.step(dt / n, input.touch);
-    for (const f of this.fighters) f.char.update(f, dt, this.floor(f));
+    this.animate(dt);
     this.updateParts(dt);
     this.updateCamera(dt);
     this.bubbles.update(this.live ? dt : 0, p, this.yaw, this.camera, this.lookDir(this.yaw, this.pitch), this.zoom);
     this.ui.hud(this);
   }
 
+  animate(dt) {
+    const shield = this.state === 'play' && this.openT <= 0;
+    for (const f of this.fighters) { f.char.update(f, dt, this.floor(f), this.winner === f.team && f.alive); f.char.setShield(shield && f.team === 1 && f.alive, dt); }
+    for (const r of this.rings) if (r.m.visible) { r.t += dt * 1.8; r.m.visible = r.t < 1; r.m.scale.setScalar(0.3 + r.size * (1 - (1 - r.t) ** 3)); r.m.material.opacity = Math.max(0, 1 - r.t); }
+  }
+  // 比賽結束：鏡頭繞著贏的隊伍，灑彩帶
+  outro(dt) {
+    const won = this.score[0] > this.score[1] ? 0 : 1;
+    if (!this.outroOn) {
+      this.outroOn = true; this.outroT = 0; this.winner = won;
+const n = this.size, d = 5 + n * 0.8, W = this.world; let best = null;
+      // 找一塊前面沒有東西擋住鏡頭的空地
+      for (let k = 0; k < 400 && !best; k++) {
+        const a = Math.random() * Math.PI * 2, x = (Math.random() - .5) * 30, z = (Math.random() - .5) * 18, fx = Math.sin(a), fz = Math.cos(a), cam = { x: x + fx * d, y: 2.6, z: z + fz * d };
+        const line = Array.from({ length: n }, (_, q) => { const o = (q - (n - 1) / 2) * 1.5; return { x: x + fz * o, z: z - fx * o }; });
+        if (Math.abs(cam.x) < HALF_X && Math.abs(cam.z) < HALF_Z && line.every((q) => Math.abs(q.x) < HALF_X - 1 && Math.abs(q.z) < HALF_Z - 1 && !W.blocked[W.cell(q.x, q.z)] && W.hit(cam, { x: q.x, y: 0.4, z: q.z }, 0.4) > 1)) best = { a, x, z, line };
+      }
+      best ??= { a: 0, x: 0, z: 0, line: Array.from({ length: n }, (_, q) => ({ x: (q - (n - 1) / 2) * 1.5, z: 0 })) };
+      this.spot0 = { ...best, d };
+      this.fighters.filter((o) => o.team === won).forEach((o, q) => { o.spawn(best.line[q].x, best.line[q].z, best.a + Math.PI); o.char.reset(); });
+      for (const o of this.fighters) if (o.team !== won) o.char.root.visible = o.char.blob.visible = false;
+      for (const s of this.shots) { s.on = false; s.m.visible = false; }
+    }
+    this.outroT += dt; this.animate(dt); for (const o of this.fighters) if (o.team !== won) o.char.root.visible = o.char.blob.visible = false;
+    if (won === 0 && (this.fetti = (this.fetti || 0) - dt) < 0) { this.fetti = 0.22; this.burst(V().set(this.spot0.x + (Math.random() - .5) * 6, 2.8 + Math.random() * 1.5, this.spot0.z + (Math.random() - .5) * 6), [0xffc933, 0xef5a4c, 0x3b8fe0, 0x59b85c, 0xff7bac], 10, 4); }
+    this.updateParts(dt);
+const o = this.spot0, a = o.a + Math.sin(this.outroT * 0.4) * 0.12, c = this.camera; if (c.fov !== this.baseFov) { c.fov = this.baseFov; c.updateProjectionMatrix(); }
+    c.position.set(o.x + Math.sin(a) * o.d, 2.6, o.z + Math.cos(a) * o.d); c.lookAt(o.x, 1.3, o.z);
+  }
   advance() {
     if (Math.max(...this.score) >= WIN_ROUNDS) { this.state = 'over'; this.ui.over(this); } else this.nextRound();
   }
@@ -173,7 +212,7 @@ export class Game {
     if (this.state === 'practice' && (this.moveT -= dt) <= 0) { this.moveT = 6; for (const f of this.fighters.slice(1)) this.placeTarget(f); }
     if (this.state === 'fallen') { if (this.timer <= 0) { this.state = 'revive'; this.ui.revive(this); } return; }
     const play = this.live;
-    if (this.state === 'play') { this.words(dt); if ((this.clock -= dt) <= 0) { this.timeUp(); return; } }
+    if (this.state === 'play') { this.openT -= dt; this.words(dt); if ((this.clock -= dt) <= 0) { this.timeUp(); return; } }
     if (this.state === 'practiceEnd' && this.timer <= 0) { this.state = 'idle'; this.ui.practiceDone(this); return; }
     if ((this.spotT -= dt) <= 0) this.spot();
     this.findTarget();
@@ -203,6 +242,7 @@ export class Game {
       if (f.jumps > 0) {
         const second = f.jumps === 1;
         v.y = second ? JUMP2 : JUMP; f.jumps--; f.grounded = false; f.air = 1;
+        if (f.isPlayer) this.sfx(second ? 'jump2' : 'jump');
         if (second) { f.char.doubleJump(); this.burst(P, [0xffffff, 0xbff2ff], 8, 3); }
       }
       w.jump = false;
@@ -229,7 +269,7 @@ export class Game {
       else if (v.y > 0) { P.y = b.y0 - H - e; v.y = 0; }
     }
     if (P.y <= 0) { P.y = 0; v.y = 0; f.grounded = true; }
-    if (f.grounded) { f.jumps = 2; if (!was && fall < -4) f.char.land(); }
+    if (f.grounded) { f.jumps = 2; if (!was && fall < -4) { f.char.land(); if (fall < -7) this.burst(P, [0xffffff, 0xdfeedd], 5, 2.5); } }
   }
   separate() {
     const F = this.fighters;
@@ -275,7 +315,7 @@ export class Game {
     if (!w.melee && ((f.want.reload && f.ammo < w.mag) || f.ammo <= 0)) { f.reloading = w.reload; f.want.reload = false; if (f.isPlayer) this.zoom = false; return; }
     f.want.reload = false;
     if (!play || !f.want.fire || f.cool > 0 || f.slip > 0) return;
-    f.cool = w.interval; f.char.shot(); f.bot?.fired();
+    f.cool = w.interval; f.char.shot(); f.bot?.fired(); this.sfx(w.id, f.pos);
     const pop = f.isPlayer ? this.bubbles.aim : null;
     if (w.melee) { if (pop) this.hitBubble(pop); else this.swing(f, w); return; }
     f.ammo--;
@@ -353,7 +393,7 @@ export class Game {
     }
   }
   explode(s, who) {
-    this.burst(s.pos, [s.w.color, 0xffffff, 0xef5a4c], 34, 10);
+    this.burst(s.pos, [s.w.color, 0xffffff, 0xef5a4c], 34, 10); this.ring(s.pos, 0xfff3c4, s.w.splash); this.sfx('splat', s.pos);
     const c = s.pos.clone().addScaledVector(s.vel, -0.012);
     for (const f of this.fighters) {
       if (!f.alive || f.team === s.owner.team) continue;
@@ -365,20 +405,25 @@ export class Game {
   damage(f, amount, by, w) {
     if (this.state === 'practice' && f !== this.player) {
       if (this.hits >= 5) return;
-      this.hits++; this.moveT = 6; this.ui.hit(); this.burst(f.chest(), [0xffc933, 0xef5a4c, 0x3b8fe0, 0xffffff], 24, 8); this.placeTarget(f); this.ui.practice(this);
+      this.hits++; this.moveT = 6; this.ui.hit(); this.sfx('out'); this.burst(f.chest(), [0xffc933, 0xef5a4c, 0x3b8fe0, 0xffffff], 24, 8); this.placeTarget(f); this.ui.practice(this);
       if (this.hits === 5) { this.state = 'practiceEnd'; this.timer = 1.3; }
       return;
     }
     if (this.state !== 'play' || !f.alive || f.safe > 0) return;
     // 威力依人數調低，每回合才夠長，單字泡泡才有機會決定勝負
-    f.hp = Math.max(0, f.hp - Math.max(1, Math.round(amount * TEAM_SCALE[this.size] * (by?.power > 0 ? RULES.powerTimes : 1))));
-    if (by.isPlayer) this.ui.hit();
+    // 對手有單字護盾，答對單字才會消失
+    const shield = f.team === 1 && by.team === 0 && this.openT <= 0;
+    f.rest += amount * TEAM_SCALE[this.size] * (by.power > 0 ? RULES.powerTimes : 1) * (shield ? RULES.shield : 1);
+    const n = Math.floor(f.rest + 1e-6); f.rest -= n; f.hp = Math.max(0, f.hp - n);
+    f.char.hit(shield);
+    if (by.isPlayer) { if (shield) { this.sfx('shield'); this.ui.blocked(); } else { this.ui.hit(); this.sfx('hit'); } }
+    if (f.isPlayer) { this.sfx('hurt'); this.shake = Math.max(this.shake, 0.35); }
     if (f.isPlayer) this.ui.hurt(wrap(Math.atan2(-(by.pos.x - f.pos.x), -(by.pos.z - f.pos.z)) - this.yaw));
     // 滑倒後有 3 秒不會再滑倒，避免一直站不起來
-    if (w.slip && f.hp > 0 && f.slipSafe <= 0) { f.slip = w.slip; f.slipSafe = w.slip + 3; if (f.isPlayer) this.zoom = false; }
+    if (w.slip && !shield && f.hp > 0 && f.slipSafe <= 0) { f.slip = w.slip; f.slipSafe = w.slip + 3; this.sfx('slip', f.pos); if (f.isPlayer) this.zoom = false; }
     if (f.hp > 0) return;
     f.alive = false; f.char.eliminate();
-    this.burst(f.chest(), [0xffc933, 0xef5a4c, 0x3b8fe0, 0x59b85c, 0xffffff], 40, 9);
+    this.burst(f.chest(), [0xffc933, 0xef5a4c, 0x3b8fe0, 0x59b85c, 0xffffff], 40, 9); this.ring(f.pos, 0xffffff, 2.5); this.sfx('out');
     if (f.isPlayer) { this.zoom = false; this.outAt = this.clock; this.bubbles.hide(); this.wordT = 2; this.ui.askEnd(); }
     this.ui.out(f, by);
     // 玩家第一次被淘汰：先停住，答對一題就復活
@@ -393,8 +438,8 @@ export class Game {
     const p = this.player, b = this.bubbles; if (!p.alive) return;
     if (b.on) {
       if (b.t < b.life) return;
-      // 沒打中：被對手搶走
-      const w = b.word; b.hide(); this.wordT = RULES.gap;
+      // 沒打中：被對手搶走，全隊扣能量
+      const w = b.word; b.hide(); this.wordT = RULES.gap; this.teamPenalty(RULES.lateHurt, 0);
       for (const f of this.fighters) if (f.team === 1 && f.alive) f.hp = Math.min(100, f.hp + RULES.foeHeal);
       this.log.push({ w, ok: null }); this.ui.askEnd('late', w); return;
     }
@@ -412,13 +457,27 @@ export class Game {
       this.player.power = RULES.power;
     }
     this.ui.askEnd(ok ? 'right' : 'wrong', w);
-    if (ok) this.tryUlt();
+    if (ok) { this.openShield(); this.tryUlt(); } else this.teamPenalty(RULES.wrongHurt, RULES.slip);
   }
-  answered(w, ok) { this.log.push({ w, ok }); if (ok) this.right++; this.ui.answered(w, ok); }
+  // 答對：對手護盾消失、全部滑倒
+  openShield() {
+    this.openT = RULES.open; this.ring(this.player.pos, 0xffc933, 9);
+    for (const f of this.fighters) if (f.team === 1 && f.alive) { this.knock(f, RULES.slip); this.burst(f.chest(), [0x7fd4ff, 0xffffff], 16, 6); }
+  }
+  knock(f, sec) { f.slip = sec; f.slipSafe = sec + 1.5; if (f.isPlayer) this.zoom = false; this.sfx('slip', f.pos); }
+  // 答錯或沒打中：我方全隊受牽連
+  teamPenalty(hurt, slip) {
+    for (const f of this.fighters) if (f.team === 0 && f.alive) {
+      if (f.safe <= 0) f.hp = Math.max(1, f.hp - hurt);
+      if (slip) this.knock(f, slip); f.char.hit(false); this.burst(f.chest(), [0xb9c7d3, 0x8a97a3], 8, 4);
+    }
+    this.shake = Math.max(this.shake, 0.5);
+  }
+  answered(w, ok) { this.log.push({ w, ok }); if (ok) { this.right++; this.roundRight++; } this.ui.answered(w, ok); }
   // 每答對 3 個：大招，全部對手滑倒、扣能量
   tryUlt() {
     if (this.right % RULES.ultAt || this.state !== 'play') return;
-    this.ui.ult();
+    this.ui.ult(); this.sfx('ult'); this.shake = 1; this.ring(this.player.pos, 0xff7bac, 16);
     for (const f of this.fighters) if (f.team === 1 && f.alive) {
       f.slip = RULES.ultSlip; f.slipSafe = RULES.ultSlip + 3; this.burst(f.chest(), [0xffc933, 0xff7bac, 0x7fe0ff], 26, 8);
       this.damage(f, RULES.ultDamage / TEAM_SCALE[this.size], { isPlayer: true, power: 0, pos: this.player.pos }, {});
@@ -429,22 +488,24 @@ export class Game {
     this.answered(w, ok); this.state = 'play';
     const p = this.player;
     if (ok) {
-      p.spawn(-18, 0, -Math.PI / 2); p.hp = RULES.reviveHp; p.safe = RULES.reviveSafe; p.char.reset(); this.yaw = p.yaw; this.pitch = -0.08; this.wordT = 4;
-      this.tryUlt();
+      p.spawn(-18, 0, -Math.PI / 2); p.hp = RULES.reviveHp; p.safe = RULES.reviveSafe; p.char.reset(); this.yaw = p.yaw; this.pitch = -0.08; this.wordT = 3;
+      this.sfx('revive'); this.openShield(); this.tryUlt();
     } else { this.outAt = this.clock + 3; if (!this.alive(0)) this.endRound(1); }
   }
-  // 時間到：剩下的人多的贏，人數一樣比能量總和，再一樣就平手
+  // 時間到：這回合沒答對過單字就輸；否則剩下的人多的贏，人數一樣比能量總和，再一樣就平手
   timeUp() {
     const v = [0, 1].map((t) => this.fighters.reduce((n, f) => n + (f.team === t && f.alive ? 1000 + f.hp : 0), 0));
-    this.endRound(v[0] === v[1] ? -1 : v[0] > v[1] ? 0 : 1, true);
+    this.endRound(!this.roundRight ? 1 : v[0] === v[1] ? -1 : v[0] > v[1] ? 0 : 1, true);
   }
   endRound(win, time = false) {
     if (win >= 0) this.score[win]++;
     this.bubbles.hide(); this.ui.askEnd();
-    this.state = 'roundEnd'; this.timer = this.cardT > 0 ? this.cardT + 1.8 : 3; this.zoom = false;
+    this.winner = win; this.state = 'roundEnd'; this.timer = this.cardT > 0 ? this.cardT + 1.8 : 3; this.zoom = false;
     this.ui.roundEnd(win, this, time);
   }
   updateParts(dt) {
+    if (this.partT <= -0.1) return;   // 沒有碎片時不用算
+    this.partT -= dt;
     const d = this.dummy;
     this.parts.forEach((q, i) => {
       q.life -= dt;
@@ -474,7 +535,8 @@ export class Game {
     const d = Math.max(0.3, Math.min(1, t) * want);
     this.camDist = d < this.camDist ? d : this.camDist + (d - this.camDist) * Math.min(1, dt * 6);
     cam.position.copy(shoulder).addScaledVector(dir, -this.camDist);
-    cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    this.shake = Math.max(0, this.shake - dt * 2.5); const k = this.calm ? 0 : this.shake * this.shake * 0.03;
+    cam.rotation.set(this.pitch + (Math.random() - .5) * k, this.yaw + (Math.random() - .5) * k, 0, 'YXZ');
     if (me.alive) me.char.root.visible = this.camDist > 1.3;
     const fov = this.zoom ? me.weapon.zoom : this.baseFov;
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 16); cam.updateProjectionMatrix(); }

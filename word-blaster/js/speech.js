@@ -1,4 +1,5 @@
 // 瀏覽器語音合成，固定用英文聲音。
+import { quiet } from './sound.js?v=5';
 const S = window.speechSynthesis;
 let voice = null, keep = null, timer = 0;
 export const canSpeak = !!S && 'SpeechSynthesisUtterance' in window;
@@ -14,7 +15,7 @@ export function unlock() { if (!canSpeak || unlock.done) return; unlock.done = t
 // onFail：2.5 秒內沒有開始發音時呼叫
 export function speak(text, onFail) {
   if (!canSpeak) { onFail?.(); return; }
-  clearTimeout(timer); S.cancel();
+  clearTimeout(timer); S.cancel(); quiet(1.6 + text.length * 0.06);
   const u = keep = new SpeechSynthesisUtterance(text);   // 留著參照，避免瀏覽器提早回收
   u.lang = 'en-US'; u.rate = 0.85; if (voice) u.voice = voice;
   let started = false; u.onstart = () => { started = true; };

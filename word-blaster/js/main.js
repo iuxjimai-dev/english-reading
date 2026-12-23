@@ -1,20 +1,21 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld } from './world.js?v=4';
-import { Input } from './input.js?v=4';
-import { Game, WIN_ROUNDS } from './game.js?v=4';
-import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=4';
-import { WordBank } from './words.js?v=4';
-import { Save } from './save.js?v=4';
-import { Quiz } from './quiz.js?v=4';
-import { speak, unlock as unlockVoice, hush } from './speech.js?v=4';
-import { makeIcons } from './models.js?v=4';
-import { RULES } from './bubbles.js?v=4';
-import { MiniMap } from './minimap.js?v=4';
+import { buildWorld } from './world.js?v=5';
+import { Input } from './input.js?v=5';
+import { Game, WIN_ROUNDS } from './game.js?v=5';
+import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=5';
+import { WordBank } from './words.js?v=5';
+import { Save } from './save.js?v=5';
+import { Quiz } from './quiz.js?v=5';
+import { speak, unlock as unlockVoice, hush } from './speech.js?v=5';
+import { wake, play as sfx, setSound, musicOn } from './sound.js?v=5';
+import { makeIcons } from './models.js?v=5';
+import { RULES } from './bubbles.js?v=5';
+import { MiniMap } from './minimap.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 const SAVE = 'deskbattle.settings';
-const settings = { sens: 1, diff: 'easy', size: 1, loadout: ['bubble'] };
+const settings = { sens: 1, diff: 'easy', size: 1, loadout: ['bubble'], fx: true, music: true };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SAVE))); } catch { /* 沒有存檔或瀏覽器禁止存取 */ }
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(settings)); } catch { /* 無痕模式等情況 */ } };
 
@@ -54,7 +55,8 @@ const world = buildWorld(scene, !lowPower);
 
 // ---- 畫面資訊 ----
 let msgTimer, hitTimer, askWord = null;
-const say = (t, kind = '', ms = 1700) => { $('feed').textContent = t; $('feed').className = kind; $('feed').animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], ms); };
+let sayT = 0;
+const say = (t, kind = '', ms = 1700) => { sayT = performance.now() + ms; $('feed').textContent = t; $('feed').className = kind; $('feed').animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], ms); };
 const msg = (big, small = '', ms = 0) => {
   clearTimeout(msgTimer); $('msg').hidden = false;
   $('msg').children[0].textContent = big; $('msg').children[1].textContent = small;
@@ -64,8 +66,10 @@ const text = (el, v) => { if (el.textContent !== String(v)) el.textContent = v; 
 const pips = (el, n) => { el.replaceChildren(...Array.from({ length: WIN_ROUNDS }, (_, i) => { const d = document.createElement('i'); d.className = i < n ? 'on' : ''; return d; })); };
 const ui = {
   round(g) { $('hud').classList.remove('practice'); text($('roundNo'), `第 ${g.round} 回合`); pips($('pipsA'), g.score[0]); pips($('pipsB'), g.score[1]); this.last = 0; },
-  count(n) { if (n > 0 && n !== this.last) { this.last = n; msg(n, '準備'); } },
-  go() { msg('開始！', '', 700); },
+  count(n) { if (n > 0 && n !== this.last) { this.last = n; msg(n, '準備'); sfx('count'); } },
+  go() { msg('開始！', '', 700); sfx('go'); },
+  sfx,
+  blocked() { $('shieldChip').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 200); },
   hit() { $('cross').classList.add('hit'); clearTimeout(hitTimer); hitTimer = setTimeout(() => $('cross').classList.remove('hit'), 110); },
   hurt(a) { $('hurt').animate([{ opacity: .9, transform: `rotate(${-a}rad)` }, { opacity: 0, transform: `rotate(${-a}rad)` }], 700); },
   // ---- 單字泡泡 ----
@@ -73,12 +77,12 @@ const ui = {
   ask(w) {
     $('msg').hidden = true;
     if (!saved.met.includes(w.id)) { saved.met.push(w.id); saved.write(); }
-    askWord = w; $('askZh').textContent = w.zh; $('ask').hidden = false; speak(w.say);
+    askWord = w; $('askZh').textContent = w.zh; $('ask').hidden = false; sfx('ask'); speak(w.say);
   },
   askEnd(how, w) {
     askWord = null; $('ask').hidden = true; if (!how) return;
-    if (how === 'right') say(`答對！能量 +${RULES.heal}，威力加倍`, 'good');
-    else { say(`${how === 'late' ? '對手搶到了，答案是' : '正確答案是'} ${w.say}`, 'note', 2600); if (how === 'wrong') speak(w.say); }
+    if (how === 'right') { say('答對！護盾破了，快攻擊！', 'good', 2200); sfx('right'); }
+    else { say(`${how === 'late' ? '太慢了，全隊扣能量' : '答錯，全隊滑倒'}！答案是 ${w.say}`, 'note', 2800); sfx('wrong'); if (how === 'wrong') speak(w.say); }
   },
   answered(w, ok) { saved.answer(w.id, ok); },
   ult() { say('單字大招！對手全部滑倒', 'ult', 2400); },
@@ -86,7 +90,7 @@ const ui = {
   revive(g) {
     const w = bank.next(lessonIds(), saved, g.log.slice(-6).map((l) => l.w.id));
     if (!saved.met.includes(w.id)) saved.met.push(w.id);
-    running = false; input.setActive(false); $('msg').hidden = true;
+    running = false; musicOn(false); input.setActive(false); $('msg').hidden = true;
     // 對錯由 game 統一記錄，測驗畫面不重複記
     const keep = quiz.save; quiz.save = { answer() {} };
     quiz.run([{ type: 'choose', w, options: bank.options(w) }], { title: '答對就復活！', leave: false, hint: true }).then((res) => {
@@ -97,7 +101,7 @@ const ui = {
   showCard() { showCard(); },
   practice(g) { $('hud').classList.add('practice'); text($('roundNo'), `射擊練習　打中 ${g.hits} / 5`); if (g.hits === 5) msg('練習完成！'); },
   practiceDone(g) {
-    const id = g.player.weapon.id; running = false; input.setActive(false); $('hud').hidden = $('msg').hidden = true;
+    const id = g.player.weapon.id; running = false; musicOn(false); input.setActive(false); $('hud').hidden = $('msg').hidden = true;
     if (!saved.practice.includes(id)) saved.practice.push(id); saved.write(); openUnlock(id);
   },
   out(f, by) {
@@ -105,13 +109,17 @@ const ui = {
     else if (by.isPlayer) say('你淘汰了一位對手！');
   },
   roundEnd(win, g, time) {
+    if (Math.max(...g.score) < WIN_ROUNDS) sfx(win ? 'roundLose' : 'roundWin');
     pips($('pipsA'), g.score[0]); pips($('pipsB'), g.score[1]);
-    msg(win < 0 ? '這回合平手' : win ? '對手贏了這回合' : '這回合你們贏了！', `${time ? '時間到　' : ''}${g.score[0]} 比 ${g.score[1]}`);
+    msg(win < 0 ? '這回合平手' : win ? '對手贏了這回合' : '這回合你們贏了！', `${time ? (g.roundRight ? '時間到　' : '時間到，沒答對單字　') : ''}${g.score[0]} 比 ${g.score[1]}`);
   },
   over(g) {
-    const won = g.score[0] > g.score[1];
-    $('msg').hidden = true; $('hud').hidden = true; input.setActive(false); running = false;
-    $('endTitle').textContent = won ? '獲勝！' : '對手獲勝'; $('endScore').textContent = `${g.score[0]} 比 ${g.score[1]}`; $('end').hidden = false; showEnd(g);
+    const won = g.score[0] > g.score[1]; sfx(won ? 'win' : 'lose'); musicOn(false);
+    $('hud').hidden = true; input.setActive(false); running = false;
+    // 先看贏的隊伍慶祝，再顯示結果
+    msg(won ? '獲勝！' : '對手獲勝', `${g.score[0]} 比 ${g.score[1]}`);
+    setTimeout(() => { if (game.state === 'over' && game.score === g.score) { $('msg').hidden = true; $('end').hidden = false; } }, 2400);
+    $('endTitle').textContent = won ? '獲勝！' : '對手獲勝'; $('endScore').textContent = `${g.score[0]} 比 ${g.score[1]}`; showEnd(g);
   },
   hud(g) {
     const p = g.player, hp = $('hp');
@@ -128,11 +136,11 @@ const ui = {
     map.draw(g);
     if (askWord) $('askBar').style.width = `${Math.max(0, 1 - g.bubbles.t / g.bubbles.life) * 100}%`;
     const n = (g.right || 0) % RULES.ultAt; if (this.stars !== n) { this.stars = n; $('stars').firstElementChild.replaceChildren(...Array.from({ length: RULES.ultAt }, (_, i) => { const d = document.createElement('i'); d.className = i < n ? 'on' : ''; return d; })); }
-    $('power').hidden = !(p.alive && p.power > 0); if (p.power > 0) text($('power'), `威力加倍 ${Math.ceil(p.power)}`);
+    const open = g.openT > 0; $('shieldChip').className = open ? 'open' : ''; const [c1, c2] = $('shieldChip').children; text(c1, open ? `護盾破了 ${Math.ceil(g.openT)}` : '對手有護盾'); text(c2, open ? '　快攻擊' : '，答對單字才能打破');
     const card = g.cardT > 0 && !!cardWord; if ($('card').hidden === card) { $('card').hidden = !card; document.body.classList.toggle('carding', card); }
     if (card) $('cardBar').firstElementChild.style.width = `${g.cardT / 3 * 100}%`; text($('gunName'), p.weapon.name); text($('ammo'), p.weapon.melee ? '' : p.reloading > 0 ? '補充中' : `${p.ammo}/${p.weapon.mag}`);
     $('cross').classList.toggle('lock', !!g.target); $('cross').style.visibility = p.alive ? '' : 'hidden';
-    text($('tip'), !input.touch && !document.pointerLockElement && g.state === 'play' ? '點一下畫面，用滑鼠控制視角' : p.alive && p.slip > 0 ? '踩到香蕉滑倒了！' : !p.alive && g.watch && g.state === 'play' ? '正在看隊友' : '');
+    text($('tip'), !input.touch && !document.pointerLockElement && g.state === 'play' ? '點一下畫面，用滑鼠控制視角' : p.alive && p.slip > 0 && performance.now() > sayT ? '滑倒了！' : !p.alive && g.watch && g.state === 'play' ? '正在看隊友' : '');
   },
 };
 
@@ -142,15 +150,19 @@ const map = new MiniMap($('map'), world);
 if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __game: game, __save: saved, __bank: bank, __quiz: quiz });
 let running = false;
 
-function play() { $('menu').hidden = $('end').hidden = $('pause').hidden = true; $('hud').hidden = false; running = true; input.setActive(true); }
+const syncSound = () => { setSound({ fx: settings.fx !== false, music: settings.music !== false }); document.querySelectorAll('[data-snd]').forEach((b) => { const k = b.dataset.snd, on = settings[k] !== false; b.setAttribute('aria-pressed', on); b.textContent = `${k === 'fx' ? '音效' : '音樂'}：${on ? '開' : '關'}`; }); };
+document.querySelectorAll('[data-snd]').forEach((b) => { b.onclick = () => { settings[b.dataset.snd] = settings[b.dataset.snd] === false; save(); syncSound(); }; }); syncSound();
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+addEventListener('click', (e) => { if (!running && e.target.closest('button')) sfx('click'); }, true);
+function play() { musicOn(true); $('menu').hidden = $('end').hidden = $('pause').hidden = true; $('hud').hidden = false; running = true; input.setActive(true); }
 function pause() {
   if (!running) return;
-  hush(); $('btnGuns2').hidden = !game.opt;
+  hush(); musicOn(false); $('btnGuns2').hidden = !game.opt;
   running = false; input.setActive(false); $('pause').hidden = false;
   $('btnGuns2').textContent = '換武器';
   $('btnFull').hidden = !document.documentElement.requestFullscreen;
 }
-function home() { running = false; hush(); saved.write(); document.body.classList.remove('carding'); $('card').hidden = true; input.setActive(false); game.state = 'idle'; $('hud').hidden = $('end').hidden = $('pause').hidden = $('msg').hidden = true; $('menu').hidden = false; }
+function home() { running = false; musicOn(false); hush(); saved.write(); document.body.classList.remove('carding'); $('card').hidden = true; input.setActive(false); game.state = 'idle'; $('hud').hidden = $('end').hidden = $('pause').hidden = $('msg').hidden = true; $('menu').hidden = false; }
 input.onPause = pause;
 const begin = () => { unlockVoice(); game.start({ size: settings.size, diff: settings.diff, loadout: settings.loadout }); play(); };
 $('btnStart').onclick = $('btnAgain').onclick = begin;
@@ -317,19 +329,27 @@ $('sens').oninput = () => { settings.sens = Number($('sens').value); save(); sho
 let last = performance.now(), slow = 0, frames = 0, idleA = 0;
 function loop(now) {
   requestAnimationFrame(loop);
+  // 選單和結束畫面每秒 30 格、暫停和答題時每秒 5 格就夠，手機比較不會發燙
+  const over = game.state === 'over', idle = game.state === 'idle';
+  if (!running && now - last < (idle || over ? 30 : 200)) return;
   const raw = (now - last) / 1000; last = now;
   const dt = Math.min(raw, 0.1);
   if (running && dt > 0) {
     const i = input.read(); i.touch = input.touch;
     game.frame(dt, i);
-    // 太慢就自動降低解析度
-    slow += raw; if (++frames === 90) { if (slow / 90 > 1 / 38 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.82); resize(); } slow = frames = 0; }
-  } else if (game.state === 'idle') {
+    // 太慢就自動簡化畫面：先關影子，再降低解析度
+    if (raw < 0.25) { slow += raw; if (++frames === 60) { if (slow / 60 > 1 / 42) simplify(); slow = frames = 0; } }
+  } else if (over) game.outro(dt);
+  else if (idle) {
     idleA += dt * 0.08;
     if (camera.fov !== game.baseFov) { camera.fov = game.baseFov; camera.updateProjectionMatrix(); }
     camera.position.set(Math.sin(idleA) * 25, 13, Math.cos(idleA) * 21); camera.lookAt(0, 0, 0);
   }
   renderer.render(scene, camera);
+}
+function simplify() {
+  if (sun.castShadow) { sun.castShadow = false; return; }
+  if (ratio > 0.7) { ratio = Math.max(0.7, ratio * 0.82); resize(); }
 }
 requestAnimationFrame(loop);
 
