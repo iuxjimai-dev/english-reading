@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW">
+<html lang="zh-Hant-TW" data-version="4">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#2f8f6b">
 <title>桌上大對戰</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='10' cy='14' r='8' fill='%23ffc933'/><circle cx='19' cy='6' r='4' fill='%233b8fe0'/></svg>">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -61,9 +61,11 @@
       <button data-v="easy">簡單</button><button data-v="normal">普通</button><button data-v="hard">困難</button>
     </div>
     <button id="btnStart" class="big">開始</button></div>
+    <p id="wordsMsg" class="rule bad" role="alert" hidden></p>
     <p class="rule">對戰中聽發音，打中<b>正確的英文泡泡</b>：補能量、威力加倍。答對 3 個就放<b>大招</b>！</p>
     <div class="how" id="howKey"><b>WASD</b> 移動　<b>滑鼠</b> 轉視角　<b>左鍵</b> 射擊<br><b>空白鍵</b> 跳，空中再按一次二段跳　<b>R</b> 補充<br><b>Q</b> 或滾輪換武器　<b>右鍵</b> 開瞄準鏡　<b>V</b> 重聽單字　<b>Esc</b> 暫停</div>
     <div class="how" id="howTouch">左手拖曳移動，右手拖曳轉視角<br>按住「射擊」時手指滑動也能轉視角，「跳」連按兩下二段跳，橫拿比較好玩</div>
+    <small id="ver"></small>
   </div>
 </section>
 
@@ -155,6 +157,21 @@
 </section>
 
 <noscript>這個遊戲需要開啟 JavaScript。</noscript>
-<script type="module" src="js/main.js"></script>
+<script>
+// 有新版就自動換成新版（只在主選單時換，不會打斷對戰）
+(function () {
+  var mine = Number(document.documentElement.dataset.version);
+  function check() {
+    if (document.getElementById('menu').hidden) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      var u = new URL(location.href);
+      if (d.version > mine && u.searchParams.get('v') !== String(d.version) && !document.getElementById('menu').hidden) { u.searchParams.set('v', d.version); location.replace(u); }
+    }).catch(function () {});
+  }
+  check();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+})();
+</script>
+<script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>

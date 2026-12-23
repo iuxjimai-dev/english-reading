@@ -1,10 +1,10 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { segBox, HALF_X, HALF_Z } from './world.js';
-import { Character } from './character.js';
-import { Bot, wrap } from './bot.js';
-import { WEAPONS, WEAPON_LIST } from './weapons.js';
-import { shotLook } from './models.js';
-import { Bubbles, RULES } from './bubbles.js';
+import { segBox, HALF_X, HALF_Z } from './world.js?v=4';
+import { Character } from './character.js?v=4';
+import { Bot, wrap } from './bot.js?v=4';
+import { WEAPONS, WEAPON_LIST } from './weapons.js?v=4';
+import { shotLook } from './models.js?v=4';
+import { Bubbles, RULES } from './bubbles.js?v=4';
 
 const R = 0.38, H = 1.75, SPEED = 6.2, GRAV = 22, JUMP = 8.3, JUMP2 = 7.8, STEP = 0.45;
 export const WIN_ROUNDS = 3, ROUND_SECONDS = 100;

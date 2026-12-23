@@ -140,3 +140,4 @@ body.is-touch #hud{z-index:4}
 @media (orientation:portrait) and (max-width:600px){#ask{top:calc(150px + var(--st))}#feed{font-size:17px}#feed.good,#feed.note{font-size:18px}#feed.ult{font-size:22px}}
 @media (orientation:portrait) and (max-width:600px){#feed{top:calc(150px + var(--st));bottom:auto}}
 @media (orientation:portrait) and (max-width:600px){#ask{top:calc(146px + var(--st));width:max-content;max-width:96vw;padding:5px 12px 10px}#ask small{display:none}#ask b{font-size:16px}}
+#btnStart:disabled{opacity:.5}.rule.bad{background:#fbdcd8;font-weight:700}#ver{display:block;grid-column:1/-1;margin-top:8px;font-size:12px;opacity:.6}

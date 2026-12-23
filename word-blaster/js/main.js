@@ -1,15 +1,15 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld } from './world.js';
-import { Input } from './input.js';
-import { Game, WIN_ROUNDS } from './game.js';
-import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js';
-import { WordBank } from './words.js';
-import { Save } from './save.js';
-import { Quiz } from './quiz.js';
-import { speak, unlock as unlockVoice, hush } from './speech.js';
-import { makeIcons } from './models.js';
-import { RULES } from './bubbles.js';
-import { MiniMap } from './minimap.js';
+import { buildWorld } from './world.js?v=4';
+import { Input } from './input.js?v=4';
+import { Game, WIN_ROUNDS } from './game.js?v=4';
+import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=4';
+import { WordBank } from './words.js?v=4';
+import { Save } from './save.js?v=4';
+import { Quiz } from './quiz.js?v=4';
+import { speak, unlock as unlockVoice, hush } from './speech.js?v=4';
+import { makeIcons } from './models.js?v=4';
+import { RULES } from './bubbles.js?v=4';
+import { MiniMap } from './minimap.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -274,7 +274,16 @@ $('pApply').onclick = () => {
   saved.set(pending); pending = null; const ok = saved.write(); fixLoadout(); showGuns(); labelLessons(); showProgress(); $('pBox').hidden = true;
   $('pMsg').textContent = ok ? '還原完成。' : '這個瀏覽器沒辦法存檔，關掉後進度會不見。';
 };
-bank.load().then(labelLessons).catch((e) => { console.error(e); bank.lessons = []; $('btnLessons').textContent = '單字載入失敗'; });
+$('ver').textContent = `版本 ${document.documentElement.dataset.version}`;
+// 單字沒載入就不能開打，否則整場都不會有單字
+async function loadWords() {
+  $('btnStart').disabled = $('btnLessons').disabled = true; $('btnStart').textContent = '單字載入中'; $('wordsMsg').hidden = true;
+  for (let i = 0; i < 3; i++) {
+    try { await bank.load(); $('btnStart').disabled = $('btnLessons').disabled = false; $('btnStart').textContent = '開始'; $('btnStart').onclick = begin; labelLessons(); return; } catch (e) { console.warn(e); bank.lessons = []; await new Promise((r) => setTimeout(r, 800)); }
+  }
+  $('wordsMsg').textContent = '單字載入失敗，請確認網路後按「重新載入單字」。'; $('wordsMsg').hidden = false;
+  $('btnStart').disabled = false; $('btnStart').textContent = '重新載入單字'; $('btnStart').onclick = loadWords;
+}
 
 settings.loadout = (Array.isArray(settings.loadout) ? settings.loadout : []).filter((id, i, a) => Object.hasOwn(WEAPONS, id) && a.indexOf(id) === i).slice(0, 2);
 const fixLoadout = () => { settings.loadout = settings.loadout.filter(has); if (!settings.loadout.length) settings.loadout = ['bubble']; save(); };
@@ -323,3 +332,5 @@ function loop(now) {
   renderer.render(scene, camera);
 }
 requestAnimationFrame(loop);
+
+loadWords();

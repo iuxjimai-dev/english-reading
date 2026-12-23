@@ -19,7 +19,7 @@ const senses = (w) => w.zh.replace(/[a-z]+\./g, '').split(/[；;]/).map((x) => x
 export class WordBank {
   constructor() { this.lessons = []; this.byId = new Map(); }
   async load() {
-    const get = async (f) => { const r = await fetch(new URL(f, DIR)); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
+    const get = async (f) => { const r = await fetch(new URL(f, DIR), { cache: 'no-cache' }); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
     const index = await get('index.json');
     this.lessons = await Promise.all(index.map(async (l) => {
       const words = (await get(l.file)).words.map((w) => {
