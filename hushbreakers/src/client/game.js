@@ -90,7 +90,7 @@ export class Game {
       case 'ult': fx.charge(e.p[0], e.p[1], e.p[2], this.col(e.n), e.w); au.fx('charge', { v: e.n === me ? 1 : this.near(e.p) }); if (e.n === me) { H.call(e.w.toUpperCase(), 'HUSHBREAK', true); this.lastWord = e.w; if (this.prefs.speak) this.sp.say(e.w); } break;
       case 'boom': { fx.boom(e.p[0], e.p[1], e.p[2], this.col(e.n), e.w); const v = e.n === me ? 1 : this.near(e.p); au.fx('boom', { v }); this.shake = Math.max(this.shake, 1.2 * v); this.kick = Math.max(this.kick, 16 * v); if (e.n === me) H.flash(.5); break; }
       case 'storm': this.stage.stormStart(e); this.st = e; if (H) { H.storm(e); H.call('字風暴', '搶先走進正確的光柱，直接充滿破寂能量'); au.fx('storm'); } break;
-      case 'stormTry': if (e.n === me) { au.fx(e.ok ? 'ok' : 'no', { streak: 8 }); H.call(e.ok ? e.first ? '搶到了' : '答對了' : '不是這一道', e.first ? '破寂能量全滿' : e.ok ? '能量＋30' : '聲量減少，看看哪一道會發光'); } else if (e.first && H) H.feed(`<b>${esc(this.name(e.n))}</b> 搶下字風暴`); break;
+      case 'stormTry': if (e.mute) { if (e.n === me) { au.fx('no'); H.call('光柱沒有反應', '先答對一題，它才聽得見你'); } } else if (e.n === me) { au.fx(e.ok ? 'ok' : 'no', { streak: 8 }); H.call(e.ok ? e.first ? '搶到了' : '答對了' : '不是這一道', e.first ? '破寂能量全滿' : e.ok ? '能量＋30' : '聲量減少，看看哪一道會發光'); } else if (e.first && H) H.feed(`<b>${esc(this.name(e.n))}</b> 搶下字風暴`); break;
       case 'stormEnd': this.stage.stormEnd(e.a); if (H) { H.storm(null); H.feed(`字風暴的答案　<b>${esc(e.en)}</b>${esc(e.zh)}`); } break;
       case 'pick': { this.stage.picks[e.i].on = false; const k = this.A.pickups[e.i]; if (e.n === me) { au.fx('pick'); H.feed(k.k === 'chord' ? '和弦：補血 40' : '字典頁：拿掉兩個錯的選項', true); } break; }
       case 'pickOn': this.stage.picks[e.i].on = true; break;

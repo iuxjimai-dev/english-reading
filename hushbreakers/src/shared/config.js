@@ -43,7 +43,7 @@ export const QUIZ = {
 };
 
 export const ULT = { need: 100, correct: 8, streakBonus: 4, radius: 13, dmg: 66, dmgEdge: 34, voice: 15, shield: 40, wind: 0.55 };
-export const STORM = { first: 32, every: 44, time: 17, after: 4.5, r: 1.7, wrongVoice: 12 };
+export const STORM = { first: 32, every: 44, time: 17, after: 4.5, r: 1.7, wrongVoice: 12, spoke: 25 };   // spoke：最近幾秒內要答對過題目，光柱才有反應（不能靠亂走撞到）
 export const SCORE = { elim: 100, assist: 40, correct: 5, storm: 100, stormLate: 40, hush: -50 };
 
 // 勝利資格：平均每分鐘至少答對幾題（沒達到就算分數最高也不能獲勝）
