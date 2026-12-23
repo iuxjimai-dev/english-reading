@@ -41,6 +41,7 @@ export class Game {
     this.yaw = 0; this.pitch = -0.08; this.camDist = 4.4; this.target = null;
     this.initPools();
   }
+  get live() { return this.state === 'play' || this.state === 'practice'; }
   initPools() {
     this.shots = Array.from({ length: 220 }, () => {
       const m = new THREE.Mesh();
@@ -91,11 +92,37 @@ export class Game {
       f.spawn(s * 18, z, f.team ? Math.PI / 2 : -Math.PI / 2);
       f.char.reset(); f.bot?.reset();
     }
-    this.clock = ROUND_SECONDS; this.zoom = false; this.watch = null; this.spotT = 0;
+    this.clock = ROUND_SECONDS; this.cardT = 0; this.zoom = false; this.watch = null; this.spotT = 0;
     for (const s of this.shots) { s.on = false; s.m.visible = false; }
     this.yaw = this.player.yaw; this.pitch = -0.08; this.target = null;
     this.state = 'count'; this.timer = 2.4;
     this.ui.round(this);
+  }
+
+  // 射擊練習：打中靶子 5 次。靶子被打中就換位置
+  startPractice(id) {
+    for (const f of this.fighters) this.scene.remove(f.char.root, f.char.blob);
+    this.opt = null; this.size = 1; this.bots = []; this.score = [0, 0]; this.round = 0; this.hits = 0;
+    this.fighters = Array.from({ length: 4 }, (_, i) => { const f = new Fighter(i ? 1 : 0, !i); f.char = new Character(this.scene, f.team, this.shadows, false, i); return f; });
+    this.player = this.fighters[0]; this.player.slots = [WEAPONS[id]];
+    for (const s of this.shots) { s.on = false; s.m.visible = false; }
+    this.player.spawn(-18, 0, -Math.PI / 2);
+    for (const f of this.fighters.slice(1)) { f.spawn(-10, 0, Math.PI / 2); this.placeTarget(f); }
+    this.yaw = -Math.PI / 2; this.pitch = -0.08; this.zoom = false; this.watch = null; this.spotT = 0; this.cardT = 0;
+    this.state = 'practice'; this.ui.practice(this);
+  }
+  placeTarget(f) {
+    const p = this.player, near = p.weapon.melee ? 4 : Math.min(12, p.weapon.pref), eye = p.eye();
+    let best = null, bs = -Infinity;
+    for (let i = 0; i < 60; i++) {
+      const a = p.yaw + (Math.random() - .5) * 2, r = near * (0.6 + Math.random() * 0.8), x = p.pos.x - Math.sin(a) * r, z = p.pos.z - Math.cos(a) * r;
+      if (Math.abs(x) > HALF_X - 1 || Math.abs(z) > HALF_Z - 1) continue;
+      const c = this.world.cell(x, z); if (this.world.blocked[c]) continue;
+      const q = this.world.center(c); if (this.fighters.some((o) => o !== f && Math.hypot(o.pos.x - q.x, o.pos.z - q.z) < 2)) continue;
+      const s = (this.world.clear(eye, { x: q.x, y: 1, z: q.z }) ? 5 : 0) + Math.random();
+      if (s > bs) { bs = s; best = q; }
+    }
+    if (best) f.spawn(best.x, best.z, Math.atan2(-(p.pos.x - best.x), -(p.pos.z - best.z)));
   }
 
   // input 已經換算好；dt 為這個畫面的秒數
@@ -110,7 +137,7 @@ export class Game {
       if (input.zoom && p.weapon.zoom) this.zoom = !this.zoom;
     }
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
-    const play = this.state === 'play';
+    const play = this.live;
     p.want.x = play ? input.x * c + input.y * s : 0;
     p.want.z = play ? -input.x * s + input.y * c : 0;
     p.want.fire = play && input.fire;
@@ -125,17 +152,22 @@ export class Game {
     this.ui.hud(this);
   }
 
+  advance() {
+    if (Math.max(...this.score) >= WIN_ROUNDS) { this.state = 'over'; this.ui.over(this); } else this.nextRound();
+  }
   step(dt, touch) {
-    this.timer -= dt;
+    this.timer -= dt; this.cardT -= dt;
     if (this.state === 'count') {
       this.ui.count(Math.ceil(this.timer / 0.8));
       if (this.timer <= 0) { this.state = 'play'; this.ui.go(); }
     } else if (this.state === 'roundEnd' && this.timer <= 0) {
-      if (Math.max(...this.score) >= WIN_ROUNDS) { this.state = 'over'; this.ui.over(this); } else this.nextRound();
+      this.state = 'break';
+      if (!this.ui.quizBreak(this)) this.advance();
       return;
     }
-    const play = this.state === 'play';
-    if (play && (this.clock -= dt) <= 0) { this.timeUp(); return; }
+    const play = this.live;
+    if (this.state === 'play') { this.ui.playTime(dt); if ((this.clock -= dt) <= 0) { this.timeUp(); return; } }
+    if (this.state === 'practiceEnd' && this.timer <= 0) { this.state = 'idle'; this.ui.practiceDone(this); return; }
     if ((this.spotT -= dt) <= 0) this.spot();
     this.findTarget();
     // 自動瞄準：射擊時鏡頭會輕輕跟住目標，觸控的輔助比較強
@@ -315,6 +347,12 @@ export class Game {
     }
   }
   damage(f, amount, by, w) {
+    if (this.state === 'practice' && f !== this.player) {
+      if (this.hits >= 5) return;
+      this.hits++; this.ui.hit(); this.burst(f.chest(), [0xffc933, 0xef5a4c, 0x3b8fe0, 0xffffff], 24, 8); this.placeTarget(f); this.ui.practice(this);
+      if (this.hits === 5) { this.state = 'practiceEnd'; this.timer = 1.3; }
+      return;
+    }
     if (this.state !== 'play' || !f.alive) return;
     // 人越多越容易被圍攻，所以人數多時威力降低，每回合才不會一下就結束
     f.hp = Math.max(0, f.hp - Math.max(1, Math.round(amount * TEAM_SCALE[this.size])));
@@ -325,7 +363,7 @@ export class Game {
     if (f.hp > 0) return;
     f.alive = false; f.char.eliminate();
     this.burst(f.chest(), [0xffc933, 0xef5a4c, 0x3b8fe0, 0x59b85c, 0xffffff], 40, 9);
-    if (f.isPlayer) { this.zoom = false; this.outAt = this.clock; }
+    if (f.isPlayer) { this.zoom = false; this.outAt = this.clock; this.cardT = 3; }
     this.ui.out(f, by);
     const left = [0, 1].map((t) => this.fighters.some((o) => o.team === t && o.alive));
     if (left[0] && left[1]) return;
@@ -338,7 +376,7 @@ export class Game {
   }
   endRound(win, time = false) {
     if (win >= 0) this.score[win]++;
-    this.state = 'roundEnd'; this.timer = 3; this.zoom = false;
+    this.state = 'roundEnd'; this.timer = this.cardT > 0 ? this.cardT + 1.8 : 3; this.zoom = false;
     this.ui.roundEnd(win, this, time);
   }
   updateParts(dt) {
@@ -355,7 +393,7 @@ export class Game {
     const me = this.player, cam = this.camera;
     // 被淘汰 2.5 秒後改看還在場上的隊友
     let p = me;
-    if (!me.alive && this.outAt - this.clock > 2.5) {
+    if (!me.alive && this.outAt - this.clock > 3) {
       if (!this.watch?.alive) this.watch = this.fighters.find((f) => f.team === 0 && f.alive) || null;
       if (this.watch) { p = this.watch; this.yaw = wrap(this.yaw + wrap(p.yaw - this.yaw) * Math.min(1, dt * 4)); this.pitch += (-0.15 - this.pitch) * Math.min(1, dt * 4); }
     }

@@ -2,7 +2,7 @@
 
 用 Three.js 做的網頁射擊遊戲，搭配英文單字學習。純靜態網頁，不需要建置。
 
-目前進度：階段 2（1V1 到 5V5、回合、小地圖、8 把武器）。
+目前進度：階段 3（單字解鎖、出題、存檔）。
 
 ## 在自己電腦上執行
 
@@ -24,11 +24,24 @@
 | js/models.js | 武器和子彈造型、選槍圖示 |
 | js/minimap.js | 小地圖 |
 | vendor/ | Three.js（MIT 授權） |
-| data/words/ | 單字表，一課一個檔案，index.json 是課次清單（階段 3 才會用到） |
+| data/words/ | 單字表，一課一個檔案，index.json 是課次清單 |
+| js/words.js | 讀單字、挑字、產生題目 |
+| js/quiz.js | 測驗畫面 |
+| js/speech.js | 發音 |
+| js/save.js | 存檔、錯字紀錄、備份碼 |
 
 ## 替換或加入單字
 
 1. 在 data/words/ 新增或修改一課的 json 檔。
 2. 在 data/words/index.json 登記檔名、冊次、課次和單字數。
 
-每個單字的欄位：id（不可重複）、en、zh（詞性和中文）、note（課本附註，可省略）、type（應用或認識）。
+每個單字的欄位：id（不可重複）、en、zh（詞性和中文）、note（課本附註，可省略）、type（應用或認識；認識字彙不考拼字）、audio（填 false 表示不出聽力題，例如 close 容易被唸成另一個音，可省略）。
+
+遊戲的處理方式：`feel / felt` 只考 feel；`airplane (plane)` 只考 airplane；片語只考聽音選字。
+
+## 出題規則
+
+- 解鎖需要的單字數在 js/weapons.js 的 words，答對 8 成過關。
+- 答錯的字會優先再出現，之後答對 2 次才移出。
+- 累計對戰 3 分鐘，在回合結束時出 3 題（js/main.js 的 QUIZ_EVERY、QUIZ_COUNT）。
+- 進度存在瀏覽器的 `wordBlaster.save.v1`，設定存在 `deskbattle.settings`，都不含個人資料。

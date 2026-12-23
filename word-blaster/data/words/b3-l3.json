@@ -40,6 +40,6 @@
     {"id": "b3-l3-36", "en": "joy", "zh": "n. 喜悅", "type": "應用"},
     {"id": "b3-l3-37", "en": "pool", "zh": "n. 水池；游泳池", "type": "應用"},
     {"id": "b3-l3-38", "en": "when", "zh": "conj. 當⋯⋯時", "type": "應用"},
-    {"id": "b3-l3-39", "en": "close", "zh": "adv. 接近地", "type": "應用"}
+    {"id": "b3-l3-39", "audio": false, "en": "close", "zh": "adv. 接近地", "type": "應用"}
   ]
 }

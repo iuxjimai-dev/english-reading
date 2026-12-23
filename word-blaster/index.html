@@ -26,6 +26,7 @@
     <div id="gun2"><img id="gun2Icon" alt=""><span id="gun2Name"></span><kbd>Q</kbd></div>
   </div>
   <div id="feed"></div>
+  <div id="card" hidden><b id="cardEn"></b><span id="cardZh"></span><small id="cardNote"></small><button id="cardSay"><svg viewBox="0 0 24 24" class="spk"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><span></span></button><div id="cardBar"><i></i></div></div>
   <div id="tip"></div>
 </div>
 
@@ -47,7 +48,8 @@
     <div class="col"><h1>桌上大對戰</h1>
     <p class="sub">先贏 3 回合的隊伍獲勝</p>
     <h2>我的武器</h2>
-    <button id="btnGuns" class="guns"></button></div>
+    <button id="btnGuns" class="guns"></button>
+    <div class="two"><button id="btnLessons" class="plain">練習課次</button><button id="btnProgress" class="plain">我的進度</button></div></div>
     <div class="col"><h2>人數</h2>
     <div class="chips" id="size">
       <button data-v="1">1V1</button><button data-v="2">2V2</button><button data-v="3">3V3</button><button data-v="4">4V4</button><button data-v="5">5V5</button>
@@ -76,9 +78,65 @@
 <section id="guns" class="screen" hidden>
   <div class="panel gunpanel">
     <h1>選武器</h1>
-    <p class="sub">最多帶 2 把，標 1 的先拿</p>
+    <p class="sub">最多帶 2 把，標 1 的先拿。點有鎖的武器可以解鎖</p>
     <div id="gunGrid"></div>
+    <p id="gunsMsg" role="status"></p>
     <button id="btnGunsOk" class="big">選好了</button>
+  </div>
+</section>
+
+<section id="unlock" class="screen" hidden>
+  <div class="panel">
+    <h1 id="uName"></h1><img id="uIcon" alt=""><p class="sub" id="uTrait"></p>
+    <ol id="uSteps"><li id="uStep1"></li><li id="uStep2"></li></ol>
+    <p id="uMsg"></p>
+    <button id="uGo" class="big"></button>
+    <button id="uBack" class="plain">返回</button>
+  </div>
+</section>
+
+<section id="quiz" class="screen" hidden>
+  <div class="panel quizpanel">
+    <div id="qHead"><span id="qTitle"></span><button id="qLeave" class="plain">離開</button></div>
+    <div id="qProg"><i id="qBar"></i></div>
+    <p id="qAsk"></p>
+    <button id="qSay" aria-label="再聽一次"><svg viewBox="0 0 24 24" class="spk"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg>再聽一次</button>
+    <p id="qHint"></p><button id="qHintBtn" class="plain" hidden>聽不到聲音？看中文提示</button>
+    <div id="qOptions"></div>
+    <div id="qSpell"><div id="qSlots"></div><div id="qTiles"></div><button id="qBack" class="plain">刪除一個字母</button></div>
+    <div id="qResult" aria-live="polite" hidden></div>
+    <button id="qNext" class="big" hidden></button>
+  </div>
+</section>
+
+<section id="result" class="screen" hidden>
+  <div class="panel">
+    <h1 id="rTitle"></h1><p class="sub" id="rScore"></p>
+    <div id="rWords" class="wlist"></div>
+    <button id="rGo" class="big"></button>
+    <button id="rBack" class="plain">返回</button>
+  </div>
+</section>
+
+<section id="lessons" class="screen" hidden>
+  <div class="panel">
+    <h1>練習課次</h1><p class="sub" id="lSum"></p>
+    <div id="lList"></div>
+    <button id="lAll" class="plain">全部勾選</button><button id="lNone" class="plain">全部取消</button>
+    <button id="lOk" class="big">選好了</button>
+  </div>
+</section>
+
+<section id="progress" class="screen" hidden>
+  <div class="panel">
+    <h1>我的進度</h1><p class="sub" id="pSum"></p>
+    <h2 id="pWrongT"></h2><div id="pWrong" class="wlist"></div>
+    <h2>備份碼</h2>
+    <p class="fine">進度只存在這台裝置的這個瀏覽器。換裝置或清除瀏覽資料前，請先複製備份碼存起來。iPhone 太久沒開可能會自動清掉。</p>
+    <button id="pExport" class="plain">複製備份碼</button><button id="pImport" class="plain">用備份碼還原</button>
+    <div id="pBox" hidden><textarea id="pCode" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="備份碼"></textarea><button id="pApply" class="plain">確認還原</button></div>
+    <p id="pMsg" role="status"></p>
+    <button id="pBack" class="big">返回</button>
   </div>
 </section>
 
