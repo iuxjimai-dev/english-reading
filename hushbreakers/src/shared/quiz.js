@@ -75,7 +75,8 @@ export function makeQuestion(it, type, pool, rng) {
     case 'listenEn': q.say = it.en; return four(it.en, 'en', homo) ? q : null;
     case 'pic': q.img = it.img || picOf(it.en); return four(it.en, 'en', (a, b) => !!picOf(b.en) && picOf(b.en) === picOf(a.en)) ? q : null;
     case 'cloze': { const c = clozeOf(it); q.p = c.q; q.s = it.exZh || it.zh; if (!four(it.en, 'en')) return null; q.o = q.o.map(x => c.first ? x[0].toUpperCase() + x.slice(1) : x); q.full = it.ex; return q; }
-    case 'choice': { const w = (it.de || []).slice(0, 3); if (!w.length) return null; q.p = it.q; q.s = it.zh || ''; q.o = rng.shuffle([it.en, ...w]); q.a = q.o.indexOf(it.en); q.full = it.q.replace(/_{2,}/, it.en); return q; }
+    case 'choice': { const w = (it.de || []).slice(0, 3); if (!w.length) return null; q.p = it.q; q.s = '';   // 說明等答完才顯示，免得直接提示答案
+      q.o = rng.shuffle([it.en, ...w]); q.a = q.o.indexOf(it.en); q.full = it.q.replace(/_{2,}/, it.en); return q; }
     case 'miss': case 'build': {
       const w = it.en.toLowerCase(), L = w.length, slots = w.split(''); let hide;
       if (type === 'build') hide = rng.shuffle([...slots.keys()].filter(i => i || L <= 6)).slice(0, Math.min(6, L - (L > 6 ? 1 : 0)));

@@ -6,6 +6,8 @@ const css = c => '#' + (c >>> 0).toString(16).padStart(6, '0');
 export const SPK = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8.2a5 5 0 0 1 0 7.6M18.6 5.4a9 9 0 0 1 0 13.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const html = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
 const cls = (el, c, on) => el.classList.toggle(c, !!on);
+// 字彈顯示：永遠顯示完整、正確的單字；短的字會多發幾發，就從頭再亮一次
+const spell = ([, i, en]) => { const n = (en.match(/[a-z]/gi) || []).length, at = i % n; let k = 0; return [...en.toUpperCase()].map(c => { if (!/[A-Z]/.test(c)) return esc(c); const j = k++; return j < at ? `<s>${c}</s>` : j === at ? `<b>${c}</b>` : c; }).join(''); };
 export class Hud {
   constructor() {
     this.el = $('hud'); this.cb = {}; this.wave = $('wave').getContext('2d'); this.q = null; this.sel = []; this.t = 0; this.amp = 1; this.bank = {};
@@ -43,7 +45,7 @@ export class Hud {
   type(ch) { const q = this.q; if (!q || !q.slots) return false; if (ch === 'Backspace') { this.undo(); return true; } if (q.words) { if (/^[1-9]$/.test(ch)) { this.tile(+ch - 1); return true; } return false; } if (/^[a-z]$/i.test(ch)) { const i = q.tiles.findIndex((t, k) => t === ch.toLowerCase() && !this.sel.includes(k)); if (i >= 0) this.tile(i); return true; } return false; }
 
   // ── 訊息 ──
-  call(big, small = '', en) { const c = $('call'); c.className = en ? 'en' : ''; c.innerHTML = `<div><b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ''}</div>`; }
+  call(big, small = '', en) { const c = $('call'); if (innerHeight < 480 && !$('coach').hidden) return; c.className = en ? 'en' : ''; c.innerHTML = `<div><b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ''}</div>`; }
   feed(h, mine) { const f = $('feed'), li = document.createElement('li'); li.innerHTML = h; if (mine) li.className = 'mine'; f.append(li); while (f.children.length > 5) f.firstChild.remove(); setTimeout(() => li.remove(), 6000); }
   hitmark(big) { const h = $('hitm'); h.getAnimations().forEach(a => a.cancel()); h.animate([{ opacity: 1, transform: `scale(${big ? 1.7 : 1})` }, { opacity: 0, transform: 'scale(.6)' }], { duration: big ? 420 : 190 }); }
   dir(a) { const i = document.createElement('i'); i.style.transform = `rotate(${a}rad)`; $('dirs').append(i); setTimeout(() => i.remove(), 900); while ($('dirs').children.length > 6) $('dirs').firstChild.remove(); }
@@ -59,7 +61,7 @@ export class Hud {
     const hp = document.querySelector('.bar.hp'); hp.firstElementChild.style.transform = `scaleX(${Math.max(0, m.hp) / 100})`; hp.lastElementChild.textContent = Math.ceil(m.hp); cls(hp, 'low', m.hp < 35); document.querySelector('.bar.sh i').style.transform = `scaleX(${m.sh / 60})`;
     const D = $('skDash'), U = $('skUlt'); D.firstElementChild.style.transform = `scaleX(${1 - Math.min(1, v.dcd / 3)})`; U.firstElementChild.style.transform = `scaleX(${m.u / 100})`; cls(U, 'full', m.u >= 100); cls($('tUlt'), 'full', m.u >= 100);
     const T = TIERS[v.tier], nx = TIERS[v.tier + 1]; html($('tier'), `${T.name}<em>${nx ? `連對 ${m.st}，再 ${nx.at - m.st} 題升級` : `連對 ${m.st}`}</em>`);
-    const bl = v.belt; html($('word'), bl.length ? [...bl[0][0]].map((c, i) => i < bl[0][1] ? `<s>${c}</s>` : i === bl[0][1] ? `<b>${c}</b>` : c).join('') : dead ? '' : '沒有字彈，答題裝填'); cls($('word'), 'empty', !bl.length); const wn = bl.length ? bl[0][0].length : 6; if (wn !== this.wn) { this.wn = wn; $('word').style.setProperty('--n', Math.max(4, wn)); } html($('queue'), bl.slice(1).map(b => b[0]).join('　'));
+    const bl = v.belt; html($('word'), bl.length ? spell(bl[0]) : dead ? '' : '沒有字彈，答題裝填'); cls($('word'), 'empty', !bl.length); const wn = bl.length ? bl[0][2].length : 6; if (wn !== this.wn) { this.wn = wn; $('word').style.setProperty('--n', Math.max(4, wn)); } html($('queue'), bl.slice(1).map(b => esc(b[2].toUpperCase())).join('　'));
     cls($('cross'), 'hot', v.hot && bl.length); cls($('cross'), 'empty', !bl.length); $('cross').style.setProperty('--g', 8 + v.spread * 9 + 'px'); $('cross').style.display = dead ? 'none' : '';
     const tm = Math.max(0, v.tm), ck = `${Math.floor(tm / 60)}:${String(Math.floor(tm % 60)).padStart(2, '0')}`; html($('clock'), v.tut ? '' : ck); cls($('clock'), 'hot', tm < 20 && v.ph === 'play');
     if (v.sm > 0 && this.stormN) $('storm').lastElementChild.style.transform = `scaleX(${v.sm / this.stormN})`;

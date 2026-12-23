@@ -96,7 +96,7 @@ export class Game {
       case 'pickOn': this.stage.picks[e.i].on = true; break;
       case 'dash': if (e.n !== me) { const p = this.posOf(e.n); if (p) { au.fx('dash', { v: this.near([p.x, 0, p.z]) * .6 }); fx.burst(p.x, p.y + .6, p.z, 8, this.col(e.n), { speed: 3, size: .16 }); } } break;
       case 'pad': if (e.n !== me) this.stage.hitPad(e.p[0], e.p[1]); break;
-      case 'go': if (H) { H.call(this.host.M && this.host.M.tutorial ? '開始練習' : '打破寂靜'); au.fx('go'); } break;
+      case 'go': if (H) { if (!(this.host.M && this.host.M.tutorial)) H.call('打破寂靜'); au.fx('go'); } break;
       case 'end': this.finish(e.r); break;
     }
   }

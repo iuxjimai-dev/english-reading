@@ -198,7 +198,7 @@ export class Match {
 
   // ── 快照 ──
   snapPlayers() { return this.players.filter(p => !p.left).map(p => [p.n, r2(p.b.x), r2(p.b.y), r2(p.b.z), r2(p.yaw % 6.2831853), r2(p.pitch), Math.ceil(p.hp), Math.round(p.sh), Math.round(p.voice), (p.dead ? 1 : 0) | (p.silent > 0 ? 2 : 0) | (p.protect > 0 ? 4 : 0) | (p.b.on ? 8 : 0) | (p.out ? 16 : 0) | (p.wind > 0 ? 32 : 0) | (p.belt.length ? 64 : 0), tierOf(p.streak), p.score, p.tp, p.st.elims, p.st.ok]); }
-  snapMe(p) { return { s: p.seq, b: BODY_KEYS.map(k => r3(p.b[k])), tp: p.tp, hp: r2(p.hp), sh: r2(p.sh), v: r2(p.voice), st: p.streak, u: Math.round(p.ult), l: r2(p.lock), si: r2(p.silent), d: p.dead > 1e6 ? -1 : r2(p.dead), df: r2(p.deadFor || 0), o: p.out ? 1 : 0, cm: p.come, bl: p.belt.map(w => [w.w, w.i]), sp: p.spd, w: r2(p.wind), h: p.hint, ok: p.st.ok, no: p.st.no, cd: r2(p.cd), pr: r2(p.protect) }; }
+  snapMe(p) { return { s: p.seq, b: BODY_KEYS.map(k => r3(p.b[k])), tp: p.tp, hp: r2(p.hp), sh: r2(p.sh), v: r2(p.voice), st: p.streak, u: Math.round(p.ult), l: r2(p.lock), si: r2(p.silent), d: p.dead > 1e6 ? -1 : r2(p.dead), df: r2(p.deadFor || 0), o: p.out ? 1 : 0, cm: p.come, bl: p.belt.map(w => [w.w, w.i, w.en]), sp: p.spd, w: r2(p.wind), h: p.hint, ok: p.st.ok, no: p.st.no, cd: r2(p.cd), pr: r2(p.protect) }; }
   snap(ps, p) { return { k: this.tick, ph: this.phase, tm: r2(this.phase === 'count' ? this.count : this.limit - this.time), el: r2(this.time), ps, me: p ? this.snapMe(p) : null, nd: this.need(), sm: this.storm ? r2(this.storm.t) : 0 }; }
 }
 export { SNAP_EVERY };

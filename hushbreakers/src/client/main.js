@@ -62,11 +62,11 @@ function watch(code, ticket) {
 }
 function lobby(m) { if (!inRoom) return; hud.show(false); if (input) input.on = false; S.lobby.say = t => speech.say(t); S.lobby(m, inRoom, home); }
 
-const orient = () => { $('rotate').hidden = !(touch && game && game.started && !game.ended && innerHeight > innerWidth); }; addEventListener('resize', orient); setInterval(orient, 1000);
+let upT = 0; const orient = () => { const up = touch && game && game.started && !game.ended && innerHeight > innerWidth; if (!up) upT = 0; else if (!upT) upT = performance.now(); $('rotate').hidden = !up || performance.now() - upT > 7000; }; addEventListener('resize', orient); setInterval(orient, 1000);
 async function boot() {
   try { await Promise.race([Promise.all([document.fonts.load('40px "Alfa Slab One"'), document.fonts.load('700 40px Lexend'), document.fonts.load('40px "HB Display"', '破寂者')]), new Promise(r => setTimeout(r, 2500))]); } catch { }
   try { engine = new Engine($('view'), P.get('q') || prefs.quality || autoQuality()); } catch (e) { $('boot').innerHTML = '<p style="max-width:20em;text-align:center">這台裝置的瀏覽器沒有開啟 3D 功能（WebGL）。請換用最新版的 Chrome、Edge 或 Safari。</p>'; return; }
   const pg = ping(); requestAnimationFrame(loop); const room = P.get('room'), w = P.get('watch'); if (w) { await pg; watch(w.toUpperCase().slice(0, 5), location.hash.slice(1)); } else if (room) { startAttract(); await pg; joinRoom(room.toUpperCase()); } else { home(); pg.then(() => { if (!game && document.querySelector('.home')) home(); }); }
-  $('boot').classList.add('off'); setTimeout(() => $('boot').remove(), 700); window.HB = { get game() { return game; }, get attract() { return attract; }, engine, audio, speech, hud, get input() { return input; }, prefs, log, get net() { return net; } };
+  $('boot').classList.add('off'); setTimeout(() => $('boot').remove(), 700); window.HB = { get game() { return game; }, get tut() { return tut; }, get attract() { return attract; }, engine, audio, speech, hud, get input() { return input; }, prefs, log, get net() { return net; } };
 }
 boot();

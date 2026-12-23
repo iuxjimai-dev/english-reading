@@ -1,0 +1,13 @@
+// 跑全部測試：npm test（會自己建置、啟動本機伺服器；每批最多 3 個同時跑）
+// 只跑部分：node tests/run.mjs rules room
+import { spawn, execFileSync } from 'child_process'; import { mkdtempSync, rmSync } from 'fs'; import { tmpdir } from 'os'; import { join } from 'path';
+const root = new URL('..', import.meta.url).pathname, want = process.argv.slice(2), KEY = 'test-setup-key-123', PORT = process.env.PORT || '8790', ALL = [
+  ['rules', 'easy'], ['rules', 'normal'], ['rules', 'hard'], ['rules', 'detail'], ['bank'], ['world'], ['api'], ['room', 'sync'], ['room', 'cheat'], ['room', 'class'], ['teacher'], ['trial'], ['play-multi'],
+  ['layout', 'phone', '844', '390', '1'], ['layout', 'small', '640', '360', '1', 'team'], ['layout', 'upright', '390', '844', '1'], ['layout', 'tutorial', '844', '390', '1', 'tut'], ['layout', 'tablet', '1180', '820', '1'], ['layout', 'tabletup', '820', '1180', '1', 'team'], ['layout', 'pc', '1280', '720', '0', 'team'], ['layout', 'tv', '1920', '1080', '0'],
+].filter(t => !want.length || want.some(w => t.join(' ').startsWith(w)));
+execFileSync('npx', ['vite', 'build', '--logLevel', 'error'], { cwd: root, stdio: 'inherit' }); const dir = mkdtempSync(join(tmpdir(), 'hb-')), sv = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--persist-to', dir, '--var', 'SETUP_KEY:' + KEY, '--show-interactive-dev-session=false'], { cwd: root, stdio: 'ignore', detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+const BASE = 'http://localhost:' + PORT; for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE + '/api/ping')).ok) break; } catch { } await new Promise(r => setTimeout(r, 500)); }
+const run = t => new Promise(res => { const t0 = Date.now(), p = spawn('node', [join(root, 'tests', t[0] + '.mjs'), ...t.slice(1)], { cwd: root, env: { ...process.env, BASE, SETUP_KEY: KEY } }); let o = ''; p.stdout.on('data', d => o += d); p.stderr.on('data', d => o += d); const k = setTimeout(() => p.kill(), 100000); p.on('close', c => { clearTimeout(k); console.log(`${c === 0 ? '✓' : '✗'} ${t.join(' ')}（${((Date.now() - t0) / 1000).toFixed(0)} 秒）\n${o.trim().split('\n').map(l => '    ' + l).join('\n')}`); res(c === 0); }); });
+// 量效能的 class 和會鎖登入的 api 單獨跑，其他平行
+const solo = t => t[0] === 'api' || t[1] === 'class', q = ALL.filter(t => !solo(t)), r = []; await Promise.all(Array.from({ length: 3 }, async () => { while (q.length) r.push(await run(q.shift())); })); for (const t of ALL.filter(solo)) r.push(await run(t));
+try { process.kill(-sv.pid); } catch { } setTimeout(() => { rmSync(dir, { recursive: true, force: true }); const bad = r.filter(x => !x).length; console.log(bad ? `\n${bad} 組失敗` : `\n全部 ${r.length} 組通過`); process.exit(bad ? 1 : 0); }, 800);

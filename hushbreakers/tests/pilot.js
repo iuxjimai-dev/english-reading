@@ -6,4 +6,4 @@ if(G.dead||!aim){I.fireHeld=false;return}
 let best=null,bd=1e9;for(const a of G.av.values())if(a.vis&&!(G.team>=0&&a.r.team===G.team)){const d=Math.hypot(a.p.x-G.b.x,a.p.z-G.b.z);if(d<bd){bd=d;best=a}}
 if(best){const dx=best.p.x-G.b.x,dz=best.p.z-G.b.z;I.yaw+=wrap(Math.atan2(-dx,-dz)-I.yaw)*.35;I.pitch=Math.atan2(best.p.y+1-G.b.y-1.55,bd);I.fireHeld=true;if(move){I.k.clear();if(bd>10)I.k.add('KeyW');else I.k.add(Math.floor(G.t/.9)%2?'KeyA':'KeyD')}if(G.me.u>=100&&bd<10)I.tap|=8}}};
 window.pilot=o=>{const f=mkPilot(o),iv=setInterval(f,50);return ()=>clearInterval(iv)};
-window.fast=(sec,o,until)=>{const f=o?mkPilot(o):()=>{},E=HB.engine,r=E.render;E.render=()=>{};const g=HB.game,t0=g.t;let k=0;while(g.t-t0<sec&&HB.game===g&&!g.gone&&!g.ended){if(k++%2===0)f();g.frame(1/30);if(until&&until(g))break}E.render=r;return g.t-t0};
+window.fast=(sec,o,until)=>{const f=o?mkPilot(o):()=>{},E=HB.engine,r=E.render;E.render=()=>{};const g=HB.game,t0=g.t;let k=0;while(g.t-t0<sec&&HB.game===g&&!g.gone&&!g.ended){if(k++%2===0)f();if(HB.tut)HB.tut.frame(1/30);if(HB.game!==g)break;g.frame(1/30);if(until&&until(g))break}E.render=r;return g.t-t0};
