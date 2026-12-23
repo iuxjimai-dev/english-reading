@@ -33,7 +33,7 @@ export class Match {
   }
   addBots(n, difficulty) { const names = this.rng.shuffle(BOT_NAMES), used = new Set(this.players.map(p => p.name)); for (let i = 0; i < n; i++) { const nm = names.find(x => !used.has(x)) || 'Echo' + i; used.add(nm); this.add({ id: 'bot' + this.players.length + '-' + nm, name: nm, bot: true, difficulty }); } }
   remove(id) { const p = this.byId.get(id); if (!p) return; p.left = true; p.dead = 1e9; this.emit('roster', { list: this.roster() }); }
-  rejoin(id, o = {}) { const p = this.byId.get(id); if (!p) return null; Object.assign(p, o); p.left = false; p.inq = []; if (p.dead > 1e8) this.respawn(p); this.emit('roster', { list: this.roster() }); if (p.q) this.emit('q', { q: publicView(p.q, p.q.id) }, p.id); return p; }
+  rejoin(id, o = {}) { const p = this.byId.get(id); if (!p) return null; Object.assign(p, o); p.left = false; p.inq = []; if (p.out) p.dead = 1e8; else if (p.dead > 1e8) this.respawn(p); this.emit('roster', { list: this.roster() }); if (p.q) this.emit('q', { q: publicView(p.q, p.q.id) }, p.id); return p; }
   roster() { return this.players.filter(p => !p.left).map(p => ({ n: p.n, id: p.id, name: p.name, team: p.team, form: p.form, hue: p.hue, bot: p.bot })); }
   place(p) {
     let best = null, bs = -1;
