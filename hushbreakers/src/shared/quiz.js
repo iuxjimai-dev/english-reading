@@ -1,6 +1,7 @@
 // 出題引擎：從題庫項目自動產生題目、干擾選項、錯題重現。完全用程式邏輯，不用 AI API。
 import { QUIZ } from './config.js';
 import { picOf } from './pics.js';
+import { sameLook } from './lookalike.js';
 
 // ── 意思相近／同音，不可同時出現在選項裡 ──
 const SYN = ['big large huge great giant', 'small little tiny', 'begin start', 'end finish', 'close shut near nearby', 'happy glad', 'sick ill', 'fast quick rapid', 'talk speak say tell', 'look see watch', 'hear listen', 'smart clever bright wise', 'pretty beautiful', 'cute lovely', 'choose pick', 'house home', 'bike bicycle', 'photo picture', 'movie film', 'phone telephone cellphone', 'tv television', 'mom mother', 'dad father', 'kid child', 'fall autumn', 'garbage trash rubbish', 'afraid scared', 'trip travel journey', 'shop store', 'road street', 'job work', 'buy get', 'maybe perhaps', 'often usually', 'almost nearly', 'famous popular', 'delicious yummy tasty', 'exciting excited', 'interesting interested', 'boring bored', 'surprising surprised', 'tiring tired', 'gift present', 'hard difficult', 'easy simple', 'rich wealthy', 'angry mad', 'stop quit', 'stone rock', 'sea ocean', 'plane airplane', 'taxi cab', 'subway mrt metro', 'soccer football', 'grandmother grandma', 'grandfather grandpa', 'lunchbox lunch', 'classmate friend', 'important necessary', 'help assist', 'real true', 'correct right', 'quiet silent', 'weather climate', 'typhoon storm', 'hurt injure', 'miss lose'];
@@ -73,7 +74,7 @@ export function makeQuestion(it, type, pool, rng) {
     case 'zh2en': q.p = it.zh; q.s = it.pos || ''; return four(it.en, 'en') ? q : null;
     case 'listen': q.say = it.en; return four(it.zh, 'zh', homo) ? q : null;
     case 'listenEn': q.say = it.en; return four(it.en, 'en', homo) ? q : null;
-    case 'pic': q.img = it.img || picOf(it.en); return four(it.en, 'en', (a, b) => !!(b.img || picOf(b.en)) && (b.img || picOf(b.en)) === (a.img || picOf(a.en))) ? q : null;
+    case 'pic': q.img = it.img || picOf(it.en); return four(it.en, 'en', sameLook) ? q : null;
     case 'cloze': { const c = clozeOf(it); q.p = c.q; q.s = it.exZh || it.zh; if (!four(it.en, 'en')) return null; q.o = q.o.map(x => c.first ? x[0].toUpperCase() + x.slice(1) : x); q.full = it.ex; return q; }
     case 'choice': { const w = (it.de || []).slice(0, 3); if (!w.length) return null; q.p = it.q; q.s = '';   // 說明等答完才顯示，免得直接提示答案
       q.o = rng.shuffle([it.en, ...w]); q.a = q.o.indexOf(it.en); q.full = it.q.replace(/_{2,}/, it.en); return q; }

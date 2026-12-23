@@ -169,3 +169,9 @@ export function findPath(A, from, to) {
   }
   return null;
 }
+// 在玩家前方找一個看得見、中間沒有東西擋住的位置（新手訓練的木偶用）。從正前方往兩邊找，找不到就回傳 null。
+export function clearSpot(A, b, yaw, R = [9, 7.5, 10.5, 6, 12, 4.5, 14]) {
+  const see = (x, y, z, s) => raycast(A, b.x + s * Math.cos(yaw), b.y + 1.5, b.z - s * Math.sin(yaw), x, y, z) >= .999; let best = null;
+  for (let k = 0; k < 25; k++) { const a = yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .26; for (const r of R) { const x = b.x - Math.sin(a) * r, z = b.z - Math.cos(a) * r, n = navNode(A, x, z); if (n < 0) continue; const [px, pz, h] = navPos(A, n); if (Math.hypot(px, pz) > A.radius - 1 || Math.abs(h - b.y) > 1.2) continue; const mid = see(px, h + 1, pz, 0); if (!mid || !see(px, h + 1.5, pz, 0)) continue; const p = { x: px, y: h, z: pz, d: Math.hypot(px - b.x, pz - b.z) }; if (p.d < 3.5) continue; if (see(px, h + 1, pz, .5) && see(px, h + 1, pz, -.5)) return p; best ||= p; } }
+  return best;
+}
