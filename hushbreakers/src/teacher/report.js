@@ -4,7 +4,7 @@ import { MODES, WIN, DIFFICULTY } from '../shared/config.js';
 const cell = v => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, csv = rows => '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n');
 const mmss = s => `${Math.floor(s / 60)} 分 ${Math.round(s % 60)} 秒`;
 export function reportsView(root, app) {
-  if (!app.api.remote) { root.innerHTML = '<div class="empty"><h2>單機試用沒有全班報表</h2><p class="sub">報表來自多人房間，部署到伺服器後才有。單人練習的結果在遊戲首頁的「我的紀錄」。</p></div>'; return; }
+  if (!app.api.remote) { root.innerHTML = '<div class="empty"><h2>單機試用沒有全班報表</h2><p class="sub">報表來自多人房間，部署到伺服器後才有。單人練習的結果在遊戲首頁的「我的成果」。</p></div>'; return; }
   root.innerHTML = '<p class="sub">讀取中…</p>'; busy(null, async () => {
     const { reports } = await app.api.get('t/reports'); if (app.view !== 'reports') return; root.innerHTML = reports.length ? `<h2>賽後報表</h2><p class="sub" style="margin-bottom:12px">保留最近 60 場。</p><div class="cards">${reports.map(r => `<button data-a="open" data-v="${r.id}"><b>${esc(r.title)}</b>${when(r.at)}，${r.brief.n} 人<br>答對 ${r.brief.ok} 題，正確率 ${pct(r.brief.ok, r.brief.ok + r.brief.no)}</button>`).join('')}</div>` : '<div class="empty"><h2>還沒有報表</h2><p class="sub">開房間打完一場，結果會自動存在這裡。</p></div>';
     wire(root, { open: b => busy(b, () => detail(root, app, b.dataset.v)) });

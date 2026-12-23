@@ -1,4 +1,5 @@
 // 題庫頁：分類、清單、匯入、編輯、題目預覽
+import { picUrl } from '../shared/picurl.js';
 import { esc, $, $$, toast, busy, wire, dialog, ask, save, say, dayTag } from './ui.js';
 import { parseTable, guessColumns, rowsToItems, cleanItem, scopeKey, toCsv, FIELD_NAMES } from '../shared/bank.js';
 import { canMake, makeQuestion } from '../shared/quiz.js';
@@ -98,7 +99,7 @@ function cards(it, pool, seed, edit) {
   const types = it.kind === 'choice' ? ['choice'] : Object.keys(ALL).filter(t => t !== 'choice'), P = [...pool.filter(x => x.id !== it.id && !x.off), it], near = P.filter(x => x.kind !== 'choice');
   return types.map((t, n) => { const off = (it.block || []).includes(t), q = off ? null : makeQuestion(it, t, near, makeRng(seed * 97 + n)), why = off ? '你停用了這種題型。' : { cloze: '例句裡找不到這個字（或沒有例句），不出填空。', pic: '沒有合適的圖。', order: '例句要 4 到 8 個字才能重組。', miss: '只適合 3 到 12 個字母的單字。', build: '只適合 3 到 12 個字母的單字。' }[t] || '題庫裡的字還不夠出選項。';
     const btn = edit && it.kind !== 'choice' ? `<button type="button" class="b s" data-a="blk" data-v="${t}">${off ? '啟用' : '停用'}</button>` : ''; if (!q) return `<div class="no"><h4>${ALL[t].name}${btn}</h4><p class="sub">${why}</p></div>`;
-    const head = q.img ? `<img src="./pic/${esc(q.img)}.svg" alt="">` : /^listen/.test(t) ? '聽發音' : esc(q.p), wrong = q.o ? q.o.filter((_, i) => i !== q.a) : [];
+    const head = q.img ? `<img src="${picUrl(q.img)}" alt="">` : /^listen/.test(t) ? '聽發音' : esc(q.p), wrong = q.o ? q.o.filter((_, i) => i !== q.a) : [];
     const body = q.o ? q.o.map((o, i) => `<span class="${i === q.a ? 'a' : ''}">${esc(o)}</span>`).join('') : q.words ? q.tiles.map(w => `<span>${esc(w)}</span>`).join('') : `<span style="grid-column:1/-1">${q.slots.map(c => c === null ? '＿' : esc(c)).join(' ')}</span><span style="grid-column:1/-1">${q.tiles.map(esc).join('　')}</span>`;
     return `<div><h4>${ALL[t].name}${btn}</h4><div class="q">${head}</div><div class="o">${body}</div>${edit && q.o && it.kind !== 'choice' && ['en2zh', 'zh2en'].includes(t) ? `<p style="margin-top:8px"><button type="button" class="b s" data-a="keep" data-f="${t === 'en2zh' ? 'zh' : 'en'}" data-v="${esc(JSON.stringify(wrong))}">固定用這組選項</button></p>` : ''}</div>`; }).join('');
 }

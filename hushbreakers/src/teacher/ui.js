@@ -35,7 +35,7 @@ export const ask = (title, text, ok = '確定', danger = false) => new Promise(r
   d.addEventListener('close', () => res(v));
 });
 
-const framed = () => { try { return window.self !== window.top; } catch { return true; } };
+export const framed = () => { try { return window.self !== window.top; } catch { return true; } };
 export async function copy(text) { try { await navigator.clipboard.writeText(text); toast('已複製'); return true; } catch { return false; } }
 // 存成檔案。嵌在別的頁面裡時瀏覽器不給下載，改成顯示文字讓老師複製。
 export function save(name, text, type = 'text/plain') {

@@ -10,7 +10,8 @@ if (on('sync')) {
   check('老師開始', (await T.post(`t/rooms/${code}/act`, { a: 'start' })).s === 200); check('三條連線都收到同一個場地', await until(() => A.start && B.start && C.start) && A.start.seed === B.start.seed && B.start.seed === C.start.seed); check('開始訊息沒有答案', !JSON.stringify(A.start).includes('中文') && !('items' in A.start));
   check('進入對戰', await until(() => [A, B, C].every(p => p.s && p.s.ph === 'play'), 9000));
   // 位置同步：A 走路，B、C 看到的位置和 A 自己的一樣
-  const p0 = A.pos(); A.auto = setInterval(() => A.input(1, .3, .7), 100); await sleep(1500); clearInterval(A.auto); A.auto = null; await sleep(400); const a = A.pos(), b = B.pos(A.n), c = C.pos(A.n), d = (x, y) => Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); check('A 真的移動了', d(p0, a) > 4, { p0, a }); check('B、C 看到 A 的位置一致', d(a, b) < .05 && d(a, c) < .05, { a, b, c });
+  const d = (x, y) => Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); let p0 = A.pos(); for (const yaw of [.7, 2.3, 3.9, 5.5]) { p0 = A.pos(); A.auto = setInterval(() => A.input(1, .3, yaw), 100); await sleep(1200); clearInterval(A.auto); A.auto = null; if (d(p0, A.pos()) > 4) break; }   // 地圖和出生點是隨機的，撞到牆就換方向
+  await sleep(400); const a = A.pos(), b = B.pos(A.n), c = C.pos(A.n); check('A 真的移動了', d(p0, a) > 4, { p0, a }); check('B、C 看到 A 的位置一致', d(a, b) < .05 && d(a, c) < .05, { a, b, c });
   // 作答：判定在伺服器
   check('題目只寄給本人、沒有答案欄位', A.q && B.q && !('a' in A.q) && !('sol' in A.q)); const q = await until(() => A.q && A.solve(items) >= 0 && A.q); let i = A.solve(items); A.send({ t: 'a', q: q.id, c: i }); const ans = await until(() => A.ev.find(e => e.t === 'ans' && e.id === q.id)); check('答對由伺服器判定並裝填字彈', ans && ans.ok === 1 && await until(() => A.s.me.bl.length > 0), ans); check('別人收不到我的作答結果', !B.ev.some(e => e.t === 'ans' && e.id === q.id)); check('B 看得到 A 的答對光波', B.ev.some(e => e.t === 'pulse' && e.n === A.n)); check('排名上 A 答對 1 題', await until(() => B.s.ps.find(p => p[0] === A.n)[14] === 1));
   // 發射：其他人看得到

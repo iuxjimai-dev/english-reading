@@ -1,5 +1,5 @@
 // 測試共用：檢查、連線、登入
-import { DEMO_ITEMS } from '../src/data/demo-bank.js';
+import { DEMO_ITEMS } from '../src/data/demo-bank.js'; import { picOf } from '../src/shared/pics.js';
 export const BASE = process.env.BASE || 'http://localhost:8787', KEY = process.env.SETUP_KEY || 'test-setup-key-123';
 let ok = 0; const bad = []; export const check = (name, cond, info = '') => { if (cond) { ok++; if (process.env.V) console.log('  ✓', name); } else { bad.push(name); console.log('  ✗', name, typeof info === 'string' ? info : JSON.stringify(info)?.slice(0, 400)); } };
 export const done = () => { console.log(`${bad.length ? '失敗' : '通過'} ${ok}/${ok + bad.length}`); process.exit(bad.length ? 1 : 0); };
@@ -19,7 +19,7 @@ export class Player {                       // 一條真正獨立的 WebSocket �
   input(mx, mz, yaw = 0, btn = 0, n = 3, pitch = 0) { this.send({ t: 'i', l: [[this.seq + 1, n, mx, mz, yaw, pitch, btn]] }); this.seq += n; }
   pos(n = this.n) { const p = this.s && this.s.ps.find(p => p[0] === n); return p && [p[1], p[2], p[3]]; }
   // 依題庫查出正解（測試知道題庫；真正的學生端收不到答案）
-  solve(items) { const q = this.q; if (!q || !q.o) return -1; for (let i = 0; i < q.o.length; i++) { const o = q.o[i]; for (const it of items) { if (it.kind === 'choice') { if (it.q === q.p && it.en === o) return i; continue; } if (q.type === 'en2zh' || q.type === 'listen') { if (it.en === q.say && it.zh === o) return i; } else if (q.type === 'zh2en') { if (it.zh === q.p && it.en === o) return i; } else if (q.type === 'listenEn') { if (it.en === q.say && it.en === o) return i; } else if (q.type === 'cloze') { if (it.ex && it.en.toLowerCase() === o.toLowerCase() && it.ex === q.p.replace('____', o)) return i; } } } return -1; }
+  solve(items) { const q = this.q; if (!q || !q.o) return -1; for (let i = 0; i < q.o.length; i++) { const o = q.o[i]; for (const it of items) { if (it.kind === 'choice') { if (it.q === q.p && it.en === o) return i; continue; } if (q.type === 'en2zh' || q.type === 'listen') { if (it.en === q.say && it.zh === o) return i; } else if (q.type === 'zh2en') { if (it.zh === q.p && it.en === o) return i; } else if (q.type === 'listenEn') { if (it.en === q.say && it.en === o) return i; } else if (q.type === 'pic') { if (it.en === o && (it.img || picOf(it.en)) === q.img) return i; } else if (q.type === 'cloze') { if (it.ex && it.en.toLowerCase() === o.toLowerCase() && it.ex === q.p.replace('____', o)) return i; } } } return -1; }
   close() { clearInterval(this.auto); this.closing = true; try { this.ws.close(); } catch { } }
 }
 export { DEMO_ITEMS };

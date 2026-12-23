@@ -1,7 +1,7 @@
 // 教師後台進入點：決定要用伺服器還是單機試用、登入、分頁
 import '../client/ui/fonts.css';
 import './teacher.css';
-import { esc, $, busy, wire } from './ui.js';
+import { esc, $, busy, wire, framed } from './ui.js';
 import { RemoteApi, LocalApi } from './api.js';
 import { bankView } from './bank.js';
 import { roomsView } from './room.js';
@@ -23,7 +23,7 @@ function setup(key) {
 }
 async function enter() {
   const b = await app.api.get('t/bank'); Object.assign(app, { items: b.items, practice: b.practice, settings: b.settings }); const R = app.api.remote;
-  document.body.innerHTML = `<header><h1>破寂者<span>教師後台</span></h1><nav aria-label="功能">${Object.entries(VIEWS).filter(([k]) => R || k !== 'account').map(([k, v]) => `<button data-a="${k}">${v[0]}</button>`).join('')}</nav><a href="./" target="_blank" rel="noopener">打開遊戲</a></header>${R ? '' : '<p class="trial"><b>單機試用。</b>這個網址沒有連上伺服器，所以沒有登入，題庫只存在這個瀏覽器，也不能開多人房間。</p>'}<main id="view"></main>`;
+  document.body.innerHTML = `<header><h1>破寂者<span>教師後台</span></h1><nav aria-label="功能">${Object.entries(VIEWS).filter(([k]) => R || k !== 'account').map(([k, v]) => `<button data-a="${k}">${v[0]}</button>`).join('')}</nav><a href="./index.html"${framed() ? '' : ' target="_blank" rel="noopener"'}>打開遊戲</a></header>${R ? '' : '<p class="trial"><b>單機試用。</b>這個網址沒有連上伺服器，所以沒有登入，題庫只存在這個瀏覽器，也不能開多人房間。</p>'}<main id="view"></main>`;
   app.go = k => { app.view = k; document.querySelectorAll('header nav button').forEach(x => x.toggleAttribute('aria-current', false)); const c = $(`header [data-a=${k}]`); c && c.setAttribute('aria-current', 'page'); const v = $('#view'), n = v.cloneNode(false); v.replaceWith(n); try { sessionStorage.setItem('hb.t.view', k); } catch { } VIEWS[k][1](n, app); };
   wire($('header'), Object.fromEntries(Object.keys(VIEWS).map(k => [k, () => { app.room = ''; app.go(k); }]))); document.body.onclick = document.body.onsubmit = null; let v = 'bank'; try { v = sessionStorage.getItem('hb.t.view') || v; } catch { } app.go(VIEWS[v] && (R || v !== 'account') ? v : 'bank');
 }

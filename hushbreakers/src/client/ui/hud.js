@@ -1,4 +1,5 @@
 // 對戰畫面（抬頭顯示）：題目是一架小鋼琴，答案是琴鍵；聲量是一條會變平的波形。
+import { picUrl } from '../../shared/picurl.js';
 import { TIERS, STORM, WIN, TEAMS, VOICE } from '../../shared/config.js';
 const $ = id => document.getElementById(id);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,7 +20,7 @@ export class Hud {
 
   // ── 題目 ──
   prompt(q) {
-    if (q.img) return `<img src="./pic/${esc(q.img)}.svg" alt="">`; if (!q.p) return `<span class="spk">${SPK}聽聲音，選出來</span>`;
+    if (q.img) return `<img src="${picUrl(q.img)}" alt="">`; if (!q.p) return `<span class="spk">${SPK}聽聲音，選出來</span>`;
     return esc(q.p).replace(/_{2,}/g, '<u></u>');
   }
   setQ(q) {
