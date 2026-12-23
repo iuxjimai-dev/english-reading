@@ -1,5 +1,6 @@
 // 題庫格式與匯入解析（瀏覽器、伺服器共用）。伺服器一定會再跑一次 cleanItem。
 import { COMBAT_TYPES, SAFE_TYPES } from './config.js';
+import { PICS, picOf } from './pics.js';
 export const FIELDS = ['en', 'zh', 'pos', 'ex', 'exZh', 'grade', 'book', 'lesson', 'topic', 'img', 'q'];
 export const FIELD_NAMES = { en: '英文', zh: '中文', pos: '詞性', ex: '例句', exZh: '例句翻譯', grade: '年級', book: '冊別', lesson: '課次', topic: '主題', img: '圖示', q: '句型題幹', de: '英文誘答', dz: '中文誘答' };
 const ALIAS = {
@@ -48,10 +49,13 @@ export function rowsToItems(rows, cols, defaults = {}) {
   });
   return out;
 }
+// 圖示：可以是表情符號、圖示代碼或已有圖示的英文字；沒有對應的圖就當成沒填
+const CODES = new Set(Object.values(PICS));
+export const normImg = v => { v = String(v || '').trim(); if (!v) return ''; if (CODES.has(v.toLowerCase())) return v.toLowerCase(); if (/^[a-z ]+$/i.test(v)) return picOf(v); const c = [...v].map(x => x.codePointAt(0).toString(16)), a = c.join('-'), b = c.filter(x => x !== 'fe0f').join('-'); return CODES.has(a) ? a : CODES.has(b) ? b : ''; };
 const T = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e\ufeff]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 export const normLesson = v => { v = T(v, 20); const m = /^(?:第\s*)?(?:l|lesson|unit|u)?\s*\.?\s*(\d{1,2})\s*(?:課|單元)?$/i.exec(v); return m ? 'L' + Number(m[1]) : v; };
 export function cleanItem(o) {
-  const q = T(o.q, 160), kind = o.kind === 'choice' || q ? 'choice' : 'word', it = { kind, en: T(o.en, 60).replace(/[’‘]/g, "'"), zh: T(o.zh, 60), pos: T(o.pos, 16), ex: T(o.ex, 160).replace(/[’‘]/g, "'"), exZh: T(o.exZh, 120), grade: T(o.grade, 12), book: T(o.book, 16), lesson: normLesson(o.lesson), topic: T(o.topic, 24), img: T(o.img, 16) };
+  const q = T(o.q, 160), kind = o.kind === 'choice' || q ? 'choice' : 'word', it = { kind, en: T(o.en, 60).replace(/[’‘]/g, "'"), zh: T(o.zh, 60), pos: T(o.pos, 16), ex: T(o.ex, 160).replace(/[’‘]/g, "'"), exZh: T(o.exZh, 120), grade: T(o.grade, 12), book: T(o.book, 16), lesson: normLesson(o.lesson), topic: T(o.topic, 24), img: normImg(o.img) };
   if (o.id) it.id = T(o.id, 24).replace(/[^\w-]/g, ''); if (kind === 'choice') it.q = q.replace(/[_＿]{2,}|\(\s*\)|（\s*）/g, '____').replace(/[’‘]/g, "'");
   const list = v => (Array.isArray(v) ? v : []).map(x => T(x, 60)).filter(Boolean).slice(0, 6); it.de = [...new Set(list(o.de))].filter(x => x.toLowerCase() !== it.en.toLowerCase()); it.dz = [...new Set(list(o.dz))].filter(x => x !== it.zh);
   it.block = (Array.isArray(o.block) ? o.block : []).filter(t => Object.hasOwn(COMBAT_TYPES, t) || Object.hasOwn(SAFE_TYPES, t)); if (o.off) it.off = true;

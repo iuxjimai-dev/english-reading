@@ -24,7 +24,7 @@ export class Game {
   }
   get dead() { return !!this.me && this.me.d !== 0; }
   world(m) {
-    this.clear(); this.A = buildArena(m.seed, m.words); this.stage = new Stage(this.E.scene, this.A, this.E.sky, this.E.q); this.fx = new Fx(this.E.scene, this.E.q); this.set = m.settings; this.meId = m.me ?? this.host.meId; this.n = -1; this.b = newBody(0, 0, 14); this.pb = { ...this.b }; this.tp = -1; this.pick = this.A.pickups.map(() => 1);
+    this.clear(); this.A = buildArena(m.seed, m.words); this.stage = new Stage(this.E.scene, this.A, this.E.sky, this.E.q); this.fx = new Fx(this.E.scene, this.E.q); this.set = m.settings; this.meId = m.me ?? this.host.meId; this.n = -9; this.held = false; this.b = newBody(0, 0, 14); this.pb = { ...this.b }; this.tp = -1; this.pick = this.A.pickups.map(() => 1);
     this.stage.onKey = i => this.au.fx('key', { i }); this.vm = this.meId ? new ViewModel(this.E.cam, this.fx.atlas, 0xff6b4a) : null; if (this.vm) this.vm.g.visible = false; this.H && this.H.reset(this.I && this.I.touch); if (this.n0) this.setRoster(this.n0); this.off = null; this.q = null; this.me = null; this.belt = []; this.snaps = []; this.pend = []; this.ph = 'count'; this.lastCount = 9;
   }
   clear() { for (const a of this.av.values()) a.dispose(); this.av.clear(); if (this.vm) this.vm.dispose(); if (this.fx) { this.fx.reset(); this.E.scene.remove(this.fx.m); this.fx.m.geometry.dispose(); this.fx.m.material.dispose(); } if (this.stage) this.stage.dispose(); this.vm = this.fx = this.stage = null; }
@@ -35,7 +35,7 @@ export class Game {
   msg(m) {
     if (this.gone) return;
     if (m.t === 'start') { this.world(m); this.ended = false; this.cb.start && this.cb.start(m); return; } if (m.t === 'welcome') { this.meId = m.id; this.cb.welcome && this.cb.welcome(m); return; }
-    if (m.t === 'bye') { this.cb.bye && this.cb.bye(m.why); return; } if (m.t === 'lost') { this.cb.lost && this.cb.lost(); return; } if (m.t === 'lobby' || m.t === 'note') { this.cb[m.t] && this.cb[m.t](m); return; }
+    if (m.t === 'bye') { this.cb.bye && this.cb.bye(m.why); return; } if (m.t === 'hold') { this.held = m.on; this.cb.hold && this.cb.hold(m.on); return; } if (m.t === 'lost') { this.cb.lost && this.cb.lost(); return; } if (m.t === 'lobby' || m.t === 'note') { this.cb[m.t] && this.cb[m.t](m); return; }
     if (m.t !== 's' || !this.stage) return; for (const e of m.ev || []) this.event(e); if (m.s) this.snap(m.s);
   }
   snap(s) {
@@ -124,7 +124,7 @@ export class Game {
 
   // ── 每一格 ──
   frame(dt) {
-    if (this.gone || !this.stage) return; if (this.paused && this.host.local) { this.render(0); return; } dt = Math.min(dt, .1); this.t += dt; this.acc += dt; let k = 0; while (this.acc >= STEP && k++ < 5) { this.acc -= STEP; this.step(); if (this.gone || !this.stage) return; } if (k > 5) this.acc = 0;
+    if (this.gone || !this.stage) return; if ((this.paused && this.host.local) || this.held) { this.render(0); return; } dt = Math.min(dt, .1); this.t += dt; this.acc += dt; let k = 0; while (this.acc >= STEP && k++ < 5) { this.acc -= STEP; this.step(); if (this.gone || !this.stage) return; } if (k > 5) this.acc = 0;
     for (let i = this.later.length - 1; i >= 0; i--) if (this.later[i][0] <= this.t) { const f = this.later[i][1]; this.later.splice(i, 1); f(); } if (this.H && this.H.sent && this.t - this.sentAt > 1.6) this.H.unsent();
     this.render(dt);
   }

@@ -1,0 +1,9 @@
+// 讀 .xlsx（Excel、Google 試算表下載的檔案）：只取文字，不執行任何公式或巨集
+import { unzipSync, strFromU8 } from 'fflate';
+const xml = s => new DOMParser().parseFromString(s, 'application/xml'), all = (n, t) => [...n.getElementsByTagNameNS('*', t)];
+const col = r => { let n = 0; for (const c of r.replace(/\d/g, '')) n = n * 26 + c.charCodeAt(0) - 64; return n - 1; };
+export function readXlsx(buf) {
+  let total = 0; const z = unzipSync(new Uint8Array(buf), { filter: f => /^xl\/(workbook\.xml|sharedStrings\.xml|_rels\/workbook\.xml\.rels|worksheets\/[^/]+\.xml)$/.test(f.name) && (total += f.originalSize) < 60e6 }), get = n => z[n] ? xml(strFromU8(z[n])) : null, wb = get('xl/workbook.xml'); if (!wb) throw new Error('這不是 .xlsx 檔');
+  const ss = get('xl/sharedStrings.xml'), str = ss ? all(ss, 'si').map(si => all(si, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('')) : [], rel = new Map(all(get('xl/_rels/workbook.xml.rels'), 'Relationship').map(r => [r.getAttribute('Id'), r.getAttribute('Target').replace(/^\/?(xl\/)?/, 'xl/')]));
+  return all(wb, 'sheet').map(s => { const id = s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || s.getAttribute('r:id'), d = get(rel.get(id)), rows = []; if (d) for (const r of all(d, 'row').slice(0, 20000)) { const row = []; for (const c of all(r, 'c')) { const t = c.getAttribute('t'), v = all(c, 'v')[0], i = c.getAttribute('r') ? col(c.getAttribute('r')) : row.length; if (i > 60) continue; row[i] = t === 's' ? str[+v?.textContent] ?? '' : t === 'inlineStr' ? all(c, 't').map(x => x.textContent).join('') : v ? v.textContent : ''; } rows.push(Array.from(row, x => String(x ?? '').trim())); } return { name: s.getAttribute('name'), rows: rows.filter(r => r.some(Boolean)) }; }).filter(s => s.rows.length);
+}

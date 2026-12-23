@@ -1,6 +1,7 @@
 // 選單畫面：標題、單人設定、加入房間、等候室、結算、成果、設定
 import { MODES, DIFFICULTY, WIN, COMBAT_TYPES, FORMS, TEAMS, cleanSettings, NAME_A, NAME_B, TIERS } from '../../shared/config.js';
 import { esc, css } from './hud.js';
+export const escape = esc;
 const root = () => document.getElementById('ui');
 export const nick = () => { const r = a => a[Math.floor(Math.random() * a.length)]; return r(NAME_A) + ' ' + r(NAME_B); };
 export function toast(t) { document.querySelectorAll('.toast').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 3200); }

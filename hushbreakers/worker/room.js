@@ -37,7 +37,7 @@ export class Room extends DurableObject {
     s.addEventListener('message', e => {
       const now = Date.now(); tok = Math.min(80, tok + (now - last) * .04); last = now; if (--tok < 0) { s.close(4003, '訊息太多，已中斷連線。'); return; }        // 平均每秒 40 則以內
       if (typeof e.data !== 'string' || e.data.length > 6000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (!m || typeof m !== 'object') return;
-      if (!me) { if (m.t === 'hello') { clearTimeout(t0); me = m.spec ? this.spectate(s, m) : this.hello(s, m); } return; } if (me === 'w') { if (m.t === 'p') this.send(s, { t: 'p' }); return; } if (me.ws !== s) return;
+      if (!me) { if (m.t === 'hello') { clearTimeout(t0); me = m.spec ? this.spectate(s, m) : this.hello(s, m); } return; } if (me === 'w') { if (m.t === 'p') this.send(s, { t: 'p' }); if (m.t === 'w' && this.A[m.a]) { this.watchers.set(s, m.a); this.show(s); } return; } if (me.ws !== s) return;
       if (m.t === 'p') this.send(s, { t: 'p' }); else if (m.t === 'i') this.input(me, m.l); else if (m.t === 'a') { const M = this.A[me.arena]; if (M && !this.hold && Number.isInteger(m.q)) M.answer(me.id, m.q, Array.isArray(m.c) ? m.c.slice(0, 20) : m.c); } else if (m.t === 'leave') { this.drop(me, s); this.P.delete(me.id); this.lobby(); }
     });
     const gone = () => { clearTimeout(t0); this.watchers.delete(s); if (me && me !== 'w' && me.ws === s) this.drop(me, s); }; s.addEventListener('close', gone); s.addEventListener('error', gone); return new Response(null, { status: 101, webSocket: c });
@@ -58,7 +58,9 @@ export class Room extends DurableObject {
     p.ws = s; p.form = FORMS.some(f => f.id === m.form) ? m.form : p.form; p.touch = !!m.touch; p.speak = !!m.speak; this.send(s, { t: 'welcome', id: p.id, token: p.token, name: p.name });
     if (this.phase === 'play' && !this.enter(p)) this.lobby(); else if (this.phase !== 'play') this.lobby(); if (this.hold) this.send(s, { t: 'hold', on: true }); return p;
   }
-  spectate(s, m) { const x = this.tickets.get(m.token); this.tickets.delete(m.token); if (!x || x < Date.now()) { s.close(4003, '觀戰連結過期了，請從教師後台重新打開。'); return null; } this.watchers.set(s, 0); this.lobby(); if (this.phase === 'play') this.send(s, this.startMsg(this.A[0])), this.send(s, this.rosterMsg(this.A[0])); return 'w'; }
+  spectate(s, m) { const x = this.tickets.get(m.token); this.tickets.delete(m.token); if (!x || x < Date.now()) { s.close(4003, '觀戰連結過期了，請從教師後台重新打開。'); return null; } const t = rnd(12); this.tickets.set(t, Date.now() + LIFE); this.watchers.set(s, 0); this.send(s, { t: 'welcome', id: null, token: t }); this.lobby(); if (this.phase === 'play') this.show(s); return 'w'; }
+  show(w) { const M = this.A[this.watchers.get(w)] || this.A[0]; if (!M) return; this.send(w, { ...this.startMsg(M), arenas: this.A.length, arena: this.A.indexOf(M) }); this.send(w, this.rosterMsg(M)); if (M.storm) this.send(w, this.stormMsg(M)); }
+  stormMsg(M) { const s = M.storm; return { t: 's', ev: [{ t: 'storm', p: s.q.p, s: s.q.s, o: s.q.o, oz: s.q.oz, time: s.t }], s: null }; }
   drop(p, s) { p.ws = null; const M = this.A[p.arena]; if (M && M.phase !== 'end') M.remove(p.id); if (this.phase !== 'play') { this.P.delete(p.id); this.lobby(); } try { s.close(1000); } catch { } }
   lobby() {
     if (!this.m) return; const S = this.m.settings, W = WIN[S.win], info = `${this.m.title}，${MODES[S.mode].name}，${S.minutes} 分鐘，${W.name}${W.def ? ' ' + S.target : ''}`, words = this.m.items.filter(i => i.kind !== 'choice').slice(0, 24).map(i => ({ en: i.en, zh: i.zh })), l = this.live();
@@ -72,10 +74,10 @@ export class Room extends DurableObject {
   begin() {
     const S = this.m.settings, ps = this.live(); for (let i = ps.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [ps[i], ps[j]] = [ps[j], ps[i]]; } const n = Math.ceil(ps.length / S.arenaMax); this.A = []; this.hold = false; this.phase = 'play'; this.m.round++; this.save();
     for (let i = 0; i < n; i++) this.A.push(new Match({ settings: S, items: this.m.items, seed: crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, countdown: 5 })); for (const p of this.P.values()) p.arena = -1; ps.forEach((p, i) => this.seat(p, i % n)); for (const M of this.A) { const k = Math.max(0, S.fill - M.players.length) + (S.mode === 'team' && (Math.max(S.fill, M.players.length)) % 2 ? 1 : 0); if (k) M.addBots(k, S.difficulty); else if (M.players.length < 2) M.addBots(1, S.difficulty); M.flush(); }
-    ps.forEach(p => this.welcome(p)); for (const w of this.watchers.keys()) { this.send(w, this.startMsg(this.A[0])); this.send(w, this.rosterMsg(this.A[0])); } this.last = Date.now(); this.acc = 0; this.stop(); this.timer = setInterval(() => this.loop(), 33);
+    ps.forEach(p => this.welcome(p)); for (const w of this.watchers.keys()) { this.watchers.set(w, 0); this.show(w); } this.last = Date.now(); this.acc = 0; this.stop(); this.timer = setInterval(() => this.loop(), 33);
   }
   seat(p, i) { const M = this.A[i]; p.arena = i; M.add({ id: p.id, name: p.name, form: p.form, touch: p.touch, speak: p.speak, past: p.past }); }
-  welcome(p) { const M = this.A[p.arena], q = M.byId.get(p.id); this.send(p.ws, this.startMsg(M)); this.send(p.ws, this.rosterMsg(M)); if (q && q.q) { M.emit('q', { q: this.view(q) }, p.id); } if (M.storm) { const s = M.storm; this.send(p.ws, { t: 's', ev: [{ t: 'storm', p: s.q.p, s: s.q.s, o: s.q.o, oz: s.q.oz, time: s.t }], s: null }); } }
+  welcome(p) { const M = this.A[p.arena], q = M.byId.get(p.id); this.send(p.ws, this.startMsg(M)); this.send(p.ws, this.rosterMsg(M)); if (q && q.q) { M.emit('q', { q: this.view(q) }, p.id); } if (M.storm) this.send(p.ws, this.stormMsg(M)); }
   view(p) { const q = p.q; return { id: q.id, type: q.type, p: q.p, s: q.s, say: q.say, img: q.img, o: q.o, oz: q.oz, slots: q.slots, tiles: q.tiles, words: q.words, n: 0, rm: q.rm }; }
   enter(p) {                                  // 對戰中途加入或斷線重連
     if (p.arena >= 0 && this.A[p.arena] && this.A[p.arena].byId.has(p.id)) { const M = this.A[p.arena]; if (M.phase === 'end') return false; const q = M.byId.get(p.id); q.lastSeq = 0; q.seq = 0; M.rejoin(p.id, { touch: p.touch, speak: p.speak }); this.welcome(p); return true; }
@@ -94,7 +96,7 @@ export class Room extends DurableObject {
     const base = pub.map(e => JSON.stringify(e)).join(','), ai = this.A.indexOf(M), S = snap ? M.snap(null, null) : null, ps = snap ? JSON.stringify(M.snapPlayers()) : '', head = snap ? JSON.stringify({ ...S, ps: undefined, me: undefined }).slice(0, -1) : '';
     const msg = (extra, me) => `{"t":"s","ev":[${base}${base && extra ? ',' : ''}${extra}],"s":${snap ? `${head},"ps":${ps},"me":${me}}` : 'null'}}`;
     for (const p of this.P.values()) if (p.ws && p.arena === ai) { const x = priv.get(p.id), q = M.byId.get(p.id); if (!snap && !base && !x) continue; this.send(p.ws, msg(x ? x.map(e => JSON.stringify(e)).join(',') : '', q && snap ? JSON.stringify(M.snapMe(q)) : 'null')); }
-    if (ai === 0 && this.watchers.size && (snap || base)) { const t = msg(this.endFor ? JSON.stringify({ t: 'end', r: this.endFor }) : '', 'null'); for (const w of this.watchers.keys()) this.send(w, t); } this.endFor = null;
+    if (this.watchers.size && (snap || base || this.endFor)) { let t = ''; for (const [w, i] of this.watchers) if (i === ai) this.send(w, t ||= msg(this.endFor ? JSON.stringify({ t: 'end', r: this.endFor }) : '', 'null')); } this.endFor = null;
   }
   finish() {
     if (this.phase !== 'play') return; this.stop(); this.phase = 'lobby'; const players = [], words = new Map();

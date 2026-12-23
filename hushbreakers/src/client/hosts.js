@@ -20,7 +20,7 @@ export class RemoteHost {
   connect() {
     const i = this.info, ws = this.ws = new WebSocket(wsUrl(`/api/rooms/${encodeURIComponent(i.code)}/ws`));
     ws.onopen = () => { this.tries = 0; this.send({ t: 'hello', name: i.name, form: i.form, touch: !!i.touch, speak: !!i.speak, token: i.token || '', spec: i.spectate ? 1 : 0 }); this.ping = setInterval(() => { this.pt = performance.now(); this.send({ t: 'p' }); }, 4000); };
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'p') { this.rtt = performance.now() - this.pt; this.delay = Math.min(220, 105 + this.rtt * .25); return; } if (m.t === 'welcome') { this.meId = m.id; i.token = m.token; try { sessionStorage.setItem('hb.join.' + i.code, m.token); } catch { } } if (m.t === 'bye') this.closed = true; this.on(m); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'p') { this.rtt = performance.now() - this.pt; this.delay = Math.min(220, 105 + this.rtt * .25); return; } if (m.t === 'welcome') { this.meId = m.id; i.token = m.token; if (!i.spectate) try { sessionStorage.setItem('hb.join.' + i.code, m.token); } catch { } } if (m.t === 'bye') this.closed = true; this.on(m); };
     ws.onclose = e => { clearInterval(this.ping); if (this.closed || this.dead) return; if (e.code === 4004 || e.code === 4003 || this.tries++ > 8) { this.on({ t: 'bye', why: e.reason || '連線中斷，請重新加入。' }); return; } this.on({ t: 'lost' }); setTimeout(() => !this.dead && this.connect(), Math.min(4000, 400 * this.tries)); };
   }
   send(o) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); }
@@ -31,6 +31,7 @@ export class RemoteHost {
   }
   answer(id, c) { this.send({ t: 'a', q: id, c }); }
   tick() { }
+  arena(i) { this.send({ t: 'w', a: i }); }
   leave() { this.dead = true; this.closed = true; this.send({ t: 'leave' }); clearInterval(this.ping); try { this.ws.close(1000); } catch { } }
 }
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
