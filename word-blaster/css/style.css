@@ -57,3 +57,31 @@ body.is-touch #howKey,body:not(.is-touch) #howTouch{display:none}
 @media (max-height:430px){.panel{padding:14px 22px;width:min(600px,100%)}h2{margin:8px 0 6px}.big{margin-top:10px;padding:9px}.how{margin-top:8px;line-height:1.6;font-size:13px}#tReload{bottom:calc(166px + var(--sb))}}
 @media (orientation:portrait) and (max-width:600px){body.is-touch #status{bottom:auto;top:calc(62px + var(--st));left:calc(12px + var(--sl));transform:none;width:200px}#score{left:calc(12px + var(--sl));transform:none}}
 #gunIcon{display:flex}
+#clock{font-variant-numeric:tabular-nums;min-width:2.6em;text-align:center}#clock.low{color:var(--red)}
+#aliveA{color:var(--blue)}#aliveB{color:var(--red)}
+#map{position:absolute;top:calc(10px + var(--st));left:calc(10px + var(--sl));width:132px;height:90px;border-radius:10px;border:3px solid var(--paper);background:#2f8f6b}
+#gunIcon,#gun2Icon{width:34px;height:24px;object-fit:contain}
+#gun2{align-self:center;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;background:#fffdf3a8;border-radius:8px;padding:1px 8px}
+#gun2 img{width:26px;height:18px}kbd{font:inherit;background:var(--ink);color:#fff;border-radius:4px;padding:0 5px}
+body.is-touch #gun2{display:none}
+#feed{position:absolute;left:50%;top:62%;transform:translateX(-50%);color:#fff;font-weight:800;font-size:20px;text-shadow:0 2px 0 #24352e,0 0 8px #24352e;white-space:nowrap;opacity:0}
+#scope{position:absolute;inset:0;background:radial-gradient(circle at center,transparent 0 37vmin,#1b2723 37.4vmin)}
+#scope::before,#scope::after{content:"";position:absolute;background:#24352e}
+#scope::before{left:50%;top:calc(50% - 37vmin);width:2px;height:74vmin;margin-left:-1px}#scope::after{top:50%;left:calc(50% - 37vmin);height:2px;width:74vmin;margin-top:-1px}
+#tSwap,#tScope{width:58px;height:58px;font-size:13px;line-height:1.1}
+#tSwap{right:calc(96px + var(--sr));bottom:calc(168px + var(--sb))}#tSwap img{display:block;width:34px;height:22px;object-fit:contain;margin:0 auto}
+#tScope{right:calc(140px + var(--sr));bottom:calc(106px + var(--sb))}#tScope.using{background:var(--yellow)}
+.tbtn{padding:0}
+.guns{width:100%;display:flex;gap:8px;padding:0;background:none}
+.guns>span{flex:1;display:flex;flex-direction:column;align-items:center;background:#efe8cd;border-radius:12px;padding:7px 4px;font-weight:700;font-size:14px}
+.guns img{width:84px;height:54px;object-fit:contain}.guns .none{justify-content:center;opacity:.6}
+.gunpanel{width:min(760px,100%)}
+#gunGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+#gunGrid button{position:relative;background:#efe8cd;border-radius:12px;padding:8px 5px;border:3px solid transparent;display:flex;flex-direction:column;align-items:center}
+#gunGrid button[aria-pressed=true]{border-color:var(--blue);background:#dcebfa}
+#gunGrid img{width:100%;max-width:112px;height:auto;aspect-ratio:1.4}
+#gunGrid b{font-size:15px}#gunGrid small{font-size:12px;line-height:1.4}
+#gunGrid i{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-style:normal;font-weight:800;font-size:14px;line-height:24px}
+@media (max-width:560px){#gunGrid{grid-template-columns:repeat(2,1fr)}#gunGrid img{max-width:84px}.chips button{font-size:15px;padding:11px 0}}
+@media (max-height:430px){.panel.wide{width:min(720px,100%);display:grid;grid-template-columns:1fr 1.25fr;gap:0 22px;align-items:center}.wide .how{grid-column:1/-1}.gunpanel h1{display:none}#gunGrid{margin-top:6px}#gunGrid img{max-width:70px}#gunGrid button{padding:4px}}
+@media (orientation:portrait) and (max-width:600px){#map{left:auto;right:calc(10px + var(--sr));top:calc(60px + var(--st));width:116px;height:79px}#score{gap:7px;padding:7px 9px;font-size:13px}.pips{gap:3px}.pips i{width:11px;height:11px;border-width:2.5px}#tip{top:calc(150px + var(--st))}}

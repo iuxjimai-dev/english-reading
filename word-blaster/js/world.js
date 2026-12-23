@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
 // 場地：一張巨大的書桌。所有障礙物都是與座標軸對齊的方塊，碰撞簡單又省效能。
 export const HALF_X = 22, HALF_Z = 15;
 
-const ramp = new THREE.DataTexture(new Uint8Array([150, 205, 255]), 3, 1, THREE.RedFormat);
+export const ramp = new THREE.DataTexture(new Uint8Array([150, 205, 255]), 3, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
 ramp.needsUpdate = true;
 const mats = new Map();

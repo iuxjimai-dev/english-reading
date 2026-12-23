@@ -2,7 +2,7 @@
 
 用 Three.js 做的網頁射擊遊戲，搭配英文單字學習。純靜態網頁，不需要建置。
 
-目前進度：階段 1（移動、射擊、1V1、手機操作）。
+目前進度：階段 2（1V1 到 5V5、回合、小地圖、8 把武器）。
 
 ## 在自己電腦上執行
 
@@ -20,7 +20,9 @@
 | js/character.js | 角色模型和動作 |
 | js/bot.js | 電腦對手和難度 |
 | js/input.js | 觸控、鍵盤、滑鼠 |
-| js/weapons.js | 武器數值 |
+| js/weapons.js | 武器數值，要調強弱改這裡 |
+| js/models.js | 武器和子彈造型、選槍圖示 |
+| js/minimap.js | 小地圖 |
 | vendor/ | Three.js（MIT 授權） |
 | data/words/ | 單字表，一課一個檔案，index.json 是課次清單（階段 3 才會用到） |
 

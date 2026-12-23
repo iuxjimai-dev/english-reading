@@ -33,7 +33,7 @@ export class Input {
   clear() {
     this.keys.clear(); this.look.clear(); this.firePtrs.clear();
     this.stickPtr = null; this.sx = this.sy = 0; this.dx = this.dy = 0;
-    this.mouseFire = false; this.jumpQ = false; this.reloadQ = false;
+    this.mouseFire = false; this.jumpQ = false; this.reloadQ = false; this.swapQ = false; this.zoomQ = false; this.slotQ = undefined;
     $('stick').classList.remove('on'); $('stick').removeAttribute('style'); $('stick').firstElementChild.removeAttribute('style');
     document.querySelectorAll('.tbtn').forEach((b) => b.classList.remove('on'));
   }
@@ -80,6 +80,8 @@ export class Input {
     const tap = (el, fn) => { down(el, () => { el.classList.add('on'); fn(); }); up(el, () => el.classList.remove('on')); };
     tap($('tJump'), () => { this.jumpQ = true; });
     tap($('tReload'), () => { this.reloadQ = true; });
+    tap($('tSwap'), () => { this.swapQ = true; });
+    tap($('tScope'), () => { this.zoomQ = true; });
     // 避免 iOS 長按選取、雙指縮放
     $('touch').addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -87,18 +89,20 @@ export class Input {
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.setMode(true); else if (e.pointerType === 'mouse') this.setMode(false); }, true);
   }
   bindDesktop() {
-    const GAME = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyR']);
+    const GAME = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyR', 'KeyQ', 'KeyE', 'Digit1', 'Digit2']);
     addEventListener('keydown', (e) => {
       if (!this.active) return;
       if (e.code === 'Escape' || e.code === 'KeyP') { this.onPause(); return; }
       if (!GAME.has(e.code) || e.ctrlKey || e.metaKey) return;
       e.preventDefault(); this.setMode(false);
-      if (!e.repeat) { if (e.code === 'Space') this.jumpQ = true; if (e.code === 'KeyR') this.reloadQ = true; }
+      if (!e.repeat) { if (e.code === 'Space') this.jumpQ = true; if (e.code === 'KeyR') this.reloadQ = true; if (e.code === 'KeyQ') this.swapQ = true; if (e.code === 'KeyE') this.zoomQ = true; if (e.code === 'Digit1') this.slotQ = 0; if (e.code === 'Digit2') this.slotQ = 1; }
       this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     this.canvas.addEventListener('mousedown', (e) => {
-      if (!this.active || this.touch || e.button !== 0) return;
+      if (!this.active || this.touch) return;
+      if (e.button === 2) this.zoomQ = true;
+      if (e.button !== 0) return;
       if (!document.pointerLockElement) this.lock();
       this.mouseFire = true;
     });
@@ -110,6 +114,7 @@ export class Input {
         this.dx += m(e.movementX) * 0.0024; this.dy += m(e.movementY) * 0.0024;
       }
     });
+    addEventListener('wheel', () => { if (this.active && !this.touch && performance.now() - (this.wheelAt || 0) > 350) { this.wheelAt = performance.now(); this.swapQ = true; } }, { passive: true });
     let was = false;
     document.addEventListener('pointerlockchange', () => {
       const now = !!document.pointerLockElement;
@@ -125,8 +130,8 @@ export class Input {
     let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + this.sx;
     let y = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp') + this.sy;
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-    const o = { x, y, dx: this.dx * this.sens, dy: this.dy * this.sens, fire: this.mouseFire || this.firePtrs.size > 0, jump: this.jumpQ, reload: this.reloadQ };
-    this.dx = this.dy = 0; this.jumpQ = this.reloadQ = false;
+    const o = { x, y, dx: this.dx * this.sens, dy: this.dy * this.sens, fire: this.mouseFire || this.firePtrs.size > 0, jump: this.jumpQ, reload: this.reloadQ, swap: this.swapQ, zoom: this.zoomQ, slot: this.slotQ };
+    this.dx = this.dy = 0; this.jumpQ = this.reloadQ = this.swapQ = this.zoomQ = false; this.slotQ = undefined;
     return o;
   }
 }

@@ -2,22 +2,32 @@ import * as THREE from '../vendor/three.module.min.js';
 import { segBox, HALF_X, HALF_Z } from './world.js';
 import { Character } from './character.js';
 import { Bot, wrap } from './bot.js';
-import { WEAPONS } from './weapons.js';
+import { WEAPONS, WEAPON_LIST } from './weapons.js';
+import { shotLook } from './models.js';
 
 const R = 0.38, H = 1.75, SPEED = 6.2, GRAV = 22, JUMP = 8.3, JUMP2 = 7.8, STEP = 0.45;
-export const WIN_ROUNDS = 3;
+export const WIN_ROUNDS = 3, ROUND_SECONDS = 100;
+const TEAM_SCALE = [1, 1, 0.75, 0.62, 0.53, 0.46];
 const V = () => new THREE.Vector3();
 
 export class Fighter {
   constructor(team, isPlayer) {
     this.team = team; this.isPlayer = isPlayer;
     this.pos = V(); this.vel = V(); this.want = { x: 0, z: 0, jump: false, fire: false, reload: false };
-    this.weapon = WEAPONS.bubble;
+    this.slots = [WEAPONS.bubble]; this.slot = 0;
+  }
+  get weapon() { return this.slots[this.slot]; }
+  get ammo() { return this.mags[this.slot]; }
+  set ammo(n) { this.mags[this.slot] = n; }
+  equip(i) {
+    if (!this.slots[i]) return;
+    this.slot = i; this.reloading = 0; this.cool = Math.max(this.cool, 0.25); this.char.setWeapon(this.weapon);
   }
   spawn(x, z, yaw) {
     this.pos.set(x, 0, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0;
     this.hp = 100; this.alive = true; this.grounded = true; this.air = 0; this.jumps = 2;
-    this.ammo = this.weapon.mag; this.cool = 0; this.reloading = 0;
+    this.mags = this.slots.map((w) => w.mag); this.cool = 0; this.reloading = 0; this.slip = 0; this.slipSafe = 0; this.spotted = 0;
+    this.equip(0);
     Object.assign(this.want, { x: 0, z: 0, jump: false, fire: false, reload: false });
   }
   eye() { return V().set(this.pos.x, this.pos.y + 1.45, this.pos.z); }
@@ -32,13 +42,12 @@ export class Game {
     this.initPools();
   }
   initPools() {
-    const geo = new THREE.SphereGeometry(1, 14, 10);
-    this.shots = Array.from({ length: 80 }, () => {
-      const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.85, shininess: 140 }));
+    this.shots = Array.from({ length: 220 }, () => {
+      const m = new THREE.Mesh();
       m.visible = false; this.scene.add(m);
       return { m, on: false, pos: V(), vel: V(), left: 0, owner: null, w: null };
     });
-    this.N = 180;
+    this.N = 320;
     this.pm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), this.N);
     this.pm.frustumCulled = false; this.pm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.parts = Array.from({ length: this.N }, (_, i) => { this.pm.setColorAt(i, new THREE.Color(1, 1, 1)); return { p: V(), v: V(), life: 0, s: 0, spin: 0 }; });
@@ -54,24 +63,35 @@ export class Game {
     this.pm.instanceColor.needsUpdate = true;
   }
 
-  start(diff) {
+  // opt：size 每隊人數、diff 難度、loadout 玩家帶的武器
+  start(opt) {
     for (const f of this.fighters) this.scene.remove(f.char.root, f.char.blob);
-    this.player = new Fighter(0, true);
-    const foe = new Fighter(1, false);
-    this.fighters = [this.player, foe];
-    for (const f of this.fighters) f.char = new Character(this.scene, f.team, this.shadows, !f.isPlayer);
-    foe.bot = new Bot(foe, diff);
-    this.bots = [foe.bot];
+    this.opt = opt; this.size = opt.size;
+    this.fighters = [];
+    for (let team = 0; team < 2; team++) for (let i = 0; i < opt.size; i++) {
+      const f = new Fighter(team, !team && !i);
+      f.char = new Character(this.scene, team, this.shadows, !f.isPlayer, i);
+      this.fighters.push(f);
+      if (!f.isPlayer) f.bot = new Bot(f, opt.diff);
+    }
+    this.player = this.fighters[0];
+    this.bots = this.fighters.filter((f) => f.bot).map((f) => f.bot);
     this.score = [0, 0]; this.round = 0;
     this.nextRound();
   }
   nextRound() {
     this.round++;
+    this.player.slots = this.opt.loadout.map((id) => WEAPONS[id]);
+    const n = this.size, order = [[], []];
+    for (const l of order) { for (let i = 0; i < n; i++) l.push(i); l.sort(() => Math.random() - .5); }
     for (const f of this.fighters) {
-      const s = f.team ? 1 : -1;
-      f.spawn(s * 18, (Math.random() - .5) * 6, f.team ? Math.PI / 2 : -Math.PI / 2);
+      // 電腦每回合隨機換武器，讓玩家看得到各種武器的特性
+      if (f.bot) f.slots = [WEAPON_LIST[Math.floor(Math.random() * WEAPON_LIST.length)]];
+      const s = f.team ? 1 : -1, z = (order[f.team].pop() - (n - 1) / 2) * 2.3 + (Math.random() - .5) * (n > 1 ? .4 : 6);
+      f.spawn(s * 18, z, f.team ? Math.PI / 2 : -Math.PI / 2);
       f.char.reset(); f.bot?.reset();
     }
+    this.clock = ROUND_SECONDS; this.zoom = false; this.watch = null; this.spotT = 0;
     for (const s of this.shots) { s.on = false; s.m.visible = false; }
     this.yaw = this.player.yaw; this.pitch = -0.08; this.target = null;
     this.state = 'count'; this.timer = 2.4;
@@ -82,15 +102,19 @@ export class Game {
   frame(dt, input) {
     const p = this.player;
     if (p.alive) {
-      this.yaw = wrap(this.yaw - input.dx);
-      this.pitch = Math.max(-1.0, Math.min(0.8, this.pitch - input.dy));
+      const k = this.zoom ? 0.32 : 1;
+      this.yaw = wrap(this.yaw - input.dx * k);
+      this.pitch = Math.max(-1.0, Math.min(0.8, this.pitch - input.dy * k));
+      if (input.swap && p.slots.length > 1) { p.equip(1 - p.slot); this.zoom = false; }
+      if (input.slot !== undefined && input.slot !== p.slot && p.slots[input.slot]) { p.equip(input.slot); this.zoom = false; }
+      if (input.zoom && p.weapon.zoom) this.zoom = !this.zoom;
     }
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const play = this.state === 'play';
     p.want.x = play ? input.x * c + input.y * s : 0;
     p.want.z = play ? -input.x * s + input.y * c : 0;
     p.want.fire = play && input.fire;
-    if (play && input.jump) p.want.jump = true;
+    if (play && input.jump && p.slip <= 0) p.want.jump = true;
     if (play && input.reload) p.want.reload = true;
 
     const n = Math.max(1, Math.ceil(dt * 60 - 0.01));
@@ -111,6 +135,8 @@ export class Game {
       return;
     }
     const play = this.state === 'play';
+    if (play && (this.clock -= dt) <= 0) { this.timeUp(); return; }
+    if ((this.spotT -= dt) <= 0) this.spot();
     this.findTarget();
     // 自動瞄準：射擊時鏡頭會輕輕跟住目標，觸控的輔助比較強
     if (play && this.player.alive && this.target && this.player.want.fire) {
@@ -118,8 +144,8 @@ export class Game {
       this.yaw = wrap(this.yaw + wrap(Math.atan2(-(t.x - e.x), -(t.z - e.z)) - this.yaw) * k);
     }
     if (this.player.alive) { this.player.yaw = this.yaw; this.player.pitch = this.pitch; }
-    if (play) for (const b of this.bots) if (b.f.alive) b.update(dt, this);
-    for (const f of this.fighters) if (f.alive) { this.move(f, dt); this.weapon(f, dt, play); }
+    if (play) for (const b of this.bots) if (b.f.alive && b.f.slip <= 0) b.update(dt, this);
+    for (const f of this.fighters) if (f.alive) { f.slip -= dt; f.slipSafe -= dt; this.move(f, dt); this.weapon(f, dt, play); }
     this.separate();
     this.updateShots(dt);
   }
@@ -129,8 +155,9 @@ export class Game {
   }
   move(f, dt) {
     const w = f.want, v = f.vel, P = f.pos, B = this.world.boxes, e = 1e-4;
-    const a = Math.min(1, dt * (f.grounded ? 14 : 6));
-    v.x += (w.x * SPEED - v.x) * a; v.z += (w.z * SPEED - v.z) * a;
+    const slip = f.slip > 0, a = Math.min(1, dt * (slip ? 2.2 : f.grounded ? 14 : 6)), sp = slip ? 0 : SPEED * f.weapon.move;
+    if (slip) w.jump = false;
+    v.x += (w.x * sp - v.x) * a; v.z += (w.z * sp - v.z) * a;
     f.air = f.grounded ? 0 : f.air + dt;
     if (!f.grounded && f.air > 0.1 && f.jumps === 2) f.jumps = 1;   // 走出邊緣後只剩一次空中跳
     if (w.jump) {
@@ -180,10 +207,20 @@ export class Game {
     return y;
   }
 
+  // 小地圖：隊友看得到的對手才會顯示
+  spot() {
+    this.spotT = 0.2;
+    for (const o of this.fighters) {
+      o.spotted = Math.max(0, o.spotted - 0.2);
+      if (o.team === 1 && o.alive && this.fighters.some((f) => f.team === 0 && f.alive && this.world.clear(f.eye(), o.eye()))) o.spotted = 1.2;
+    }
+  }
+  alive(team) { return this.fighters.filter((f) => f.team === team && f.alive).length; }
+
   lookDir(yaw, pitch) { return V().set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); }
   findTarget() {
     this.target = null; const p = this.player; if (!p.alive) return;
-    const cam = this.camera.position, dir = this.lookDir(this.yaw, this.pitch), e = p.eye(); let best = 0.24;   // 約 14 度
+    const cam = this.camera.position, dir = this.lookDir(this.yaw, this.pitch), e = p.eye(); let best = this.zoom ? 0.05 : 0.24;   // 約 14 度
     for (const o of this.fighters) {
       if (o.team === p.team || !o.alive) continue;
       const c = o.chest(), dist = c.distanceTo(e); if (dist > p.weapon.range) continue;
@@ -196,10 +233,12 @@ export class Game {
   weapon(f, dt, play) {
     const w = f.weapon; f.cool -= dt;
     if (f.reloading > 0) { f.reloading -= dt; if (f.reloading <= 0) f.ammo = w.mag; f.want.reload = false; return; }
-    if ((f.want.reload && f.ammo < w.mag) || f.ammo <= 0) { f.reloading = w.reload; f.want.reload = false; return; }
+    if (!w.melee && ((f.want.reload && f.ammo < w.mag) || f.ammo <= 0)) { f.reloading = w.reload; f.want.reload = false; if (f.isPlayer) this.zoom = false; return; }
     f.want.reload = false;
-    if (!play || !f.want.fire || f.cool > 0) return;
-    f.cool = w.interval; f.ammo--;
+    if (!play || !f.want.fire || f.cool > 0 || f.slip > 0) return;
+    f.cool = w.interval; f.char.shot(); f.bot?.fired();
+    if (w.melee) { this.swing(f, w); return; }
+    f.ammo--;
     const from = f.eye(); from.y -= 0.2;
     const muzzle = from.clone().add(V().set(Math.cos(f.yaw) * 0.38, 0, -Math.sin(f.yaw) * 0.38)).addScaledVector(this.lookDir(f.yaw, f.pitch), 0.8);
     if (!this.world.clear(from, muzzle)) muzzle.copy(from);   // 避免槍口穿牆
@@ -207,20 +246,45 @@ export class Game {
     if (!f.isPlayer) dir = this.lookDir(f.yaw, f.pitch).multiplyScalar(30).add(f.eye()).sub(muzzle);
     else if (this.target) {
       const t = this.target, c = this.world.clear(muzzle, t.chest()) ? t.chest() : t.eye(), time = c.distanceTo(muzzle) / w.speed;
-      dir = c.add(V().set(t.vel.x * time, 0, t.vel.z * time)).sub(muzzle);
+      if (w.splash) c.y -= 0.6;   // 派餅瞄準腳邊
+      dir = c.add(V().set(t.vel.x * time, w.gravity * time * time / 2, t.vel.z * time)).sub(muzzle);
     } else {
       const d = this.lookDir(this.yaw, this.pitch), a = this.camera.position.clone().addScaledVector(d, this.camDist), b = a.clone().addScaledVector(d, 60);
       dir = a.lerp(b, Math.max(0.05, Math.min(1, this.world.hit(a, b)))).sub(muzzle);
+      if (w.gravity) dir.y += w.gravity * (Math.min(18, dir.length()) / w.speed) ** 2 / 2;
     }
-    dir.normalize().add(V().set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(w.spread * 2)).normalize();
-    const s = this.shots.find((q) => !q.on); if (!s) return;
-    s.on = true; s.owner = f; s.w = w; s.left = w.range; s.pos.copy(muzzle); s.vel.copy(dir).multiplyScalar(w.speed);
-    s.m.material.color.set(w.color); s.m.position.copy(muzzle); s.m.scale.setScalar(w.radius); s.m.visible = true;
-    f.char.shot(); f.bot?.fired();
+    dir.normalize();
+    const spread = f.isPlayer && this.zoom ? 0 : w.spread, look = shotLook(w);
+    const chase = w.homing ? (f.isPlayer ? this.target : f.bot.target) : null;
+    for (let i = 0; i < w.pellets; i++) {
+      const s = this.shots.find((q) => !q.on); if (!s) return;
+      const d = dir.clone().add(V().set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(spread * 2)).normalize();
+      s.on = true; s.owner = f; s.w = w; s.left = w.range; s.chase = chase; s.pos.copy(muzzle); s.vel.copy(d).multiplyScalar(w.speed);
+      s.m.geometry = look.geo; s.m.material = look.mat; s.spin = look.spin; s.m.scale.setScalar(look.scale); s.m.position.copy(muzzle); s.m.visible = true;
+    }
+  }
+  swing(f, w) {
+    const d = this.lookDir(f.yaw, 0);
+    if (f.grounded) { f.vel.x += d.x * 7; f.vel.z += d.z * 7; }   // 往前跨一步
+    for (const o of this.fighters) {
+      if (!o.alive || o.team === f.team) continue;
+      const dx = o.pos.x - f.pos.x, dz = o.pos.z - f.pos.z, l = Math.hypot(dx, dz) || 0.01;
+      if (l > w.melee || Math.abs(o.pos.y - f.pos.y) > 1.8 || (l > 0.9 && (dx * d.x + dz * d.z) / l < 0.4) || !this.world.clear(f.eye(), o.eye())) continue;
+      this.burst(o.chest(), [w.color, 0xffffff, 0xffc933], 12, 5);
+      this.damage(o, w.damage, f, w);
+    }
   }
   updateShots(dt) {
     for (const s of this.shots) {
       if (!s.on) continue;
+      s.vel.y -= s.w.gravity * dt;
+      if (s.chase?.alive) {
+        // 追蹤：每秒能轉的角度有限，躲到障礙物後面就能甩掉
+        const want = s.chase.chest().sub(s.pos).normalize(), cur = s.vel.clone().normalize(), ang = cur.angleTo(want);
+        if (ang > 1.5) s.chase = null;
+        else if (ang > 0.001) s.vel.copy(cur.lerp(want, Math.min(1, s.w.homing * dt / ang)).normalize()).multiplyScalar(s.w.speed);
+      }
+      if (s.spin) { s.m.rotation.y += dt * 11; s.m.rotation.x += dt * 4; }
       const to = s.pos.clone().addScaledVector(s.vel, dt), r = s.w.radius;
       let t = this.world.hit(s.pos, to, 0.05), who = null;
       if (to.y < 0) t = Math.min(t, s.pos.y / (s.pos.y - to.y));
@@ -232,24 +296,50 @@ export class Game {
       s.left -= s.w.speed * dt;
       if (t <= 1) {
         s.pos.lerp(to, t); s.on = false; s.m.visible = false;
-        this.burst(s.pos, [s.w.color, 0xffffff], who ? 9 : 5, who ? 5 : 3);
-        if (who) this.damage(who, s);
+        if (s.w.splash) this.explode(s, who);
+        else {
+          this.burst(s.pos, [s.w.color, 0xffffff], who ? 7 : 3, who ? 5 : 3);
+          if (who) this.damage(who, s.w.damage, s.owner, s.w);
+        }
       } else { s.pos.copy(to); s.m.position.copy(to); if (s.left <= 0) { s.on = false; s.m.visible = false; } }
     }
   }
-  damage(f, s) {
-    if (this.state !== 'play') return;
-    f.hp = Math.max(0, f.hp - s.w.damage);
-    if (s.owner.isPlayer) this.ui.hit();
-    if (f.isPlayer) this.ui.hurt(wrap(Math.atan2(-(s.owner.pos.x - f.pos.x), -(s.owner.pos.z - f.pos.z)) - this.yaw));
+  explode(s, who) {
+    this.burst(s.pos, [s.w.color, 0xffffff, 0xef5a4c], 34, 10);
+    const c = s.pos.clone().addScaledVector(s.vel, -0.012);
+    for (const f of this.fighters) {
+      if (!f.alive || f.team === s.owner.team) continue;
+      const d = f.chest().distanceTo(c);
+      if (f === who) this.damage(f, s.w.damage, s.owner, s.w);
+      else if (d < s.w.splash && this.world.clear(c, f.chest())) this.damage(f, Math.round(s.w.damage * (1 - 0.6 * d / s.w.splash)), s.owner, s.w);
+    }
+  }
+  damage(f, amount, by, w) {
+    if (this.state !== 'play' || !f.alive) return;
+    // 人越多越容易被圍攻，所以人數多時威力降低，每回合才不會一下就結束
+    f.hp = Math.max(0, f.hp - Math.max(1, Math.round(amount * TEAM_SCALE[this.size])));
+    if (by.isPlayer) this.ui.hit();
+    if (f.isPlayer) this.ui.hurt(wrap(Math.atan2(-(by.pos.x - f.pos.x), -(by.pos.z - f.pos.z)) - this.yaw));
+    // 滑倒後有 3 秒不會再滑倒，避免一直站不起來
+    if (w.slip && f.hp > 0 && f.slipSafe <= 0) { f.slip = w.slip; f.slipSafe = w.slip + 3; if (f.isPlayer) this.zoom = false; }
     if (f.hp > 0) return;
     f.alive = false; f.char.eliminate();
     this.burst(f.chest(), [0xffc933, 0xef5a4c, 0x3b8fe0, 0x59b85c, 0xffffff], 40, 9);
+    if (f.isPlayer) { this.zoom = false; this.outAt = this.clock; }
+    this.ui.out(f, by);
     const left = [0, 1].map((t) => this.fighters.some((o) => o.team === t && o.alive));
     if (left[0] && left[1]) return;
-    const win = left[0] ? 0 : 1;
-    this.score[win]++; this.state = 'roundEnd'; this.timer = 3;
-    this.ui.roundEnd(win === 0, this);
+    this.endRound(left[0] ? 0 : 1);
+  }
+  // 時間到：剩下的人多的贏，人數一樣比能量總和，再一樣就平手
+  timeUp() {
+    const v = [0, 1].map((t) => this.fighters.reduce((n, f) => n + (f.team === t && f.alive ? 1000 + f.hp : 0), 0));
+    this.endRound(v[0] === v[1] ? -1 : v[0] > v[1] ? 0 : 1, true);
+  }
+  endRound(win, time = false) {
+    if (win >= 0) this.score[win]++;
+    this.state = 'roundEnd'; this.timer = 3; this.zoom = false;
+    this.ui.roundEnd(win, this, time);
   }
   updateParts(dt) {
     const d = this.dummy;
@@ -262,19 +352,28 @@ export class Game {
     this.pm.instanceMatrix.needsUpdate = true;
   }
   updateCamera(dt) {
-    const p = this.player, dir = this.lookDir(this.yaw, this.pitch), cam = this.camera;
+    const me = this.player, cam = this.camera;
+    // 被淘汰 2.5 秒後改看還在場上的隊友
+    let p = me;
+    if (!me.alive && this.outAt - this.clock > 2.5) {
+      if (!this.watch?.alive) this.watch = this.fighters.find((f) => f.team === 0 && f.alive) || null;
+      if (this.watch) { p = this.watch; this.yaw = wrap(this.yaw + wrap(p.yaw - this.yaw) * Math.min(1, dt * 4)); this.pitch += (-0.15 - this.pitch) * Math.min(1, dt * 4); }
+    }
+    const dir = this.lookDir(this.yaw, this.pitch);
     const head = V().set(p.pos.x, p.pos.y + 1.75, p.pos.z);
     const side = V().set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     // 先往右肩移，再往後退；碰到障礙就縮短
     const shoulder = head.clone().addScaledVector(side, 0.75);
     const t1 = this.world.hit(head, shoulder, 0.15); if (t1 <= 1) shoulder.lerpVectors(head, shoulder, Math.max(0, t1 - 0.05));
-    const want = p.alive ? 4.4 : 7, back = shoulder.clone().addScaledVector(dir, -want);
+    const want = this.zoom ? 0.3 : p.alive ? 4.4 : 7, back = shoulder.clone().addScaledVector(dir, -want);
     let t = this.world.hit(shoulder, back, 0.2);
     if (back.y < 0.25 && shoulder.y > 0.25) t = Math.min(t, (shoulder.y - 0.25) / (shoulder.y - back.y));
     const d = Math.max(0.3, Math.min(1, t) * want);
     this.camDist = d < this.camDist ? d : this.camDist + (d - this.camDist) * Math.min(1, dt * 6);
     cam.position.copy(shoulder).addScaledVector(dir, -this.camDist);
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
-    if (p.alive) p.char.root.visible = this.camDist > 1.3;
+    if (me.alive) me.char.root.visible = this.camDist > 1.3;
+    const fov = this.zoom ? me.weapon.zoom : this.baseFov;
+    if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 16); cam.updateProjectionMatrix(); }
   }
 }

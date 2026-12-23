@@ -35,7 +35,14 @@ export class Bot {
 
     // 移動：看不到就去找，看得到就找個距離適中的位置持續走動
     if (this.goalT <= 0) {
-      if (!this.visible) { this.path = w.path(f.pos, t.pos); this.goalT = 0.7; }
+      const sword = f.weapon.melee;
+      if (!this.visible || sword) {
+        // 看不到對手時分散找，不要全隊擠在同一條路
+        const near = sword || Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) < 9;
+        this.path = w.path(f.pos, near ? t.pos : { x: t.pos.x + rnd(-6, 6), z: t.pos.z + rnd(-6, 6) });
+        this.goalT = sword ? 0.25 : rnd(0.7, 1.4);
+        if (sword && Math.random() < d.jump * 0.3) f.want.jump = true;
+      }
       else {
         let bs = -Infinity, goal = null;
         for (let i = 0; i < 10; i++) {
@@ -43,7 +50,8 @@ export class Bot {
           const c = w.cell(p.x, p.z); if (w.blocked[c]) continue;
           const q = w.center(c), dist = Math.hypot(q.x - t.pos.x, q.z - t.pos.z);
           const los = w.clear({ x: q.x, y: 1.4, z: q.z }, t.chest());
-          const s = -Math.abs(dist - 9) + (los ? 4 : 0) + Math.random() * 3;
+          if (game.fighters.some((o) => o !== f && o.alive && o.team === f.team && Math.hypot(o.pos.x - q.x, o.pos.z - q.z) < 1.8)) continue;
+          const s = -Math.abs(dist - f.weapon.pref) + (los ? 4 : 0) + Math.random() * 3;
           if (s > bs) { bs = s; goal = q; }
         }
         this.path = goal ? w.path(f.pos, goal) : [];
@@ -65,16 +73,16 @@ export class Bot {
     if (this.visible) {
       const e = f.eye(), c = t.chest(), time = c.distanceTo(e) / f.weapon.speed * d.lead;
       const dx = c.x + t.vel.x * time - e.x, dz = c.z + t.vel.z * time - e.z;
-      yaw = Math.atan2(-dx, -dz) + this.ex; pitch = Math.atan2(c.y - e.y, Math.hypot(dx, dz)) + this.ey;
+      yaw = Math.atan2(-dx, -dz) + this.ex; pitch = (f.weapon.gravity ? 0.5 * Math.asin(Math.min(1, f.weapon.gravity * Math.hypot(dx, dz) / f.weapon.speed ** 2)) : 0) + Math.atan2(c.y - e.y, Math.hypot(dx, dz)) + this.ey;
     } else yaw = this.path.length ? Math.atan2(-f.want.x, -f.want.z) : f.yaw;
     const diff = wrap(yaw - f.yaw), m = d.turn * dt;
     f.yaw = wrap(f.yaw + Math.max(-m, Math.min(m, diff)));
     f.pitch += (pitch - f.pitch) * Math.min(1, dt * d.turn);
 
-    if (this.visible && this.seen > d.react && Math.abs(diff) < 0.2 && this.rest <= 0) {
-      if (this.shots <= 0) this.shots = Math.round(rnd(...d.burst));
+    if (this.visible && this.seen > d.react && Math.abs(diff) < 0.2 && this.rest <= 0 && t.pos.distanceTo(f.pos) < (f.weapon.melee || f.weapon.range * 0.95)) {
+      if (this.shots <= 0) this.shots = Math.max(1, Math.round(rnd(...d.burst) * f.weapon.burst));
       f.want.fire = true;
     }
   }
-  fired() { if (--this.shots <= 0) this.rest = rnd(...this.d.rest); }
+  fired() { if (--this.shots <= 0) this.rest = rnd(...this.d.rest) + (this.f.weapon.interval > 0.8 ? this.d.react * 0.6 : 0); }
 }

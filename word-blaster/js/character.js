@@ -1,15 +1,23 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { toon } from './world.js';
+import { box, merged, gunMesh } from './models.js';
 
 // 大頭方塊學生。模型面向 -Z。
+const TEAM = [{ shirt: 0x3b8fe0, pants: 0x2b4470 }, { shirt: 0xef5a4c, pants: 0x4b3b52 }];
+// 同隊的人用髮型、膚色、書包區分。style：0 短髮、1 丸子頭、2 鴨舌帽、3 長髮、4 刺刺頭
 const LOOKS = [
-  { shirt: 0x3b8fe0, pants: 0x2b4470, hair: 0x4a2f22, skin: 0xffd3ad, bag: 0xffc933 },
-  { shirt: 0xef5a4c, pants: 0x4b3b52, hair: 0x23242e, skin: 0xf3bd92, bag: 0x59b85c },
+  { hair: 0x4a2f22, skin: 0xffd3ad, bag: 0xffc933, style: 0 },
+  { hair: 0x23242e, skin: 0xf3bd92, bag: 0x59b85c, style: 1 },
+  { hair: 0x7a4a24, skin: 0xd99a6c, bag: 0xff8a3d, style: 2 },
+  { hair: 0x23242e, skin: 0xffd3ad, bag: 0x8a63c9, style: 3 },
+  { hair: 0x8c5a2b, skin: 0xb97a50, bag: 0x7fe0ff, style: 4 },
 ];
 const TEAM_COLOR = ['#3b8fe0', '#ef5a4c'];
 let shadowTex;
 
+const faces = {};
+function faceMaterial(skin) {
+  return faces[skin] ??= new THREE.MeshToonMaterial({ map: faceTexture(skin) });
+}
 function faceTexture(skin) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
@@ -27,47 +35,31 @@ function faceTexture(skin) {
 }
 
 export class Character {
-  constructor(scene, team, shadows, showBar) {
-    const L = LOOKS[team];
+  constructor(scene, team, shadows, showBar, look = 0) {
+    const T = TEAM[team], L = LOOKS[(look + team) % LOOKS.length];
     this.scene = scene;
     this.root = new THREE.Group();
     this.body = new THREE.Group();   // 用來做翻滾與彈跳動作
     this.body.position.y = 0.9;
     this.root.add(this.body);
-    const part = (parent, w, h, d, x, y, z, mat, r = 0.06) => {
-      const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, r), mat);
-      m.position.set(x, y, z); m.castShadow = shadows; parent.add(m); return m;
-    };
     const limb = (x, y, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); this.body.add(g); return g; };
     this.legs = [limb(-0.15, -0.42), limb(0.15, -0.42)];
-    for (const l of this.legs) {
-      part(l, 0.24, 0.36, 0.26, 0, -0.18, 0, toon(L.pants));
-      part(l, 0.26, 0.14, 0.36, 0, -0.41, -0.04, toon(0xfffdf3));
-    }
-    part(this.body, 0.62, 0.56, 0.38, 0, -0.18, 0, toon(L.shirt), 0.1);
-    part(this.body, 0.46, 0.44, 0.2, 0, -0.16, 0.28, toon(L.bag), 0.08);
+    for (const l of this.legs) l.add(merged([[box(.24, .36, .26, .06), T.pants, 0, -.18, 0], [box(.26, .14, .36, .06), 0xfffdf3, 0, -.41, -.04]], shadows));
+    this.body.add(merged([[box(.62, .56, .38, .1), T.shirt, 0, -.18, 0], [box(.46, .44, .2, .08), L.bag, 0, -.16, .28]], shadows));
     this.head = limb(0, 0.12);
-    const skin = toon(L.skin);
-    part(this.head, 0.8, 0.72, 0.74, 0, 0.36, 0, skin, 0.12);
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.5), new THREE.MeshToonMaterial({ map: faceTexture(L.skin) }));
+    const H = L.hair, hair = [[box(.8, .72, .74, .12), L.skin, 0, .36, 0], [box(.88, .24, .82, .1), H, 0, .7, .01], [box(.88, .5, .2, .08), H, 0, .5, .33]];
+    if (L.style === 0) hair.push([box(.5, .14, .12), H, -.14, .6, -.38]);
+    if (L.style === 1) hair.push([box(.28, .28, .28, .12), H, -.5, .66, .12], [box(.28, .28, .28, .12), H, .5, .66, .12], [box(.7, .12, .1), H, 0, .62, -.38]);
+    if (L.style === 2) hair.push([box(.92, .2, .86, .09), T.shirt, 0, .78, 0], [box(.6, .06, .34), T.shirt, 0, .7, -.52]);
+    if (L.style === 3) hair.push([box(.86, .8, .16, .07), H, 0, .24, .38], [box(.12, .62, .5), H, -.42, .36, .12], [box(.12, .62, .5), H, .42, .36, .12], [box(.76, .13, .1), H, 0, .61, -.38]);
+    if (L.style === 4) for (const [x, z] of [[-.25, -.2], [.05, -.25], [.28, -.1], [-.15, .12], [.18, .18]]) hair.push([box(.2, .26, .2), H, x, .88, z, .3, .4, x]);
+    this.head.add(merged(hair, shadows));
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.5), faceMaterial(L.skin));
     face.position.set(0, 0.32, -0.373); face.rotation.y = Math.PI; this.head.add(face);
-    const hair = toon(L.hair);
-    part(this.head, 0.88, 0.24, 0.82, 0, 0.7, 0.01, hair, 0.1);
-    part(this.head, 0.88, 0.5, 0.2, 0, 0.5, 0.33, hair, 0.08);
-    if (team === 0) part(this.head, 0.5, 0.14, 0.12, -0.14, 0.6, -0.38, hair, 0.05);
-    else { part(this.head, 0.24, 0.24, 0.24, -0.5, 0.62, 0.15, hair, 0.1); part(this.head, 0.24, 0.24, 0.24, 0.5, 0.62, 0.15, hair, 0.1); }
     this.arms = [limb(-0.4, 0.02), limb(0.4, 0.02)];
-    for (const a of this.arms) {
-      part(a, 0.18, 0.26, 0.2, 0, -0.1, 0, toon(L.shirt));
-      part(a, 0.16, 0.26, 0.17, 0, -0.32, 0, skin);
-    }
-    // 泡泡手槍，手臂往前舉時槍口朝前
-    const gun = new THREE.Group(); gun.position.set(0, -0.46, 0); gun.rotation.x = -Math.PI / 2; this.arms[1].add(gun);
-    part(gun, 0.15, 0.17, 0.46, 0, 0.1, -0.16, toon(0xff8a3d), 0.05);
-    part(gun, 0.12, 0.24, 0.13, 0, -0.06, 0.02, toon(0xffc933), 0.04);
-    part(gun, 0.13, 0.2, 0.15, 0, 0.26, -0.1, toon(0x7fe0ff), 0.05);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 16), toon(0xffc933)); ring.position.set(0, 0.1, -0.42); gun.add(ring);
-    this.gun = gun;
+    for (const a of this.arms) a.add(merged([[box(.18, .26, .2), T.shirt, 0, -.1, 0], [box(.16, .26, .17), L.skin, 0, -.32, 0]], shadows));
+    // 手臂往前舉時槍口朝前
+    this.gun = new THREE.Group(); this.gun.position.set(0, -0.46, 0); this.gun.rotation.x = -Math.PI / 2; this.arms[1].add(this.gun);
 
     if (!shadowTex) {
       const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
@@ -93,7 +85,9 @@ export class Character {
     this.phase = 0; this.flip = 0; this.squash = 0; this.kick = 0; this.outT = -1;
     this.bubble.visible = false; this.root.visible = this.blob.visible = true;
     this.body.rotation.set(0, 0, 0); this.body.scale.set(1, 1, 1);
+    if (this.bar) this.bar.last = -1;
   }
+  setWeapon(w) { this.gun.clear(); this.gun.add(gunMesh(w.id)); this.melee = !!w.melee; }
   doubleJump() { this.flip = 1; }
   land() { this.squash = 1; }
   shot() { this.kick = 1; }
@@ -129,8 +123,9 @@ export class Character {
     const swing = f.grounded ? Math.sin(this.phase) * Math.min(1, sp / 5) * 0.85 * (fw < -0.5 ? -1 : 1) : 0.5;
     this.legs[0].rotation.x = swing; this.legs[1].rotation.x = -swing;
     this.arms[0].rotation.x = f.reloading > 0 ? 1.1 : -swing * 0.8;
-    this.kick = Math.max(0, this.kick - dt * 7);
-    this.arms[1].rotation.x = Math.PI / 2 + f.pitch + this.kick * 0.35 - (f.reloading > 0 ? 0.7 : 0);
+    this.kick = Math.max(0, this.kick - dt * (this.melee ? 3.5 : 7));
+    this.arms[1].rotation.x = this.melee ? Math.PI / 2 + 0.7 - Math.sin(this.kick * Math.PI) * 1.9 : Math.PI / 2 + f.pitch + this.kick * 0.35 - (f.reloading > 0 ? 0.7 : 0);
+    this.arms[1].rotation.z = this.melee ? Math.sin(this.kick * Math.PI) * 0.7 : 0;
     this.head.rotation.x = f.pitch * 0.5;
     this.flip = Math.max(0, this.flip - dt * 2.4);
     this.body.rotation.x = -this.flip * Math.PI * 2;
@@ -138,6 +133,11 @@ export class Character {
     const s = Math.sin(this.squash * Math.PI) * 0.14;
     this.body.scale.set(1 + s, 1 - s, 1 + s);
     this.body.position.y = 0.9 - s * 0.9 + (f.grounded ? Math.abs(Math.cos(this.phase)) * 0.05 * Math.min(1, sp / 5) : 0);
+    // 踩到香蕉：往後滑倒，再站起來
+    if (f.slip > 0) {
+      const k = Math.min(1, f.slip * 5, (1 - f.slip) * 8 + 0.2);
+      this.body.rotation.x = k * 1.5; this.body.position.y = 0.9 - k * 0.5; this.legs[0].rotation.x = this.legs[1].rotation.x = 0.6; this.arms[0].rotation.x = this.arms[1].rotation.x = 2.4;
+    }
     this.blob.position.set(f.pos.x, floorY + 0.03, f.pos.z);
     this.blob.scale.setScalar(Math.max(0.4, 1 - (f.pos.y - floorY) * 0.18));
   }
