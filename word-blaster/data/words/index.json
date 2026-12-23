@@ -1,0 +1,38 @@
+[
+  {
+    "file": "b3-l1.json",
+    "book": "第 3 冊",
+    "lesson": "Lesson 1",
+    "count": 38
+  },
+  {
+    "file": "b3-l2.json",
+    "book": "第 3 冊",
+    "lesson": "Lesson 2",
+    "count": 42
+  },
+  {
+    "file": "b3-l3.json",
+    "book": "第 3 冊",
+    "lesson": "Lesson 3",
+    "count": 39
+  },
+  {
+    "file": "b3-l4.json",
+    "book": "第 3 冊",
+    "lesson": "Lesson 4",
+    "count": 38
+  },
+  {
+    "file": "b3-l5.json",
+    "book": "第 3 冊",
+    "lesson": "Lesson 5",
+    "count": 41
+  },
+  {
+    "file": "b3-l6.json",
+    "book": "第 3 冊",
+    "lesson": "Lesson 6",
+    "count": 35
+  }
+]
