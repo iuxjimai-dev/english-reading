@@ -60,6 +60,15 @@
         <button type="button" class="mode-btn" data-mode="duel" aria-pressed="false"><i data-ic="duo"></i> 雙人搶答</button>
       </div>
     </div>
+    <!-- 對戰舞台：進來就看得到對手和「開始對戰」 -->
+    <div class="setup-card vs-card solo-only">
+      <div id="bossPreview" class="boss-preview vs-stage"></div>
+      <p id="bestInfo" class="best-info"></p>
+      <button type="button" id="startBtn" class="start-btn"><i data-ic="sword"></i> 開始對戰</button>
+      <button type="button" id="peekBtn" class="peek-btn" aria-expanded="false" aria-controls="peekBox"></button>
+      <div id="peekBox" class="peek-box" hidden></div>
+      <div id="hiddenEntry" class="hidden-entry" hidden></div>
+    </div>
     <div class="setup-card">
       <h2>1. 選冊別和課次</h2>
       <div id="bookPick" class="books pick-books" role="group" aria-label="冊別"></div>
@@ -73,24 +82,10 @@
         <div id="diffPick" class="diff-pick" role="group" aria-label="難度"></div>
         <p id="diffNote" class="diff-note"></p>
       </div>
-      <div id="voiceRow" class="voice-row">
-        <label for="voiceSelect"><i data-ic="voice"></i> 念單字的聲音</label>
-        <div class="voice-pick">
-          <select id="voiceSelect"><option value="">自動挑選</option></select>
-          <button type="button" id="voiceTest" class="voice-test" aria-label="試聽"><i data-ic="sound"></i> 試聽</button>
-        </div>
-        <small>和朗讀練習頁面用同一個設定</small>
-      </div>
     </div>
     <div class="setup-card solo-only">
       <h2>2. 選你的角色</h2>
       <div id="heroPick" class="hero-pick" role="group" aria-label="角色"></div>
-    </div>
-    <div class="setup-card vs-card solo-only">
-      <div id="bossPreview" class="boss-preview"></div>
-      <p id="bestInfo" class="best-info"></p>
-      <button type="button" id="startBtn" class="start-btn"><i data-ic="sword"></i> 開始對戰</button>
-      <div id="hiddenEntry" class="hidden-entry" hidden></div>
     </div>
     <div id="badgeCard" class="setup-card badge-card solo-only" hidden>
       <h2><i data-ic="badge"></i> 這一冊的徽章 <span id="badgeCount" class="badge-count"></span></h2>
@@ -115,6 +110,18 @@
       <div id="handiPick" class="handi-pick" role="group" aria-label="讓分"></div>
       <p class="duel-tips"><i data-ic="rotate"></i> 手機請橫放；兩人面對面，各按自己那一邊的選項，先答對的人攻擊對方。<br><i data-ic="keyboard"></i> 電腦鍵盤：紅方按 1 2 3 4，藍方按 7 8 9 0。</p>
       <button type="button" id="duelStartBtn" class="start-btn duel-start"><i data-ic="duo"></i> 開始雙人搶答</button>
+    </div>
+    <div class="setup-card sound-card">
+      <h2><i data-ic="sound"></i> 聲音</h2>
+      <label class="check solo-only"><input type="checkbox" id="musicOn"><span>打魔王時播放背景音樂</span></label>
+      <div id="voiceRow" class="voice-row">
+        <label for="voiceSelect"><i data-ic="voice"></i> 念單字的聲音</label>
+        <div class="voice-pick">
+          <select id="voiceSelect"><option value="">自動挑選</option></select>
+          <button type="button" id="voiceTest" class="voice-test" aria-label="試聽"><i data-ic="sound"></i> 試聽</button>
+        </div>
+        <small>和朗讀練習頁面用同一個設定</small>
+      </div>
     </div>
     <div id="classToggleHost" class="class-toggle-row"></div>
   </section>
@@ -145,6 +152,7 @@
   <!-- 對戰 -->
   <section id="battle" class="screen battle" hidden>
     <div id="arena" class="arena">
+      <div id="scene" class="scene" aria-hidden="true"></div>
       <div class="fighter hero-side">
         <div class="hp"><b id="heroName"></b><div class="hpbar"><i id="heroHp"></i></div><span id="heroHpNum" class="hpnum"></span></div>
         <div id="heroSprite" class="sprite hero"></div>
@@ -153,7 +161,10 @@
         <div class="hp"><b id="bossName"></b><div class="hpbar boss"><i id="bossHp"></i></div><span id="bossHpNum" class="hpnum"></span></div>
         <div id="bossSprite" class="sprite boss"></div>
       </div>
+      <div id="bossSay" class="bubble" hidden aria-hidden="true"></div>
+      <canvas id="fx" class="fx" aria-hidden="true"></canvas>
       <div id="combo" class="combo" aria-live="polite"></div>
+      <div id="cutin" class="cutin" hidden aria-hidden="true"></div>
       <div id="banner" class="banner" hidden></div>
     </div>
     <div class="status-row">
@@ -197,6 +208,9 @@
   <script src="voices.js"></script>
   <script src="words.js"></script>
   <script src="exam-core.js"></script>
+  <script src="quest-core.js"></script>
+  <script src="battle-art.js"></script>
+  <script src="battle-fx.js"></script>
   <script src="battle.js"></script>
 </body>
 </html>

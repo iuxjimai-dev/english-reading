@@ -103,6 +103,13 @@ var CONFIG = {
   HIDDEN_BOSS_DAMAGE: 10,          // 答錯或時間到，學生扣幾滴血（一般魔王是 BOSS_DAMAGE）
   HIDDEN_SHOW_ANSWER_SECONDS: 1,   // 答錯時，正確答案顯示幾秒
 
+  // 一場對戰只練幾個字（不是整課隨機抽）：先挑比較不熟的、還沒練過的（必背優先），再配一兩個熟的字；
+  // 連打幾場會換不同的字。同一個字會由簡單到難再出現：看英文 → 看中文／聽發音 → 拼一個字母 → 拼兩個字母
+  BATTLE_DECK_SIZE: 7,
+  HIDDEN_DECK_SIZE: 10,            // 隱藏魔王一場練幾個字
+  BATTLE_SPELL2_BONUS_SECONDS: 2,  // 要拼兩個字母的題目多給幾秒
+  EASY_ANSWER_MORE_SECONDS: 1,     // 「輕鬆」答錯時，正確答案多顯示幾秒
+
   // 血量：學生比魔王多，答錯扣得少，讓每個學生都打得贏
   // 魔王的血量會依單字數調整（單字很少時打得比較快），最多就是 BOSS_HP
   HERO_HP: 160,

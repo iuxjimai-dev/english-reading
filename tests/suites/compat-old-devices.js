@@ -100,11 +100,11 @@ async function sprites(page){ return page.evaluate(()=>{ const f=s=>{const b=doc
       if(errs.length) check(false,mode+' 錯誤 '+errs.join('|'));
       await ctx.close();
     }
-    const n=res.new, o=res.old, p=res.oldNoPercent;
-    check(o.optsIn && !o.scroll && o.hero>=n.hero*0.85 && o.boss>=n.boss*0.85, `${w}×${h} 舊版 CSS：角色 ${o.hero}/${o.boss}px（新版 ${n.hero}/${n.boss}px），選項完整`);
-    check(p.optsIn && !p.scroll && p.hero>=n.hero*0.8 && p.boss>=n.boss*0.8, `${w}×${h} 舊版且算不出百分比高度：角色 ${p.hero}/${p.boss}px`+(p.fixed?'（保險機制改用像素指定）':''));
+    const n=res.new, o=res.old, p=res.oldNoPercent;   // 戰鬥區高度會跟著題目行數變，魔王只要有 150px 以上就算正常
+    check(o.optsIn && !o.scroll && o.hero>=n.hero*0.85 && o.boss>=Math.min(150,n.boss*0.85), `${w}×${h} 舊版 CSS：角色 ${o.hero}/${o.boss}px（新版 ${n.hero}/${n.boss}px），選項完整`);
+    check(p.optsIn && !p.scroll && p.hero>=n.hero*0.8 && p.boss>=Math.min(150,n.boss*0.8), `${w}×${h} 舊版且算不出百分比高度：角色 ${p.hero}/${p.boss}px`+(p.fixed?'（保險機制改用像素指定）':''));
     const t=res.tiny;
-    check(t.optsIn && !t.scroll && t.hero>=n.hero*0.8 && t.boss>=n.boss*0.8 && (n.fit>0 || t.fixed), `${w}×${h} 角色被算成 36px 時，保險機制恢復成 ${t.hero}/${t.boss}px`+(t.fixed?'':'（小頭像模式本來就是固定大小）'));
+    check(t.optsIn && !t.scroll && t.hero>=n.hero*0.8 && t.boss>=Math.min(150,n.boss*0.8) && (n.fit>0 || t.fixed), `${w}×${h} 角色被算成 36px 時，保險機制恢復成 ${t.hero}/${t.boss}px`+(t.fixed?'':'（小頭像模式本來就是固定大小）'));
   }
 
   console.log('\n## 3. 念單字不和音效重疊');

@@ -38,8 +38,9 @@ async function swipe(cdp,page,x,y0,dy){ const T=(type,pts)=>cdp.send('Input.disp
     await page.waitForFunction(()=>![...document.querySelectorAll('.opt')].some(b=>b.disabled));
     const s0=await state(page);
     check(s0.optsIn && s0.quitIn,'開戰：四個選項、離開都在畫面內');
-    check(await page.isVisible('#fsHint'),'按「開始對戰」跳出全螢幕提示');
-    await page.click('#fsHintClose'); check(await page.isHidden('#fsHint'),'✕ 可以關掉提示');
+    if (opt.viewport.width<700) check(await page.isHidden('#fsHint'),'手機直拿不跳全螢幕提示（會擋住戰鬥區）');
+    else { check(await page.isVisible('#fsHint'),'按「開始對戰」跳出全螢幕提示');
+    await page.click('#fsHintClose'); check(await page.isHidden('#fsHint'),'✕ 可以關掉提示'); }
     // 1. 手指滑動（往上、往下、在戰鬥區和選項上）
     await page.evaluate(()=>window.__tm=[]);
     for (const [x,y,dy] of [[200,s0.H-60,-250],[200,s0.H-60,-400],[200,120,200],[300,s0.H/2,-300]]) await swipe(cdp,page,x,y,dy);

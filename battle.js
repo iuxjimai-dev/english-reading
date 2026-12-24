@@ -38,7 +38,7 @@
   var fromHome = params.get('from') === 'home';
   var rawSheet = params.get('sheet');
   var sheetId = rawSheet ? SheetLoader.extractSheetId(rawSheet) : CONFIG.SHEET_ID;
-  var bset = Object.assign({ hero: 'knight', sound: true, easy: false, mustOnly: false, compact: false, lastBook: {} }, loadJSON(BSET_KEY, {}));
+  var bset = Object.assign({ hero: 'knight', sound: true, music: true, easy: false, mustOnly: false, compact: false, lastBook: {} }, loadJSON(BSET_KEY, {}));
   if (!bset.lastBook || typeof bset.lastBook !== 'object') bset.lastBook = {};
 
   // 難度：輕鬆（不計時）、一般（原本的玩法）、挑戰、極限（越打越快）。舊版的「輕鬆模式」勾選搬成「輕鬆」
@@ -160,256 +160,17 @@
     if (msg.length) showNotice(Icons.svg('warn') + ' ' + msg.join('<br>'));
   }
 
-  /* ================= 角色與魔王（原創 SVG） ================= */
-  var SHADOW = '<ellipse cx="60" cy="144" rx="34" ry="6" fill="rgba(0,0,0,.28)"/>';
-  var HEROES = {
-    knight: {
-      name: '粉筆騎士', desc: '揮出粉筆劍氣', proj: 'chalk',
-      svg: '<svg viewBox="0 0 120 150" aria-hidden="true">' + SHADOW +
-        '<rect x="44" y="122" width="12" height="18" rx="5" fill="#6b4420"/><rect x="64" y="122" width="12" height="18" rx="5" fill="#6b4420"/>' +
-        '<rect x="36" y="76" width="48" height="52" rx="16" fill="#f5e27a" stroke="#5a4a12" stroke-width="3"/>' +
-        '<path d="M48 90h24M60 80v40" stroke="#d9a400" stroke-width="5" stroke-linecap="round"/>' +
-        '<circle cx="60" cy="50" r="28" fill="#ffe0bd" stroke="#5a4a12" stroke-width="3"/>' +
-        '<path d="M31 50Q33 18 60 17Q87 18 89 50L82 46Q80 28 60 27Q40 28 38 46Z" fill="#cfd6dd" stroke="#5a4a12" stroke-width="3"/>' +
-        '<path d="M60 17q4-12 14-12" stroke="#d0342c" stroke-width="6" fill="none" stroke-linecap="round"/>' +
-        '<circle cx="51" cy="53" r="4" fill="#222"/><circle cx="70" cy="53" r="4" fill="#222"/>' +
-        '<circle cx="46" cy="62" r="4" fill="#f7a8a8"/><circle cx="76" cy="62" r="4" fill="#f7a8a8"/>' +
-        '<path d="M54 65q6 6 12 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-        '<g transform="rotate(28 92 96)"><rect x="88" y="34" width="10" height="66" rx="5" fill="#fff" stroke="#9aa" stroke-width="2"/>' +
-        '<rect x="80" y="96" width="26" height="7" rx="3" fill="#8a5a2b"/><rect x="89" y="102" width="8" height="14" rx="3" fill="#6b4420"/></g></svg>'
-    },
-    mage: {
-      name: '書本法師', desc: '施放星星魔法', proj: 'star',
-      svg: '<svg viewBox="0 0 120 150" aria-hidden="true">' + SHADOW +
-        '<path d="M34 140L44 80h32l10 60z" fill="#6c4bb6" stroke="#2e1d5c" stroke-width="3"/>' +
-        '<path d="M50 96l10 8 10-8" stroke="#f5e27a" stroke-width="3" fill="none"/>' +
-        '<circle cx="60" cy="58" r="25" fill="#ffe0bd" stroke="#2e1d5c" stroke-width="3"/>' +
-        '<path d="M26 44h68l-6-6H32z" fill="#4a2f8f" stroke="#2e1d5c" stroke-width="3"/>' +
-        '<path d="M36 40L62 2l22 38z" fill="#6c4bb6" stroke="#2e1d5c" stroke-width="3"/>' +
-        '<path d="M58 22l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#f5e27a"/>' +
-        '<circle cx="51" cy="60" r="4" fill="#222"/><circle cx="69" cy="60" r="4" fill="#222"/>' +
-        '<path d="M53 71q7 5 14 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-        '<g transform="rotate(-12 92 98)"><rect x="76" y="86" width="20" height="26" rx="2" fill="#fff" stroke="#2e1d5c" stroke-width="2"/>' +
-        '<rect x="96" y="86" width="20" height="26" rx="2" fill="#fff" stroke="#2e1d5c" stroke-width="2"/>' +
-        '<path d="M80 94h12M80 100h12M100 94h12M100 100h12" stroke="#9aa" stroke-width="2"/></g></svg>'
-    },
-    ninja: {
-      name: '鉛筆忍者', desc: '射出鉛筆飛鏢', proj: 'shuriken',
-      svg: '<svg viewBox="0 0 120 150" aria-hidden="true">' + SHADOW +
-        '<rect x="44" y="120" width="12" height="20" rx="5" fill="#1f2a44"/><rect x="64" y="120" width="12" height="20" rx="5" fill="#1f2a44"/>' +
-        '<rect x="38" y="78" width="44" height="48" rx="14" fill="#2f3f66" stroke="#141b2e" stroke-width="3"/>' +
-        '<path d="M38 96h44" stroke="#d0342c" stroke-width="6"/>' +
-        '<circle cx="60" cy="52" r="27" fill="#2f3f66" stroke="#141b2e" stroke-width="3"/>' +
-        '<rect x="38" y="44" width="44" height="18" rx="9" fill="#ffe0bd"/>' +
-        '<path d="M34 38h52" stroke="#d0342c" stroke-width="7" stroke-linecap="round"/><path d="M34 38l-12 8M34 38l-10-4" stroke="#d0342c" stroke-width="5" stroke-linecap="round"/>' +
-        '<path d="M47 52q4-4 8 0M65 52q4-4 8 0" stroke="#222" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
-        '<g transform="rotate(-35 94 90)"><rect x="88" y="58" width="12" height="50" fill="#f5c400" stroke="#7a5d00" stroke-width="2"/>' +
-        '<rect x="88" y="52" width="12" height="8" rx="2" fill="#f49ac1"/><path d="M88 108l6 12 6-12z" fill="#ffe0bd" stroke="#7a5d00" stroke-width="2"/></g></svg>'
-    },
-    robot: {
-      name: '橡皮擦機器人', desc: '發射擦擦光線', proj: 'beam',
-      svg: '<svg viewBox="0 0 120 150" aria-hidden="true">' + SHADOW +
-        '<rect x="42" y="124" width="14" height="16" rx="3" fill="#5b6b7a"/><rect x="64" y="124" width="14" height="16" rx="3" fill="#5b6b7a"/>' +
-        '<rect x="30" y="72" width="60" height="56" rx="10" fill="#f49ac1" stroke="#7a2a50" stroke-width="3"/>' +
-        '<rect x="30" y="104" width="60" height="24" rx="6" fill="#4a8fd9" stroke="#1f4f80" stroke-width="3"/>' +
-        '<rect x="34" y="24" width="52" height="44" rx="12" fill="#e8edf2" stroke="#4a5866" stroke-width="3"/>' +
-        '<rect x="41" y="32" width="38" height="26" rx="7" fill="#1f2a36"/>' +
-        '<circle cx="52" cy="45" r="5" fill="#7cf0b0"/><circle cx="68" cy="45" r="5" fill="#7cf0b0"/>' +
-        '<path d="M60 24V10" stroke="#4a5866" stroke-width="4"/><circle cx="60" cy="8" r="6" fill="#f5c400" stroke="#7a5d00" stroke-width="2"/>' +
-        '<path d="M90 86h14" stroke="#4a5866" stroke-width="8" stroke-linecap="round"/><circle cx="108" cy="86" r="7" fill="#7cf0b0" stroke="#1f4f80" stroke-width="2"/></svg>'
-    }
-  };
-  // 收集一冊全部的徽章（打倒每一課的隱藏魔王）才會加入的角色
-  HEROES.guardian = {
-    name: '星光守護者', desc: '擲出星光盾牌', proj: 'badge', locked: true,
-    svg: '<svg viewBox="0 0 120 150" aria-hidden="true">' + SHADOW +
-      '<path d="M38 70L18 138h84L82 70z" fill="#3a1f7a" stroke="#1d0f40" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M30 120l6-6 4 8M88 112l4 7 5-5" stroke="#f5e27a" stroke-width="2" fill="none"/>' +
-      '<rect x="44" y="118" width="12" height="22" rx="4" fill="#2c3e66"/><rect x="64" y="118" width="12" height="22" rx="4" fill="#2c3e66"/>' +
-      '<rect x="38" y="74" width="44" height="50" rx="12" fill="#e8ecf5" stroke="#4a5577" stroke-width="3"/>' +
-      '<path d="M38 104h44" stroke="#7b4fd6" stroke-width="5"/>' +
-      '<path d="M60 80l3 6 6.5 1-4.8 4.5 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5-4.8-4.5 6.5-1z" fill="#f5c400" stroke="#7a5d00" stroke-width="1.5"/>' +
-      '<circle cx="60" cy="50" r="24" fill="#ffe0bd" stroke="#4a5577" stroke-width="3"/>' +
-      '<path d="M34 50q0-30 26-30t26 30h-8q-2-14-18-14T42 50z" fill="#f5c400" stroke="#7a5d00" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M60 4l3.5 7.5 8 1-6 5.5 1.5 8-7-4-7 4 1.5-8-6-5.5 8-1z" fill="#fff" stroke="#7a5d00" stroke-width="2" stroke-linejoin="round"/>' +
-      '<circle cx="51" cy="54" r="4" fill="#222"/><circle cx="69" cy="54" r="4" fill="#222"/>' +
-      '<path d="M53 64q7 5 14 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-      '<path d="M8 82l18-6 18 6v16c0 12-9 20-18 24-9-4-18-12-18-24z" fill="#7b4fd6" stroke="#3a1f7a" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M26 86l3 6 6.5 1-4.8 4.5 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5-4.8-4.5 6.5-1z" fill="#f5c400" stroke="#7a5d00" stroke-width="1.5"/></svg>'
-  };
-  var HERO_ORDER = ['knight', 'mage', 'ninja', 'robot'];
-  // 還沒解鎖時只顯示黑色剪影（不透露長相）
-  function silhouette(svg, col) {
-    return svg.replace(/fill="#[0-9a-fA-F]{3,6}"/g, 'fill="' + col + '"').replace(/stroke="#[0-9a-fA-F]{3,6}"/g, 'stroke="' + col + '"');
-  }
-
-  var BOSS_COLORS = [['#7d8fb3', '#3c4a6b'], ['#d9534f', '#7a1c16'], ['#8e6bbf', '#3f2766'], ['#4fa36d', '#1f5233'],
-    ['#e08a2e', '#7a4300'], ['#3fa7b8', '#17525c'], ['#b0705a', '#5a2f22'], ['#c25c9c', '#5e1f48']];
-  var BOSS_TYPES = [
-    { name: '遺忘雲', draw: function (c, d) {
-      return '<path d="M30 112q-22 0-20-22 2-18 22-18 4-26 32-26 22 0 30 18 26-4 32 18 20 6 14 26-4 6-14 6z" fill="' + c + '" stroke="' + d + '" stroke-width="4"/>' +
-        '<path d="M52 82l16 6M108 82l-16 6" stroke="' + d + '" stroke-width="5" stroke-linecap="round"/>' +
-        '<circle cx="62" cy="94" r="7" fill="#fff"/><circle cx="98" cy="94" r="7" fill="#fff"/><circle cx="64" cy="96" r="3.5" fill="#222"/><circle cx="96" cy="96" r="3.5" fill="#222"/>' +
-        '<path d="M68 108q12-8 24 0" stroke="' + d + '" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-        '<path d="M70 114l-8 22 12-6-4 20 16-26-12 4 6-14z" fill="#f5e27a" stroke="#7a5d00" stroke-width="2"/>';
-    } },
-    { name: '錯字章魚', draw: function (c, d) {
-      var legs = '';
-      for (var i = 0; i < 5; i++) {
-        var x = 42 + i * 19;
-        legs += '<path d="M' + x + ' 104q' + (i % 2 ? 10 : -10) + ' 22 ' + (i % 2 ? -4 : 4) + ' 40" stroke="' + c + '" stroke-width="13" fill="none" stroke-linecap="round"/>';
-      }
-      return legs + '<path d="M32 108q-4-74 48-74t48 74z" fill="' + c + '" stroke="' + d + '" stroke-width="4"/>' +
-        '<circle cx="64" cy="80" r="11" fill="#fff"/><circle cx="96" cy="80" r="11" fill="#fff"/><circle cx="66" cy="82" r="5" fill="#222"/><circle cx="94" cy="82" r="5" fill="#222"/>' +
-        '<path d="M72 98q8 6 16 0" stroke="' + d + '" stroke-width="4" fill="none"/>' +
-        '<text x="22" y="40" font-size="22" font-weight="900" fill="' + d + '">?</text><text x="126" y="34" font-size="20" font-weight="900" fill="' + d + '">x</text>';
-    } },
-    { name: '瞌睡石像', draw: function (c, d) {
-      return '<rect x="36" y="92" width="88" height="52" rx="14" fill="' + c + '" stroke="' + d + '" stroke-width="4"/>' +
-        '<rect x="46" y="40" width="68" height="58" rx="16" fill="' + c + '" stroke="' + d + '" stroke-width="4"/>' +
-        '<rect x="18" y="96" width="24" height="36" rx="10" fill="' + c + '" stroke="' + d + '" stroke-width="4"/><rect x="118" y="96" width="24" height="36" rx="10" fill="' + c + '" stroke="' + d + '" stroke-width="4"/>' +
-        '<path d="M58 66q8 6 16 0M86 66q8 6 16 0" stroke="#222" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-        '<ellipse cx="80" cy="84" rx="8" ry="5" fill="' + d + '"/><path d="M60 110l10 8M98 118l8-10" stroke="' + d + '" stroke-width="3"/>' +
-        '<text x="116" y="36" font-size="20" font-weight="900" fill="#fff">Z</text><text x="132" y="20" font-size="14" font-weight="900" fill="#fff">z</text>';
-    } },
-    { name: '拖延蝙蝠', draw: function (c, d) {
-      return '<path d="M60 80Q24 50 6 74q14 2 16 14 12-6 20 4 8-8 18-2z" fill="' + d + '"/><path d="M100 80q36-30 54-6-14 2-16 14-12-6-20 4-8-8-18-2z" fill="' + d + '"/>' +
-        '<circle cx="80" cy="90" r="40" fill="' + c + '" stroke="' + d + '" stroke-width="4"/>' +
-        '<path d="M50 58l-8-20 20 12M110 58l8-20-20 12" fill="' + c + '" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
-        '<circle cx="80" cy="82" r="17" fill="#fff" stroke="' + d + '" stroke-width="3"/><circle cx="80" cy="84" r="8" fill="#222"/><circle cx="83" cy="80" r="3" fill="#fff"/>' +
-        '<path d="M64 108q16 10 32 0" stroke="' + d + '" stroke-width="4" fill="none"/><path d="M70 110l3 8 3-7M84 111l3 7 3-8" fill="#fff" stroke="' + d + '" stroke-width="1.5"/>';
-    } },
-    { name: '亂碼機器', draw: function (c, d) {
-      return '<rect x="30" y="40" width="100" height="84" rx="10" fill="' + c + '" stroke="' + d + '" stroke-width="4"/>' +
-        '<path d="M80 40V20" stroke="' + d + '" stroke-width="5"/><circle cx="80" cy="16" r="8" fill="#d0342c" stroke="' + d + '" stroke-width="3"/>' +
-        '<rect x="42" y="52" width="76" height="40" rx="6" fill="#1f2a36"/>' +
-        '<rect x="52" y="62" width="14" height="10" fill="#ff6b6b"/><rect x="94" y="62" width="14" height="10" fill="#ff6b6b"/>' +
-        '<path d="M50 104l8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6" stroke="#fff" stroke-width="4" fill="none"/>' +
-        '<text x="56" y="88" font-size="11" font-family="monospace" fill="#7cf0b0">#%&amp;@!</text>' +
-        '<rect x="44" y="124" width="18" height="18" rx="3" fill="' + d + '"/><rect x="98" y="124" width="18" height="18" rx="3" fill="' + d + '"/>';
-    } },
-    { name: '粗心怪獸', draw: function (c, d) {
-      return '<path d="M48 54L36 22l26 22M112 54l12-32-26 22" fill="#f3f0e6" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
-        '<path d="M22 130q-4-84 58-84t58 84q-58 16-116 0z" fill="' + c + '" stroke="' + d + '" stroke-width="4"/>' +
-        '<circle cx="50" cy="112" r="6" fill="' + d + '" opacity=".4"/><circle cx="114" cy="104" r="8" fill="' + d + '" opacity=".4"/>' +
-        '<circle cx="62" cy="78" r="9" fill="#fff"/><circle cx="98" cy="78" r="9" fill="#fff"/><circle cx="60" cy="80" r="4" fill="#222"/><circle cx="100" cy="80" r="4" fill="#222"/>' +
-        '<path d="M50 96h60q-6 22-30 22T50 96z" fill="#5a1010" stroke="' + d + '" stroke-width="3"/>' +
-        '<path d="M56 96l5 8 5-8 5 8 5-8 5 8 5-8 5 8 5-8 5 8 5-8" fill="#fff" stroke="' + d + '" stroke-width="1.5"/>';
-    } }
-  ];
-  var CROWN = '<path d="M52 44l8-24 12 16 8-22 8 22 12-16 8 24z" fill="#f5c400" stroke="#7a5d00" stroke-width="3" stroke-linejoin="round"/>';
+  /* ================= 角色與魔王（美術、場景、台詞都在 battle-art.js） ================= */
+  var HEROES = BattleArt.HEROES, HERO_ORDER = BattleArt.HERO_ORDER, PROJ = BattleArt.PROJ, HIDDEN_TYPES = BattleArt.HIDDEN_TYPES;
+  var silhouette = BattleArt.silhouette;   // 還沒解鎖時只顯示剪影（不透露長相）
 
   // 每一課有自己的魔王；選多課或「全部」時是「單字大魔王」
   function bossFor(book, lessons, sel) {
     var big = sel.length !== 1 || sel[0] === ALL;
-    var i = big ? (book ? CONFIG.TABS.indexOf(book.name) + 7 : 7) : Math.max(0, lessons.indexOf(sel[0]));
-    var type = BOSS_TYPES[i % BOSS_TYPES.length], col = BOSS_COLORS[(i * 3 + (big ? 1 : 0)) % BOSS_COLORS.length];
-    var name = big ? '單字大魔王・' + type.name : type.name;
-    var svg = '<svg viewBox="0 0 160 160" aria-hidden="true"><ellipse cx="80" cy="148" rx="52" ry="8" fill="rgba(0,0,0,.28)"/>' +
-      type.draw(col[0], col[1]) + (big ? CROWN : '') + '</svg>';
-    return { name: name, svg: svg, big: big };
+    return BattleArt.boss(big ? (book ? CONFIG.TABS.indexOf(book.name) + 7 : 7) : Math.max(0, lessons.indexOf(sel[0])), big);
   }
-
-  /* ---------- 隱藏魔王（每一課一隻，6 種造型 × 深色配色，都是原創） ---------- */
-  // 顏色：[身體, 深色邊框, 發光]
-  var HIDDEN_COLORS = [['#3b2a6b', '#140a30', '#ff4fd8'], ['#1f3a5c', '#071526', '#4fe3ff'], ['#5c1a2b', '#22040c', '#ffb13b'],
-    ['#1d4a3a', '#05190f', '#7dff9a'], ['#4a3a14', '#1c1404', '#ffe14f'], ['#2b2b3a', '#09090f', '#ff5a5a'], ['#3a1f4f', '#12061c', '#a8ff4f']];
-  function aura(e) {
-    var pts = [];
-    for (var i = 0; i < 24; i++) {
-      var a = Math.PI * 2 * i / 24, r = i % 2 ? 54 : 76;
-      pts.push((80 + r * Math.cos(a)).toFixed(1) + ',' + (80 + r * Math.sin(a)).toFixed(1));
-    }
-    return '<polygon points="' + pts.join(' ') + '" fill="' + e + '" opacity=".22"/><circle cx="80" cy="80" r="50" fill="' + e + '" opacity=".16"/>';
-  }
-  var HIDDEN_TYPES = [
-    { name: '暗影字典龍', draw: function (c, d, e) {
-      return '<path d="M66 74L14 26l8 26-14 8 18 12-14 16 54 6z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
-        '<path d="M94 74l52-48-8 26 14 8-18 12 14 16-54 6z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
-        '<path d="M22 40l40 36M20 62l42 18M138 40L98 76M140 62L98 80" stroke="' + e + '" stroke-width="1.5" opacity=".7"/>' +
-        '<path d="M44 98q36-16 72 0v42q-36-14-72 0z" fill="' + d + '" stroke="' + d + '" stroke-width="4"/>' +
-        '<path d="M48 100q32-12 32 0v36q-16-10-32 0zM112 100q-32-12-32 0v36q16-10 32 0z" fill="#efe6d2" stroke="' + d + '" stroke-width="2"/>' +
-        '<path d="M54 110h20M54 118h20M54 126h16M86 110h20M86 118h20M90 126h16" stroke="#8a7f6a" stroke-width="2"/>' +
-        '<path d="M56 74q24-36 48 0 4 20-24 26-28-6-24-26z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
-        '<path d="M62 60L48 30l22 18zM98 60l14-30-22 18z" fill="#d8d0ff" stroke="' + d + '" stroke-width="2.5" stroke-linejoin="round"/>' +
-        '<path d="M62 70l16 5-15 3zM98 70l-16 5 15 3z" fill="' + e + '"/>' +
-        '<path d="M68 88q12 8 24 0" stroke="' + d + '" stroke-width="3" fill="none"/><path d="M71 89l3 6 3-5M83 90l3 5 3-6" fill="#fff"/>';
-    } },
-    { name: '黑洞墨水魔', draw: function (c, d, e) {
-      return '<path d="M38 92q-26-4-26-30 10 14 26 12M122 92q26-4 26-30-10 14-26 12" fill="' + c + '" stroke="' + d + '" stroke-width="3"/>' +
-        '<path d="M30 140q-6-40 14-66 10-40 36-44 26 4 36 44 20 26 14 66-10-10-20 0-10-12-20 0-10-12-20 0-10-12-20 0-10-10-20 0z" fill="' + c + '" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
-        '<path d="M80 12q8 12 0 17-8-5 0-17zM62 22q7 9 1 14-7-3-1-14zM98 22q-7 9-1 14 7-3 1-14z" fill="' + c + '" stroke="' + e + '" stroke-width="2"/>' +
-        '<circle cx="80" cy="106" r="20" fill="' + d + '"/>' +
-        '<path d="M66 106a14 14 0 1 1 14 14 9 9 0 1 1-9-9 4 4 0 1 1 4 4" stroke="' + e + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-        '<path d="M56 62l16 4-16 6zM104 62l-16 4 16 6z" fill="' + e + '"/><circle cx="80" cy="50" r="5" fill="' + e + '"/>' +
-        '<path d="M64 82q16 8 32 0" stroke="' + d + '" stroke-width="3" fill="none"/>';
-    } },
-    { name: '雷霆鬧鐘騎士', draw: function (c, d, e) {
-      return '<path d="M20 52l14-8-4 14 12-4-14 24 2-14-12 4zM140 52l-14-8 4 14-12-4 14 24-2-14 12 4z" fill="' + e + '" stroke="' + d + '" stroke-width="1.5" stroke-linejoin="round"/>' +
-        '<rect x="56" y="124" width="16" height="18" rx="3" fill="' + d + '"/><rect x="88" y="124" width="16" height="18" rx="3" fill="' + d + '"/>' +
-        '<path d="M48 94h64l-8 34H56z" fill="' + c + '" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
-        '<path d="M80 98v26M60 108h40" stroke="' + e + '" stroke-width="2" opacity=".8"/>' +
-        '<path d="M112 100l28-40" stroke="#c9d1e0" stroke-width="7" stroke-linecap="round"/><path d="M134 56l12-10-4 16z" fill="#c9d1e0" stroke="' + d + '" stroke-width="2"/>' +
-        '<path d="M46 34a16 16 0 0 1 24-12zM114 34a16 16 0 0 0-24-12z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
-        '<circle cx="80" cy="62" r="32" fill="' + d + '" stroke="' + c + '" stroke-width="8"/>' +
-        '<path d="M80 34v6M80 84v6M52 62h6M102 62h6" stroke="' + e + '" stroke-width="3" stroke-linecap="round"/>' +
-        '<path d="M62 52l14 6M98 52l-14 6" stroke="' + e + '" stroke-width="4" stroke-linecap="round"/>' +
-        '<path d="M64 62l12 2-12 4zM96 62l-12 2 12 4z" fill="' + e + '"/>' +
-        '<path d="M68 78l6-4 6 4 6-4 6 4" stroke="' + e + '" stroke-width="2.5" fill="none"/>';
-    } },
-    { name: '碎憶水晶巨像', draw: function (c, d, e) {
-      return '<path d="M18 40l8-14 6 14zM142 40l-8-14-6 14zM12 100l6-10 6 10-6 8zM148 100l-6-10-6 10 6 8z" fill="' + e + '" opacity=".85"/>' +
-        '<rect x="52" y="120" width="20" height="22" fill="' + d + '"/><rect x="88" y="120" width="20" height="22" fill="' + d + '"/>' +
-        '<path d="M44 66L22 76l-6 34 22 6 10-30zM116 66l22 10 6 34-22 6-10-30z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
-        '<path d="M40 70l-6-30 16 22zM120 70l6-30-16 22z" fill="' + e + '" stroke="' + d + '" stroke-width="2"/>' +
-        '<path d="M80 58l32 14v38l-32 22-32-22V72z" fill="' + c + '" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
-        '<path d="M80 58v74M48 72l32 18 32-18" stroke="' + e + '" stroke-width="1.5" opacity=".6" fill="none"/>' +
-        '<path d="M80 80l8 10-8 12-8-12z" fill="' + e + '"/>' +
-        '<path d="M80 16l16 14-4 22H68l-4-22z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
-        '<path d="M68 34l9 3-9 3zM92 34l-9 3 9 3z" fill="' + e + '"/><path d="M72 46h16" stroke="' + e + '" stroke-width="2"/>';
-    } },
-    { name: '夜梟魔導士', draw: function (c, d, e) {
-      return '<path d="M40 82Q10 96 12 132l30-14zM120 82q30 14 28 50l-30-14z" fill="' + d + '" stroke="' + c + '" stroke-width="2"/>' +
-        '<path d="M40 140q4-52 40-72 36 20 40 72z" fill="' + c + '" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
-        '<path d="M66 104l6 8-6 8M94 104l-6 8 6 8M80 100v26" stroke="' + e + '" stroke-width="2" fill="none" opacity=".8"/>' +
-        '<path d="M130 140V40" stroke="#8a6a3a" stroke-width="5" stroke-linecap="round"/><circle cx="130" cy="34" r="10" fill="' + e + '" stroke="' + d + '" stroke-width="2"/>' +
-        '<path d="M130 20v28M116 34h28" stroke="#fff" stroke-width="1.5" opacity=".8"/>' +
-        '<path d="M50 74q-6-36 6-52l12 16q12-6 24 0l12-16q12 16 6 52-14 12-30 12t-30-12z" fill="' + c + '" stroke="' + d + '" stroke-width="3" stroke-linejoin="round"/>' +
-        '<ellipse cx="80" cy="60" rx="24" ry="18" fill="' + d + '"/>' +
-        '<circle cx="69" cy="58" r="9" fill="' + e + '"/><circle cx="91" cy="58" r="9" fill="' + e + '"/>' +
-        '<path d="M69 51v14M91 51v14" stroke="' + d + '" stroke-width="3"/>' +
-        '<path d="M76 66h8l-4 8z" fill="#f5c400" stroke="' + d + '" stroke-width="1.5"/>';
-    } },
-    { name: '鎖鏈幽靈王', draw: function (c, d, e) {
-      return '<path d="M40 140q-6-20 0-60 8-50 40-54 32 4 40 54 6 40 0 60l-10-12-10 12-10-12-10 12-10-12-10 12-10-12z" fill="' + c + '" stroke="' + d + '" stroke-width="4" stroke-linejoin="round"/>' +
-        '<path d="M58 30l-4-18 12 10 6-16 8 14 8-14 6 16 12-10-4 18q-22-8-44 0z" fill="#f5c400" stroke="' + d + '" stroke-width="2.5" stroke-linejoin="round"/>' +
-        '<path d="M58 56q8-6 16 2-8 8-16-2zM102 56q-8-6-16 2 8 8 16-2z" fill="' + e + '"/>' +
-        '<path d="M64 76l6 6 5-6 5 6 5-6 5 6 6-6" stroke="' + e + '" stroke-width="2.5" fill="none"/>' +
-        '<g fill="none" stroke="#a9b1c4" stroke-width="4"><ellipse cx="44" cy="92" rx="7" ry="4" transform="rotate(25 44 92)"/><ellipse cx="56" cy="99" rx="7" ry="4" transform="rotate(25 56 99)"/>' +
-        '<ellipse cx="104" cy="99" rx="7" ry="4" transform="rotate(-25 104 99)"/><ellipse cx="116" cy="92" rx="7" ry="4" transform="rotate(-25 116 92)"/></g>' +
-        '<path d="M72 98v-6a8 8 0 0 1 16 0v6" stroke="#a9b1c4" stroke-width="4" fill="none"/>' +
-        '<rect x="66" y="98" width="28" height="22" rx="4" fill="#c9a43a" stroke="' + d + '" stroke-width="2.5"/>' +
-        '<circle cx="80" cy="106" r="3" fill="' + d + '"/><path d="M80 108v6" stroke="' + d + '" stroke-width="3"/>';
-    } }
-  ];
-  function hiddenBossFor(lessons, lesson) {
-    var i = Math.max(0, lessons.indexOf(lesson));
-    var type = HIDDEN_TYPES[i % HIDDEN_TYPES.length], col = HIDDEN_COLORS[(i + Math.floor(i / HIDDEN_TYPES.length) * 2) % HIDDEN_COLORS.length];
-    var body = '<ellipse cx="80" cy="148" rx="56" ry="8" fill="rgba(0,0,0,.4)"/>' + type.draw(col[0], col[1], col[2]);
-    return {
-      name: type.name, big: false, hidden: true,
-      svg: '<svg viewBox="0 0 160 160" aria-hidden="true">' + aura(col[2]) + body + '</svg>',
-      shadow: '<svg viewBox="0 0 160 160" aria-hidden="true">' + silhouette(body, '#1d1230') + '</svg>'
-    };
-  }
-
-  var PROJ = {
-    chalk: '<svg viewBox="0 0 60 20"><rect x="2" y="5" width="56" height="10" rx="5" fill="#fff" stroke="#cfd6dd" stroke-width="2"/></svg>',
-    star: '<svg viewBox="0 0 40 40"><path d="M20 2l5 12 13 1-10 8 3 13-11-7-11 7 3-13L2 15l13-1z" fill="#f5e27a" stroke="#6c4bb6" stroke-width="2"/></svg>',
-    shuriken: '<svg viewBox="0 0 40 40"><path d="M20 2l5 13 13 5-13 5-5 13-5-13L2 20l13-5z" fill="#f5c400" stroke="#7a5d00" stroke-width="2"/><circle cx="20" cy="20" r="4" fill="#fff"/></svg>',
-    beam: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#f49ac1" stroke="#fff" stroke-width="4"/><circle cx="20" cy="20" r="7" fill="#fff"/></svg>',
-    badge: '<svg viewBox="0 0 40 40"><path d="M20 2l15 6v11c0 9-6 16-15 19C11 35 5 28 5 19V8z" fill="#7b4fd6" stroke="#fff" stroke-width="2.5"/><path d="M20 10l3 6 6.5 1-4.7 4.5 1.1 6.5-5.9-3.1-5.9 3.1 1.1-6.5L10.5 17l6.5-1z" fill="#f5c400"/></svg>'
-  };
+  // 每一課一隻隱藏魔王
+  function hiddenBossFor(lessons, lesson) { return BattleArt.hidden(Math.max(0, lessons.indexOf(lesson))); }
 
   /* ================= 音效（Web Audio，不用外部音檔） ================= */
   // 念單字時音效暫停（paused），念完再恢復；busyUntil 記錄目前的音效什麼時候播完
@@ -430,10 +191,12 @@
     mark: function (sec) { this.busyUntil = Math.max(this.busyUntil, Date.now() + sec * 1000); },
     pause: function () {
       this.paused = true;
+      BattleMusic.duck(true);
       if (this.out && this.ctx) { try { this.out.gain.cancelScheduledValues(this.ctx.currentTime); this.out.gain.setValueAtTime(0, this.ctx.currentTime); } catch (e) { /* 忽略 */ } }
     },
     resume: function () {
       this.paused = false;
+      BattleMusic.duck(false);
       if (this.out && this.ctx) { try { this.out.gain.cancelScheduledValues(this.ctx.currentTime); this.out.gain.setValueAtTime(1, this.ctx.currentTime); } catch (e) { /* 忽略 */ } }
     },
     tone: function (f1, f2, dur, type, vol, delay) {
@@ -477,6 +240,10 @@
         tick: function () { self.tone(1000, 1000, 0.05, 'square', 0.05); },
         win: function () { [523, 659, 784, 1047].forEach(function (f, i) { self.tone(f, f, 0.25, 'triangle', 0.18, i * 0.13); }); },
         lose: function () { [392, 330, 262, 196].forEach(function (f, i) { self.tone(f, f * 0.97, 0.3, 'triangle', 0.15, i * 0.18); }); },
+        fill: function () { self.tone(660, 990, 0.09, 'triangle', 0.12); },                    // 拼字填對一個字母
+        ult: function () { self.tone(220, 1760, 0.55, 'sawtooth', 0.09); self.noise(0.5, 0.12, 3200); },   // 必殺技集氣
+        boom: function () { self.noise(0.45, 0.42, 700); self.tone(160, 42, 0.45, 'square', 0.16); [784, 1047, 1319].forEach(function (f, i) { self.tone(f, f, 0.16, 'triangle', 0.1, 0.08 + i * 0.07); }); },
+        roar: function () { self.tone(140, 62, 0.5, 'sawtooth', 0.13); self.noise(0.4, 0.16, 420); },       // 魔王生氣
         start: function () { [392, 523, 659].forEach(function (f, i) { self.tone(f, f, 0.14, 'square', 0.08, i * 0.09); }); }
       })[name]();
     }
@@ -658,18 +425,19 @@
       : '<button type="button" class="hero-card locked" disabled aria-disabled="true">' +
         '<span class="hero-img">' + silhouette(HEROES.guardian.svg, '#33463b') + '</span><b>' + Icons.svg('lock') + ' ？？？</b><small>收集一冊全部徽章就會加入</small></button>');
     $('#heroPick').className = 'hero-pick five';
-    var boss = currentBoss();
-    $('#bossPreview').innerHTML = '<span class="boss-img">' + boss.svg + '</span><span><small>' + (boss.big ? '這次的對手' : esc(lessonLabel(state.sel[0])) + '的魔王') + '</small><b>' + esc(boss.name) + '</b></span>';
+    renderStage();
     var words = selectedWords();
     var info = $('#wordCount');
     if (!words.length) {
       info.innerHTML = Icons.svg('warn') + (bset.mustOnly ? ' 選的課次裡沒有標「必背」的單字，請取消「只練必背」或換一課。' : ' 選的課次裡沒有單字。');
       info.className = 'word-count warn';
     } else {
-      info.innerHTML = Icons.svg('books') + ' 共 ' + words.length + ' 個單字' + (bset.mustOnly ? '（只練必背）' : '');
+      info.innerHTML = Icons.svg('books') + ' 共 ' + words.length + ' 個單字' + (bset.mustOnly ? '（只練必背）' : '') + (words.length > deckSize(false) ? '，每場挑 ' + deckSize(false) + ' 個來練' : '');
       info.className = 'word-count';
     }
     $('#startBtn').disabled = !words.length;
+    $('#musicOn').checked = bset.music !== false;
+    renderPeek();
     $('#bestInfo').innerHTML = bestHtml(false);
     var duelMode = bset.mode === 'duel';
     $('#setup').classList.toggle('duel', duelMode);
@@ -682,6 +450,38 @@
     if (fromHome) { $('#backLink').setAttribute('aria-label', '回首頁'); var bl = $('#backLink .lbl'); if (bl) bl.innerHTML = '&nbsp;首頁'; }
     $('#vocabLink').href = vocabUrl();
     $('#examLink').href = WordKit.link('exam.html' + (rawSheet ? '?sheet=' + encodeURIComponent(state.sheetId) : ''));
+  }
+
+  // 最上面的對戰舞台：你的角色 VS 這一課的魔王
+  function renderStage() {
+    var boss = currentBoss(), hero = currentHero();
+    $('#bossPreview').innerHTML = '<div class="scene">' + BattleArt.scene(boss.scene) + '</div>' +
+      '<div class="st-top"><small>' + (boss.big ? '這次的對手' : esc(lessonLabel(state.sel[0])) + '的魔王') + '</small><b>' + esc(boss.name) + '</b></div>' +
+      '<span class="st-hero">' + hero.svg + '</span><span class="st-vs" aria-hidden="true">VS</span><span class="boss-img">' + boss.svg + '</span>' +
+      '<span class="st-line" aria-hidden="true">' + esc(boss.lines.start) + '</span>';
+  }
+
+  /* ---------- 這一場要練哪些字（quest-core.js 依熟練度挑） ---------- */
+  function deckSize(hidden) { return hidden ? cfgNum(CONFIG.HIDDEN_DECK_SIZE, 10) : cfgNum(CONFIG.BATTLE_DECK_SIZE, 7); }
+  var recent = {};      // 這次打開網頁後，剛練過而且答對的字：連打幾場時先出其他字
+  function wkey(w) { return norm(w.en) + '|' + w.zh; }
+  function starInfo(w) { return state.usingSample || CLASS_MODE ? { s: 0, t: 0 } : WordKit.Stars.info(state.sheetId, state.book.name, w); }
+  function makeDeck(words, hidden) {
+    return QuestCore.pickDeck(words, deckSize(hidden), { info: starInfo, recent: function (w) { return recent[wkey(w)] || 0; } });
+  }
+  // 「先看這一場的單字」：先抽好這一場的字，開戰時用同一批
+  var peek = null;
+  function selKey() { return state.book.name + '|' + state.sel.join('+') + '|' + !!bset.mustOnly; }
+  function renderPeek() {
+    var box = $('#peekBox'), btn = $('#peekBtn'), words = selectedWords();
+    if (peek && peek.key !== selKey()) peek = null;
+    btn.disabled = !words.length;
+    btn.setAttribute('aria-expanded', String(!!peek));
+    btn.innerHTML = Icons.svg('eye') + (peek ? ' 收起單字' : ' 先看這一場的單字');
+    box.hidden = !peek;
+    box.innerHTML = !peek ? '' : '<ul class="peek-list">' + peek.deck.map(function (w, i) {
+      return '<li><button type="button" class="peek-word" data-i="' + i + '"><span class="ic-wrap">' + Icons.svg('sound') + '</span><b lang="en">' + esc(w.en) + '</b><span class="zh">' + esc(w.zh) + '</span></button></li>';
+    }).join('') + '</ul><p class="peek-note">點一下聽發音。準備好了就按「開始對戰」！</p>';
   }
 
   // 難度按鈕和說明
@@ -719,7 +519,7 @@
     box.innerHTML = '<div class="hidden-head"><span class="hidden-img' + (got ? '' : ' unknown') + '">' + (got ? boss.svg : boss.shadow) + '</span>' +
       '<span class="hidden-text"><small>' + esc(lessonLabel(l)) + '的隱藏魔王</small><b>' + (got ? esc(boss.name) : '？？？已出現') + '</b>' +
       (got ? '<em>' + Icons.svg('badge') + ' 已經拿到徽章</em>' : '<em>打倒它就能拿到這一課的徽章</em>') + '</span></div>' +
-      '<p class="hidden-rule">這一課全部 ' + hiddenWords().length + ' 個單字・一開始就有拼字題・魔王血更多、攻擊更痛</p>' +
+      '<p class="hidden-rule">從這一課全部 ' + hiddenWords().length + ' 個單字出題・一開始就有拼字題・魔王血更多、攻擊更痛</p>' +
       '<p class="best-info hidden-best">' + bestHtml(true) + '</p>' +
       '<button type="button" id="hiddenBtn" class="hidden-btn">' + Icons.svg('mystery') + ' 挑戰隱藏魔王</button>';
   }
@@ -778,7 +578,16 @@
       var b = e.target.closest('.hero-card'); if (!b || b.disabled) return;
       bset.hero = b.getAttribute('data-hero'); saveJSON(BSET_KEY, bset);
       $all('.hero-card').forEach(function (c) { c.setAttribute('aria-pressed', String(c === b)); });
+      renderStage();
       Snd.play('attack', 1);
+    });
+    $('#musicOn').addEventListener('change', function (e) { bset.music = e.target.checked; saveJSON(BSET_KEY, bset); });
+    $('#peekBtn').addEventListener('click', function () {
+      peek = peek ? null : { key: selKey(), deck: makeDeck(selectedWords(), false) };
+      renderPeek();
+    });
+    $('#peekBox').addEventListener('click', function (e) {
+      var b = e.target.closest('.peek-word'); if (b && peek) say(peek.deck[+b.getAttribute('data-i')].en);
     });
     $('#startBtn').addEventListener('click', function () {
       startBattle(selectedWords(), false);
@@ -827,6 +636,7 @@
     if (lv === 0 && (tooTall() || $('#arena').clientHeight < 150)) setFit(lv = 1);
     while (lv < 3 && tooTall()) setFit(++lv);
     if (lv === 0) fixSpriteSize();
+    BattleFX.resize();
   }
 
   // 保險：舊版瀏覽器算不出「百分比高度」時，角色會縮得很小（或變成預設的 300×150）。
@@ -843,7 +653,7 @@
       var svg = box.querySelector('svg'), fighter = box.parentNode, hp = fighter && fighter.querySelector('.hp');
       if (!svg || !hp) return;
       var maxW = parseFloat(getComputedStyle(box).maxWidth) || 9999;
-      var w = Math.min(fighter.clientWidth, maxW), h = fighter.clientHeight - hp.offsetHeight - 4;
+      var w = Math.min(fighter.clientWidth, maxW), h = (fighter.clientHeight - hp.offsetHeight - 4) * (box.id === 'heroSprite' ? 0.86 : 1);   // 角色比魔王小一點
       if (w < 20 || h < 20) return;
       var r = svg.getBoundingClientRect();
       if (r.height >= h * 0.8 || r.width >= w * 0.8) return;   // 正常
@@ -914,7 +724,7 @@
   // 開始對戰時提示「建議先按全螢幕」（支援全螢幕、還沒全螢幕、沒按過「不再提示」）
   var fsHintTimer = 0;
   function showFsHint() {
-    if (!FS_OK || fsElement() || bset.fsHintOff) return;
+    if (!FS_OK || fsElement() || bset.fsHintOff || window.innerWidth < 700) return;   // 手機畫面小，提示會擋住戰鬥區，不顯示
     var box = $('#fsHint'), head = $('.battle-head');
     box.style.top = Math.round(head.getBoundingClientRect().bottom + 6) + 'px';
     box.hidden = false;
@@ -954,7 +764,7 @@
     document.body.classList.toggle('in-battle', pin);
     document.documentElement.classList.toggle('in-battle', pin);
     document.body.classList.toggle('in-duel', id === 'duel');
-    if (!pin) hideFsHint();
+    if (!pin) { hideFsHint(); BattleMusic.stop(); BattleFX.clear(); }
     fitHeight();
     autoFit(true);
     window.scrollTo(0, 0);
@@ -968,31 +778,50 @@
     var hero = currentHero(), boss = hidden ? hiddenBossFor(state.lessons, oneLesson()) : currentBoss();
     var bossMax = Math.max(50, Math.min(CONFIG.BOSS_HP, words.length * 12));
     if (hidden) bossMax = Math.round(bossMax * cfgNum(CONFIG.HIDDEN_BOSS_HP_RATE, 1.5));
+    var hard = bset.difficulty === 'hard' || bset.difficulty === 'extreme';
+    var deck = review ? words.slice() : !hidden && peek && peek.key === selKey() ? peek.deck : makeDeck(words, hidden);
+    peek = null;
     g = {
       hidden: hidden, diff: bset.difficulty, lesson: oneLesson(), recKey: recordKey(hidden, bset.difficulty), speedLv: 0,
-      words: words, review: review, queue: [], last: null, hero: hero, boss: boss,
+      words: words, deck: deck, review: review, hero: hero, boss: boss,
+      run: QuestCore.createRun(deck, {
+        stars: function (w) { return starInfo(w).s || 0; }, canListen: HAS_TTS, spellable: spellable, hard: hard, boss: hidden
+      }),
       heroHp: CONFIG.HERO_HP, heroMax: CONFIG.HERO_HP, bossHp: bossMax, bossMax: bossMax,
-      combo: 0, maxCombo: 0, correct: 0, total: 0, qIndex: 0, wrong: [], wrongMap: {},
-      start: performance.now(), q: null, locked: true, over: false, timer: null
+      combo: 0, maxCombo: 0, correct: 0, total: 0, qIndex: 0, wrong: [], wrongMap: {}, learned: {}, said: {},
+      start: performance.now(), skipMs: 0, q: null, locked: true, over: false, timer: null
     };
     $('#heroSprite').innerHTML = hero.svg;
     $('#bossSprite').innerHTML = boss.svg;
     $all('#heroSprite svg, #bossSprite svg').forEach(function (s) { s.setAttribute('preserveAspectRatio', 'xMidYMax meet'); });
     $('#heroName').textContent = hero.name;
     $('#bossName').textContent = boss.name;
-    $('#heroSprite').className = 'sprite hero';
-    $('#bossSprite').className = 'sprite boss' + (boss.big ? ' big' : '') + (hidden ? ' hidden-boss' : '');
+    $('#heroSprite').className = 'sprite hero enter';
+    $('#bossSprite').className = 'sprite boss enter' + (boss.big ? ' big' : '') + (hidden ? ' hidden-boss' : '');
+    $('#scene').innerHTML = BattleArt.scene(boss.scene);
     $('#arena').classList.toggle('hidden-fight', hidden);
     $('#timerBar').hidden = g.diff === 'easy';
+    $('#timerFill').style.width = '100%';
     $('#combo').textContent = '';
+    $('#bossSay').hidden = true;
+    $('#cutin').hidden = true;
     $('#quitBtn').innerHTML = Icons.svg('flag') + ' 離開';
     $('#quitBtn').classList.remove('confirm');
     updateBars();
     show('battle');
+    BattleFX.attach($('#fx'));
     updateTitle(bookLabel(state.book.name) + ' ' + selLabel() + (hidden ? ' 隱藏魔王' : '') + (review ? ' 複習' : ''));
     Snd.play('start');
+    if (bset.sound && bset.music !== false) BattleMusic.start(Snd.ensure(), hidden ? 'hidden' : 'normal');
     banner(hidden ? Icons.svg('mystery') + ' 隱藏魔王出現了！' : Icons.svg('sword') + ' 戰鬥開始！', hidden ? 'start hb' : 'start');
-    setTimeout(function () { if (g && !g.over) nextQuestion(); }, 900);
+    buildQuestion();   // 第一題先排好版（選項還不能按），畫面不會忽大忽小
+    var cur = g;
+    setTimeout(function () {
+      if (g !== cur || g.over) return;
+      $all('#heroSprite, #bossSprite').forEach(function (e) { e.classList.remove('enter'); });
+      bossSay(boss.lines.start, 1900);
+      beginQuestion();
+    }, 900);
   }
 
   function updateBars() {
@@ -1002,41 +831,13 @@
     $('#heroHpNum').textContent = hp + ' / ' + g.heroMax;
     $('#bossHpNum').textContent = bp + ' / ' + g.bossMax;
     $('#heroHp').classList.toggle('low', hp / g.heroMax <= 0.3);
-  }
-
-  function nextWord() {
-    if (!g.queue.length) {
-      var q = shuffle(g.words);
-      if (q.length > 1 && q[0] === g.last) q.push(q.shift());
-      g.queue = q;
-    }
-    var w = g.queue.shift();
-    g.last = w;
-    return w;
+    // 血條後面那一段淡色，慢一點才追上來，看得出這一下打掉多少
+    $('#heroHp').parentNode.style.setProperty('--hp', (hp / g.heroMax * 100) + '%');
+    $('#bossHp').parentNode.style.setProperty('--hp', (bp / g.bossMax * 100) + '%');
   }
 
   // 備註寫「認識字彙」的單字不出拼字題；拼字只挖連續 3 個以上的英文字母（words.js）
   var recognizeOnly = WordKit.recognizeOnly, spellSlots = WordKit.spellSlots, spellable = WordKit.spellable;
-
-  // 題型由簡單到難：看英文選中文 → 看中文選英文 → 聽發音選中文；連擊 3 次以上才出拼字題
-  function pickType(w) {
-    // 隱藏魔王：一開始就有所有題型，拼字題比較多
-    if (g.hidden) {
-      var h = [['en2zh', 3], ['zh2en', 2]];
-      if (HAS_TTS) h.push(['listen', 2]);
-      if (spellable(w)) h.push(['spell', 5]);
-      var ht = h.reduce(function (s, x) { return s + x[1]; }, 0), hr = Math.random() * ht;
-      for (var k = 0; k < h.length; k++) { hr -= h[k][1]; if (hr < 0) return h[k][0]; }
-      return 'en2zh';
-    }
-    var c = [['en2zh', 3]];
-    if (g.qIndex >= 2) c.push(['zh2en', 2]);
-    if (g.qIndex >= 4 && HAS_TTS) c.push(['listen', 2]);
-    if (g.combo >= 3 && spellable(w)) c.push(['spell', 3]);
-    var total = c.reduce(function (s, x) { return s + x[1]; }, 0), r = Math.random() * total;
-    for (var i = 0; i < c.length; i++) { r -= c[i][1]; if (r < 0) return c[i][0]; }
-    return 'en2zh';
-  }
 
   var norm = WordKit.norm;
 
@@ -1045,61 +846,99 @@
   // 選項：優先挑同一課、同詞性的單字，而且彼此不能太像
   function distractors(w, field, n) { return WordKit.distractors(w, field, n, state.book.words.concat(g.words)); }
 
+  // 看中文選英文：難一點的時候，混兩個拼法長得像的字當選項（規則在 quest-core.js）
+  function enOptions(w, tricky) {
+    var pool = state.book.words.concat(g.words);
+    return tricky && QuestCore.trickyOptions(w, pool, WordKit) || distractors(w, 'en', 3);
+  }
+
   var VOWELS = 'aeiou', CONS = 'bcdfghklmnprstvwy';
-  function makeSpell(w) {
+  // 拼字題的單字：還沒填的是 ?（正在填的那一格會閃），填好的字母用綠色
+  function spellHtml(en, picks, step) {
+    var out = '', at = 0;
+    picks.forEach(function (i, k) {
+      out += esc(en.slice(at, i)) + (k < step ? '<span class="filled">' + esc(en[i]) + '</span>' : '<span class="blank' + (k === step ? ' now' : '') + '">?</span>');
+      at = i + 1;
+    });
+    return out + esc(en.slice(at));
+  }
+  // n＝挖幾個字母（1 或 2，依序點選）
+  function makeSpell(w, n) {
     var en = w.en, cand = spellSlots(en);
     var vowelCand = cand.filter(function (i) { return VOWELS.indexOf(en[i].toLowerCase()) >= 0; });
     var from = vowelCand.length && Math.random() < 0.6 ? vowelCand : cand;  // 多半挖空母音，比較簡單
-    var pick = from[rand(from.length)];
-    var letter = en[pick].toLowerCase();
-    var shown = esc(en.slice(0, pick)) + '<span class="blank">?</span>' + esc(en.slice(pick + 1));
-    var group = VOWELS.indexOf(letter) >= 0 ? VOWELS : CONS;
-    var opts = shuffle(group.split('').filter(function (c) { return c !== letter; })).slice(0, 3);
-    return { shown: shown, answer: letter, options: shuffle(opts.concat(letter)) };
+    var picks = [from[rand(from.length)]];
+    if (n === 2) {
+      var rest = cand.filter(function (i) { return Math.abs(i - picks[0]) > 1; });
+      if (!rest.length) rest = cand.filter(function (i) { return i !== picks[0]; });
+      if (rest.length) picks.push(rest[rand(rest.length)]);
+      picks.sort(function (a, b) { return a - b; });
+    }
+    var answers = picks.map(function (i) { return en[i].toLowerCase(); }), opts = [];
+    answers.forEach(function (c) { if (opts.indexOf(c) < 0) opts.push(c); });
+    // 其他選項：母音配母音、子音配子音
+    var groups = answers.map(function (c) { return shuffle((VOWELS.indexOf(c) >= 0 ? VOWELS : CONS).split('')); });
+    for (var k = 0; opts.length < 4 && k < 80; k++) {
+      var c = groups[k % groups.length][Math.floor(k / groups.length) % groups[k % groups.length].length];
+      if (opts.indexOf(c) < 0) opts.push(c);
+    }
+    return { picks: picks, shown: spellHtml(en, picks, 0), answers: answers, answer: answers[0], options: shuffle(opts) };
   }
 
-  function nextQuestion() {
-    if (!g || g.over) return;
-    var w = nextWord(), type = pickType(w), q = { w: w, type: type };
+  /* ---------- 出一題：buildQuestion 排畫面（還不能按）→ beginQuestion 開始計時 ---------- */
+  function buildQuestion() {
+    var it = g.run.next(1 - g.bossHp / g.bossMax), w = it.w, type = it.type, q = { w: w, type: type, lv: it.lv, retry: it.retry, step: 0 };
     g.qIndex++;
-    var box = $('#question');
+    var box = $('#question'), hard = g.diff === 'hard' || g.diff === 'extreme';
     var pos = w.pos ? '<span class="pos">' + esc(w.pos) + '</span>' : '';
+    var again = it.retry ? ' <span class="again-tag">剛剛那個字，再試一次</span>' : '';
     if (type === 'spell') {
-      var sp = makeSpell(w);
-      q.answer = sp.answer; q.options = sp.options;
-      box.innerHTML = '<p class="qtype">' + Icons.svg('letters') + ' 選出缺少的字母</p>' +
+      var sp = makeSpell(w, it.lv >= QuestCore.MAX_LV && spellSlots(w.en).length >= 3 ? 2 : 1);
+      q.answer = sp.answer; q.answers = sp.answers; q.picks = sp.picks; q.options = sp.options;
+      box.innerHTML = '<p class="qtype">' + Icons.svg('letters') + (sp.answers.length > 1 ? ' 依序選出 2 個缺少的字母' : ' 選出缺少的字母') + again + '</p>' +
         '<div class="prompt"><span class="word spell" lang="en">' + sp.shown + '</span><button type="button" class="say-btn" aria-label="聽發音">' + Icons.svg('sound') + '</button>' +
         '<span class="hint">' + esc(w.zh) + ' ' + pos + '</span></div>';
     } else if (type === 'zh2en') {
-      q.answer = w.en; q.options = shuffle(distractors(w, 'en', 3).concat(w.en));
-      box.innerHTML = '<p class="qtype">' + Icons.svg('en') + ' 哪一個是這個意思？</p><div class="prompt"><span class="word zh">' + esc(w.zh) + '</span>' + pos + '</div>';
+      q.answer = w.en; q.options = shuffle(enOptions(w, hard || g.hidden || it.lv >= 2).concat(w.en));
+      box.innerHTML = '<p class="qtype">' + Icons.svg('en') + ' 哪一個是這個意思？' + again + '</p><div class="prompt"><span class="word zh">' + esc(w.zh) + '</span>' + pos + '</div>';
     } else if (type === 'listen') {
       q.answer = w.zh; q.options = shuffle(distractors(w, 'zh', 3).concat(w.zh));
-      box.innerHTML = '<p class="qtype">' + Icons.svg('ear') + ' 聽發音，選出中文意思</p><div class="prompt listen"><button type="button" class="say-btn big" aria-label="再聽一次">' + Icons.svg('sound') + '</button><span class="replay-hint">點喇叭再聽一次</span></div>';
+      box.innerHTML = '<p class="qtype">' + Icons.svg('ear') + ' 聽發音，選出中文意思' + again + '</p><div class="prompt listen"><button type="button" class="say-btn big" aria-label="再聽一次">' + Icons.svg('sound') + '</button><span class="replay-hint">點喇叭再聽一次</span></div>';
     } else {
       q.answer = w.zh; q.options = shuffle(distractors(w, 'zh', 3).concat(w.zh));
-      box.innerHTML = '<p class="qtype">' + Icons.svg('book') + ' 這個單字是什麼意思？</p><div class="prompt"><span class="word" lang="en">' + esc(w.en) + '</span>' + pos +
+      box.innerHTML = '<p class="qtype">' + Icons.svg('book') + ' 這個單字是什麼意思？' + again + '</p><div class="prompt"><span class="word" lang="en">' + esc(w.en) + '</span>' + pos +
         '<button type="button" class="say-btn" aria-label="聽發音">' + Icons.svg('sound') + '</button></div>';
     }
     $('#options').className = 'options' + (type === 'spell' ? ' letters' : '') + (type === 'zh2en' ? ' en' : '');
     $('#options').innerHTML = q.options.map(function (o, i) {
-      return '<button type="button" class="opt" data-i="' + i + '"' + (type !== 'en2zh' && type !== 'listen' ? ' lang="en"' : '') + '>' + esc(o) + '</button>';
+      return '<button type="button" class="opt" data-i="' + i + '"' + (type !== 'en2zh' && type !== 'listen' ? ' lang="en"' : '') + ' disabled>' + esc(o) + '</button>';
     }).join('');
     $('#reveal').hidden = true;
     g.q = q;
-    g.locked = false;
+    g.locked = true;
     autoFit(false);
     $('#qCount').textContent = '第 ' + g.qIndex + ' 題';
-    if (type === 'listen') say(w.en);
+  }
+  function beginQuestion() {
+    var q = g.q, type = q.type;
+    $all('.opt').forEach(function (b) { b.disabled = false; });
+    g.locked = false;
+    // 聽發音題一定念；看英文選中文也自動念一次（邊看邊聽比較記得住），音效關掉就不念
+    if (type === 'listen' || (type === 'en2zh' && bset.sound)) say(q.w.en);
     var sec = speedSeconds(g.diff, g.combo);
     if (sec) {
       // 挑戰、極限加速時提示一下
       var lv = Math.round((baseSeconds(g.diff) - sec) * 10);
       if (lv > g.speedLv) speedPop(sec);
       g.speedLv = lv;
-      startTimer(type === 'listen' ? sec + CONFIG.BATTLE_LISTEN_BONUS_SECONDS : sec);
+      startTimer(sec + (type === 'listen' ? CONFIG.BATTLE_LISTEN_BONUS_SECONDS : q.answers && q.answers.length > 1 ? cfgNum(CONFIG.BATTLE_SPELL2_BONUS_SECONDS, 2) : 0));
     } else stopTimer();
     g.sec = sec;
+  }
+  function nextQuestion() {
+    if (!g || g.over) return;
+    buildQuestion();
+    beginQuestion();
   }
 
   /* ---------- 倒數計時（切到別的 App 時暫停） ---------- */
@@ -1141,27 +980,66 @@
 
   function damageFor(combo) { return Math.round(CONFIG.BASE_DAMAGE * Math.min(2.2, 1 + 0.2 * (combo - 1))); }
 
+  // 熟練度：一場裡每個字最多加一顆星（第一次就答對、而且這場沒答錯過）；選錯減一顆（一場最多減一次），時間到不減
+  function track(w, ok, chose) {
+    var k = wkey(w), r = g.learned[k], save = !state.usingSample && !CLASS_MODE;
+    if (!r) r = g.learned[k] = { w: w, from: starInfo(w).s || 0, ok: 0, miss: 0, up: false, down: false };
+    if (ok) {
+      r.ok++;
+      if (!r.miss) recent[k] = (recent[k] || 0) + (r.ok === 1 ? 1 : 0);
+      if (save) { WordKit.Stars.add(state.sheetId, state.book.name, w, !r.miss && !r.up ? 1 : 0); if (!r.miss) r.up = true; }
+    } else {
+      r.miss++;
+      recent[k] = 0;
+      if (save && chose && !r.down) { WordKit.Stars.add(state.sheetId, state.book.name, w, -1); r.down = true; }
+    }
+  }
+  // 選錯時，順便告訴學生「你選的那個其實是什麼」
+  function chosenHint(q, chosen) {
+    if (q.type === 'spell' || chosen == null) return '';
+    var f = q.type === 'zh2en' ? 'en' : 'zh', x = state.book.words.concat(g.words).filter(function (y) { return norm(y[f]) === norm(chosen); })[0];
+    return x ? '<small class="chose">你選的「' + esc(x[f]) + '」是 ' + esc(x[f === 'en' ? 'zh' : 'en']) + '</small>' : '';
+  }
+
   function answer(btn) {
     if (!g || g.locked || g.over) return;
-    g.locked = true;
-    stopTimer();
-    stopSpeech();   // 正在念單字就先停掉，讓出招音效出得來
     var q = g.q, w = q.w;
     var chosen = btn ? q.options[+btn.getAttribute('data-i')] : null;
     var ok = chosen !== null && norm(chosen) === norm(q.answer);
+    // 兩個字母的拼字題：先填好第一個，再選第二個
+    if (ok && q.answers && q.step < q.answers.length - 1) {
+      g.q = Object.assign({}, q, { step: q.step + 1, answer: q.answers[q.step + 1] });
+      $('#question .word').innerHTML = spellHtml(w.en, q.picks, g.q.step);
+      pulse(btn, 'tap-ok', 260);
+      Snd.play('fill');
+      return;
+    }
+    g.locked = true;
+    stopTimer();
+    stopSpeech();   // 正在念單字就先停掉，讓出招音效出得來
+    var cur = g;
     g.total++;
     var right = $all('.opt').filter(function (b) { return norm(q.options[+b.getAttribute('data-i')]) === norm(q.answer); })[0];
+    g.run.answer(ok);
+    track(w, ok, !!btn);
     if (ok) {
       g.correct++;
       g.combo++;
       g.maxCombo = Math.max(g.maxCombo, g.combo);
       btn.classList.add('right');
-      // 答對一題，這個單字的熟練度加一顆星（「單字練習」會顯示；課堂模式不記錄）
-      if (!state.usingSample) WordKit.Stars.add(state.sheetId, state.book.name, w, 1);
-      var dmg = damageFor(g.combo);
-      heroAttack(dmg, g.combo).then(function () {
+      if (q.type === 'spell') $('#question .word').innerHTML = spellHtml(w.en, q.picks, q.picks.length);
+      if (q.type === 'listen') $('#question .prompt').innerHTML = '<span class="word" lang="en">' + esc(w.en) + '</span>' + (w.pos ? '<span class="pos">' + esc(w.pos) + '</span>' : '');
+      heroAttack(damageFor(g.combo), g.combo, w).then(function () {
+        if (g !== cur) return;
         if (g.bossHp <= 0) return finish(true);
-        nextQuestion();
+        // 自己想出來的英文（看中文選英文、拼字），打中之後念一次；這段時間不算進紀錄
+        if (!bset.sound || !HAS_TTS || (q.type !== 'zh2en' && q.type !== 'spell')) return nextQuestion();
+        var t0 = performance.now();
+        Promise.race([say(w.en), wait(1500)]).then(function () {
+          if (g !== cur || g.over) return;
+          g.skipMs += performance.now() - t0;
+          nextQuestion();
+        });
       });
     } else {
       g.combo = 0;
@@ -1170,15 +1048,16 @@
       if (right) right.classList.add('right');
       $all('.opt').forEach(function (b) { b.disabled = true; });
       var r = $('#reveal');
-      r.innerHTML = (btn ? '' : Icons.svg('clock') + ' 時間到！<br>') + '正確答案：<b lang="en">' + esc(w.en) + '</b> ' + (w.pos ? '<span class="pos">' + esc(w.pos) + '</span> ' : '') + esc(w.zh);
+      r.innerHTML = (btn ? '' : Icons.svg('clock') + ' 時間到！<br>') + '正確答案：<b lang="en">' + esc(w.en) + '</b> ' + (w.pos ? '<span class="pos">' + esc(w.pos) + '</span> ' : '') + esc(w.zh) + chosenHint(q, chosen);
       r.hidden = false;
       if (!g.wrongMap[w.en + '|' + w.zh]) { g.wrongMap[w.en + '|' + w.zh] = 1; g.wrong.push(w); }
-      // 答錯的字過兩題再出一次
-      g.queue.splice(Math.min(2, g.queue.length), 0, w);
       Snd.play('wrong');
       bossAttack(g.hidden ? cfgNum(CONFIG.HIDDEN_BOSS_DAMAGE, 10) : CONFIG.BOSS_DAMAGE);
-      // 音效（答錯、被打）播完才念正確答案；正確答案至少顯示 SHOW_ANSWER_SECONDS 秒，也等單字念完
-      var cur = g, showMs = (g.hidden ? cfgNum(CONFIG.HIDDEN_SHOW_ANSWER_SECONDS, 1) : CONFIG.SHOW_ANSWER_SECONDS) * 1000;
+      // 音效（答錯、被打）播完才念正確答案；正確答案至少顯示 SHOW_ANSWER_SECONDS 秒，也等單字念完。
+      // 「輕鬆」多給一點時間看（多出來的不算進紀錄）
+      var more = g.diff === 'easy' ? cfgNum(CONFIG.EASY_ANSWER_MORE_SECONDS, 1) * 1000 : 0;
+      var showMs = (g.hidden ? cfgNum(CONFIG.HIDDEN_SHOW_ANSWER_SECONDS, 1) : CONFIG.SHOW_ANSWER_SECONDS) * 1000 + more;
+      g.skipMs += more;
       var spoken = wait(300).then(function () { return g === cur && !cur.over ? say(w.en) : null; });
       Promise.all([wait(showMs), Promise.race([spoken, wait(showMs + 2500)])]).then(function () {
         if (g !== cur || g.over) return;
@@ -1190,8 +1069,11 @@
 
   /* ---------- 動畫 ---------- */
   function center(el) {
-    var a = $('#arena').getBoundingClientRect(), r = el.getBoundingClientRect();
-    return { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2, w: r.width, h: r.height };
+    var a = $('#arena').getBoundingClientRect(), r = el.getBoundingClientRect(), svg = el.querySelector && el.querySelector('svg'), h = r.height, w = r.width;
+    // 角色、魔王靠下對齊，上面可能空一大塊：用真正畫出來的大小算中心
+    var vb = svg && svg.viewBox && svg.viewBox.baseVal;
+    if (vb && vb.width && w && h) { var k = Math.min(w / vb.width, h / vb.height); w = vb.width * k; h = vb.height * k; }
+    return { x: r.left - a.left + r.width / 2, y: r.bottom - a.top - h / 2, w: w, h: h };
   }
 
   function popText(text, at, cls) {
@@ -1212,6 +1094,24 @@
   }
 
   function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  // 播一次動作，播完把 class 拿掉（表情、待機動作才會恢復）
+  function pulse(el, cls, ms) {
+    var k = '_pulse_' + cls;
+    restart(el, cls);
+    clearTimeout(el[k]);
+    el[k] = setTimeout(function () { el.classList.remove(cls); }, ms);
+  }
+  // 魔王說話（對話框在魔王旁邊；戰鬥區太小時不顯示）
+  function bossSay(text, ms) {
+    var b = $('#bossSay'), a = $('#arena');
+    if (!text) return;
+    b.textContent = text;
+    b.hidden = false;
+    a.classList.add('talk');
+    restart(b, 'show');
+    clearTimeout(bossSay.t);
+    bossSay.t = setTimeout(function () { b.hidden = true; a.classList.remove('talk'); }, ms || 1600);
+  }
 
   function banner(text, cls) {
     var b = $('#banner');
@@ -1223,37 +1123,84 @@
     banner.t = setTimeout(function () { b.hidden = true; }, 1200);
   }
 
-  function heroAttack(dmg, combo) {
+  // 每個角色打中魔王的樣子（一般／必殺技），畫在 battle-fx.js 的 canvas 上
+  var HIT = {
+    knight: function (at, k) { BattleFX.slash(at.x, at.y, at.w * 0.42 + k * 4, -0.7, '#fff6c9', 0, 12 + k); BattleFX.burst(at.x, at.y, 14 + k * 2, { c: ['#ffffff', '#fff6c9', '#e9f3ff'], s: 5, v: 230 + k * 14 }); },
+    mage: function (at, k) { BattleFX.ring(at.x, at.y, at.w * 0.4 + k * 5, '#c9a7ff', 9); BattleFX.burst(at.x, at.y, 10 + k * 2, { kind: 'star', c: ['#ffe27a', '#fff3b0', '#c9a7ff'], s: 9, v: 240 + k * 12, g: 260 }); },
+    ninja: function (at, k) { BattleFX.slash(at.x, at.y, at.w * 0.36 + k * 3, 0.6, '#ffd84d', 0, 9); BattleFX.slash(at.x, at.y, at.w * 0.36 + k * 3, -0.6, '#ffd84d', 0.07, 9); BattleFX.burst(at.x, at.y, 10 + k * 2, { kind: 'sq', c: ['#ffc93d', '#ffe2c2', '#ff9db5'], s: 7, v: 250 + k * 12 }); },
+    robot: function (at, k) { BattleFX.ring(at.x, at.y, at.w * 0.45 + k * 5, '#ff9db5', 14); BattleFX.burst(at.x, at.y, 14 + k * 2, { c: ['#ff9db5', '#ffd3de', '#7ce7ff'], s: 6, v: 210 + k * 12, g: 120 }); },
+    guardian: function (at, k) { BattleFX.ring(at.x, at.y, at.w * 0.45 + k * 5, '#ffe27a', 10); BattleFX.burst(at.x, at.y, 14 + k * 2, { kind: 'star', c: ['#ffffff', '#ffe27a', '#c9a7ff'], s: 9, v: 270 + k * 12, g: 200 }); }
+  };
+  var ULT = {
+    knight: function (from, at) { [0, 0.11, 0.22].forEach(function (d, i) { BattleFX.slash(at.x, at.y, at.w * 0.75, [-0.8, 0.7, 0][i], '#fff6c9', d, 24); }); BattleFX.burst(at.x, at.y, 40, { c: ['#ffffff', '#fff6c9'], s: 6, v: 380, delay: 0.2 }); return 420; },
+    mage: function (from, at) { BattleFX.rain('page', 14, at.x, at.y, { s: 15, w: at.w * 0.5 }); BattleFX.ring(at.x, at.y, at.w * 0.8, '#c9a7ff', 16, 0.45); BattleFX.burst(at.x, at.y, 26, { kind: 'star', c: ['#ffe27a', '#ffffff', '#c9a7ff'], s: 11, v: 360, delay: 0.5 }); return 620; },
+    ninja: function (from, at) { BattleFX.rain('pencil', 18, at.x, at.y, { s: 24, w: at.w * 0.5, gap: 0.03 }); BattleFX.burst(at.x, at.y, 26, { kind: 'sq', c: ['#ffc93d', '#ff9db5', '#ffe2c2'], s: 8, v: 340, delay: 0.5 }); return 640; },
+    robot: function (from, at) { BattleFX.beam(from.x + from.w * 0.3, from.y, at.x + at.w * 0.3, at.y, '#ff7aa0', Math.min(110, at.h * 0.6), 0.8); BattleFX.burst(at.x, at.y, 40, { c: ['#ff9db5', '#ffffff', '#7ce7ff'], s: 7, v: 330, g: 60, delay: 0.3 }); return 600; },
+    guardian: function (from, at) { BattleFX.rain('star', 18, at.x, at.y, { s: 15, w: at.w * 0.5, c: ['#ffe27a', '#ffffff', '#c9a7ff'] }); BattleFX.ring(at.x, at.y, at.w * 0.8, '#ffe27a', 16, 0.45); BattleFX.ring(at.x, at.y, at.w * 0.6, '#ffffff', 10, 0.6); return 640; }
+  };
+  var ULT_EVERY = 5;   // 每連擊 5 次放一次必殺技（傷害照原本的公式，只是畫面不同）
+  function heroKey() { for (var k in HEROES) if (HEROES[k] === g.hero) return k; return 'knight'; }
+  function fxOn() { return fitLevel === 0 && !BattleFX.REDUCE; }
+
+  // 必殺技的特寫：角色大頭＋招式名稱
+  function cutIn() {
+    var c = $('#cutin');
+    c.innerHTML = '<div class="ci-band"><span class="ci-hero">' + g.hero.svg + '</span><b>' + esc(g.hero.skill) + '</b></div>';
+    c.hidden = false;
+    restart(c, 'show');
+    Snd.play('ult');
+    return wait(720).then(function () { c.hidden = true; });
+  }
+
+  function heroAttack(dmg, combo, w) {
+    var cur = g, ult = combo % ULT_EVERY === 0 && fxOn();
+    if (!ult) return strike(dmg, combo, w, false);
+    var t0 = performance.now();
+    return cutIn().then(function () {
+      if (g !== cur || g.over) return;
+      cur.skipMs += performance.now() - t0;
+      return strike(dmg, combo, w, true);
+    });
+  }
+
+  function strike(dmg, combo, w, ult) {
     return new Promise(function (resolve) {
-      var hero = $('#heroSprite'), boss = $('#bossSprite');
-      restart(hero, 'atk');
+      var hero = $('#heroSprite'), boss = $('#bossSprite'), cur = g, k = heroKey();
+      pulse(hero, 'atk', 380);
       Snd.play('attack', combo);
-      var from = center(hero), to = center(boss);
-      var size = Math.min(140, 34 + combo * 10);
-      var p = document.createElement('div');
-      p.className = 'proj';
-      p.innerHTML = PROJ[g.hero.proj];
-      p.style.width = size + 'px';
-      p.style.height = size + 'px';
-      p.style.left = (from.x - size / 2) + 'px';
-      p.style.top = (from.y - size / 2) + 'px';
+      var from = center(hero), to = center(boss), reduce = BattleFX.REDUCE, dur = 320;
+      // 丟出去的就是剛剛答對的單字
+      var p = document.createElement('div'), size = Math.min(110, 34 + combo * 7);
+      p.className = 'proj word-proj ' + k;
+      p.innerHTML = '<span class="pj" style="width:' + size + 'px;height:' + size + 'px">' + PROJ[g.hero.proj] + '</span>' + (w.en.length <= 16 ? '<b lang="en" style="font-size:' + Math.min(40, 20 + combo * 1.6, 420 / w.en.length) + 'px">' + esc(w.en) + '</b>' : '');
+      p.style.left = from.x + 'px';
+      p.style.top = from.y + 'px';
       $('#arena').appendChild(p);
-      var dx = to.x - from.x, dy = to.y - from.y, dur = 320;
-      var spin = g.hero.proj === 'chalk' ? 0 : 540;
-      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var dx = to.x - from.x, dy = to.y - from.y;
       if (p.animate && !reduce) {
         p.animate([
-          { transform: 'translate(0,0) rotate(0deg) scale(.6)', opacity: 1 },
-          { transform: 'translate(' + dx + 'px,' + (dy - 30) + 'px) rotate(' + spin + 'deg) scale(1.1)', opacity: 1 }
-        ], { duration: dur, easing: 'ease-in' });
+          { transform: 'translate(-50%,-50%) scale(.5)' },
+          { transform: 'translate(-50%,-50%) translate(' + dx * 0.55 + 'px,' + (dy * 0.55 - 26) + 'px) scale(1.12)' },
+          { transform: 'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px) scale(.92)' }
+        ], { duration: dur, easing: 'cubic-bezier(.45,.05,.8,.6)', fill: 'forwards' });
+        var pj = p.querySelector('.pj');
+        if (g.hero.proj !== 'chalk' && pj.animate) pj.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(540deg)' }], { duration: dur });
       }
+      var lag = 0;
+      if (ult) lag = ULT[k](from, to);
       setTimeout(function () {
         p.remove();
-        g.bossHp = Math.max(0, g.bossHp - dmg);
+        if (g !== cur) return;
+        cur.bossHp = Math.max(0, cur.bossHp - dmg);
         updateBars();
-        restart(boss, 'hurt');
-        Snd.play('hit', combo);
-        shake(combo >= 6 ? 3 : combo >= 3 ? 2 : 1);
+        pulse(boss, 'hurt', 520);
+        Snd.play(ult ? 'boom' : 'hit', combo);
+        shake(ult || combo >= 6 ? 3 : combo >= 3 ? 2 : 1);
+        if (fxOn()) {
+          HIT[k](to, Math.min(10, combo));
+          BattleFX.letters(to.x, to.y - to.h * 0.3, w.en);
+          if (ult) BattleFX.flash('#ffffff', 0.5, 0.25);
+        }
         popText('-' + dmg, to, 'dmg' + (combo >= 3 ? ' big' : ''));
         if (combo >= 2) {
           var c = $('#combo');
@@ -1261,32 +1208,52 @@
           c.className = 'combo lv' + Math.min(4, Math.floor(combo / 2));
           restart(c, 'pulse');
         }
-        if (combo >= 3) {
-          var burst = document.createElement('div');
-          burst.className = 'burst';
-          var bs = Math.min(320, 90 + combo * 25);
-          burst.style.width = burst.style.height = bs + 'px';
-          burst.style.left = (to.x - bs / 2) + 'px';
-          burst.style.top = (to.y - bs / 2) + 'px';
-          $('#arena').appendChild(burst);
-          setTimeout(function () { burst.remove(); }, 600);
-        }
+        bossMood();
         setTimeout(resolve, 420);
-      }, reduce ? 50 : dur);
+      }, (reduce ? 50 : dur) + lag);
+      if (lag) cur.skipMs += lag;
     });
   }
 
+  // 魔王的血剩 2/3、1/3 時說話；剩 1/3 時生氣（只是表情和台詞，攻擊力不變）
+  function bossMood() {
+    var p = g.bossHp / g.bossMax, L = g.boss.lines;
+    if (g.bossHp <= 0) return;
+    if (p <= 1 / 3 && !g.said.rage) {
+      g.said.rage = g.said.mid = 1;
+      $('#bossSprite').classList.add('rage');
+      BattleMusic.rage();
+      Snd.play('roar');
+      bossSay(L.rage, 1700);
+    } else if (p <= 2 / 3 && !g.said.mid) { g.said.mid = 1; bossSay(L.mid, 1600); }
+  }
+
   function bossAttack(dmg) {
-    var hero = $('#heroSprite'), boss = $('#bossSprite');
-    restart(boss, 'atk');
+    var hero = $('#heroSprite'), boss = $('#bossSprite'), cur = g;
+    pulse(boss, 'atk', 420);
+    if (Math.random() < 0.6) bossSay(g.boss.lines.taunt[rand(g.boss.lines.taunt.length)], 1500);
+    if (!BattleFX.REDUCE) {
+      var from = center(boss), to = center(hero), p = document.createElement('div');
+      p.className = 'proj orb';
+      p.innerHTML = BattleArt.ORB[g.boss.orb] || '';
+      p.style.left = from.x + 'px'; p.style.top = from.y + 'px';
+      $('#arena').appendChild(p);
+      if (p.animate) p.animate([
+        { transform: 'translate(-50%,-50%) scale(.4) rotate(0)' },
+        { transform: 'translate(-50%,-50%) translate(' + (to.x - from.x) + 'px,' + (to.y - from.y) + 'px) scale(1.1) rotate(-400deg)' }
+      ], { duration: 260, easing: 'ease-in', fill: 'forwards' });
+      setTimeout(function () { p.remove(); }, 262);
+    }
     setTimeout(function () {
-      if (!g) return;
+      if (g !== cur) return;
       g.heroHp = Math.max(0, g.heroHp - dmg);
       updateBars();
-      restart(hero, 'hurt');
+      pulse(hero, 'hurt', 620);
       Snd.play('hurt');
       shake(1);
-      popText('-' + dmg, center(hero), 'ouch');
+      var at = center(hero);
+      if (fxOn()) BattleFX.burst(at.x, at.y, 10, { c: [g.boss.color, '#ffffff'], s: 6, v: 200 });
+      popText('-' + dmg, at, 'ouch');
     }, 260);
   }
 
@@ -1295,10 +1262,20 @@
     if (!g || g.over) return;
     g.over = true;
     stopTimer();
-    var ms = performance.now() - g.start;
+    var ms = performance.now() - g.start - g.skipMs, cur = g;   // 必殺技特寫、念單字的時間不算
     var hero = $('#heroSprite'), boss = $('#bossSprite');
-    if (win) { boss.classList.add('defeated'); hero.classList.add('victory'); Snd.play('win'); banner(Icons.svg('party') + ' 打倒魔王了！', 'win'); }
-    else { hero.classList.add('down'); Snd.play('lose'); banner(Icons.svg('dizzy') + ' 差一點點！', 'lose'); }
+    BattleMusic.stop();
+    if (win) {
+      boss.classList.add('defeated'); hero.classList.add('victory'); Snd.play('win');
+      banner(Icons.svg('party') + ' 打倒魔王了！', 'win');
+      bossSay(g.boss.lines.lose, 1700);
+      if (fxOn()) {
+        var at = center(boss), a = center($('#arena'));
+        BattleFX.ring(at.x, at.y, at.w * 0.9, '#ffffff', 18);
+        BattleFX.burst(at.x, at.y, 36, { kind: 'star', c: ['#ffe27a', '#ffffff', g.boss.color], s: 11, v: 380 });
+        [0.15, 0.4, 0.7].forEach(function (d, i) { BattleFX.burst(a.w * [0.25, 0.75, 0.5][i], a.h * 0.25, 22, { kind: 'sq', c: ['#ff7a8f', '#ffe27a', '#7ce7ff', '#9be08a', '#c9a7ff'], s: 8, v: 260, g: 300, life: 1.2, delay: d }); });
+      }
+    } else { hero.classList.add('down'); Snd.play('lose'); banner(Icons.svg('dizzy') + ' 差一點點！', 'lose'); bossSay('我等你，再來一次嘛！', 1500); }
     var isNew = false, key = g.recKey, rec = store.best[key], news = {};
     if (win && !g.review) {
       if (!rec || ms < rec.ms) {
@@ -1309,7 +1286,7 @@
       }
       news = unlockAfterWin();
     }
-    setTimeout(function () { renderResult(win, ms, isNew, rec, news); }, 1300);
+    setTimeout(function () { if (g === cur) renderResult(win, ms, isNew, rec, news); }, win ? 1700 : 1400);
   }
 
   // 打贏之後：一般以上打倒某一課的魔王 → 出現隱藏魔王；打倒隱藏魔王 → 拿到徽章；一冊收集完 → 新角色
@@ -1330,6 +1307,28 @@
     }
     if (changed) saveHidden(hiddenData);
     return news;
+  }
+
+  // 這一場練了哪些字：星星有沒有增加、下次要不要再練
+  function learnedHtml() {
+    var list = g.deck.map(function (w) { return g.learned[wkey(w)]; }).filter(Boolean), stars = !state.usingSample && !CLASS_MODE;
+    if (!list.length) return '';
+    var up = 0, html = list.map(function (r) {
+      var now = stars ? starInfo(r.w).s || 0 : 0, tag;
+      if (now > r.from) up++;
+      if (r.miss) tag = '<em class="lw-tag again">再練一次</em>';
+      else if (stars && now > r.from) tag = '<em class="lw-tag up">' + Icons.svg('up') + ' 更熟了</em>';
+      else tag = '<em class="lw-tag ok">' + Icons.svg('check') + ' 答對</em>';
+      return '<li class="lw"><button type="button" class="lw-say" data-en="' + esc(r.w.en) + '" aria-label="聽發音 ' + esc(r.w.en) + '">' + Icons.svg('sound') + '</button><span class="lw-main"><b lang="en">' + esc(r.w.en) + '</b><span class="zh">' + esc(r.w.zh) + '</span></span>' +
+        '<span class="lw-side">' + (stars ? WordKit.starsHtml(now) : '') + tag + '</span></li>';
+    }).join('');
+    var cover = '';
+    if (stars && !g.review && g.words.length > g.deck.length) {
+      var seen = g.words.filter(function (w) { return starInfo(w).t; }).length, n = g.words.length;
+      cover = '<p class="cover">' + (g.lesson ? esc(lessonLabel(g.lesson)) + '共' : '這次選的範圍共') + ' ' + n + ' 個單字，你練過 <b>' + seen + '</b> 個了' + (seen < n ? '。再打一場會換其他的字！' : '，全部練過一輪了！') + '</p>' +
+        '<div class="cover-bar" aria-hidden="true"><i style="width:' + Math.round(seen / n * 100) + '%"></i></div>';
+    }
+    return '<h3>' + Icons.svg('cards') + ' 這一場練的 ' + list.length + ' 個單字' + (up ? '<small>' + up + ' 個更熟了</small>' : '') + '</h3><ul class="lw-list">' + html + '</ul>' + cover;
   }
 
   function renderResult(win, ms, isNew, rec, news) {
@@ -1354,14 +1353,15 @@
             (w.pos ? '<span class="pos">' + esc(w.pos) + '</span>' : '') + '<span class="zh">' + esc(w.zh) + '</span></button></li>';
         }).join('') + '</ul>'
       : '<p class="perfect">' + Icons.svg('sparkle') + ' 全部答對，沒有要再練的單字！</p>';
-    r.innerHTML = '<div class="result-card">' + head +
+    var stage = '<div class="res-stage ' + (win ? 'win' : 'lose') + '" aria-hidden="true"><div class="scene">' + BattleArt.scene(g.boss.scene) + '</div><span class="rs-hero">' + g.hero.svg + '</span><span class="rs-boss">' + g.boss.svg + '</span></div>';
+    r.innerHTML = '<div class="result-card">' + stage + head +
       '<div class="stats"><div><span>答對</span><b>' + g.correct + ' / ' + g.total + '</b></div>' +
       '<div><span>最高連擊</span><b>' + g.maxCombo + '</b></div><div><span>用時</span><b>' + fmtTime(ms) + '</b></div></div>' +
-      best + extra + wrong +
+      best + extra + wrong + learnedHtml() +
       '<div class="result-actions">' +
         (news.unlocked ? '<button type="button" class="big-btn hidden-btn" id="toHidden">' + Icons.svg('mystery') + ' 挑戰隱藏魔王</button>' : '') +
         (g.wrong.length ? '<button type="button" class="big-btn" id="retryWrong">' + Icons.svg('target') + ' 只練錯的字再打一次</button>' : '') +
-        '<button type="button" class="big-btn' + (g.wrong.length ? ' ghost' : '') + '" id="again">' + Icons.svg('repeat') + ' 再打一次</button>' +
+        '<button type="button" class="big-btn' + (g.wrong.length ? ' ghost' : '') + '" id="again">' + Icons.svg('repeat') + ' ' + (g.review || g.words.length <= g.deck.length ? '再打一次' : '再打一場（換一批字）') + '</button>' +
         '<button type="button" class="big-btn ghost" id="toSetup">' + Icons.svg('books') + ' 換一課</button>' +
       '</div></div>';
     show('result');
@@ -1370,6 +1370,7 @@
     $('#again').addEventListener('click', function () { startBattle(last.review ? last.words : last.hidden ? hiddenWords() : selectedWords(), last.review, last.hidden); });
     $('#toHidden') && $('#toHidden').addEventListener('click', function () { startBattle(hiddenWords(), false, true); });
     $('#toSetup').addEventListener('click', function () { g = null; renderSetup(); show('setup'); });
+    $all('.lw-say', r).forEach(function (b) { b.addEventListener('click', function () { say(b.getAttribute('data-en')); }); });
     $all('.say-word', r).forEach(function (b) { b.addEventListener('click', function () { say(last.wrong[+b.getAttribute('data-i')].en); }); });
   }
 
@@ -1648,7 +1649,7 @@
   function duelAttack(pi, dmg) {
     return new Promise(function (resolve) {
       var me = $('#dSprite' + pi), foe = $('#dSprite' + (1 - pi)), P = dg.p[pi], combo = P.streak;
-      restart(me, 'atk');
+      pulse(me, 'atk', 380);
       Snd.play('attack', combo);
       var from = duelCenter(me), to = duelCenter(foe), size = Math.min(110, 34 + combo * 8);
       var p = document.createElement('div');
@@ -1671,7 +1672,7 @@
         var F = dg.p[1 - pi];
         F.hp = Math.max(0, F.hp - dmg);
         duelBars();
-        restart(foe, 'hurt');
+        pulse(foe, 'hurt', 520);
         Snd.play('hit', combo);
         duelPop('-' + dmg, to, 'dmg' + (combo >= 3 ? ' big' : ''));
         setTimeout(resolve, 450);
@@ -1786,6 +1787,7 @@
       if (!b.classList.contains('confirm')) { b.classList.add('confirm'); b.textContent = '再按一次離開'; return; }
       if (g) { g.over = true; stopTimer(); }
       stopSpeech();
+      BattleMusic.stop();
       g = null;
       renderSetup();
       show('setup');
@@ -1793,6 +1795,8 @@
     $('#soundBtn').addEventListener('click', function () {
       bset.sound = !bset.sound; saveJSON(BSET_KEY, bset); applySound();
       if (bset.sound) Snd.play('attack', 1);
+      if (!bset.sound) BattleMusic.stop();
+      else if (g && !g.over && !$('#battle').hidden && bset.music !== false) BattleMusic.start(Snd.ensure(), g.hidden ? 'hidden' : 'normal');
     });
     $('#compactBtn').addEventListener('click', function () { bset.compact = !bset.compact; saveJSON(BSET_KEY, bset); applyCompact(); });
     $('#fsBtn').addEventListener('click', function () { hideFsHint(); toggleFs(); });
@@ -1879,5 +1883,5 @@
   window.BattleQuiz = {
     _snd: Snd, _words: function () { return g && g.words; }, _pool: function () { return state.book.words; }, _q: function () { return g && g.q; },
     closeness: closeness, distractors: distractors, zhMeanings: zhMeanings, spellSlots: spellSlots, spellable: spellable, makeSpell: makeSpell,
-    _g: function () { return g; }, _dg: function () { return dg; }, _pickType: function (w) { return pickType(w); }, speedSeconds: speedSeconds, hiddenBossFor: hiddenBossFor, HIDDEN_TYPES: HIDDEN_TYPES, HEROES: HEROES };
+    _g: function () { return g; }, _dg: function () { return dg; }, _deck: makeDeck, _recent: recent, speedSeconds: speedSeconds, hiddenBossFor: hiddenBossFor, HIDDEN_TYPES: HIDDEN_TYPES, HEROES: HEROES };
 })();

@@ -64,12 +64,12 @@ async function waitQ(page){ await page.waitForFunction(()=>{const o=document.que
   check(await page.isVisible('#timerBar'),'有倒數計時條');
   const t0=await page.$eval('#timerFill',e=>parseFloat(e.style.width)); await page.waitForTimeout(600); const t1=await page.$eval('#timerFill',e=>parseFloat(e.style.width));
   check(t1<t0,'計時條會縮短 '+t0.toFixed(0)+'→'+t1.toFixed(0));
-  const types=[]; let spellBeforeCombo=false, combo=0, n=0, sawBig=false, sawCombo=false, wrongDone=false;
+  const types=[]; const known={}; let spellCold=false, combo=0, n=0, sawBig=false, sawCombo=false, wrongDone=false;
   const hpBefore=await page.textContent('#heroHpNum');
   while(n<40){
     if(!(await page.isVisible('#battle'))) break;
     await waitQ(page).catch(()=>{}); if(!(await page.isVisible('#battle'))||await page.$('.sprite.defeated')) break;
-    const s=await solve(page); types.push(s.type); if(s.type==='spell'&&combo<3) spellBeforeCombo=true;
+    const s=await solve(page); types.push(s.type); const wd=await page.evaluate(()=>BattleQuiz._q().w.en); if(s.type==='spell'&&!known[wd]) spellCold=true;
     if(s.idx<0){ console.log('   找不到答案',s); break; }
     if(n===6 && !wrongDone){ // 故意答錯一次
       wrongDone=true; const sp=(await page.evaluate(()=>window.__spoken.length));
@@ -80,7 +80,7 @@ async function waitQ(page){ await page.waitForFunction(()=>{const o=document.que
       check(!(await page.textContent('#combo')),'答錯 → 連擊歸零');
       combo=0; await page.waitForTimeout(1300); n++; continue;
     }
-    await page.click(`.opt >> nth=${s.idx}`); combo++;
+    await page.click(`.opt >> nth=${s.idx}`); combo++; known[wd]=1;
     await page.waitForTimeout(380);
     if(await page.$('.pop.big')) sawBig=true;
     if(((await page.textContent('#combo'))||'').includes('連擊')) sawCombo=true;
@@ -89,9 +89,10 @@ async function waitQ(page){ await page.waitForFunction(()=>{const o=document.que
   await page.waitForSelector('#result:not([hidden])',{timeout:5000});
   console.log('   題型順序：',types.join(','));
   check(types.slice(0,2).every(t=>t==='en2zh'),'前兩題是最簡單的「看英文選中文」');
-  check(new Set(types).size>=3,'題型混著出：'+[...new Set(types)].join(','));
-  check(!spellBeforeCombo,'連擊 3 次前不出拼字題');
-  check(types.includes('spell'),'連擊後有出現拼字題');
+  check(new Set(types).size>=2,'題型混著出：'+[...new Set(types)].join(','));
+  check(!spellCold,'拼字題只出「這一場已經答對過」的字（由簡單到難）');
+  const lwN=(await page.$$('.lw')).length; check(lwN>=3&&lwN<=7,'一場只練一小批字，結果列出練過的 '+lwN+' 個');
+  check((await page.textContent('.cover')).includes('共 12 個單字'),'結果顯示這一課練過幾個：'+(await page.textContent('.cover')).trim());
   check(sawCombo && sawBig,'有連擊字樣和放大的傷害數字');
   console.log('   答題數',n);
   const res=await page.textContent('#result');

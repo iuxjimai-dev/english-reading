@@ -122,20 +122,12 @@ async function noEmoji(page, where) {
   await page.waitForFunction(() => !BattleQuiz._g().locked, null, { timeout: 5000 });
   const normalShow = Date.now() - t0;
   check(normalShow >= 1450 && normalShow < 2300, '一般：答錯後正確答案顯示約 1.5 秒（' + normalShow + 'ms）');
-  const ndist = await page.evaluate(() => {
-    const g = BattleQuiz._g(), w = g.words.find(x => x.en === 'banana'), save = [g.combo, g.qIndex], cnt = {};
-    g.combo = 0; g.qIndex = 1;
-    for (let i = 0; i < 500; i++) { const t = BattleQuiz._pickType(w); cnt[t] = (cnt[t] || 0) + 1; }
-    g.combo = 3; g.qIndex = 6;
-    for (let i = 0; i < 1100; i++) { const t = BattleQuiz._pickType(w); cnt['b' + t] = (cnt['b' + t] || 0) + 1; }
-    g.combo = save[0]; g.qIndex = save[1];
-    return cnt;
-  });
-  check(ndist.en2zh === 500 && Math.abs(ndist.bspell / 1100 - 0.3) < 0.06, '一般的出題比例照舊（第 1 題只有看英文選中文；連擊 3 時拼字約 3/10）：' + JSON.stringify(ndist));
+  const nlv = await page.evaluate(() => BattleQuiz._g().run.list().map(x => x.lv));
+  check(nlv.every(v => v === 0), '一般：沒練過的字都從「看英文選中文」開始（出題規則另外在 quest-core 測）');
   const nlog = [];
   for (let i = 0; i < 6; i++) { await waitQ(page); if (await page.evaluate(() => BattleQuiz._g().over)) break; nlog.push(await page.evaluate(() => { const g = BattleQuiz._g(); return [g.q.type, g.timer.total, g.combo, g.qIndex]; })); await answerQ(page, true); }
   check(nlog.every(x => x[1] === (x[0] === 'listen' ? 13000 : 10000)), '一般：連擊也一直是 10 秒（聽發音 13 秒）：' + nlog.map(x => x[1] / 1000).join(','));
-  check(nlog.every(x => (x[3] > 2 || x[0] === 'en2zh') && (x[0] !== 'spell' || x[2] >= 3)), '一般：前 2 題看英文選中文、連擊 3 才有拼字');
+  check(nlog[0][0] === 'en2zh' && nlog[1][0] === 'en2zh', '一般：前幾題是看英文選中文');
   const bmx = await page.evaluate(() => BattleQuiz._g().bossMax);
   check(bmx === 72, '一般魔王血量照舊（6 個字 × 12 = 72）');
 
@@ -176,20 +168,13 @@ async function noEmoji(page, where) {
   await page.check('#mustOnly');
   await page.click('.diff-btn[data-diff="normal"]');
   await page.click('#hiddenBtn'); await waitQ(page);
-  let hg = await page.evaluate(() => { const g = BattleQuiz._g(); return { hidden: g.hidden, n: g.words.length, bossMax: g.bossMax, name: g.boss.name, cls: document.querySelector('#bossSprite').className, arena: document.querySelector('#arena').className, total: g.timer.total, type: g.q.type }; });
+  let hg = await page.evaluate(() => { const g = BattleQuiz._g(); return { hidden: g.hidden, n: g.words.length, bossMax: g.bossMax, name: g.boss.name, cls: document.querySelector('#bossSprite').className, arena: document.querySelector('#arena').className, total: g.timer.total, type: g.q.type, two: (g.q.answers || []).length > 1 }; });
   check(hg.hidden && hg.n === 6, '題目用 L1 全部 6 個字（勾了只練必背也一樣）');
   check(hg.bossMax === Math.round(Math.max(50, Math.min(120, 6 * 12)) * 1.5), '隱藏魔王血量 ×1.5：' + hg.bossMax);
   check(hg.cls.includes('hidden-boss') && hg.arena.includes('hidden-fight'), '隱藏魔王有發光效果、深色戰場');
-  check(hg.total === (hg.type === 'listen' ? 13000 : 10000), '難度照樣可以選（一般 10 秒，' + hg.type + ' ' + hg.total + '）');
-  const dist = await page.evaluate(() => {
-    const g = BattleQuiz._g(), w = g.words.find(x => x.en === 'banana'), save = [g.combo, g.qIndex], cnt = {};
-    g.combo = 0; g.qIndex = 1;
-    for (let i = 0; i < 3000; i++) { const t = BattleQuiz._pickType(w); cnt[t] = (cnt[t] || 0) + 1; }
-    g.combo = save[0]; g.qIndex = save[1];
-    return cnt;
-  });
-  const sr = (dist.spell || 0) / 3000;
-  check(sr > 0.36 && sr < 0.48 && dist.zh2en && dist.listen, '隱藏魔王第 1 題、連擊 0 就會出拼字題，比例約 5/12：' + JSON.stringify(dist));
+  check(hg.total === (hg.type === 'listen' ? 13000 : hg.two ? 12000 : 10000), '難度照樣可以選（一般 10 秒，' + hg.type + ' ' + hg.total + '）');
+  const hlv = await page.evaluate(() => BattleQuiz._g().run.list().map(x => x.lv + (x.seen ? '*' : '')));
+  check(hlv.every(v => parseInt(v, 10) >= 1) && hg.type !== 'en2zh', '隱藏魔王一開始就出難的題型（起始難度 ' + hlv.join(',') + '，第 1 題 ' + hg.type + '）');
   await page.screenshot({ path: SP + '/hd-battle-412.png' });
   await noEmoji(page, '隱藏魔王對戰畫面');
   t0 = Date.now(); await answerQ(page, false);
