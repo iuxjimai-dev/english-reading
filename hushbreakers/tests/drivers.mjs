@@ -5,9 +5,9 @@ import { raycast, navNode, navPos, findPath } from '../src/shared/arena.js';
 import { DEMO_ITEMS } from '../src/data/demo-bank.js';
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // aim：'god' 完美瞄準＋貼近走位；answer：null 不答、(rng,q)=>[秒數, 選項]
-export function play({ settings = {}, seed = 1, answer = null, ghost = false, aim = true, items = DEMO_ITEMS, until, inspect, aimErr = .02, dodge = true }) {
+export function play({ settings = {}, seed = 1, answer = null, ghost = false, aim = true, items = DEMO_ITEMS, until, inspect, aimErr = .02, dodge = true, cycle = false }) {
   const set = cleanSettings({ bots: 5, ...settings }), M = new Match({ settings: set, items, seed }), me = M.add({ id: 'me', name: 'Me', team: 0 }); M.addBots(set.bots, set.difficulty); me.ghost = ghost; me.lastSeq = 0;
-  let seq = 0, yaw = 0, pitch = 0, plan = null, path = null, pi = 0, side = 1; const R = M.rng, log = { silentAt: null, hushAt: [], outAt: null, shots0: 0 };
+  let load = true, qv = 0, seq = 0, yaw = 0, pitch = 0, plan = null, path = null, pi = 0, side = 1; const R = M.rng, log = { silentAt: null, hushAt: [], outAt: null, shots0: 0 };
   for (let k = 0; k < 30 * 60 * 12 && M.phase !== 'end'; k++) {
     const b = me.b; let mx = 0, mz = 0, btn = 0;
     if (!me.dead && M.phase === 'play' && aim) {
@@ -18,7 +18,9 @@ export function play({ settings = {}, seed = 1, answer = null, ghost = false, ai
       const l = Math.hypot(wx, wz) || 1, s = Math.sin(yaw), c = Math.cos(yaw); wx /= l; wz /= l; mx = wx * c - wz * s; mz = -(wx * s + wz * c);
     }
     M.input('me', [[++seq, mx, mz, yaw, pitch, btn]]);
-    if (answer && me.q && me.lock <= 0) { if (!plan || plan.id !== me.q.id) { const [t, c] = answer(R, me.q, me); plan = { id: me.q.id, at: M.now + t, c }; } if (M.now >= plan.at) { M.answer('me', plan.id, plan.c); } }
+    // cycle：照畫面的節奏玩——沒子彈（或聲量低）才答題，裝滿就收起來專心打
+    if (cycle) { if (me.dead || !me.belt.length || me.voice < 42) load = true; else if (me.belt.length >= AMMO.belt && me.voice >= 50) load = false; if (me.q && (qv !== me.q.id || load)) { M.view('me', me.q.id, load); if (qv !== me.q.id) plan = null; qv = me.q.id; } if (!load) plan = null; }
+    if (answer && me.q && me.lock <= 0 && (!cycle || load)) { if (!plan || plan.id !== me.q.id) { const [t, c] = answer(R, me.q, me); plan = { id: me.q.id, at: M.now + t, c }; } if (M.now >= plan.at) { M.answer('me', plan.id, plan.c); } }
     M.step(); for (const e of M.flush()) { if (e.t === 'silent' && e.n === me.n && log.silentAt === null) log.silentAt = M.time; if (e.t === 'elim' && e.v === me.n && e.by === -1) { log.hushAt.push(M.time); if (e.out) log.outAt ??= M.time; } }
     if (inspect) inspect(M, me, k); if (until && until(M, me)) break;
   }

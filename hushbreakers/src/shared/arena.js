@@ -175,3 +175,9 @@ export function clearSpot(A, b, yaw, R = [9, 7.5, 10.5, 6, 12, 4.5, 14]) {
   for (let k = 0; k < 25; k++) { const a = yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .26; for (const r of R) { const x = b.x - Math.sin(a) * r, z = b.z - Math.cos(a) * r, n = navNode(A, x, z); if (n < 0) continue; const [px, pz, h] = navPos(A, n); if (Math.hypot(px, pz) > A.radius - 1 || Math.abs(h - b.y) > 1.2) continue; const mid = see(px, h + 1, pz, 0); if (!mid || !see(px, h + 1.5, pz, 0)) continue; const p = { x: px, y: h, z: pz, d: Math.hypot(px - b.x, pz - b.z) }; if (p.d < 3.5) continue; if (see(px, h + 1, pz, .5) && see(px, h + 1, pz, -.5)) return p; best ||= p; } }
   return best;
 }
+// 出生時面向哪裡：越靠近場中央、前方越空曠越好（不要一睜眼就是一面牆）。瀏覽器和伺服器算出來一樣。
+export function faceOf(A, x, z) {
+  const to = Math.atan2(x, z); let best = to, bs = -1e9; const y = groundAt(A, x, z, .6) + 1.5, far = (a, r) => raycast(A, x, y, z, x - Math.sin(a) * r, y - .3, z - Math.cos(a) * r) * r;
+  for (let k = 0; k < 35; k++) { const d = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .18, a = to + d, s = Math.min(far(a, 18), far(a - .3, 13) + 3, far(a + .3, 13) + 3, far(a - .55, 7) + 8, far(a + .55, 7) + 8) - Math.abs(d) * 3.2; if (s > bs + .01) { bs = s; best = a; } }
+  return best;
+}

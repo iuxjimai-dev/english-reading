@@ -18,27 +18,30 @@
 <!-- 對戰畫面 -->
 <div id="hud" hidden>
   <div id="vig"></div><div id="gray"></div>
-  <div id="flash"></div>
+  <div id="flash"></div><div id="focus"></div>
   <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="hitm"></div><div id="dirs"></div>
-  <div id="top"><div id="clock">0:00</div><div id="goal"></div><div id="storm" hidden><b>字風暴</b><span></span><i></i></div></div>
+  <div id="top"><div id="clock">0:00</div><div id="goal"></div></div><div id="storm" hidden><b>字風暴：走進正確的光柱</b><span></span><i></i></div>
   <ol id="rank"></ol><ul id="feed"></ul>
-  <div id="call"></div>
-  <div id="me"><div class="bar hp"><i></i><em></em></div><div class="bar sh"><i></i></div><div id="skills"><div class="sk" id="skDash"><i></i><b>衝刺</b><kbd>Shift</kbd></div><div class="sk" id="skUlt"><i></i><b>破寂</b><kbd>F</kbd></div></div></div>
-  <div id="ammo"><div id="tier"></div><div id="queue"></div><div id="word"></div></div>
-  <div id="lens"><canvas id="wave" width="880" height="72"></canvas><div id="plate"><div id="pq"></div><div id="ps"></div></div><div id="opts"></div><div id="lock"><i></i></div></div>
+  <div id="call"></div><div id="brief" hidden></div>
+  <div id="mark" hidden><i></i><i></i><i></i><i></i></div>
+  <div id="way" hidden><svg viewBox="0 0 24 24"><path d="M8 4l8 8-8 8"/></svg><span></span></div>
+  <div id="me"><div class="bar hp"><i></i><b>體力</b><em></em></div><div class="bar sh"><i></i></div><div id="skills"><div class="sk" id="skDash"><i></i><b>衝刺</b><kbd>Shift</kbd></div><div class="sk" id="skUlt"><i></i><b>破寂</b><kbd>F</kbd></div></div><button id="place" aria-label="看排名"></button></div>
+  <div id="ammo"><div id="tier"></div><div id="queue"></div></div>
+  <!-- 下方中央只有一個東西：打鬥時是「彈匣」，沒子彈時變成「題目」 -->
+  <div id="lens"><div id="tip" role="status"></div><div id="voice"><small>聲量</small><canvas id="wave" width="880" height="72"></canvas></div><div id="ask"><div id="plate"><span id="load"></span><div id="qq"><div id="pq"></div><div id="ps"></div></div><button id="fold" aria-label="先收起題目"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div><div id="opts"></div><div id="lock"><i></i></div></div><button id="mag" aria-label="裝填：打開題目"><span class="pips"></span><span id="word"></span><span class="ld">裝填<kbd>R</kbd></span></button></div>
   <div id="dead" hidden><h2></h2><p class="why"></p><div id="pz"></div><p class="auto"></p></div>
   <div id="silent" hidden><b>失聲</b><span>答對一題，找回聲音</span><em></em></div>
   <div id="coach" hidden></div>
   <div id="board" hidden></div>
   <i id="ghost" hidden></i>
   <button id="btnMenu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <div id="touch" hidden><div id="stick"><i></i></div><button id="tFire" aria-label="發射"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button><button id="tJump">跳</button><button id="tDash">衝</button><button id="tUlt">破寂</button></div>
+  <div id="touch" hidden><div id="stick"><i></i></div><div id="swipe" hidden><i></i></div><button id="tFire" aria-label="發射"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button><button id="tJump">跳</button><button id="tDash">衝</button><button id="tUlt">破寂</button></div>
 </div>
 
 <main id="ui"></main>
 <div id="held" hidden><p>老師按了暫停</p><span>先看看黑板，等一下再繼續</span></div>
 <section id="spec" hidden></section>
-<div id="rotate" hidden><svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="42" rx="4"/><path d="M8 40c2 12 14 18 26 16M34 56l-6-5M34 56l-6 5"/></svg><p>把手機轉成橫的，視野比較大</p></div>
+<div id="rotate" hidden><svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="42" rx="4"/><path d="M8 40c2 12 14 18 26 16M34 56l-6-5M34 56l-6 5"/></svg><p>轉成橫的，看得更清楚</p></div>
 <script type="module" src="./src/client/main.js"></script>
 </body>
 </html>

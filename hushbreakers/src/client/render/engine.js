@@ -20,7 +20,9 @@ export class Engine {
     if (this.q.bloom) { const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.comp = new EffectComposer(r, rt); this.comp.addPass(new RenderPass(this.scene, this.cam)); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .24, .5, 1.02); this.comp.addPass(this.bloom); this.comp.addPass(new OutputPass()); }
     this.resize(); addEventListener('resize', this._rs = () => this.resize());
   }
-  resize() { const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, this.q.pr) * this.scale; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); if (this.comp) { this.comp.setPixelRatio(pr); this.comp.setSize(w, h); } this.cam.aspect = w / h; this.base = w / h > 2 ? 66 : w / h < 1 ? 92 : 74; this.cam.updateProjectionMatrix(); }
+  resize() { const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, this.q.pr) * this.scale; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); if (this.comp) { this.comp.setPixelRatio(pr); this.comp.setSize(w, h); } this.cam.aspect = w / h; const a = w / h; this.base = this.near ? a < 1 ? 86 : Math.max(44, Math.min(68, Math.atan(1.12 / a) * 114.6)) : a > 2 ? 66 : a < 1 ? 92 : 74; if (this.near) this.cam.setViewOffset(w, h, 0, h * .07, w, h); else this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); }
+  // 手機對戰：鏡頭拉近一點（橫的手機很寬，不拉近對手會太小），準心往上移，讓出下方給題目
+  view(near) { if (!!this.near === near) return; this.near = near; this.resize(); }
   render(dt) {
     if (this.q.skip && (this.sk = (this.sk || 0) + 1) % this.q.skip) return;
     const f = this.fov * 0 + this.base + (this.kick || 0); if (Math.abs(f - this.cam.fov) > .05) { this.cam.fov = f; this.cam.updateProjectionMatrix(); }

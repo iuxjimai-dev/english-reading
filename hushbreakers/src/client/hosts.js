@@ -9,6 +9,8 @@ export class LocalHost {
   start() { this.on({ t: 'start', seed: this.M.seed, words: this.M.items.filter(i => i.kind !== 'choice').map(i => i.en), settings: this.sett, me: this.meId }); this.pump(); }
   input(batch) { if (this.meId) this.M.input(this.meId, batch.map(b => [b.seq, b.mx, b.mz, b.yaw, b.pitch, b.btn])); }
   answer(id, c) { this.M.answer(this.meId, id, c); this.pump(); }
+  view(id, on) { this.M.view(this.meId, id, on); }
+  slow(v) { this.M.slow = v; }
   tick() { this.M.step(); if (this.M.tick % SNAP_EVERY === 0) this.pump(true); }
   pump(snap) { const ev = this.M.flush().filter(e => e.to === undefined || e.to === this.meId), p = this.meId && this.M.byId.get(this.meId); this.on({ t: 's', ev, s: snap ? this.M.snap(this.M.snapPlayers(), p) : null }); }
   leave() { this.dead = true; }
@@ -30,6 +32,8 @@ export class RemoteHost {
     const now = performance.now(), idle = this.out.length === 1 && !this.out[0][2] && !this.out[0][3] && !this.out[0][6]; if (now - this.lastSend > (idle ? 160 : 70)) { this.lastSend = now; this.send({ t: 'i', l: this.out }); this.out = []; }
   }
   answer(id, c) { this.send({ t: 'a', q: id, c }); }
+  view(id, on) { this.send({ t: 'v', q: id, on: on ? 1 : 0 }); }
+  slow() { }   // 多人不放慢：大家共用同一段時間
   tick() { }
   arena(i) { this.send({ t: 'w', a: i }); }
   leave() { this.dead = true; this.closed = true; this.send({ t: 'leave' }); clearInterval(this.ping); try { this.ws.close(1000); } catch { } }

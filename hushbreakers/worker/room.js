@@ -38,7 +38,7 @@ export class Room extends DurableObject {
       const now = Date.now(); tok = Math.min(80, tok + (now - last) * .04); last = now; if (--tok < 0) { s.close(4003, '訊息太多，已中斷連線。'); return; }        // 平均每秒 40 則以內
       if (typeof e.data !== 'string' || e.data.length > 6000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (!m || typeof m !== 'object') return;
       if (!me) { if (m.t === 'hello') { clearTimeout(t0); me = m.spec ? this.spectate(s, m) : this.hello(s, m); } return; } if (me === 'w') { if (m.t === 'p') this.send(s, { t: 'p' }); if (m.t === 'w' && this.A[m.a]) { this.watchers.set(s, m.a); this.show(s); } return; } if (me.ws !== s) return;
-      if (m.t === 'p') this.send(s, { t: 'p' }); else if (m.t === 'i') this.input(me, m.l); else if (m.t === 'a') { const M = this.A[me.arena]; if (M && !this.hold && Number.isInteger(m.q)) M.answer(me.id, m.q, Array.isArray(m.c) ? m.c.slice(0, 20) : m.c); } else if (m.t === 'leave') { this.drop(me, s); this.P.delete(me.id); this.lobby(); }
+      if (m.t === 'p') this.send(s, { t: 'p' }); else if (m.t === 'i') this.input(me, m.l); else if (m.t === 'a') { const M = this.A[me.arena]; if (M && !this.hold && Number.isInteger(m.q)) M.answer(me.id, m.q, Array.isArray(m.c) ? m.c.slice(0, 20) : m.c); } else if (m.t === 'v') { const M = this.A[me.arena]; if (M && Number.isInteger(m.q)) M.view(me.id, m.q, !!m.on); } else if (m.t === 'leave') { this.drop(me, s); this.P.delete(me.id); this.lobby(); }
     });
     const gone = () => { clearTimeout(t0); this.watchers.delete(s); if (me && me !== 'w' && me.ws === s) this.drop(me, s); }; s.addEventListener('close', gone); s.addEventListener('error', gone); return new Response(null, { status: 101, webSocket: c });
   }

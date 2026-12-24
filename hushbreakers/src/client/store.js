@@ -1,11 +1,11 @@
 // 存在這台裝置的資料：設定、暱稱造型、單字練習紀錄。不含任何個人資料，也不會上傳。
 const get = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem('hb.' + k) || '{}') }; } catch { return { ...d }; } };
 const put = (k, v) => { try { localStorage.setItem('hb.' + k, JSON.stringify(v)); return true; } catch { return false; } };
-export const prefs = get('prefs', { music: 55, sfx: 80, sens: 100, invert: false, quality: '', voiceURI: '', rate: 90, speak: true, auto: true, calm: false, seen: 0 });
+export const prefs = get('prefs', { music: 55, sfx: 80, sens: 100, invert: false, quality: '', voiceURI: '', rate: 90, speak: true, auto: true, calm: false, seen: 0, assist: true, slow: true, games: 0, tips: {} });
 export const savePrefs = () => put('prefs', prefs);
 export const me = get('me', { name: '', form: 'bell' });
 export const saveMe = () => put('me', me);
-export const solo = get('solo', { source: 'demo', lessons: [], mode: 'ffa', difficulty: 'normal', bots: 5, minutes: 4, win: 'score', target: 0, types: null });
+export const solo = get('solo', { source: 'demo', lessons: [], mode: 'ffa', difficulty: 'easy', bots: 4, minutes: 4, win: 'score', target: 0, types: null });
 export const saveSolo = () => put('solo', solo);
 export const log = get('log', { words: {}, games: [] });
 const key = w => w.en.toLowerCase() + '|' + w.zh;

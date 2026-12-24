@@ -1,6 +1,6 @@
 // 對戰模擬（權威版本）。單人模式在瀏覽器裡跑，多人模式在伺服器（Durable Object）裡跑，程式完全相同。
 import { STEP, SNAP_EVERY, BODY, VOICE, AMMO, TIERS, tierOf, LIFE, QUIZ, ULT, STORM, SCORE, OUT, SEAL, sealNeed, DIFFICULTY, HUES, FORMS, BOT_NAMES } from './config.js';
-import { buildArena, raycast, groundAt } from './arena.js';
+import { buildArena, raycast, groundAt, faceOf } from './arena.js';
 import { stepMove, newBody, BTN, BODY_KEYS } from './physics.js';
 import { Deck, publicView, checkTiles, letterCount } from './quiz.js';
 import { makeRng } from './rng.js';
@@ -16,7 +16,7 @@ export class Match {
     this.A = buildArena(seed, items.filter(i => i.kind !== 'choice').map(i => i.en));
     this.players = []; this.byId = new Map(); this.shots = []; this.events = []; this.tick = 0; this.shotId = 1; this.qid = 1;
     this.phase = 'count'; this.count = countdown; this.time = 0; this.limit = tutorial ? 1e9 : settings.minutes * 60;
-    this.pick = this.A.pickups.map(p => ({ ...p, off: 0 })); this.storm = null; this.stormAt = tutorial ? 1e9 : STORM.first; this.result = null; this.diff = DIFFICULTY[settings.difficulty]; this.allOut = 0;
+    this.pick = this.A.pickups.map(p => ({ ...p, off: 0 })); this.storm = null; this.stormAt = tutorial ? 1e9 : STORM.first; this.result = null; this.diff = DIFFICULTY[settings.difficulty]; this.allOut = 0; this.slow = 1;   // slow：單人答題時畫面放慢的倍率，只用來把「想了幾秒」換回真實時間
   }
   emit(t, o, to) { this.events.push({ t, ...o, ...(to === undefined ? {} : { to }) }); }
   flush() { const e = this.events; this.events = []; return e; }
@@ -38,21 +38,23 @@ export class Match {
   place(p) {
     let best = null, bs = -1;
     for (const s of this.A.spawns) { let d = 99; for (const o of this.players) if (o !== p && !o.dead && !o.left) { const q = Math.hypot(o.b.x - s.x, o.b.z - s.z) * (o.team >= 0 && o.team === p.team ? 3 : 1); if (q < d) d = q; } d += this.rng() * 5; if (d > bs) { bs = d; best = s; } }
-    p.b = newBody(best.x, 0, best.z); p.yaw = Math.atan2(best.x, best.z); p.pitch = 0; p.tp = (p.tp || 0) + 1;
+    p.b = newBody(best.x, 0, best.z); p.yaw = faceOf(this.A, best.x, best.z); p.pitch = 0; p.tp = (p.tp || 0) + 1;
   }
 
   // ── 出題與作答 ──
   ask(p, item) {
     if (p.bot || this.phase === 'end') return; const safe = p.dead > 0 && !p.out;
     let q = p.deck.next({ speak: p.speak, item, safe }) || p.deck.next({ speak: p.speak }); if (!q) return;
-    q.id = this.qid++; q.t0 = this.now; q.rm = []; q.redo = !!item; p.q = q; this.emit('q', { q: publicView(q, q.id) }, p.id);
+    q.id = this.qid++; q.age = 0; q.rm = []; q.redo = !!item; p.q = q; this.emit('q', { q: publicView(q, q.id) }, p.id);
     if (p.hint && q.o) this.useHint(p);
   }
   get now() { return this.tick * STEP; }
   useHint(p) { const q = p.q; if (!q || !q.o || q.o.length < 3) return; const bad = this.rng.shuffle([...q.o.keys()].filter(i => i !== q.a && !q.rm.includes(i))).slice(0, 2); if (!bad.length) return; p.hint = 0; q.rm.push(...bad); q.gift = true; this.emit('hint', { id: q.id, rm: q.rm, gift: 1 }, p.id); }
+  // 題目收起來的時候（正在戰鬥）不計時、不給提示；第一次打開才開始算。只能收一次，不能用來重算時間
+  view(id, qid, on) { const p = this.byId.get(id), q = p && p.q; if (!q || q.id !== qid || q.seen) return; if (on) { q.seen = true; if (q.fold) { q.fold = false; q.age = 0; } } else q.fold = true; }
   answer(id, qid, c) {                                    // c：選項編號，或字卡順序陣列
-    const p = this.byId.get(id), q = p && p.q; if (!q || q.id !== qid || p.lock > 0 || this.phase === 'end') return false;
-    const t = this.now - q.t0; if (t < QUIZ.minTime) return false;
+    const p = this.byId.get(id), q = p && p.q; if (!q || q.id !== qid || p.lock > 0 || this.phase === 'end') return false; if (q.fold) return false;
+    const t = q.age; if (t < QUIZ.minTime) return false;
     let ok; if (q.o) { if (!Number.isInteger(c) || c < 0 || c >= q.o.length || q.rm.includes(c)) return false; ok = c === q.a; } else ok = checkTiles(q, c);
     p.deck.grade(q, ok, t * 1000); ok ? this.correct(p, q, t, c) : this.wrong(p, q, c); return true;
   }
@@ -67,7 +69,7 @@ export class Match {
     let load = ''; while (load.length < n) load += L; load = load.slice(0, Math.max(n, 1)); const full = p.belt.length >= AMMO.belt; if (!full) p.belt.push({ w: load, i: 0, en: word }); else p.ult = Math.min(ULT.need, p.ult + 5);
     p.last = word; const tier = tierOf(p.streak);
     if (p.team >= 0) for (const o of this.players) if (o !== p && o.team === p.team && !o.dead && !o.left && Math.hypot(o.b.x - p.b.x, o.b.z - p.b.z) < 11 && o.hp < LIFE.hp) { o.hp = Math.min(LIFE.hp, o.hp + 6); this.emit('harmony', { n: o.n, by: p.n }); }
-    if (!p.bot) this.emit('ans', { ok: 1, id: q.id, c, a: q.a, en: word, zh: q.zh, full: q.full, sol: q.sol, tier, up: tier > was ? 1 : 0, fast: fast ? 1 : 0, redo: redo ? 1 : 0, streak: p.streak, over: full ? 1 : 0 }, p.id);
+    if (!p.bot) this.emit('ans', { ok: 1, id: q.id, c, a: q.a, en: word, zh: q.zh, full: q.full, sol: q.sol, tier, up: tier > was ? 1 : 0, fast: fast ? 1 : 0, redo: redo ? 1 : 0, streak: p.streak, over: full ? 1 : 0, n: p.belt.length, v: Math.round(p.voice) }, p.id);
     this.emit('pulse', { n: p.n, tier });
     if (p.dead > 0 && !p.left) { if (p.out) { p.come++; if (p.come >= OUT.comeback) { p.out = false; p.come = 0; p.hush = 0; this.respawn(p); this.emit('back', { n: p.n }); } } else if (p.deadFor >= LIFE.respawnMin) { this.respawn(p); p.sh += LIFE.puzzleShield; } else { p.dead = LIFE.respawnMin - p.deadFor; p.solved = true; p.q = null; return; } }
     this.ask(p);
@@ -155,6 +157,7 @@ export class Match {
       else { // 每步 1 個輸入；延遲累積時最多追 3 個，總量有上限（擋加速外掛）
         p.budget = Math.min(12, p.budget + 1); let n = p.inq.length > 6 ? 3 : p.inq.length > 3 ? 2 : 1, did = 0; while (n-- > 0 && p.inq.length && p.budget >= 1) { this.applyInput(p, p.inq.shift()); p.budget--; did++; }
         if (did) p.idle = 0; else if (++p.idle > 8) this.applyInput(p, { mx: 0, mz: 0, yaw: p.yaw, pitch: p.pitch, btn: 0, ghost: 1 }); }
+      if (p.q && !p.q.fold) p.q.age += dt / this.slow;
       if (p.lock > 0) { p.lock -= dt; if (p.lock <= 0) { p.lock = 0; if (!p.bot && !p.q) { this.ask(p, p.next); p.next = null; } } }
       if (!play) continue; p.mute += dt;
       if (p.dead) { p.deadFor = (p.deadFor || 0) + dt; if (p.dead < 1e7) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; this.respawn(p); } } continue; }
@@ -164,7 +167,7 @@ export class Match {
   }
   stepLife(p, dt) {
     p.protect = Math.max(0, p.protect - dt); p.hurtT += dt; p.since += dt;
-    const q = p.q; if (q && q.o && !p.lock) { const t = this.now - q.t0; if (t > (q.rm.length ? QUIZ.hint2At : QUIZ.hintAt) && q.o.length - q.rm.length > 2) { const bad = [...q.o.keys()].filter(i => i !== q.a && !q.rm.includes(i)); q.rm.push(this.rng.pick(bad)); this.emit('hint', { id: q.id, rm: q.rm }, p.id); } }
+    const q = p.q; if (q && q.o && !p.lock && !q.fold) { const t = q.age; if (t > (q.rm.length ? QUIZ.hint2At : QUIZ.hintAt) && q.o.length - q.rm.length > 2) { const bad = [...q.o.keys()].filter(i => i !== q.a && !q.rm.includes(i)); q.rm.push(this.rng.pick(bad)); this.emit('hint', { id: q.id, rm: q.rm }, p.id); } }
     if (!p.free) p.voice = Math.max(0, p.voice - VOICE.drain * (p.since > VOICE.idleAfter ? VOICE.idleMul : 1) * dt * (this.drainMul || 1));
     if (p.voice < VOICE.fade) p.sh = Math.max(0, p.sh - 5 * dt);
     if (p.voice < VOICE.fail && p.belt.length) { p.leak += dt; if (p.leak > 2.5) { p.leak = 0; const w = p.belt[0]; if (++w.i >= w.w.length) p.belt.shift(); } }

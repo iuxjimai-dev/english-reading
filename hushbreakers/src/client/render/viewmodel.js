@@ -14,9 +14,10 @@ export class ViewModel {
   fire() { this.kick = 1; }
   set(ch) { if (ch !== this.ch) { this.ch = ch; this.pop = 1; if (ch) this.letter.material.uniforms.k.value = cellOf(ch); } }
   tip(v) { this.letter.getWorldPosition(v); return v; }
-  update(dt, speed, dyaw, dpitch, voice, aspect, alive, silent) {
+  update(dt, speed, dyaw, dpitch, voice, cam, alive, silent) {
+    const aspect = cam.aspect, z = Math.tan(cam.fov * Math.PI / 360) / .754, near = !!cam.view && cam.view.enabled;
     this.t += dt * (1.5 + speed * 1.25); this.kick = Math.max(0, this.kick - dt * 6.5); this.pop = Math.max(0, this.pop - dt * 6); this.sw.x += (dyaw * 2.2 - this.sw.x) * Math.min(1, 9 * dt); this.sw.y += (dpitch * 2.2 - this.sw.y) * Math.min(1, 9 * dt); this.low += (((alive ? 0 : 1) + (silent ? .35 : 0)) - this.low) * Math.min(1, 7 * dt);
-    const x = Math.min(.47, .15 + aspect * .15), b = speed * .0024; this.g.position.set(x + Math.sin(this.t) * b + this.sw.x * .05, -.262 + Math.abs(Math.cos(this.t)) * b - this.low * .5 - this.sw.y * .04, -.56 + this.kick * .07); this.g.rotation.set(-.12 + this.kick * .28 + this.sw.y * .2, .18 + this.sw.x * .25, -.1 + this.sw.x * .15);
+    const x = Math.min(.47, .15 + aspect * .15), b = speed * .0024; this.g.scale.setScalar(.54 * z * (near ? .74 : 1)); this.g.position.set(x + Math.sin(this.t) * b + this.sw.x * .05, -.262 + Math.abs(Math.cos(this.t)) * b - this.low * .5 - this.sw.y * .04, -.56 + this.kick * .07); this.g.position.x *= z * (near ? 1.02 : 1); this.g.position.y *= z * (near ? 1.2 : 1); this.g.rotation.set(-.12 + this.kick * .28 + this.sw.y * .2, .18 + this.sw.x * .25, -.1 + this.sw.x * .15);
     this.mat.userData.uV.value = Math.min(1, .15 + voice / 55); const s = this.ch ? (1 + this.pop * .7) * (1 + Math.sin(performance.now() * .006) * .05) : 0; this.letter.scale.setScalar(Math.max(.001, s)); this.letter.position.set(0, .275, .0); this.letter.material.uniforms.a.value = silent ? .15 : 1; this.g.visible = this.low < .98;
   }
   dispose() { this.g.parent && this.g.parent.remove(this.g); this.mat.dispose(); this.m.geometry.dispose(); this.letter.material.dispose(); }
