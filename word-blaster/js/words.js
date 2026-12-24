@@ -16,6 +16,10 @@ const sound = (s) => { const w = s.toLowerCase(); const g = SAME.find((x) => x.i
 // 中文有相同意思的字不能同時當選項
 const senses = (w) => w.zh.replace(/[a-z]+\./g, '').split(/[；;]/).map((x) => x.replace(/（.*?）/g, '').trim()).filter(Boolean);
 
+// 容易搞混的子音
+const NEAR = { b: 'dpv', c: 'ksg', d: 'btp', f: 'vpt', g: 'jkc', h: 'nkf', j: 'gyd', k: 'cgt', l: 'rnt', m: 'nwb', n: 'mrl', p: 'bdt', q: 'gkp', r: 'lnw', s: 'czx', t: 'dlk', v: 'fbw', w: 'vrm', x: 'szk', y: 'ije', z: 'sxc' };
+export const LEARNED = 3;   // 熟練度到 3 算學會
+
 export class WordBank {
   constructor() { this.lessons = []; this.byId = new Map(); }
   async load() {
@@ -37,11 +41,29 @@ export class WordBank {
     p.sort((a, b) => (save.wrong[b.id] ? 1 : 0) - (save.wrong[a.id] ? 1 : 0) || (save.met.includes(b.id) ? 1 : 0) - (save.met.includes(a.id) ? 1 : 0) || (save.seen[a.id] || 0) - (save.seen[b.id] || 0));
     return shuffle(p.slice(0, n));
   }
-  // 對戰用：一半機會先出錯過的字，否則挑練得最少的；最近出過的先跳過
+  // 對戰用：錯過的字和正在學的字輪流出現，再穿插新字，學會的字偶爾複習；最近出過的先跳過
   next(ids, save, recent) {
     const all = this.pool(ids).filter((w) => w.ask), p = all.filter((w) => !recent.includes(w.id)), l = p.length ? p : all;
-    const bad = l.filter((w) => save.wrong[w.id]), from = bad.length && Math.random() < 0.5 ? bad : l;
+    const lv = (w) => save.lv[w.id] || 0, bad = l.filter((w) => save.wrong[w.id]), mid = l.filter((w) => !save.wrong[w.id] && lv(w) > 0 && lv(w) < LEARNED), done = l.filter((w) => !save.wrong[w.id] && lv(w) >= LEARNED), fresh = l.filter((w) => !save.wrong[w.id] && !lv(w));
+    const r = Math.random(), group = [[bad, 0.3], [mid, Math.min(0.62, mid.length * 0.12)], [done, Math.min(0.12, done.length * 0.03)], [fresh, 1]];
+    let from = l, x = 0; for (const [g, p] of group) { if (!g.length) continue; x += p; if (r < x) { from = g; break; } }
+    // 正在學的字：多半先出快學會的，早點學會再換下一批
+    if (from === mid && Math.random() < 0.7) return shuffle(mid).sort((a, b) => lv(b) - lv(a))[0];
     return shuffle(from).sort((a, b) => (save.seen[a.id] || 0) - (save.seen[b.id] || 0))[0] || null;
+  }
+  // 對戰題目：越熟的字越難。剛學：看中文和發音選字；快學會：先只聽發音；學會了：缺一個字母
+  battle(w, n, lv, voice = true) {
+    const gap = lv >= LEARNED && w.spell && this.gap(w, n);
+    return gap || { w, kind: lv >= LEARNED - 1 && voice ? 'listen' : 'read', options: this.options(w, n) };
+  }
+  gap(w, n) {
+    const s = w.say, known = new Set([...this.byId.values()].flatMap((o) => o.en.toLowerCase().match(/[a-z]+/g)));
+    const spots = shuffle([...s].map((_, i) => i).filter((i) => i && /[a-z]/.test(s[i]))).sort((a, b) => /[aeiou]/.test(s[b]) - /[aeiou]/.test(s[a])), i = spots[Math.random() < 0.7 ? 0 : Math.floor(Math.random() * spots.length)];
+    if (i === undefined) return null;
+    // 換上去會變成另一個單字的字母不能當選項
+    const near = shuffle([...(/[aeiou]/.test(s[i]) ? 'aeiou' : NEAR[s[i]] || '')]), more = shuffle([...'aeiourstlnm']);
+    const bad = [...new Set([...near, ...more])].filter((c) => c !== s[i] && !known.has((s.slice(0, i) + c + s.slice(i + 1)).toLowerCase())).slice(0, n - 1);
+    return { w, kind: 'letter', mask: [s.slice(0, i), s.slice(i + 1)], options: shuffle([{ letter: s[i], say: s, good: true }, ...bad.map((c) => ({ letter: c, say: c }))]) };
   }
   // 大約一半聽音選字、一半拼字；不能拼的（片語、認識字彙）一律選字
   questions(words) {

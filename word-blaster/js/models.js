@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { ramp } from './world.js?v=7';
+import { ramp } from './world.js?v=8';
 
 // 把很多小零件合成一個模型，每個零件有自己的顏色。零件越少次繪製，手機越順。
 const mat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
@@ -74,20 +74,25 @@ function trim(src, angle) {
   return o.toDataURL('image/png');
 }
 
-// 選槍圖示：直接拿遊戲裡的模型拍照，圖示和實物一定一樣
-export function makeIcons(renderer, list) {
-  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1.4, 0.1, 20), out = {};
+// 圖示：直接拿遊戲裡的模型拍照，圖示和實物一定一樣。用完要呼叫 end，並重新設定畫面大小
+export function snapper(renderer) {
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1.4, 0.1, 20), old = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio();
   s.add(new THREE.HemisphereLight(0xffffff, 0xd8e0d8, 1.9));
-  const l = new THREE.DirectionalLight(0xffffff, 2); l.position.set(3, 5, 2); s.add(l);
+  const l = new THREE.DirectionalLight(0xffffff, 2); s.add(l);
   renderer.setPixelRatio(1); renderer.setSize(392, 280, false); renderer.setClearColor(0, 0);
-  for (const w of list) {
-    const m = gunMesh(w.id); s.add(m);
-    m.geometry.computeBoundingSphere();
-    const { center, radius } = m.geometry.boundingSphere;
-    cam.position.copy(center).add(new THREE.Vector3(2.4, 1.1, -1).normalize().multiplyScalar(radius / Math.sin(0.21) * 0.92)); cam.lookAt(center);
-    renderer.render(s, cam);
-    out[w.id] = trim(renderer.domElement, w.id === 'sword' || w.id === 'sniper' ? -0.5 : 0);
-    s.remove(m);
-  }
+  return {
+    scene: s,
+    shoot(m, dir, ball, angle = 0) {
+      s.add(m); if (!ball) m.geometry.computeBoundingSphere();
+      const { center, radius } = ball || m.geometry.boundingSphere, d = new THREE.Vector3(...dir).normalize();
+      l.position.set(d.x * 4 + 1, 5, d.z * 3 + (d.z < -0.6 ? 0 : 2)); cam.position.copy(center).addScaledVector(d, radius / Math.sin(0.21) * (ball ? 1 : 0.92)); cam.lookAt(center);
+      renderer.render(s, cam); s.remove(m); return trim(renderer.domElement, angle);
+    },
+    end() { renderer.setPixelRatio(ratio); renderer.setSize(old.x, old.y, false); },
+  };
+}
+export function makeIcons(renderer, list) {
+  const s = snapper(renderer), out = {};
+  for (const w of list) out[w.id] = s.shoot(gunMesh(w.id), [2.4, 1.1, -1], null, w.id === 'sword' || w.id === 'sniper' ? -0.5 : 0);
   return out;
 }

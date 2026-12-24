@@ -1,11 +1,11 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { segBox, HALF_X, HALF_Z } from './world.js?v=7';
-import { Character } from './character.js?v=7';
-import { Bot, wrap } from './bot.js?v=7';
-import { WEAPONS, WEAPON_LIST } from './weapons.js?v=7';
-import { shotLook } from './models.js?v=7';
-import { Bubbles, RULES } from './bubbles.js?v=7';
-import { BOSS, BossBrain, BossChar, CROSS, Hazards } from './boss.js?v=7';
+import { segBox, HALF_X, HALF_Z } from './world.js?v=8';
+import { Character } from './character.js?v=8';
+import { Bot, wrap } from './bot.js?v=8';
+import { WEAPONS, WEAPON_LIST } from './weapons.js?v=8';
+import { shotLook } from './models.js?v=8';
+import { Bubbles, RULES } from './bubbles.js?v=8';
+import { BOSS, BossBrain, BossChar, CROSS, Hazards } from './boss.js?v=8';
 
 const R = 0.38, H = 1.75, SPEED = 6.2, GRAV = 22, JUMP = 8.3, JUMP2 = 7.8, STEP = 0.45;
 export const WIN_ROUNDS = 3, ROUND_SECONDS = 100;
@@ -76,6 +76,8 @@ export class Game {
     this.pm.instanceColor.needsUpdate = true;
   }
 
+  // 玩家穿自己選的造型，隊友接著用後面的髮型，才不會撞臉
+  dress(f, i) { return new Character(this.scene, f.team, this.shadows, !f.isPlayer && !!this.opt, i + (f.team ? 0 : this.wear?.look || 0), f.isPlayer ? this.wear : null); }
   // opt：size 每隊人數、diff 難度、loadout 玩家帶的武器
   start(opt) {
     for (const f of this.fighters) f.char.dispose();
@@ -85,14 +87,14 @@ export class Game {
     for (let team = 0; team < 2; team++) for (let i = 0; i < (team && opt.boss ? 1 : opt.size); i++) {
       const f = new Fighter(team, !team && !i);
       if (team && opt.boss) { this.boss = f; f.boss = true; f.r = 1.35; f.h = 4.1; f.char = new BossChar(this.scene, this.shadows); f.bot = new BossBrain(f, opt.diff); this.fighters.push(f); continue; }
-      f.char = new Character(this.scene, team, this.shadows, !f.isPlayer, i);
+      f.char = this.dress(f, i);
       this.fighters.push(f);
       if (!f.isPlayer) f.bot = new Bot(f, opt.diff);
     }
     this.player = this.fighters[0];
     this.bots = this.fighters.filter((f) => f.bot).map((f) => f.bot);
     if (!opt.boss) this.boss = null;
-    this.outroOn = false; this.retry = []; this.tap = null; this.score = [0, 0]; this.round = 0; this.log = []; this.right = 0;
+    this.outroOn = false; this.retry = []; this.tap = null; this.score = [0, 0]; this.round = 0; this.log = []; this.right = 0; this.combo = 0;
     this.nextRound();
   }
   nextRound() {
@@ -120,7 +122,7 @@ export class Game {
   startPractice(id) {
     for (const f of this.fighters) f.char.dispose();
     this.opt = null; this.boss = null; this.hazards.clear(); this.size = 1; this.bots = []; this.score = [0, 0]; this.round = 0; this.hits = 0;
-    this.fighters = Array.from({ length: 4 }, (_, i) => { const f = new Fighter(i ? 1 : 0, !i); f.char = new Character(this.scene, f.team, this.shadows, false, i); return f; });
+    this.fighters = Array.from({ length: 4 }, (_, i) => { const f = new Fighter(i ? 1 : 0, !i); f.char = this.dress(f, i); return f; });
     this.player = this.fighters[0]; this.player.slots = [WEAPONS[id]];
     for (const s of this.shots) { s.on = false; s.m.visible = false; }
     this.player.spawn(-18, 0, -Math.PI / 2);
@@ -474,13 +476,13 @@ const o = this.spot0, a = o.a + Math.sin(this.outroT * 0.4) * 0.12, c = this.cam
       // 沒打中：被對手搶走，全隊扣能量
       const w = b.word; b.hide(); this.wordT = RULES.gap; this.teamPenalty(RULES.lateHurt, 0);
       for (const f of this.fighters) if (f.team === 1 && f.alive) f.hp = Math.min(100, f.hp + RULES.foeHeal);
-      this.log.push({ w, ok: null }); this.again(w); this.ui.askEnd('late', w); return;
+      this.log.push({ w, ok: null }); this.combo = 0; this.again(w); this.ui.askEnd('late', w); return;
     }
     if ((this.wordT -= dt) > 0) return;
     // 這場答錯或沒打到的字，隔 2 題再出現一次
     const k = this.retry.findIndex((x) => this.log.length >= x.at), again = k >= 0 ? this.retry.splice(k, 1)[0].w : null;
     const q = this.ui.nextWord(this.log.slice(-6).map((l) => l.w.id), this.camera.aspect > 1 ? 4 : 3, again); this.wordT = RULES.gap; if (!q) return;
-    b.show(q.w, q.options, RULES.seconds[this.opt.diff], this.yaw); this.ui.ask(q.w);
+    b.show(q.w, q.options, RULES.seconds[this.opt.diff], this.yaw); this.ui.ask(q.w, q);
   }
   // 畫面座標（-1 到 1）點到哪一顆泡泡
   tapAt(x, y) {
@@ -497,7 +499,7 @@ const o = this.spot0, a = o.a + Math.sin(this.outroT * 0.4) * 0.12, c = this.cam
   }
   hitBubble(x) {
     const b = this.bubbles; if (!b.on || this.state !== 'play') return;
-    const w = b.word, ok = x.w === w;
+    const w = b.word, ok = x.w === w || !!x.w.good;
     this.burst(x.pos, ok ? [0xffc933, 0x59b85c, 0xffffff] : [0xb9c7d3, 0xffffff], ok ? 40 : 14, ok ? 8 : 4);
     b.hide(); this.wordT = RULES.gap; this.answered(w, ok);
     if (ok) {
@@ -515,7 +517,8 @@ const o = this.spot0, a = o.a + Math.sin(this.outroT * 0.4) * 0.12, c = this.cam
   }
   // 答對：對手護盾消失、全部滑倒
   openShield() {
-    this.openT = RULES.open; this.ring(this.player.pos, 0xffc933, 9);
+    // 連續答對越多題，護盾消失越久
+    this.openT = RULES.open + Math.min(RULES.comboMax, Math.max(0, this.combo - 1)) * RULES.comboOpen; this.ring(this.player.pos, 0xffc933, 9);
     for (const f of this.fighters) if (f.team === 1 && f.alive) { this.knock(f, RULES.slip); this.burst(f.chest(), [0x7fd4ff, 0xffffff], 16, 6); }
   }
   knock(f, sec) { if (f.boss && !f.bot.jump) f.bot.rest(0.7); f.slip = sec; f.slipSafe = sec + 1.5; if (f.isPlayer) this.zoom = false; this.sfx('slip', f.pos); }
@@ -528,7 +531,7 @@ const o = this.spot0, a = o.a + Math.sin(this.outroT * 0.4) * 0.12, c = this.cam
     this.shake = Math.max(this.shake, 0.5);
   }
   again(w) { if (!this.retry.some((x) => x.w === w)) this.retry.push({ w, at: this.log.length + 2 }); }
-  answered(w, ok) { this.log.push({ w, ok }); if (!ok) this.again(w); if (ok) { this.right++; this.roundRight++; } this.ui.answered(w, ok); }
+  answered(w, ok) { this.log.push({ w, ok }); this.combo = ok ? this.combo + 1 : 0; if (!ok) this.again(w); if (ok) { this.right++; this.roundRight++; } this.ui.answered(w, ok); }
   // 每答對 3 個：大招，全部對手滑倒、扣能量
   tryUlt() {
     if (this.right % RULES.ultAt || this.state !== 'play') return;

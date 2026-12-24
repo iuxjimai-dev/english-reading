@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { box, merged, gunMesh } from './models.js?v=7';
+import { box, merged, gunMesh } from './models.js?v=8';
+import { itemOf } from './looks.js?v=8';
 
 // 大頭方塊學生。模型面向 -Z。
 const TEAM = [{ shirt: 0x3b8fe0, pants: 0x2b4470 }, { shirt: 0xef5a4c, pants: 0x4b3b52 }];
@@ -50,7 +51,9 @@ function faceTexture(skin) {
 const bubbleMat = new THREE.MeshPhongMaterial({ color: 0xbff2ff, transparent: true, opacity: 0.38, shininess: 120, depthWrite: false });
 
 export class Character {
-  constructor(scene, team, shadows, showBar, look = 0) {
+  // wear：玩家的帽子和背後的造型
+  constructor(scene, team, shadows, showBar, look = 0, wear = null) {
+    const hat = itemOf('hat', wear?.hat), back = itemOf('back', wear?.back);
     const T = TEAM[team], L = LOOKS[(look + team) % LOOKS.length];
     this.scene = scene;
     this.root = new THREE.Group();
@@ -63,14 +66,17 @@ export class Character {
     this.body.add(part(`body${team}-${L.bag}`, () => [[box(.62, .56, .38, .1), T.shirt, 0, -.18, 0], [box(.46, .44, .2, .08), L.bag, 0, -.16, .28]], shadows));
     this.head = limb(0, 0.12);
     const H = L.hair, hair = [[box(.8, .72, .74, .12), L.skin, 0, .36, 0], [box(.88, .24, .82, .1), H, 0, .7, .01], [box(.88, .5, .2, .08), H, 0, .5, .33]];
-    if (L.style === 0) hair.push([box(.5, .14, .12), H, -.14, .6, -.38]);
+    const style = hat && L.style === 2 ? 0 : L.style;   // 戴別的帽子時，原本的鴨舌帽拿掉
+    if (style === 0) hair.push([box(.5, .14, .12), H, -.14, .6, -.38]);
     if (L.style === 1) hair.push([box(.28, .28, .28, .12), H, -.5, .66, .12], [box(.28, .28, .28, .12), H, .5, .66, .12], [box(.7, .12, .1), H, 0, .62, -.38]);
-    if (L.style === 2) hair.push([box(.92, .2, .86, .09), T.shirt, 0, .78, 0], [box(.6, .06, .34), T.shirt, 0, .7, -.52]);
+    if (style === 2) hair.push([box(.92, .2, .86, .09), T.shirt, 0, .78, 0], [box(.6, .06, .34), T.shirt, 0, .7, -.52]);
     if (L.style === 3) hair.push([box(.86, .8, .16, .07), H, 0, .24, .38], [box(.12, .62, .5), H, -.42, .36, .12], [box(.12, .62, .5), H, .42, .36, .12], [box(.76, .13, .1), H, 0, .61, -.38]);
-    if (L.style === 4) for (const [x, z] of [[-.25, -.2], [.05, -.25], [.28, -.1], [-.15, .12], [.18, .18]]) hair.push([box(.2, .26, .2), H, x, .88, z, .3, .4, x]);
-    this.head.add(part(`head${team}-${L.style}-${H}`, () => hair, shadows));
+    if (style === 4 && !hat) for (const [x, z] of [[-.25, -.2], [.05, -.25], [.28, -.1], [-.15, .12], [.18, .18]]) hair.push([box(.2, .26, .2), H, x, .88, z, .3, .4, x]);
+    this.head.add(part(`head${team}-${style}-${H}-${style === 4 && !!hat}`, () => hair, shadows));
     const face = new THREE.Mesh(faceGeo, faceMaterial(L.skin));
     face.position.set(0, 0.32, -0.373); face.rotation.y = Math.PI; this.head.add(face);
+    if (hat) this.head.add(part(`hat-${hat.id}`, hat.make, shadows));
+    if (back) this.body.add(part(`back-${back.id}`, back.make, shadows));
     this.arms = [limb(-0.4, 0.02), limb(0.4, 0.02)];
     for (const a of this.arms) a.add(part(`arm${team}-${L.skin}`, () => [[box(.18, .26, .2), T.shirt, 0, -.1, 0], [box(.16, .26, .17), L.skin, 0, -.32, 0]], shadows));
     // 手臂往前舉時槍口朝前

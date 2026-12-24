@@ -6,6 +6,7 @@ export const RULES = {
   seconds: { easy: 14, normal: 11, hard: 9 },   // 沒打中的話，幾秒後被對手搶走
   heal: 30, teamHeal: 20, power: 6, powerTimes: 1.5,   // 答對：自己補能量、隊友補能量、威力加倍秒數、倍數
   open: 8,                                   // 對手平常有護盾，完全打不動；答對後護盾消失幾秒
+  comboOpen: 0.5, comboMax: 4,               // 連續答對：每多一題，護盾多消失幾秒、最多加幾次
   slip: 1.3,                                 // 答對：對手滑倒秒數；答錯：我方全隊滑倒秒數
   wrongHurt: 15, lateHurt: 12, foeHeal: 12,  // 答錯、沒打中時我方全隊扣的能量（最少留 1）；沒打中時對手補的能量
   ultAt: 3, ultDamage: 30, ultSlip: 2,       // 每答對幾個放大招、大招扣的能量、滑倒秒數
@@ -25,13 +26,13 @@ export class Bubbles {
     });
   }
   paint(b, hot) {
-    b.hot = hot; const g = b.cv.getContext('2d'), words = b.w.say.split(' ');
+    b.hot = hot; const g = b.cv.getContext('2d'), words = b.text.split(' ');
     g.clearRect(0, 0, 256, 256);
     g.beginPath(); g.arc(128, 128, 118, 0, 7); g.fillStyle = hot ? '#fff3b8f5' : '#f4fcffeb'; g.fill();
     g.lineWidth = 10; g.strokeStyle = hot ? '#ef8a1d' : '#3b8fe0'; g.stroke();
     g.beginPath(); g.arc(128, 128, 98, 3.6, 4.4); g.lineWidth = 9; g.lineCap = 'round'; g.strokeStyle = '#ffffff'; g.stroke();
     const lines = words.length < 3 ? words : [words.slice(0, -1).join(' '), words.at(-1)];
-    let size = 68; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#24352e';
+    let size = b.text.length === 1 ? 132 : 68; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#24352e';
     do { size -= 2; g.font = `800 ${size}px system-ui,sans-serif`; } while (size > 20 && Math.max(...lines.map((l) => g.measureText(l).width)) > 214);
     lines.forEach((l, i) => g.fillText(l, 128, 130 + (i - (lines.length - 1) / 2) * size * 1.08));
     b.tex.needsUpdate = true;
@@ -39,7 +40,7 @@ export class Bubbles {
   show(word, options, seconds, yaw) {
     this.word = word; this.on = true; this.t = 0; this.aimT = 0; this.life = seconds; this.yaw = yaw;
     this.n = options.length;
-    this.list.forEach((b, i) => { b.w = options[i] || null; b.sp.visible = !!b.w; if (b.w) this.paint(b, false); });
+    this.list.forEach((b, i) => { b.w = options[i] || null; b.text = b.w ? b.w.letter || b.w.say : ''; b.sp.visible = !!b.w; if (b.w) this.paint(b, false); });
   }
   // 準心要在泡泡上停一下才算作答，避免一直按著射擊時誤打到
   get ready() { return this.on && this.t > 0.5 && this.aimT > 0.15 ? this.aim : null; }

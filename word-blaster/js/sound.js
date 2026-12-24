@@ -58,7 +58,8 @@ const S = {
   slip: (v) => tone(950, 200, 0.4, 0.22 * v),
   out: () => { tone(500, 1300, 0.12, 0.3); tone(1300, 1900, 0.16, 0.2, 'sine', 0.1); },
   ask: () => run([880, 1175], 0.07, 0.18, 'sine', 0.14),
-  right: () => run([659, 784, 988, 1319], 0.07, 0.26, 'triangle', 0.22),
+  // n 是連續答對幾題，越多音越高
+  right: (v, n = 1) => { const k = 2 ** (Math.min(7, n - 1) / 12); run([659 * k, 784 * k, 988 * k, 1319 * k], 0.07, 0.26, 'triangle', 0.22); if (n > 2) run([1568 * k, 1976 * k], 0.07, 0.12, 'sine', 0.3); },
   wrong: () => { tone(300, 190, 0.22, 0.3, 'triangle'); tone(220, 110, 0.4, 0.3, 'triangle', 0.18); },
   ult: () => { run([523, 659, 784, 1047, 1319, 1568], 0.06, 0.28, 'triangle', 0.35); hiss(700, 0.45, 0.4, 'lowpass', 0.3); },
   count: () => tone(523, 523, 0.12, 0.25, 'triangle'),
@@ -74,10 +75,10 @@ const S = {
 };
 const GAP = { water: 0.08, hit: 0.05, shield: 0.09 };
 // v 是音量（離得越遠越小）
-export function play(name, v = 1) {
+export function play(name, v = 1, n) {
   if (!ctx || ctx.state !== 'running' || !sound.fx || v < 0.04 || voices > 26) return;
   const t = ctx.currentTime; if (t - (last[name] ?? -9) < (GAP[name] || 0.035)) return;
-  last[name] = t; S[name]?.(v);
+  last[name] = t; S[name]?.(v, n);
 }
 
 // 背景音樂：16 小節循環的輕快旋律（原創）

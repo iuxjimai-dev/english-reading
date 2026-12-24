@@ -1,4 +1,4 @@
-import { HALF_X, HALF_Z } from './world.js?v=7';
+import { HALF_X, HALF_Z } from './world.js?v=8';
 
 // 小地圖：固定方向，我方起點在左邊。
 export class MiniMap {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-version="7">
+<html lang="zh-Hant-TW" data-version="8">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="桌上大對戰">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -54,7 +54,7 @@
     <p class="sub" id="goal">先贏 3 回合的隊伍獲勝</p>
     <h2>我的武器</h2>
     <button id="btnGuns" class="guns"></button>
-    <div class="two"><button id="btnLessons" class="plain">練習課次</button><button id="btnProgress" class="plain">我的進度</button></div></div>
+    <div class="two"><button id="btnLessons" class="plain">練習課次</button><button id="btnProgress" class="plain">進度</button><button id="btnCloset" class="plain">造型</button></div></div>
     <div class="col"><h2>人數</h2>
     <div class="chips" id="size">
       <button data-v="1">1V1</button><button data-v="2">2V2</button><button data-v="3">3V3</button><button data-v="4">4V4</button><button data-v="5">5V5</button>
@@ -154,6 +154,7 @@
 <section id="progress" class="screen" hidden>
   <div class="panel">
     <h1>我的進度</h1><p class="sub" id="pSum"></p>
+    <div id="pLessons"></div>
     <h2 id="pWrongT"></h2><div id="pWrong" class="wlist"></div>
     <h2>備份碼</h2>
     <p class="fine">進度只存在這台裝置的這個瀏覽器。換裝置或清除瀏覽資料前，請先複製備份碼存起來。iPhone 太久沒開可能會自動清掉。</p>
@@ -164,10 +165,18 @@
   </div>
 </section>
 
+<section id="closet" class="screen" hidden>
+  <div class="panel closetpanel">
+    <div class="ccol"><h1>造型</h1><p class="sub" id="cSum"></p><canvas id="cView" aria-label="我的角色"></canvas><p id="cMsg" role="status"></p><button id="cBack" class="big">穿好了</button></div>
+    <div class="ccol"><h2>人物</h2><div id="cHeads" class="cgrid"></div><h2>帽子</h2><div id="cHats" class="cgrid"></div><h2>背後</h2><div id="cBacks" class="cgrid"></div></div>
+  </div>
+</section>
+
 <section id="end" class="screen" hidden>
   <div class="panel">
     <h1 id="endTitle"></h1>
     <p class="sub" id="endScore"></p>
+    <button id="endNew" hidden></button>
     <h2 id="endWordT"></h2><div id="endWords" class="wlist"></div>
     <button id="btnAgain" class="big">再玩一場</button>
     <button id="btnNext" class="plain"></button>
@@ -191,6 +200,6 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
-<script type="module" src="js/main.js?v=7"></script>
+<script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>
