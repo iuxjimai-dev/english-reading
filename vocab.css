@@ -68,6 +68,11 @@ body.in-practice .class-badge { bottom: auto; top: 4px; top: calc(4px + env(safe
   padding-bottom: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom));
 }
 .stage .result-card { margin-top: 0; }
+/* 內容不多時放在畫面中間，拇指比較好按；內容多時照常從上面開始捲 */
+.stage { display: flex; flex-direction: column; }
+.stage > * { flex: 0 0 auto; }
+.stage > :first-child { margin-top: auto; }
+.stage > :last-child { margin-bottom: auto; }
 .p-title .phase-dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .phase-dots .dot { display: inline-block; padding: 1px 8px; border-radius: 99px; background: rgba(0, 0, 0, .25); color: rgba(243, 240, 230, .75); font-size: .78rem; font-weight: 700; }
 .phase-dots .dot.done { color: var(--chalk-white); background: rgba(29, 138, 58, .6); }
@@ -159,10 +164,18 @@ body.in-practice .class-badge { bottom: auto; top: 4px; top: calc(4px + env(safe
 }
 .flash .face { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .flash .back { display: none; }
-.flash.flipped { background: #fffbe6; animation: flipIn .25s ease-out; }
+.flash { transition: transform .2s, border-color .15s; touch-action: pan-y; }
+.flash.flipped { background: #fffbe6; animation: flipIn .32s ease-out; }
+.flash.to-yes { border-color: var(--ok); background: var(--ok-bg); }
+.flash.to-no { border-color: #aab6c4; background: #eef1f5; }
+.flash-ex { margin: 8px 0 0; font-family: var(--en); font-size: 1.05rem; line-height: 1.4; color: var(--ink); }
+.flash-ex small { display: block; color: var(--ink-soft); font-size: .92rem; font-family: var(--zh); }
+.flash-ex mark { background: var(--chalk-soft); color: inherit; padding: 0 2px; border-radius: 4px; font-weight: 700; }
+.swipe-tip { opacity: .8; font-weight: 400; font-size: .85rem; }
+@media (hover: hover) and (pointer: fine) { .swipe-tip { display: none; } }
 .flash.flipped .front { display: none; }
 .flash.flipped .back { display: flex; }
-@keyframes flipIn { from { transform: scaleX(.6); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes flipIn { from { transform: perspective(900px) rotateY(-85deg); } to { transform: none; } }
 .big-zh { font-size: 2.4rem; font-size: clamp(1.8rem, 8vw, 3.4rem); font-weight: 900; }
 .flip-hint { position: absolute; left: 0; right: 0; bottom: 8px; color: var(--ink-soft); font-size: .9rem; font-weight: 700; }
 .flash-wrap .say-btn { margin-top: 10px; }
@@ -174,19 +187,22 @@ body.in-practice .class-badge { bottom: auto; top: 4px; top: calc(4px + env(safe
 .match-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 8px; gap: 8px; }
 @media (min-width: 700px) { .match-grid { grid-template-columns: repeat(4, 1fr); grid-gap: 12px; gap: 12px; } }
 .mcard {
-  min-height: 76px; padding: 6px; border-radius: 14px; border: 3px solid #d6e0da; background: #fff; color: var(--ink);
+  min-height: 76px; min-height: max(76px, 11.5vh); padding: 6px; border-radius: 14px; border: 3px solid #d6e0da; background: #fff; color: var(--ink);
   font-size: 1.15rem; font-weight: 800; line-height: 1.2; overflow-wrap: break-word; box-shadow: 0 4px 0 rgba(0, 0, 0, .15);
   transition: opacity .25s, transform .25s;
 }
-@media (min-width: 700px) { .mcard { min-height: 110px; font-size: 1.5rem; } }
-.mcard.en { font-family: var(--en); background: #f6faf7; }
+@media (min-width: 700px) { .mcard { min-height: 110px; min-height: max(76px, 15vh); font-size: 1.5rem; } }
+.mcard.en { font-family: var(--en); background: #eaf4ff; border-color: #b7d2ec; color: #1d4a75; }
+.mcard.zh { background: #fffdf3; border-color: #eadba4; }
 .mcard.long { font-size: .95rem; word-break: normal; overflow-wrap: break-word; }
 @media (min-width: 700px) { .mcard.long { font-size: 1.2rem; } }
 .mcard.sel { border-color: #d9b52f; background: #fff9db; box-shadow: 0 0 0 4px rgba(245, 226, 122, .7); }
-.mcard.gone { opacity: 0; transform: scale(.85); pointer-events: none; }
+.mcard.gone { opacity: 0; transform: scale(.6); pointer-events: none; animation: matched .45s ease-out; }
+@keyframes matched { 0% { opacity: 1; transform: scale(1); } 35% { opacity: 1; transform: scale(1.1); background: var(--ok-bg); border-color: var(--ok); } 100% { opacity: 0; transform: scale(.6); } }
 .mcard.miss { animation: wobble .35s; border-color: #aab6c4; }
 @keyframes wobble { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 .match-pop { height: 1.6em; text-align: center; color: var(--chalk); font-weight: 900; font-size: 1.2rem; opacity: 0; margin-top: 8px; }
+.match-pop.good { color: #9ff0c4; }
 .match-pop.show { animation: popfade 1s ease-out; }
 @keyframes popfade { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-14px); } }
 
@@ -202,7 +218,8 @@ body.in-practice .class-badge { bottom: auto; top: 4px; top: calc(4px + env(safe
 /* 舊版瀏覽器不支援 flex 的 gap：用 margin 代替 */
 .no-flexgap .meaning > * + *, .no-flexgap .bank > * + *, .no-flexgap .slots > * + *, .no-flexgap .phase-dots > * + *, .no-flexgap .steps3 > * + * { margin-left: 6px; }
 @media (prefers-reduced-motion: reduce) {
-  .round-btn.mic.on, .flash.flipped, .mcard.miss, .match-pop.show { animation: none; }
+  .round-btn.mic.on, .flash.flipped, .mcard.miss, .mcard.gone, .match-pop.show, .yay span { animation: none; }
+  .yay { display: none; }
 }
 
 /* 今日複習完：說明對戰的範圍 */
@@ -232,3 +249,27 @@ body.in-practice .class-badge { bottom: auto; top: 4px; top: calc(4px + env(safe
 .daily-words .fill-tag { margin: 0 0 0 auto; }
 .daily-warn { margin-top: 10px; font-size: .9rem; }
 .review-btn.pulse { box-shadow: 0 0 0 4px #f5e27a; }
+
+/* ===== 從哪一組開始、答對和完成的小動畫 ===== */
+.group-row { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #f6faf7; }
+.group-row[hidden] { display: none; }
+.group-row label { display: block; font-weight: 800; color: var(--board-dark); margin-bottom: 6px; }
+.group-row select { width: 100%; min-height: 48px; padding: 6px 10px; border-radius: 10px; border: 2px solid #b9cfc4; background: #fff; color: var(--ink); font-size: 1.05rem; font-family: inherit; }
+.group-row small { display: block; margin-top: 4px; color: var(--ink-soft); font-size: .92rem; }
+.learn-card { position: relative; }
+.yay { position: absolute; left: 0; right: 0; top: 0; height: 0; z-index: 3; pointer-events: none; }
+.yay-ok { position: absolute; left: 50%; top: 34px; width: 72px; height: 72px; margin-left: -36px; border-radius: 50%; background: var(--ok); color: #fff; animation: yayOk .7s ease-out both; }
+.yay-ok .ic { width: 48px; height: 48px; margin: 12px; }
+.yay-star { position: absolute; right: 14px; top: 16px; padding: 4px 12px; border-radius: 99px; background: #fff6d6; color: #6b5200; font-weight: 900; font-size: 1.15rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); animation: yayStar 1.1s ease-out both; }
+.yay-star .ic { width: 1.3em; height: 1.3em; vertical-align: -.25em; }
+@keyframes yayOk { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; transform: scale(1.12); } 55% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes yayStar { 0% { opacity: 0; transform: translateY(16px) scale(.7); } 25% { opacity: 1; transform: none; } 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-18px); } }
+.opt.right { animation: rightPop .35s ease-out; }
+@keyframes rightPop { 0% { transform: none; } 45% { transform: scale(1.04); } 100% { transform: none; } }
+.tile, .slot { touch-action: manipulation; }
+.slots.right .slot, .slots.right .fixed { animation: hop .4s ease-out both; }
+@keyframes hop { 0%, 100% { transform: none; } 40% { transform: translateY(-7px); } }
+.confetti { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.confetti i { position: absolute; top: -16px; height: 12px; border-radius: 2px; animation: fall 2s ease-in both; }
+@keyframes fall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(100vh) rotate(560deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .opt.right, .slots.right .slot, .slots.right .fixed, .confetti i { animation: none; } }

@@ -358,17 +358,17 @@ async function waitPhase(page, ph, extra) {
     check((await page.getAttribute('#vocabLink', 'href')).startsWith('vocab.html?sheet=' + SID) && (await page.getAttribute('#vocabLink', 'href')).includes('lesson=L2'), '對戰頁標題列有「單字練習」，帶著同一課：' + decodeURIComponent(await page.getAttribute('#vocabLink', 'href')));
     await page.click('.diff-btn[data-diff="easy"]');
     await page.click('#startBtn');
-    let answered = 0;
+    let answered = 0; const words = {};
     for (let i = 0; i < 3; i++) {
       await page.waitForFunction(() => document.querySelector('#options .opt:not([disabled])') && BattleQuiz._q(), null, { timeout: 8000 });
       const q = await page.evaluate(() => { const q = BattleQuiz._q(); return { a: q.answer, opts: q.options }; });
       const idx = q.opts.findIndex(o => o.toLowerCase() === String(q.a).toLowerCase());
-      await page.click(`#options .opt[data-i="${idx}"]`); answered++;
+      await page.click(`#options .opt[data-i="${idx}"]`); answered++; words[await page.evaluate(() => BattleQuiz._q().w.en)] = 1;
       await page.waitForTimeout(1300);
     }
     const st = await starsOf(page), bk = st[SID + '|七上'] || {};
     const total = Object.values(bk).reduce((s, x) => s + x.s, 0);
-    check(total === answered, '對戰答對 ' + answered + ' 題，熟練度共加 ' + total + ' 顆星');
+    check(total === Object.keys(words).length, '對戰答對 ' + answered + ' 題、' + Object.keys(words).length + ' 個字：一個字一場最多加一顆星，共 ' + total + ' 顆');
     check(!(await page.isVisible('#vocabLink')), '對戰中隱藏「單字練習」按鈕（不占空間）');
     check(errs.length === 0, '沒有程式錯誤');
     await ctx.close(); }

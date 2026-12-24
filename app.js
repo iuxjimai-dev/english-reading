@@ -510,8 +510,11 @@
       '<p class="cheer">' + cheer + '</p>' +
       '<p class="heard">🤖 AI 聽到的是：<q lang="en">' + esc(res.heard) + '</q></p>' +
       '<p class="legend"><span><i class="l-ok"></i>綠色＝念對</span><span><i class="l-bad"></i>紅色＝沒念到或念錯</span>' +
-      (hasName ? '<span><i class="l-name"></i>灰色虛線＝人名地名，不計分</span>' : '') + '</p>';
+      (hasName ? '<span><i class="l-name"></i>灰色虛線＝人名地名，不計分</span>' : '') + '</p>' +
+      missHtml(card, res.status) +
+      (pass && nextCard(card) ? '<button type="button" class="btn-next">下一句 →</button>' : '');
     out.hidden = false;
+    showResult(card);
 
     var k = progKey(card.row);
     var prev = bestOf(card.row);
@@ -521,6 +524,37 @@
     }
     updateBadge(card);
     updateProgress();
+  }
+
+  // 沒念對的字列出來，點一下就聽發音（同一個字只列一次，最多 6 個）
+  function missHtml(card, status) {
+    var seen = {}, list = [];
+    card.words.forEach(function (w, i) {
+      var k = String(w.speak).toLowerCase();
+      if (status[i] !== 'bad' || seen[k] || list.length >= 6) return;
+      seen[k] = 1;
+      list.push('<button type="button" class="miss-w" data-w="' + i + '" lang="en">' + esc(String(w.raw).replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9.]+$|\.$/g, '')) + '</button>');
+    });
+    return list.length ? '<p class="miss-words"><span>點一下，再聽一次：</span>' + list.join('') + '</p>' : '';
+  }
+  function nextCard(card) { return state.cards[state.cards.indexOf(card) + 1] || null; }
+  function smooth() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; } catch (e) { return 'auto'; } }
+  function scrollBySoft(y) { try { window.scrollBy({ top: y, behavior: smooth() }); } catch (e) { window.scrollBy(0, y); } }
+  function topBarHeight() { var n = $('.sticky'); return n && n.offsetParent ? n.offsetHeight : 0; }
+  // 成績出現在畫面外面時，捲到看得到的地方（句子本身盡量也留在畫面上）
+  function showResult(card) {
+    var out = $('.result', card.el), score = $('.score', out);
+    var over = Math.min(out.getBoundingClientRect().bottom + 12 - window.innerHeight, card.el.getBoundingClientRect().top - topBarHeight() - 8);
+    over = Math.max(over, score.getBoundingClientRect().bottom + 12 - window.innerHeight);
+    if (over > 4) scrollBySoft(over);
+  }
+  function resultClick(card, e) {
+    var w = e.target.closest('.miss-w');
+    if (w) { var i = +w.getAttribute('data-w'); speakWord(card, i, card.spans[i]); return; }
+    if (e.target.closest('.btn-next')) {
+      var n = nextCard(card);
+      if (n) scrollBySoft(n.el.getBoundingClientRect().top - topBarHeight() - 22);
+    }
   }
 
   /* ---------------- 4. 錄音自己聽 ---------------- */
@@ -702,6 +736,7 @@
       setBtn($('.btn-rec', el), '⏺️', '錄音自己聽');
       var card = { row: r, words: words, el: el, spans: $all('.w', el), recUrl: null };
       el._card = card;
+      $('.result', el).addEventListener('click', function (e) { resultClick(card, e); });
       state.cards.push(card);
       list.appendChild(el);
       updateBadge(card);
@@ -1336,6 +1371,28 @@
       showFatal('😢 讀不到這份試算表', SheetLoader.errorMessage(err.code));
     });
   }
+
+  /* ---------------- 先把下一頁的檔案抓好 ----------------
+   * 首頁閒下來時，先抓單字練習和單字對戰的程式；打開「遊戲挑戰」時才抓答單字打怪（檔案比較大）。
+   * 手機開了「節省數據」或網路很慢時不抓。 */
+  function prefetch(files) {
+    var c = navigator.connection || {};
+    if (c.saveData || /2g/.test(c.effectiveType || '')) return;
+    files.forEach(function (f) {
+      if ($('link[data-next="' + f + '"]')) return;
+      var l = document.createElement('link');
+      l.rel = 'prefetch'; l.href = f; l.setAttribute('data-next', f);
+      document.head.appendChild(l);
+    });
+  }
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      var go = function () { prefetch(['vocab.css', 'battle.css', 'quest-core.js', 'practice-fx.js', 'vocab.js', 'battle-art.js', 'battle-fx.js', 'battle.js']); };
+      if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go();
+    }, 1500);
+    var g = $('#gameBtn');
+    if (g) g.addEventListener('click', function () { prefetch(['monster/']); }, { once: true });
+  });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

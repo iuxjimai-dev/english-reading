@@ -118,6 +118,16 @@ html.no-zoom label, html.no-zoom summary, html.no-zoom [role="button"] { touch-a
 .voice { display: flex; align-items: center; gap: 6px; flex: 1 1 200px; font-size: .95rem; }
 .voice select { flex: 1; min-width: 0; max-width: 100%; color: var(--chalk-white); }
 .voice select option { color: #222; }
+.voice .v-txt { font-style: normal; }
+/* 手機：設定排成一行，句子可以早一點出現 */
+@media (max-width: 599px) {
+  .toolbar { margin-top: 10px; gap: 8px; }
+  .toolbar .chip, .toolbar .seg button, .toolbar .voice select { padding: 6px 9px; }
+  .voice { flex: 1 1 76px; min-width: 0; }
+  .voice .v-txt { display: none; }
+  .modes { margin-top: 10px; }
+  .mode { min-height: 56px; }
+}
 
 /* 提示訊息 */
 #notices { max-width: 720px; margin: 12px auto 0; padding: 0 12px; }
@@ -254,6 +264,11 @@ body.hide-zh .zh:not(.peek) .zh-peek { display: inline-block; }
 .cheer { margin: 10px 0 0; font-size: 1.1rem; font-weight: 800; }
 .heard { margin: 8px 0 0; color: var(--ink-soft); line-height: 1.6; }
 .heard q { font-family: var(--en); color: var(--ink); quotes: "「" "」"; }
+/* 沒念對的字：點一下再聽 */
+.miss-words { margin: 10px 0 0; line-height: 2.6; }
+.miss-words span { display: block; line-height: 1.5; font-weight: 700; font-size: .95rem; }
+.miss-w { min-height: 44px; margin: 0 8px 6px 0; padding: 4px 14px; border-radius: 12px; border: 2px solid #d9b52f; background: #fff9db; color: var(--ink); font-family: var(--en); font-size: 1.1rem; font-weight: 700; }
+.btn-next { display: block; width: 100%; min-height: 52px; margin-top: 12px; border-radius: 14px; border: 0; background: var(--board); color: #fff; font-size: 1.1rem; font-weight: 800; box-shadow: 0 4px 0 rgba(0, 0, 0, .25); }
 .legend { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .85rem; color: var(--ink-soft); }
 .legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
 .legend .l-ok { background: var(--ok); }

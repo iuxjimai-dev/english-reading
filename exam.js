@@ -822,10 +822,11 @@
       (w.ex ? '<p class="note" lang="en">' + esc(w.ex) + (w.exZh ? '<br><span lang="zh-Hant">' + esc(w.exZh) + '</span>' : '') + '</p>' : '') + '</div>' +
       '<span class="flip-hint">' + ic('repeat') + ' 點卡片翻面</span></button>' +
       '<button type="button" class="say-btn" id="cardSay" aria-label="聽發音">' + ic('sound') + '</button>' +
-      '<div class="card-stars">' + starsOf(w) + '</div></div>' +
+      '<div class="card-stars">' + starsOf(w) + '</div><p class="left-info"><span class="swipe-tip">往左滑：還不熟　往右滑：會了</span></p></div>' +
       '<div class="stage-actions two"><button type="button" class="big-btn ghost" id="notYet">' + ic('repeat') + ' 還不熟</button>' +
       '<button type="button" class="big-btn" id="gotIt">' + ic('check') + ' 會了</button></div>');
     $('#flash').addEventListener('click', function () { $('#flash').classList.toggle('flipped'); Snd.play('flip'); });
+    PracticeFX.bindSwipe($('#flash'), function (know) { if (run && run.queue[0] === item) { Snd.play(know ? 'ok' : 'flip'); answered(item, know); nextItem(); } });
     $('#cardSay').addEventListener('click', function () { hush(); say(w.en); });
     $('#gotIt').addEventListener('click', function () { Snd.play('ok'); answered(item, true); nextItem(); });
     $('#notYet').addEventListener('click', function () { Snd.play('flip'); answered(item, false); nextItem(); });
@@ -893,7 +894,7 @@
     var q = run.q, w = q.item.w, chosen = q.options[+btn.getAttribute('data-i')], ok = norm(chosen) === norm(q.answer);
     $all('#qOpts .opt').forEach(function (b) { b.disabled = true; if (norm(q.options[+b.getAttribute('data-i')]) === norm(q.answer)) b.classList.add('right'); });
     answered(q.item, ok);
-    if (!ok) { btn.classList.add('miss'); Snd.play('soft'); } else Snd.play('ok');
+    if (!ok) { btn.classList.add('miss'); Snd.play('soft'); } else { Snd.play('ok'); PracticeFX.yay($('#stage .learn-card')); }
     var r = $('#qReveal'), again = run.kind === 'screen' ? '沒關係，這個字放進錯題本，之後會慢慢練' : run.kind === 'weekly' ? (run.retryPhase ? '' : '沒關係，最後會再考一次') : '沒關係，等一下會再出現一次';
     if (q.cz) {
       // 作答後：把答案填進句子、顯示翻譯、念整句
@@ -966,7 +967,7 @@
     sp.locked = true;
     var ok = sp.blanks.every(function (pos, k) { return sp.bank[sp.fill[k]].toLowerCase() === w.en[pos].toLowerCase(); });
     if (ok) {
-      $('#slots').classList.add('right'); Snd.play('ok');
+      $('#slots').classList.add('right'); Snd.play('ok'); PracticeFX.yay($('#stage .learn-card'));
       say(w.en).then(function () { return wait(400); }).then(function () { if (run && run.sp === sp) { run.si++; showSpell(); } });
     } else {
       $('#slots').classList.add('miss'); Snd.play('soft');
@@ -982,6 +983,7 @@
     var checked = justChecked;
     justChecked = false;
     Snd.play('done');
+    if (checked || (r.words.length && r.words.every(function (w) { return r.first && r.first[keyOf(w)] === true; }))) PracticeFX.celebrate($('#practice'));
     var newLeft = left(day.new, day.nd).length;
     var head, body = '';
     if (checked) {

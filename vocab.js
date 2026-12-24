@@ -98,11 +98,11 @@
       o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + 0.02);
       this.busyUntil = Math.max(this.busyUntil, Date.now() + ((delay || 0) + dur + 0.05) * 1000);
     },
-    play: function (name) {
+    play: function (name, up) {
       if (!vset.sound || this.paused) return;
       var s = this;
       ({
-        ok: function () { s.tone(660, 0.12, 'triangle', 0.14); s.tone(990, 0.16, 'triangle', 0.14, 0.09); },
+        ok: function () { var k = Math.pow(1.0595, Math.min(7, Math.max(0, up || 0))); s.tone(660 * k, 0.12, 'triangle', 0.14); s.tone(990 * k, 0.16, 'triangle', 0.14, 0.09); },
         soft: function () { s.tone(330, 0.18, 'sine', 0.1); },
         flip: function () { s.tone(880, 0.05, 'sine', 0.06); },
         pick: function () { s.tone(740, 0.05, 'triangle', 0.07); },
@@ -315,11 +315,34 @@
     var rec = matchStore().best[matchKey(Math.min(CONFIG.MATCH_PAIRS, words.length))];
     $('#matchBest').innerHTML = rec ? ic('medal') + ' 配對遊戲' + REC_NAME + '：<b>' + fmtSec(rec.ms) + '</b>' : '';
     $('#classNote').hidden = !CLASS_MODE;
+    renderGroups(words);
     updateTitle(bookLabel(state.book.name) + ' ' + selLabel());
     $('#backLink').href = indexUrl();
     backLabel(fromHome);
     $('#battleLink').href = battleUrl();
     $('#examLink').href = K.link('exam.html' + (rawSheet ? '?sheet=' + encodeURIComponent(state.sheetId) : ''));
+  }
+  // 學習模式的分組：同一個範圍每次分法都一樣，學生可以從上次還不熟的那一組接著學
+  function learnGroups(words) {
+    return chunk(words.slice().sort(function (a, b) { return naturalSort(a.lesson, b.lesson); }), CONFIG.VOCAB_GROUP_SIZE || 5);
+  }
+  function renderGroups(words) {
+    var gs = learnGroups(words), sel = $('#groupPick'), personal = !CLASS_MODE && !state.usingSample, first = -1;
+    $('#groupRow').hidden = gs.length < 2;
+    var avg = gs.map(function (g, i) {
+      // 一半以上的字還沒有星星，就是還沒學好的組
+      var weak = g.filter(function (w) { return !Stars.get(state.sheetId, state.book.name, w); }).length;
+      if (first < 0 && weak >= Math.ceil(g.length / 2)) first = i;
+      return Stars.avg(state.sheetId, state.book.name, g);
+    });
+    if (!personal) first = 0;
+    sel.innerHTML = gs.map(function (g, i) {
+      return '<option value="' + i + '">第 ' + (i + 1) + ' 組：' + esc(g.slice(0, 2).map(function (w) { return w.en; }).join('、')) + (g.length > 2 ? '…' : '') +
+        (personal && avg[i] ? '（熟練度 ' + avg[i].toFixed(1) + '）' : '') + '</option>';
+    }).join('');
+    sel.value = String(Math.max(0, first));
+    $('#groupTip').textContent = !personal || first === 0 ? '共 ' + gs.length + ' 組，每組 ' + (CONFIG.VOCAB_GROUP_SIZE || 5) + ' 個字'
+      : first < 0 ? '每一組都學過了，可以挑熟練度低的再練' : '前面的學過了，從第 ' + (first + 1) + ' 組接著學（共 ' + gs.length + ' 組）';
   }
   function reviewPool() {
     return state.book ? state.book.words.filter(function (w) { return !vset.mustOnly || w.must; }) : [];
@@ -349,7 +372,7 @@
         var m = b.getAttribute('data-mode'), words = selectedWords();
         if (!words.length) return;
         Snd.ensure(); wakeTTS();
-        if (m === 'learn') startLearn(words, false);
+        if (m === 'learn') startLearn(words, false, false, +$('#groupPick').value || 0);
         else if (m === 'cards') startCards(words);
         else startMatch(words);
       });
@@ -414,9 +437,9 @@
   function chunk(list, n) { var out = []; for (var i = 0; i < list.length; i += n) out.push(list.slice(i, i + n)); return out; }
   function spellWord(w) { return w.must && K.spellable(w); }
 
-  function startLearn(words, review, daily) {
-    var order = review || daily ? words.slice() : words.slice().sort(function (a, b) { return naturalSort(a.lesson, b.lesson); });
-    run = { mode: 'learn', review: review, daily: !!daily, words: words, groups: chunk(order, CONFIG.VOCAB_GROUP_SIZE || 5), gi: 0, noMic: false };
+  function startLearn(words, review, daily, from) {
+    var groups = review || daily ? chunk(words.slice(), CONFIG.VOCAB_GROUP_SIZE || 5) : learnGroups(words);
+    run = { mode: 'learn', review: review, daily: !!daily, words: words, groups: groups, gi: Math.min(from || 0, groups.length - 1), noMic: false, streak: 0 };
     show('practice');
     startGroup();
   }
@@ -462,13 +485,19 @@
   // 每個單字在每個階段：第一次就答對 +1 顆星，每答錯一次 -1 顆星
   function learnRight(w) {
     var r = run.res[idxOf(w)];
-    if (!r.gained[run.phase] && !r['miss_' + run.phase]) addStar(w, 1);
+    var up = !r.gained[run.phase] && !r['miss_' + run.phase];
+    if (up) { var had = Stars.get(state.sheetId, state.book.name, w); up = !state.usingSample && addStar(w, 1) > had; }
     r.gained[run.phase] = true;
+    run.streak = (run.streak || 0) + 1;
+    yay(up);
   }
+  function yay(star) { PracticeFX.yay($('#stage .learn-card'), star); }
+  function celebrate() { PracticeFX.celebrate($('#practice')); }
   function learnWrong(w) {
     var r = run.res[idxOf(w)];
     r.wrong++;
     r['miss_' + run.phase] = true;
+    run.streak = 0;
     addStar(w, -1);
   }
 
@@ -627,7 +656,9 @@
     if (item.type === 'listen') {
       q.answer = w.zh; q.options = shuffle(K.distractors(w, 'zh', 3, state.book.words).concat(w.zh));
     } else {
-      q.answer = w.en; q.options = shuffle(K.distractors(w, 'en', 3, state.book.words).concat(w.en));
+      // 已經有星星的字：混一個拼法長得像的字，不能只看開頭就猜
+      var tricky = Stars.get(state.sheetId, state.book.name, w) > 0 && window.QuestCore ? QuestCore.trickyOptions(w, state.book.words, K, 1) : null;
+      q.answer = w.en; q.options = shuffle((tricky || K.distractors(w, 'en', 3, state.book.words)).concat(w.en));
     }
     run.q = q; run.locked = false;
     var prompt = item.type === 'listen'
@@ -653,7 +684,7 @@
       learnRight(w);
       if (run.daily && !spellWord(w)) dailyDone(w);   // 今日練習：不用拼字的字，選擇題答對就算練過
       run.done++;
-      Snd.play('ok');
+      Snd.play('ok', run.streak - 1);
       (q.type === 'zh2en' ? say(w.en) : wait(0)).then(function () { return wait(500); }).then(function () { if (run && run.q === q) showQuiz(); });
     } else {
       learnWrong(w);
@@ -758,14 +789,15 @@
     var ok = sp.blanks.every(function (pos, k) { return sp.bank[sp.fill[k]].toLowerCase() === w.en[pos].toLowerCase(); });
     if (ok) {
       $('#slots').classList.add('right');
-      Snd.play('ok');
+      if (run.step === 3 || run.daily) learnRight(w); else yay(false);
+      Snd.play('ok', run.step === 3 || run.daily ? run.streak - 1 : run.step - 1);
       // 今日練習的拼字只做第 1 步（補一個字母）；自由練習照原本三步
-      if (run.step === 3 || run.daily) learnRight(w);
       if (run.daily) dailyDone(w);
+      var skip = !run.daily && run.step === 1 && !run.res[idxOf(w)].miss_spell && Stars.get(state.sheetId, state.book.name, w) >= 3;   // 熟的字：不用再拼一半
       say(w.en).then(function () { return wait(400); }).then(function () {
         if (!run || run.sp !== sp) return;
         if (run.daily) { run.si++; run.step = 1; }
-        else if (run.step < 3) run.step++;
+        else if (run.step < 3) run.step += skip ? 2 : 1;
         else { run.si++; run.step = 1; }
         showSpell();
       });
@@ -929,6 +961,7 @@
     learnTop(1);
     setTop((run.review ? '今日複習' : '學習模式') + '・第 ' + (run.gi + 1) + ' / ' + run.groups.length + ' 組完成', '', (run.gi + 1) / run.groups.length);
     Snd.play('done');
+    celebrate();
     var list = run.group.map(function (w, i) {
       var r = run.res[i];
       return '<li><button type="button" class="say-word" data-i="' + i + '"><span class="ic-wrap">' + ic('sound') + '</span><b lang="en">' + esc(w.en) + '</b>' +
@@ -959,7 +992,10 @@
 
   /* ================= 單字卡 ================= */
   function startCards(words) {
-    run = { mode: 'cards', words: words, deck: shuffle(words), known: 0, total: words.length, flipped: false };
+    // 比較不熟的字先出現（一樣熟的隨機）
+    var deck = shuffle(words).map(function (w) { return { w: w, s: CLASS_MODE || state.usingSample ? 0 : Stars.get(state.sheetId, state.book.name, w) }; });
+    deck.sort(function (a, b) { return a.s - b.s; });
+    run = { mode: 'cards', words: words, deck: deck.map(function (x) { return x.w; }), known: 0, total: words.length, flipped: false };
     show('practice');
     showCard();
   }
@@ -970,20 +1006,22 @@
     cardsTop();
     if (!w) return cardsDone();
     run.flipped = false;
-    var zhFirst = !!vset.zhFirst;
+    var zhFirst = !!vset.zhFirst, ex = exampleFor(w);
     var front = zhFirst
       ? '<div class="face front"><span class="zh big-zh">' + esc(w.zh) + '</span>' + posHtml(w) + '</div>'
       : '<div class="face front"><span class="big-word" lang="en">' + esc(w.en) + '</span></div>';
     var back = '<div class="face back"><span class="big-word" lang="en">' + esc(w.en) + '</span><div class="meaning">' + posHtml(w) + '<span class="zh">' + esc(w.zh) + '</span></div>' +
-      (w.note ? '<p class="note">' + esc(w.note) + '</p>' : '') + '</div>';
+      (w.note ? '<p class="note">' + esc(w.note) + '</p>' : '') +
+      (ex ? '<p class="flash-ex"><span lang="en">' + ex.html + '</span>' + (ex.zh ? '<small>' + esc(ex.zh) + '</small>' : '') + '</p>' : '') + '</div>';
     stage('<div class="flash-wrap">' +
       '<label class="check small-check"><input type="checkbox" id="zhFirst2"' + (zhFirst ? ' checked' : '') + '><span>先看中文</span></label>' +
       '<button type="button" class="flash" id="flash" aria-label="翻面">' + front + back + '<span class="flip-hint">' + ic('repeat') + ' 點卡片翻面</span></button>' +
       '<button type="button" class="say-btn" id="cardSay" aria-label="聽發音">' + ic('sound') + '</button>' +
-      '<p class="left-info">還剩 ' + run.deck.length + ' 張</p></div>' +
+      '<p class="left-info">還剩 ' + run.deck.length + ' 張<span class="swipe-tip">　往左滑：還不會　往右滑：會</span></p></div>' +
       '<div class="stage-actions two"><button type="button" class="big-btn ghost" id="notYet">' + ic('repeat') + ' 還不會</button>' +
       '<button type="button" class="big-btn" id="gotIt">' + ic('check') + ' 會</button></div>');
     $('#flash').addEventListener('click', flipCard);
+    PracticeFX.bindSwipe($('#flash'), cardAnswer);   // 往右滑＝會、往左滑＝還不會
     $('#cardSay').addEventListener('click', function () { say(w.en); });
     $('#zhFirst2').addEventListener('change', function (e) { vset.zhFirst = e.target.checked; saveSet(); showCard(); });
     $('#gotIt').addEventListener('click', function () { cardAnswer(true); });
@@ -1007,6 +1045,7 @@
   }
   function cardsDone() {
     Snd.play('done');
+    celebrate();
     stage('<div class="result-card"><h2 class="win">' + ic('trophy') + ' 全部都會了！</h2><p>' + run.total + ' 張單字卡都選了「會」。</p>' +
       '<div class="result-actions"><button type="button" class="big-btn" id="toLearn">' + ic('bulb') + ' 用學習模式再練一次</button>' +
       '<a class="big-btn ghost boss-btn" href="' + esc(battleUrl()) + '">' + ic('sword') + ' 去打魔王！</a>' +
@@ -1023,20 +1062,24 @@
     return state.sheetId + '|' + (state.book ? state.book.name : '') + '|' + selKey() + (vset.mustOnly ? '|必背' : '') + (n !== CONFIG.MATCH_PAIRS ? '|' + n + '組' : '');
   }
   // 挑出彼此不太像的單字（英文、中文都不能重複）
-  function pickPairs(words, n) {
-    var out = [];
-    shuffle(words).forEach(function (w) {
+  // played：這次打開網頁玩過幾次，沒玩過的字先出來，再玩一次就會換字
+  function pickPairs(words, n, played) {
+    var out = [], list = shuffle(words);
+    if (played) list.sort(function (a, b) { return (played[a.en + '|' + a.zh] || 0) - (played[b.en + '|' + b.zh] || 0); });
+    list.forEach(function (w) {
       if (out.length >= n) return;
       if (out.some(function (x) { return K.closeness(x, w) >= 2 || norm(x.zh) === norm(w.zh); })) return;
       out.push(w);
     });
     return out;
   }
+  var played = {};
   function startMatch(words) {
-    var pairs = pickPairs(words, CONFIG.MATCH_PAIRS || 6);
+    var pairs = pickPairs(words, CONFIG.MATCH_PAIRS || 6, played);
+    pairs.forEach(function (w) { var k = w.en + '|' + w.zh; played[k] = (played[k] || 0) + 1; });
     var cards = [];
     pairs.forEach(function (w, i) { cards.push({ kind: 'en', i: i, text: w.en }); cards.push({ kind: 'zh', i: i, text: w.zh }); });
-    run = { mode: 'match', words: words, pairs: pairs, cards: shuffle(cards), left: pairs.length, sel: -1, penalty: 0, start: 0, raf: 0, over: false };
+    run = { mode: 'match', words: words, pairs: pairs, cards: shuffle(cards), left: pairs.length, sel: -1, penalty: 0, start: 0, raf: 0, over: false, row: 0, miss: {} };
     show('practice');
     setTop('配對遊戲', '把英文和中文配成一對', 0);
     stage('<div class="match-top"><span class="match-time" id="mTime">0.0 秒</span><span class="match-left" id="mLeft"></span></div>' +
@@ -1070,18 +1113,26 @@
     run.sel = -1;
     if (prev.i === c.i) {
       [pb, b].forEach(function (x) { x.classList.remove('sel'); x.classList.add('gone'); x.disabled = true; });
-      Snd.play('ok');
+      Snd.play('ok', run.row);
+      run.row++;
+      if (run.row >= 2) matchPop('連續 ' + run.row + ' 組！', true);
       run.left--;
       updateMatchLeft();
       if (!run.left) finishMatch();
     } else {
       run.penalty += (CONFIG.MATCH_PENALTY_SECONDS || 1) * 1000;
       Snd.play('soft');
+      run.row = 0;
+      run.miss[prev.i] = run.miss[c.i] = 1;
       [pb, b].forEach(function (x) { x.classList.remove('sel'); x.classList.remove('miss'); void x.offsetWidth; x.classList.add('miss'); });
-      var pop = $('#mPop');
-      pop.textContent = '+' + (CONFIG.MATCH_PENALTY_SECONDS || 1) + ' 秒';
-      pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show');
+      matchPop('+' + (CONFIG.MATCH_PENALTY_SECONDS || 1) + ' 秒', false);
     }
+  }
+  function matchPop(text, good) {
+    var pop = $('#mPop');
+    pop.textContent = text;
+    pop.classList.toggle('good', !!good);
+    pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show');
   }
   function finishMatch() {
     run.over = true;
@@ -1093,14 +1144,15 @@
     var my = run;
     setTimeout(function () {
       if (run !== my) return;
-      stage('<div class="result-card"><h2 class="win">' + ic('trophy') + ' 配對完成！</h2>' +
+      if (isNew || !my.penalty) celebrate();
+      stage('<div class="result-card group-result"><h2 class="win">' + ic('trophy') + ' 配對完成！</h2>' +
         '<div class="stats"><div><span>用時</span><b>' + fmtSec(ms) + '</b></div><div><span>配錯加的時間</span><b>' + fmtSec(my.penalty) + '</b></div></div>' +
         (isNew ? '<p class="best new">' + ic('party') + ' 新紀錄！' + REC_NAME + '：<b>' + fmtSec(rec.ms) + '</b></p>'
           : '<p class="best">' + ic('medal') + ' ' + REC_NAME + '：<b>' + fmtSec(rec.ms) + '</b></p>') +
         '<ul class="wrong-list">' + my.pairs.map(function (w, i) {
-          return '<li><button type="button" class="say-word" data-i="' + i + '"><span class="ic-wrap">' + ic('sound') + '</span><b lang="en">' + esc(w.en) + '</b>' + posHtml(w) + '<span class="zh">' + esc(w.zh) + '</span></button></li>';
+          return '<li><button type="button" class="say-word" data-i="' + i + '"><span class="ic-wrap">' + ic('sound') + '</span><b lang="en">' + esc(w.en) + '</b>' + posHtml(w) + '<span class="zh">' + esc(w.zh) + '</span>' + (my.miss[i] ? '<span class="mark again">再看一眼</span>' : '') + '</button></li>';
         }).join('') + '</ul>' +
-        '<div class="result-actions"><button type="button" class="big-btn" id="again">' + ic('repeat') + ' 再玩一次</button>' +
+        '<div class="result-actions"><button type="button" class="big-btn" id="again">' + ic('repeat') + (my.words.length > my.pairs.length ? ' 再玩一次（換其他的字）' : ' 再玩一次') + '</button>' +
         '<button type="button" class="big-btn ghost" id="toSetup">' + ic('books') + ' 回選課</button></div></div>');
       $all('#stage .say-word').forEach(function (b) { b.addEventListener('click', function () { say(my.pairs[+b.getAttribute('data-i')].en); }); });
       $('#again').addEventListener('click', function () { startMatch(my.words); });
@@ -1135,6 +1187,15 @@
       if (run.mode === 'learn' && run.phase === 'quiz' && !run.locked) {
         var n = { '1': 0, '2': 1, '3': 2, '4': 3 }[e.key];
         if (n !== undefined) { var b = $all('#qOpts .opt')[n]; if (b && !b.disabled) answerQuiz(b); }
+      } else if (run.mode === 'learn' && run.phase === 'spell' && run.sp && !run.sp.locked && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // 電腦：直接打字母，Backspace 拿掉上一個
+        if (/^[a-z]$/i.test(e.key)) {
+          var tile = $all('#bank .tile').filter(function (x) { return !x.disabled && x.textContent.toLowerCase() === e.key.toLowerCase(); })[0];
+          if (tile) tile.click();
+        } else if (e.key === 'Backspace') {
+          var filled = $all('#slots .slot.filled');
+          if (filled.length) { e.preventDefault(); filled[filled.length - 1].click(); }
+        }
       } else if (run.mode === 'cards' && run.deck.length) {
         if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
         else if (e.key === 'ArrowRight') cardAnswer(true);
