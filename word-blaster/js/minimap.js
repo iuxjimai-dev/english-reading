@@ -1,13 +1,16 @@
-import { HALF_X, HALF_Z } from './world.js?v=8';
+import { HALF_X, HALF_Z } from './world.js?v=9';
 
 // 小地圖：固定方向，我方起點在左邊。
 export class MiniMap {
   constructor(canvas, world) {
     this.g = canvas.getContext('2d'); this.W = canvas.width; this.H = canvas.height; this.next = 0;
-    this.k = this.W / (HALF_X * 2);
+    this.k = this.W / (HALF_X * 2); this.setWorld(world);
+  }
+  setWorld(world) {
+    const [floor, wall] = world.map.mini;
     const bg = this.bg = document.createElement('canvas'); bg.width = this.W; bg.height = this.H;
-    const b = bg.getContext('2d'); b.fillStyle = '#3fa57e'; b.fillRect(0, 0, this.W, this.H);
-    for (const o of world.boxes) { b.fillStyle = o.y0 > 1.8 ? '#ffe48a90' : '#24604a'; b.fillRect(this.x(o.x0), this.y(o.z0), (o.x1 - o.x0) * this.k, (o.z1 - o.z0) * this.k); }
+    const b = bg.getContext('2d'); b.fillStyle = floor; b.fillRect(0, 0, this.W, this.H);
+    for (const o of world.boxes) { b.fillStyle = o.y0 > 1.8 ? '#ffe48a90' : wall; b.fillRect(this.x(o.x0), this.y(o.z0), (o.x1 - o.x0) * this.k, (o.z1 - o.z0) * this.k); }
   }
   x(v) { return (v + HALF_X) * this.k; }
   y(v) { return (v + HALF_Z) * this.k; }

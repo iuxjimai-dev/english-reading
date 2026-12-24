@@ -1,5 +1,5 @@
 // 瀏覽器語音合成，固定用英文聲音。
-import { quiet } from './sound.js?v=8';
+import { quiet } from './sound.js?v=9';
 const S = window.speechSynthesis;
 let voice = null, keep = null, timer = 0;
 export const canSpeak = !!S && 'SpeechSynthesisUtterance' in window;

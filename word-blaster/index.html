@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-version="8">
+<html lang="zh-Hant-TW" data-version="9">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="桌上大對戰">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -54,7 +54,8 @@
     <p class="sub" id="goal">先贏 3 回合的隊伍獲勝</p>
     <h2>我的武器</h2>
     <button id="btnGuns" class="guns"></button>
-    <div class="two"><button id="btnLessons" class="plain">練習課次</button><button id="btnProgress" class="plain">進度</button><button id="btnCloset" class="plain">造型</button></div></div>
+    <div class="two"><button id="btnLessons" class="plain">練習課次</button><button id="btnProgress" class="plain">進度</button><button id="btnCloset" class="plain">造型</button></div>
+    <h2 class="mapt">地圖</h2><div class="chips" id="maps"></div></div>
     <div class="col"><h2>人數</h2>
     <div class="chips" id="size">
       <button data-v="1">1V1</button><button data-v="2">2V2</button><button data-v="3">3V3</button><button data-v="4">4V4</button><button data-v="5">5V5</button>
@@ -200,6 +201,6 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
-<script type="module" src="js/main.js?v=8"></script>
+<script type="module" src="js/main.js?v=9"></script>
 </body>
 </html>

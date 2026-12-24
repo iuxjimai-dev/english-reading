@@ -1,17 +1,17 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld } from './world.js?v=8';
-import { Input } from './input.js?v=8';
-import { Game, WIN_ROUNDS as FULL } from './game.js?v=8';
-import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=8';
-import { WordBank, LEARNED } from './words.js?v=8';
-import { Save } from './save.js?v=8';
-import { Quiz } from './quiz.js?v=8';
-import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=8';
-import { wake, play as sfx, setSound, musicOn } from './sound.js?v=8';
-import { makeIcons } from './models.js?v=8';
-import { RULES } from './bubbles.js?v=8';
-import { Closet } from './closet.js?v=8';
-import { MiniMap } from './minimap.js?v=8';
+import { buildWorld, MAPS } from './world.js?v=9';
+import { Input } from './input.js?v=9';
+import { Game, WIN_ROUNDS as FULL } from './game.js?v=9';
+import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=9';
+import { WordBank, LEARNED } from './words.js?v=9';
+import { Save } from './save.js?v=9';
+import { Quiz } from './quiz.js?v=9';
+import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=9';
+import { wake, play as sfx, setSound, musicOn } from './sound.js?v=9';
+import { makeIcons } from './models.js?v=9';
+import { RULES } from './bubbles.js?v=9';
+import { Closet } from './closet.js?v=9';
+import { MiniMap } from './minimap.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -29,14 +29,10 @@ catch (e) { document.querySelector('#menu .panel').textContent = '這台裝置�
 renderer.shadowMap.enabled = !lowPower;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
-const scene = new THREE.Scene();
-{
-  const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d'), k = g.createLinearGradient(0, 0, 0, 256);
-  k.addColorStop(0, '#8fd0ee'); k.addColorStop(0.45, '#c3e8f3'); k.addColorStop(1, '#e2f3ee'); g.fillStyle = k; g.fillRect(0, 0, 2, 256);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
-}
+const scene = new THREE.Scene(), skyCv = document.createElement('canvas'); skyCv.width = 2; skyCv.height = 256;
+scene.background = new THREE.CanvasTexture(skyCv); scene.background.colorSpace = THREE.SRGBColorSpace;
 scene.fog = new THREE.Fog(0xbfe6f2, 45, 95);
-scene.add(new THREE.HemisphereLight(0xffffff, 0xcfe0c8, 1.7));
+const hemi = new THREE.HemisphereLight(0xffffff, 0xcfe0c8, 1.7); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2d8, 2);
 sun.position.set(12, 26, 9);
 sun.castShadow = !lowPower;
@@ -56,7 +52,14 @@ function resize() {
 const icons = makeIcons(renderer, WEAPON_LIST);
 addEventListener('resize', resize); resize();
 
-const world = buildWorld(scene, !lowPower);
+const pickMap = () => { const k = Object.keys(MAPS); return MAPS[settings.map] ? settings.map : settings.map === 'random' ? k[Math.floor(Math.random() * k.length)] : 'desk'; };
+let world = buildWorld(scene, !lowPower, pickMap()); mood();
+// 換地圖：天空、霧、燈光跟著換
+function mood() {
+  const M = world.map, g = skyCv.getContext('2d'), k = g.createLinearGradient(0, 0, 0, 256); k.addColorStop(0, M.sky[0]); k.addColorStop(0.45, M.sky[1]); k.addColorStop(1, M.sky[2]); g.fillStyle = k; g.fillRect(0, 0, 2, 256); scene.background.needsUpdate = true;
+  scene.fog.color.set(M.fog); hemi.color.set(M.hemi[0]); hemi.groundColor.set(M.hemi[1]); hemi.intensity = M.hemi[2]; sun.color.set(M.sun[0]); sun.intensity = M.sun[1];
+}
+function setMap(id) { if (world.id === id) return; for (const f of game.fighters) f.char.dispose(); game.fighters = []; world.dispose(); world = game.world = buildWorld(scene, !lowPower, id); map.setWorld(world); mood(); }
 
 // ---- 畫面資訊 ----
 let msgTimer, hitTimer, askWord = null;
@@ -191,7 +194,7 @@ $('btnHow').onclick = () => showHow();
 // 對戰時螢幕不要自動變暗
 let awake = null;
 const keepAwake = async (on) => { try { if (on && !awake) { awake = await navigator.wakeLock?.request('screen') || null; awake?.addEventListener('release', () => { awake = null; }); } else if (!on && awake) { const a = awake; awake = null; await a.release(); } } catch { awake = null; } };
-const begin = () => { unlockVoice(); game.wear = saved.wear; if (!settings.how) { showHow(begin); return; } game.start({ size: settings.boss ? 5 : settings.size, boss: !!settings.boss, diff: settings.diff, loadout: settings.loadout }); play(); };
+const begin = () => { unlockVoice(); game.wear = saved.wear; if (!settings.how) { showHow(begin); return; } setMap(pickMap()); game.start({ size: settings.boss ? 5 : settings.size, boss: !!settings.boss, diff: settings.diff, loadout: settings.loadout }); play(); };
 $('btnStart').onclick = $('btnAgain').onclick = begin;
 $('btnPause').onclick = pause; $('btnResume').onclick = play; $('btnQuit').onclick = $('btnHome').onclick = home;
 // 選武器：從主選單或暫停畫面打開
@@ -357,6 +360,9 @@ const DN = { easy: '簡單', normal: '普通', hard: '困難' };
 function showBoss() { const w = Object.keys(DN).filter((k) => saved.boss.includes(k)).map((k) => DN[k]); $('bossNote').textContent = w.length ? `已打敗：${w.join('、')}` : '和 4 個隊友合力挑戰'; }
 $('btnBoss').onclick = () => { settings.boss = true; save(); showSize(); }; showBoss();
 sizes.forEach((b) => { b.onclick = () => { settings.size = Number(b.dataset.v); settings.boss = false; save(); showSize(); }; }); showSize();
+// 地圖：選了馬上在背景換給玩家看
+$('maps').replaceChildren(...[...Object.entries(MAPS).map(([k, m]) => [k, m.name]), ['random', '隨機']].map(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.v = k; b.onclick = () => { settings.map = k; save(); showMaps(); setMap(pickMap()); }; return b; }));
+const showMaps = () => [...$('maps').children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === (MAPS[settings.map] || settings.map === 'random' ? settings.map : 'desk'))); showMaps();
 const chips = [...$('diff').children];
 if (!chips.some((b) => b.dataset.v === settings.diff)) settings.diff = 'easy';
 const showDiff = () => chips.forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === settings.diff));
