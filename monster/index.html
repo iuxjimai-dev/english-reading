@@ -1410,7 +1410,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const TABS = CONFIG.TABS || [];
     const examTab = WordKit.EXAM_TAB;
     const tabNames = TABS.map((t) => t + SUF).concat(TABS, [CONFIG.VERSION_TAB]);
-    SheetLoader.load(id, { timeoutSeconds: 15, tabNames }).then((res) => {
+    SheetLoader.load(id, { cache: "fast", timeoutSeconds: 15, tabNames }).then((res) => {
       const byName = {};
       res.tabs.forEach((t) => { byName[t.name] = t; });
       const books = [];

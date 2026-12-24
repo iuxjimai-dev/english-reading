@@ -1855,6 +1855,7 @@
     }
     var suffix = CONFIG.WORD_TAB_SUFFIX;
     SheetLoader.load(state.sheetId, {
+      cache: 'fast',
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
       tabNames: CONFIG.TABS.map(function (t) { return t + suffix; }).concat(CONFIG.TABS, [CONFIG.VERSION_TAB, WordKit.EXAM_TAB])
     }).then(function (res) {

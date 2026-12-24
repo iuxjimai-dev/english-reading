@@ -1206,6 +1206,7 @@
     if (CLASS_MODE) $('#where').textContent = '課堂模式（不記錄）';
     if (rawSheet && !sheetId) { notice(ic('warn') + ' 網址裡的試算表代碼看不懂。'); $('#loading').innerHTML = ''; return; }
     SheetLoader.load(sheetId, {
+      cache: 'fast',
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
       tabNames: CONFIG.TABS.map(function (t) { return t + SUFFIX; }).concat([K.EXAM_TAB], CONFIG.TABS, [CONFIG.VERSION_TAB])
     }).then(function (res) {

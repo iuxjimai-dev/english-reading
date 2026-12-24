@@ -108,6 +108,7 @@
     $('#homeLink').href = 'index.html' + sheetQs();
     if (rawSheet && !sheetId) { $('#tzLoad').textContent = '網址裡的試算表代碼看不懂，請從學生練習頁面的「教師專區」重新進來。'; return; }
     SheetLoader.load(sheetId, {
+      cache: 'fallback',
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
       tabNames: CONFIG.TABS.concat([CONFIG.VERSION_TAB])
     }).then(function (res) {

@@ -29,19 +29,28 @@ var SheetLoader = (function () {
     return id ? BASE + id + '/copy' : '';
   }
 
+  // 逐段讀（不是逐字讀）：引號裡的內容用 indexOf 一次跳到下一個引號，會考單字 2000 列在手機上也很快
   function parseCSV(text) {
-    var rows = [], row = [], field = '', q = false;
-    for (var i = 0; i < text.length; i++) {
-      var c = text[i];
-      if (q) {
-        if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
-        else field += c;
-      } else if (c === '"') q = true;
-      else if (c === ',') { row.push(field); field = ''; }
-      else if (c === '\n' || c === '\r') {
-        if (c === '\r' && text[i + 1] === '\n') i++;
-        row.push(field); rows.push(row); row = []; field = '';
-      } else field += c;
+    var rows = [], row = [], field = '', i = 0, n = text.length, c, j;
+    while (i < n) {
+      c = text.charCodeAt(i);
+      if (c === 34) {                       // "
+        i++;
+        while (i < n) {
+          j = text.indexOf('"', i);
+          if (j < 0) { field += text.slice(i); i = n; break; }
+          field += text.slice(i, j);
+          if (text.charCodeAt(j + 1) === 34) { field += '"'; i = j + 2; } else { i = j + 1; break; }
+        }
+      } else if (c === 44) { row.push(field); field = ''; i++; }      // ,
+      else if (c === 10 || c === 13) {                                // 換行
+        if (c === 13 && text.charCodeAt(i + 1) === 10) i++;
+        row.push(field); rows.push(row); row = []; field = ''; i++;
+      } else {
+        j = i + 1;
+        while (j < n && (c = text.charCodeAt(j)) !== 34 && c !== 44 && c !== 10 && c !== 13) j++;
+        field += text.slice(i, j); i = j;
+      }
     }
     if (field !== '' || row.length) { row.push(field); rows.push(row); }
     return rows;
@@ -130,9 +139,13 @@ var SheetLoader = (function () {
       if (res.status === 401 || res.status === 403) throw makeError('private', res.status);
       if (res.status === 404) throw makeError('notfound', res.status);
       if (res.status !== 200 || /^\s*</.test(res.text)) throw makeError('http', res.status);
-      var d = tableToData(parseCSV(res.text));
-      return { name: tab.name, gid: tab.gid, rows: d.rows, hasHeader: d.hasHeader, csv: res.text };
+      return makeTab(tab.name, tab.gid, res.text);
     });
+  }
+  // 沒有「英文句子」這幾個字的分頁（單字、附錄、會考單字…）不可能是句子分頁，不用整份解析
+  function makeTab(name, gid, csv) {
+    var d = csv.indexOf(COLS.en) < 0 ? { rows: [], hasHeader: false } : tableToData(parseCSV(csv));
+    return { name: name, gid: gid, rows: d.rows, hasHeader: d.hasHeader, csv: csv };
   }
 
   // 用分頁名稱讀取（備用方法）
@@ -180,13 +193,135 @@ var SheetLoader = (function () {
     return 'sentence';
   }
 
-  /**
-   * 讀取整份試算表。
-   * 成功：{ title: 檔名, tabs: [{ name, gid, rows, hasHeader }], method: 'list' | 'name' }
-   * 失敗：Promise reject，error.code 是 private / notfound / network / offline / timeout / http
+  /* ================= 記住上次讀到的教材（換頁不用重新等 Google） =================
+   * 以前每換一頁都要重新向 Google 讀十幾次，手機上要等 2～3 秒。現在讀到的教材（只有試算表內容，
+   * 沒有學生資料）存在瀏覽器的 Cache Storage，不佔 localStorage 的空間，也不影響學習紀錄。
+   *   cache: 'fast'     學生頁面：先用上次的教材馬上顯示，再在背景向 Google 確認有沒有更新。
+   *                     有更新：學生還沒開始操作就自動換成新的；已經在操作就在下面提醒一行。
+   *                     按「重新整理」時一律先向 Google 讀最新的（老師改完試算表，重新整理就看得到）。
+   *   cache: 'fallback' 先向 Google 讀；讀不到（沒網路、太慢）才用上次的教材。
+   *   沒寫（預設）       和以前完全一樣，不用上次的教材（教師專區檢查試算表用）。
    */
+  var CACHE_NAME = 'enReadingPractice.sheet.v1';
+  var CACHE_DAYS = 14;                 // 超過幾天沒打開，就先向 Google 讀
+  var JUST_KEY = 'enReadingPractice.sheet.just';   // sessionStorage：剛剛因為教材更新而自動重新整理
+  var touched = false;
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'wheel'].forEach(function (ev) {
+      document.addEventListener(ev, function () { touched = true; }, { passive: true, capture: true });
+    });
+  }
+  function cacheKey(id) { return 'https://sheet.invalid/' + encodeURIComponent(id); }
+  function cacheOk() { try { return typeof caches !== 'undefined' && !!caches && typeof Response !== 'undefined'; } catch (e) { return false; } }
+  function readCache(id) {
+    if (!cacheOk()) return Promise.resolve(null);
+    return caches.open(CACHE_NAME).then(function (c) { return c.match(cacheKey(id)); })
+      .then(function (r) { return r ? r.json() : null; })
+      .then(function (d) { return d && d.v === 1 && Array.isArray(d.tabs) && d.tabs.length ? d : null; })
+      .catch(function () { return null; });
+  }
+  function writeCache(id, res) {
+    if (!cacheOk() || !res || res.method !== 'list' || res.tabs.some(function (t) { return t.error; })) return Promise.resolve(false);
+    var body = JSON.stringify({ v: 1, t: Date.now(), title: res.title, tabs: res.tabs.map(function (t) { return { name: t.name, gid: t.gid, csv: t.csv }; }) });
+    return caches.open(CACHE_NAME).then(function (c) {
+      return c.put(cacheKey(id), new Response(body, { headers: { 'content-type': 'application/json' } }));
+    }).then(function () { return true; }).catch(function () { return false; });
+  }
+  function dropCache(id) {
+    if (!cacheOk()) return Promise.resolve();
+    return caches.open(CACHE_NAME).then(function (c) { return c['delete'](cacheKey(id)); }).catch(function () { /* 忽略 */ });
+  }
+  function fromCache(d) {
+    return { title: d.title, method: 'list', cached: true, tabs: d.tabs.map(function (t) { return makeTab(t.name, t.gid, String(t.csv || '')); }) };
+  }
+  function sameSheet(a, b) {
+    return a.title === b.title && a.tabs.length === b.tabs.length && a.tabs.every(function (t, i) {
+      var x = b.tabs[i];
+      return t.name === x.name && String(t.gid) === String(x.gid) && t.csv === x.csv;
+    });
+  }
+  // 這次是按「重新整理」打開的（不含上一頁、點連結）
+  function isReload() {
+    try {
+      var e = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+      if (e) return e.type === 'reload';
+      return !!(performance.navigation && performance.navigation.type === 1);
+    } catch (e) { return false; }
+  }
+  function takeJust() {
+    try { var t = +sessionStorage.getItem(JUST_KEY); sessionStorage.removeItem(JUST_KEY); return !!t && Date.now() - t < 15000; } catch (e) { return false; }
+  }
+  function busyNow() {
+    var c = document.body && document.body.classList;
+    return !!c && (c.contains('in-battle') || c.contains('in-practice') || c.contains('in-quiz') || c.contains('daily-read'));
+  }
+  function reloadFresh() {
+    try { sessionStorage.setItem(JUST_KEY, String(Date.now())); } catch (e) { return; }   // 記不住就不要自動重新整理，避免一直重來
+    location.reload();
+  }
+  // 教材有更新：還沒操作就直接換新的；已經在操作（不是練習中）就提醒一行，讓學生自己決定
+  function announce() {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (!touched && !document.hidden) { reloadFresh(); return; }
+    if (busyNow() || document.getElementById('sheetNew')) return;
+    var d = document.createElement('div');
+    d.id = 'sheetNew';
+    d.setAttribute('role', 'status');
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:60;max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:#fff6d6;color:#4a3a00;box-shadow:0 6px 20px rgba(0,0,0,.35);font-weight:700;font-size:16px;';
+    d.innerHTML = '<span>老師更新了教材</span><span style="white-space:nowrap"><button type="button" id="sheetNewGo" style="min-height:44px;padding:4px 16px;border-radius:10px;border:0;background:#2c4a3e;color:#f5e27a;font-weight:800;font-size:16px;margin-left:10px">換成新的</button>' +
+      '<button type="button" id="sheetNewX" style="min-height:44px;padding:4px 10px;border:0;background:transparent;color:#7a6420;font-weight:700;font-size:15px">等一下</button></span>';
+    document.body.appendChild(d);
+    document.getElementById('sheetNewGo').addEventListener('click', reloadFresh);
+    document.getElementById('sheetNewX').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
+  }
+
   function load(id, opts) {
     opts = opts || {};
+    var mode = opts.cache || '';
+    if (!mode || !cacheOk()) return loadNow(id, opts);
+    var just = takeJust();
+    if (mode !== 'fast' || (isReload() && !just)) return loadSafe(id, opts);
+    return readCache(id).then(function (hit) {
+      if (!hit || !(Date.now() - hit.t < CACHE_DAYS * 86400000)) return loadSafe(id, opts, hit);
+      if (!just) setTimeout(function () { refresh(id, opts, hit); }, 1200);   // 先讓畫面出來，再確認有沒有更新
+      return fromCache(hit);
+    });
+  }
+  // 先向 Google 讀；整份讀不到就用上次的，只有某幾個分頁讀不到就補上次的那幾個
+  function loadSafe(id, opts, known) {
+    function old() { return known ? Promise.resolve(known) : readCache(id); }
+    return loadNow(id, opts).then(function (res) {
+      if (res.method === 'list' && !res.tabs.some(function (t) { return t.error; })) { writeCache(id, res); return res; }
+      return old().then(function (hit) {
+        if (!hit) return res;
+        if (res.method !== 'list') return fromCache(hit);   // 讀不到分頁清單，改用猜的：上次的完整資料比較可靠
+        res.tabs = res.tabs.map(function (t) {
+          var x = t.error && hit.tabs.filter(function (h) { return String(h.gid) === String(t.gid) && h.name === t.name; })[0];
+          return x ? makeTab(x.name, x.gid, String(x.csv || '')) : t;
+        });
+        return res;
+      });
+    }, function (err) {
+      if (err && (err.code === 'private' || err.code === 'notfound')) { dropCache(id); throw err; }
+      return old().then(function (hit) { if (!hit) throw err; return fromCache(hit); });
+    });
+  }
+  function refresh(id, opts, hit) {
+    return loadNow(id, opts).then(function (res) {
+      if (res.method !== 'list' || res.tabs.some(function (t) { return t.error; })) return;
+      var same = sameSheet(hit, res);
+      return writeCache(id, res).then(function (ok) { if (!same && ok) announce(); });
+    }, function (err) {
+      if (err && (err.code === 'private' || err.code === 'notfound')) dropCache(id);
+    });
+  }
+
+  /**
+   * 讀取整份試算表。
+   * 成功：{ title: 檔名, tabs: [{ name, gid, rows, hasHeader }], method: 'list' | 'name'（用上次的教材時另有 cached: true） }
+   * 失敗：Promise reject，error.code 是 private / notfound / network / offline / timeout / http
+   */
+  function loadNow(id, opts) {
     var ms = (opts.timeoutSeconds || 12) * 1000;
     return fetchText(BASE + encodeURIComponent(id) + '/htmlview', ms)
       .then(function (res) {
@@ -272,6 +407,7 @@ var SheetLoader = (function () {
     extractSheetId: extractSheetId,
     copyUrl: copyUrl,
     load: load,
+    _cache: { read: readCache, write: writeCache, drop: dropCache, name: CACHE_NAME },
     usableTabs: usableTabs,
     errorMessage: errorMessage,
     parseCSV: parseCSV,

@@ -1326,6 +1326,7 @@
       if (tl) tl.href = 'teacher-zone.html?sheet=' + encodeURIComponent(state.sheetId);
     }
     SheetLoader.load(state.sheetId, {
+      cache: 'fast',
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
       tabNames: CONFIG.TABS.concat([params.get('tab') || '', CONFIG.VERSION_TAB],
         CONFIG.TABS.map(function (t) { return t + (CONFIG.WORD_TAB_SUFFIX || '單字'); }))

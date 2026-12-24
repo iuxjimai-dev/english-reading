@@ -682,6 +682,7 @@
     $('#backLink').href = rawSheet ? 'index.html?sheet=' + encodeURIComponent(rawSheet) : 'index.html';
     if (rawSheet && !sheetId) { notice(Icons.svg('warn') + ' 網址裡的試算表代碼看不懂。'); $('#loading').innerHTML = ''; return; }
     SheetLoader.load(sheetId, {
+      cache: 'fallback',
       timeoutSeconds: CONFIG.FETCH_TIMEOUT_SECONDS,
       tabNames: CONFIG.TABS.map(function (t) { return t + SUFFIX; }).concat(CONFIG.TABS, [CONFIG.VERSION_TAB])
     }).then(function (res) {
