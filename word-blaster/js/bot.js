@@ -67,6 +67,13 @@ export class Bot {
       if (this.stuck > 0.4) { f.want.jump = true; this.goalT = 0; this.stuck = 0; }
     }
 
+    // 看到地上的紅圈就往外跑，來不及就跳（不是每次都躲得掉）
+    if (game.boss) for (const h of game.hazards.list) {
+      if (!h.on || h.rest) continue; const dx = f.pos.x - h.x, dz = f.pos.z - h.z, l = Math.hypot(dx, dz) || 0.1; if (l > h.r + 0.4) continue;
+      if (!h.dodge.has(f)) h.dodge.set(f, Math.random() < 0.6); if (!h.dodge.get(f)) continue;
+      f.want.x = dx / l; f.want.z = dz / l; if (h.warn - h.t < 0.22) f.want.jump = true;
+    }
+
     // 瞄準：誤差會慢慢漂移，轉身速度有上限
     if (this.errT <= 0) { this.errT = rnd(0.25, 0.6); this.ex = rnd(-d.err, d.err); this.ey = rnd(-d.err, d.err) * 0.6; }
     let yaw, pitch = 0;
@@ -79,7 +86,7 @@ export class Bot {
     f.yaw = wrap(f.yaw + Math.max(-m, Math.min(m, diff)));
     f.pitch += (pitch - f.pitch) * Math.min(1, dt * d.turn);
 
-    if (this.visible && this.seen > d.react && Math.abs(diff) < 0.2 && this.rest <= 0 && t.pos.distanceTo(f.pos) < (f.weapon.melee || f.weapon.range * 0.95)) {
+    if (this.visible && this.seen > d.react && Math.abs(diff) < 0.2 && this.rest <= 0 && t.pos.distanceTo(f.pos) < (f.weapon.melee ? f.weapon.melee + t.r - f.r : f.weapon.range * 0.95)) {
       if (this.shots <= 0) this.shots = Math.max(1, Math.round(rnd(...d.burst) * f.weapon.burst));
       f.want.fire = true;
     }

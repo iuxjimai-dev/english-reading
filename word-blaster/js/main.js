@@ -1,16 +1,16 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld } from './world.js?v=6';
-import { Input } from './input.js?v=6';
-import { Game, WIN_ROUNDS } from './game.js?v=6';
-import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=6';
-import { WordBank } from './words.js?v=6';
-import { Save } from './save.js?v=6';
-import { Quiz } from './quiz.js?v=6';
-import { speak, unlock as unlockVoice, hush } from './speech.js?v=6';
-import { wake, play as sfx, setSound, musicOn } from './sound.js?v=6';
-import { makeIcons } from './models.js?v=6';
-import { RULES } from './bubbles.js?v=6';
-import { MiniMap } from './minimap.js?v=6';
+import { buildWorld } from './world.js?v=7';
+import { Input } from './input.js?v=7';
+import { Game, WIN_ROUNDS as FULL } from './game.js?v=7';
+import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=7';
+import { WordBank } from './words.js?v=7';
+import { Save } from './save.js?v=7';
+import { Quiz } from './quiz.js?v=7';
+import { speak, unlock as unlockVoice, hush } from './speech.js?v=7';
+import { wake, play as sfx, setSound, musicOn } from './sound.js?v=7';
+import { makeIcons } from './models.js?v=7';
+import { RULES } from './bubbles.js?v=7';
+import { MiniMap } from './minimap.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -67,11 +67,12 @@ const msg = (big, small = '', ms = 0) => {
   if (ms) msgTimer = setTimeout(() => { $('msg').hidden = true; }, ms);
 };
 const text = (el, v) => { if (el.textContent !== String(v)) el.textContent = v; };
-const pips = (el, n) => { el.replaceChildren(...Array.from({ length: WIN_ROUNDS }, (_, i) => { const d = document.createElement('i'); d.className = i < n ? 'on' : ''; return d; })); };
+const pips = (el, n) => { el.replaceChildren(...Array.from({ length: FULL }, (_, i) => { const d = document.createElement('i'); d.className = i < n ? 'on' : ''; return d; })); };
 const ui = {
-  round(g) { $('hud').classList.remove('practice'); text($('roundNo'), `第 ${g.round} 回合`); pips($('pipsA'), g.score[0]); pips($('pipsB'), g.score[1]); this.last = 0; },
+  round(g) { $('hud').classList.remove('practice'); $('hud').classList.toggle('boss', !!g.boss); text($('roundNo'), `第 ${g.round} 回合`); pips($('pipsA'), g.score[0]); pips($('pipsB'), g.score[1]); this.last = 0; },
   count(n) { if (n > 0 && n !== this.last) { this.last = n; msg(n, '準備'); sfx('count'); } },
-  go() { msg('開始！', '', 700); sfx('go'); },
+  go() { if (game.boss) msg('考卷大魔王！', '把它打到 100 分', 1600); else msg('開始！', '', 700); sfx('go'); },
+  bossPhase(n) { say(n > 1 ? '快及格了，大魔王抓狂了！' : '大魔王生氣了！', 'ult', 2200); },
   sfx,
   blocked() { if (saved.right < 5 && performance.now() > sayT + 3000) say('有護盾，打不動！先答對單字', 'note', 2200); $('shieldChip').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 200); },
   hit() { $('cross').classList.add('hit'); clearTimeout(hitTimer); hitTimer = setTimeout(() => $('cross').classList.remove('hit'), 110); },
@@ -103,27 +104,33 @@ const ui = {
     });
   },
   showCard() { showCard(); },
-  practice(g) { $('hud').classList.add('practice'); text($('roundNo'), `射擊練習　打中 ${g.hits} / 5`); if (g.hits === 5) msg('練習完成！'); },
+  practice(g) { $('hud').classList.add('practice'); $('hud').classList.remove('boss'); text($('roundNo'), `射擊練習　打中 ${g.hits} / 5`); if (g.hits === 5) msg('練習完成！'); },
   practiceDone(g) {
     const id = g.player.weapon.id; running = false; musicOn(false); input.setActive(false); $('hud').hidden = $('msg').hidden = true;
     if (!saved.practice.includes(id)) saved.practice.push(id); saved.write(); openUnlock(id);
   },
+  // 第一場魔王關：教玩家看紅圈
+  bossWarn(m) { this.warned ??= {}; if (this.warned[m] || saved.boss.length) return; this.warned[m] = true; say(m === 'slam' ? '看到紅圈快跑開，或是跳起來！' : '橡皮擦要掉下來了，離開紅圈！', 'warn', 2400); },
   out(f, by) {
+    if (f.boss) return;
     if (f.isPlayer) { msg('你被淘汰出場', '', 4300); }
     else if (by.isPlayer) say('你淘汰了一位對手！');
   },
   roundEnd(win, g, time) {
-    if (Math.max(...g.score) < WIN_ROUNDS) sfx(win ? 'roundLose' : 'roundWin');
+    if (Math.max(...g.score) < g.need) sfx(win ? 'roundLose' : 'roundWin');
     pips($('pipsA'), g.score[0]); pips($('pipsB'), g.score[1]);
+    if (g.boss) { msg(win ? time ? '時間到！' : '全隊被淘汰了' : '100 分！', win ? `考卷只拿到 ${100 - g.boss.hp} 分` : '打敗考卷大魔王'); return; }
     msg(win < 0 ? '這回合平手' : win ? '對手贏了這回合' : '這回合你們贏了！', `${time ? (g.roundRight ? '時間到　' : '時間到，沒答對單字　') : ''}${g.score[0]} 比 ${g.score[1]}`);
   },
   over(g) {
     const won = g.score[0] > g.score[1]; sfx(won ? 'win' : 'lose'); musicOn(false);
-    $('hud').hidden = true; input.setActive(false); running = false;
+    $('hud').hidden = true; input.setActive(false); running = false; keepAwake(false);
+    const bs = g.boss && 100 - g.boss.hp, T = g.boss ? (won ? ['考卷 100 分！', '你們打敗了考卷大魔王'] : [`考卷 ${bs} 分`, bs >= 60 ? '及格了！再加油就能 100 分' : '打到 100 分就獲勝，再挑戰一次！']) : [won ? '獲勝！' : '對手獲勝', `${g.score[0]} 比 ${g.score[1]}`];
     // 先看贏的隊伍慶祝，再顯示結果
-    msg(won ? '獲勝！' : '對手獲勝', `${g.score[0]} 比 ${g.score[1]}`);
+    msg(T[0], g.boss ? '' : T[1]);
     setTimeout(() => { if (game.state === 'over' && game.score === g.score) { $('msg').hidden = true; $('end').hidden = false; } }, 2400);
-    $('endTitle').textContent = won ? '獲勝！' : '對手獲勝'; $('endScore').textContent = `${g.score[0]} 比 ${g.score[1]}`; showEnd(g);
+    if (g.boss && won && !saved.boss.includes(g.opt.diff)) { saved.boss.push(g.opt.diff); saved.write(); showBoss(); }
+    $('endTitle').textContent = T[0]; $('endScore').textContent = T[1]; showEnd(g);
   },
   hud(g) {
     const p = g.player, hp = $('hp');
@@ -134,6 +141,7 @@ const ui = {
       $('gun2').hidden = $('tSwap').hidden = !other; $('tScope').hidden = !p.weapon.zoom;
       if (other) { $('gun2Icon').src = $('tSwap').firstElementChild.src = icons[other.id]; $('gun2Name').textContent = other.name; }
     }
+    if (g.boss) { const v = 100 - g.boss.hp, b = $('bossBar').children; b[1].firstElementChild.style.width = v + '%'; text(b[2], `${v} 分`); }
     text($('aliveA'), g.alive(0)); text($('aliveB'), g.alive(1));
     const sec = Math.max(0, Math.ceil(g.clock)); text($('clock'), `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`); $('clock').classList.toggle('low', sec <= 10);
     $('scope').hidden = !g.zoom; $('tScope').classList.toggle('using', g.zoom);
@@ -146,7 +154,7 @@ const ui = {
     const card = g.cardT > 0 && !!cardWord; if ($('card').hidden === card) { $('card').hidden = !card; document.body.classList.toggle('carding', card); }
     if (card) $('cardBar').firstElementChild.style.width = `${g.cardT / 3 * 100}%`; text($('gunName'), p.weapon.name); text($('ammo'), p.weapon.melee ? '' : p.reloading > 0 ? '補充中' : `${p.ammo}/${p.weapon.mag}`);
     $('cross').classList.toggle('lock', !!g.target); $('cross').style.visibility = p.alive ? '' : 'hidden';
-    text($('tip'), !input.touch && !document.pointerLockElement && g.state === 'play' ? '點一下畫面，用滑鼠控制視角' : p.alive && p.slip > 0 && performance.now() > sayT ? '滑倒了！' : !p.alive && g.watch && g.state === 'play' ? '正在看隊友' : '');
+    text($('tip'), !input.touch && !document.pointerLockElement && g.state === 'play' ? '點一下畫面，用滑鼠控制視角' : p.alive && p.slip > 0 && performance.now() > sayT ? '滑倒了！' : !p.alive && g.state === 'play' && g.cardT <= 0 && g.alive(0) ? `${Math.max(1, Math.ceil(g.reviveT))} 秒後再挑戰復活` : '');
   },
 };
 
@@ -177,7 +185,7 @@ $('btnHow').onclick = () => showHow();
 // 對戰時螢幕不要自動變暗
 let awake = null;
 const keepAwake = async (on) => { try { if (on && !awake) { awake = await navigator.wakeLock?.request('screen') || null; awake?.addEventListener('release', () => { awake = null; }); } else if (!on && awake) { const a = awake; awake = null; await a.release(); } } catch { awake = null; } };
-const begin = () => { unlockVoice(); if (!settings.how) { showHow(begin); return; } game.start({ size: settings.size, diff: settings.diff, loadout: settings.loadout }); play(); };
+const begin = () => { unlockVoice(); if (!settings.how) { showHow(begin); return; } game.start({ size: settings.boss ? 5 : settings.size, boss: !!settings.boss, diff: settings.diff, loadout: settings.loadout }); play(); };
 $('btnStart').onclick = $('btnAgain').onclick = begin;
 $('btnPause').onclick = pause; $('btnResume').onclick = play; $('btnQuit').onclick = $('btnHome').onclick = home;
 // 選武器：從主選單或暫停畫面打開
@@ -296,7 +304,7 @@ $('pApply').onclick = () => {
     if (!pending) { $('pMsg').textContent = '這個備份碼不完整或有錯，請確認有整段複製。目前的進度沒有改變。'; return; }
     $('pMsg').textContent = `備份裡有 ${pending.unlocked.filter((i) => WEAPONS[i]).length} 把武器、${Object.keys(pending.wrong).length} 個要再練的字。還原後會取代這台裝置目前的進度。`; $('pApply').textContent = '確定取代'; return;
   }
-  saved.set(pending); pending = null; const ok = saved.write(); fixLoadout(); showGuns(); labelLessons(); showProgress(); $('pBox').hidden = true;
+  saved.set(pending); pending = null; showBoss(); const ok = saved.write(); fixLoadout(); showGuns(); labelLessons(); showProgress(); $('pBox').hidden = true;
   $('pMsg').textContent = ok ? '還原完成。' : '這個瀏覽器沒辦法存檔，關掉後進度會不見。';
 };
 $('ver').textContent = `版本 ${document.documentElement.dataset.version}`;
@@ -329,8 +337,11 @@ function showGuns() {
 }
 showGuns();
 const sizes = [...$('size').children];
-const showSize = () => sizes.forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.v) === settings.size));
-sizes.forEach((b) => { b.onclick = () => { settings.size = Number(b.dataset.v); save(); showSize(); }; }); showSize();
+const showSize = () => { sizes.forEach((b) => b.setAttribute('aria-pressed', !settings.boss && Number(b.dataset.v) === settings.size)); $('btnBoss').setAttribute('aria-pressed', !!settings.boss); $('goal').textContent = settings.boss ? '5 人合力，把考卷打到 100 分' : '先贏 3 回合的隊伍獲勝'; };
+const DN = { easy: '簡單', normal: '普通', hard: '困難' };
+function showBoss() { const w = Object.keys(DN).filter((k) => saved.boss.includes(k)).map((k) => DN[k]); $('bossNote').textContent = w.length ? `已打敗：${w.join('、')}` : '和 4 個隊友合力挑戰'; }
+$('btnBoss').onclick = () => { settings.boss = true; save(); showSize(); }; showBoss();
+sizes.forEach((b) => { b.onclick = () => { settings.size = Number(b.dataset.v); settings.boss = false; save(); showSize(); }; }); showSize();
 const chips = [...$('diff').children];
 if (!chips.some((b) => b.dataset.v === settings.diff)) settings.diff = 'easy';
 const showDiff = () => chips.forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === settings.diff));

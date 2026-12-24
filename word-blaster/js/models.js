@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { ramp } from './world.js?v=6';
+import { ramp } from './world.js?v=7';
 
 // 把很多小零件合成一個模型，每個零件有自己的顏色。零件越少次繪製，手機越順。
 const mat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
@@ -49,6 +49,7 @@ export function gunMesh(id) {
 // 有造型的子彈；其他武器用彩色圓球
 const sphere = new THREE.SphereGeometry(1, 12, 9);
 const SHOTS = {
+  bossx: () => [[box(.2, .95, .2), 0xef3b3b, 0, 0, 0, 0, 0, .785], [box(.2, .95, .2), 0xef3b3b, 0, 0, 0, 0, 0, -.785]],
   banana: () => [[arc(.24, .075, 2.4), 0xffd93b], [ball(.05), BR, .24, 0, 0]],
   dog: () => [[cyl(.06, .06, .34), P, 0, 0, 0, HP], ...[-1, 1].flatMap((z) => [[ball(.09), P, .07, 0, z * .18], [ball(.09), P, -.07, 0, z * .18]])],
   pie: () => [[cyl(.34, .24, .14, 16), BR], [cyl(.29, .29, .1, 16), P, 0, .07, 0], [ball(.09), R, 0, .16, 0]],

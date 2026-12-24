@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { box, merged, gunMesh } from './models.js?v=6';
+import { box, merged, gunMesh } from './models.js?v=7';
 
 // 大頭方塊學生。模型面向 -Z。
 const TEAM = [{ shirt: 0x3b8fe0, pants: 0x2b4470 }, { shirt: 0xef5a4c, pants: 0x4b3b52 }];
@@ -21,7 +21,7 @@ function part(key, make, shadows) {
 }
 const planeGeo = new THREE.PlaneGeometry(1.3, 1.3), faceGeo = new THREE.PlaneGeometry(0.58, 0.5), bubbleGeo = new THREE.SphereGeometry(1.25, 24, 16), shieldGeo = new THREE.SphereGeometry(1.2, 20, 14);
 // 護盾：邊緣亮、中間透明，看得到裡面的人
-const shieldMat = () => new THREE.ShaderMaterial({
+export const shieldMat = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { k: { value: 0 }, hit: { value: 0 } },
   vertexShader: 'varying float r; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); r = 1. - abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }',
   fragmentShader: 'uniform float k; uniform float hit; varying float r; void main(){ float e = smoothstep(.35, 1., r); gl_FragColor = vec4(mix(vec3(.22, .62, 1.), vec3(1.), e * .45 + hit * .4), k * (.13 + e * .75 + hit * .4)); }',

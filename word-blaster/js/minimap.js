@@ -1,4 +1,4 @@
-import { HALF_X, HALF_Z } from './world.js?v=6';
+import { HALF_X, HALF_Z } from './world.js?v=7';
 
 // 小地圖：固定方向，我方起點在左邊。
 export class MiniMap {
@@ -18,7 +18,7 @@ export class MiniMap {
       if (!f.alive || f.isPlayer || (f.team && f.spotted <= 0)) continue;
       g.fillStyle = f.team ? '#ff5a48' : '#5ab4ff'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath();
       // 對手用方形、隊友用圓形，不只靠顏色分辨
-      if (f.team) g.rect(this.x(f.pos.x) - 7, this.y(f.pos.z) - 7, 14, 14); else g.arc(this.x(f.pos.x), this.y(f.pos.z), 7, 0, 7);
+      if (f.boss) g.rect(this.x(f.pos.x) - 13, this.y(f.pos.z) - 13, 26, 26); else if (f.team) g.rect(this.x(f.pos.x) - 7, this.y(f.pos.z) - 7, 14, 14); else g.arc(this.x(f.pos.x), this.y(f.pos.z), 7, 0, 7);
       g.fill(); g.stroke();
     }
     const p = game.player; if (!p.alive) return;

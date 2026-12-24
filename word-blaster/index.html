@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-version="6">
+<html lang="zh-Hant-TW" data-version="7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -11,13 +11,13 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="桌上大對戰">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <canvas id="view"></canvas>
 
 <div id="hud" hidden>
-  <div id="score"><div class="pips" id="pipsA"></div><b id="aliveA"></b><span id="roundNo"></span><span id="clock"></span><b id="aliveB"></b><div class="pips" id="pipsB"></div></div>
+  <div id="score"><div class="pips" id="pipsA"></div><b id="aliveA"></b><span id="roundNo"></span><span id="clock"></span><b id="aliveB"></b><div class="pips" id="pipsB"></div><div id="bossBar"><b>考卷大魔王</b><span><i></i></span><em></em></div></div>
   <button id="btnPause" class="icon" aria-label="暫停">❚❚</button>
   <canvas id="map" width="264" height="180"></canvas>
   <div id="scope" hidden></div>
@@ -51,7 +51,7 @@
 <section id="menu" class="screen">
   <div class="panel wide">
     <div class="col"><h1>桌上大對戰</h1>
-    <p class="sub">先贏 3 回合的隊伍獲勝</p>
+    <p class="sub" id="goal">先贏 3 回合的隊伍獲勝</p>
     <h2>我的武器</h2>
     <button id="btnGuns" class="guns"></button>
     <div class="two"><button id="btnLessons" class="plain">練習課次</button><button id="btnProgress" class="plain">我的進度</button></div></div>
@@ -59,6 +59,7 @@
     <div class="chips" id="size">
       <button data-v="1">1V1</button><button data-v="2">2V2</button><button data-v="3">3V3</button><button data-v="4">4V4</button><button data-v="5">5V5</button>
     </div>
+    <button id="btnBoss" class="bossbtn"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="3" width="28" height="33" rx="3" fill="#fffdf3" stroke="#24352e" stroke-width="2.5"/><path d="M11 13l7 4M29 13l-7 4" stroke="#24352e" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="20" r="2.6" fill="#24352e"/><circle cx="25" cy="20" r="2.6" fill="#24352e"/><path d="M13 28l3-3 4 3 4-3 3 3" fill="none" stroke="#e5332a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>考卷大魔王</b><small id="bossNote"></small></span></button>
     <h2>難度</h2>
     <div class="chips" id="diff">
       <button data-v="easy">簡單</button><button data-v="normal">普通</button><button data-v="hard">困難</button>
@@ -190,6 +191,6 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
-<script type="module" src="js/main.js?v=6"></script>
+<script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>
