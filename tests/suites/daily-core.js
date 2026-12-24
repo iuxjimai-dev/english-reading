@@ -82,7 +82,7 @@ Object.keys(books).forEach(b => {
       p.words.forEach(x => D.markWord(r.rec, x.k, dayStr(day)));
       if (day === 2) {
         const prev = seenSent[1];
-        check(name + '：前一天沒念完的句子隔天先排', p.sents[0] === prev[1] && p.sents[1] === prev[2], { prev, now: p.sents });
+        check(name + '：前一天沒念完的句子隔天先排', prev.slice(1).every((k, i) => p.sents[i] === k), { prev, now: p.sents });
       }
       seenSent.push(p.sents.slice());
     }

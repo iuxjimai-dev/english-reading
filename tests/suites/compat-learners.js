@@ -7,7 +7,8 @@ const H = require('../lib/site.js');
 const { SID, KEY, toCsv, read, mocks, check, go, cardText, waitCard, playWords, readAll, recSum, lsAll } = H;
 const OUT = H.OUT, REAL = H.REAL;
 const ROOT = path.resolve(__dirname, '..', '..');
-const VER = path.join(OUT, 'versions');
+const PART = process.env.COMPAT_PART || 'ABC';   // compat-release.js 用 D（分成兩組可以同時跑）
+const VER = path.join(OUT, 'versions-learners-' + PART);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const LKEY = 'enReadingPractice.learners.v1', EKEY = 'enReadingPractice.exam.v1';
 let root = ROOT, B0 = '';
@@ -163,12 +164,12 @@ async function fullDay(ctx, url, today) {
   if (!fs.existsSync(path.join(REAL, '八上.csv'))) { check(false, '需要真實資料：先跑 node tests/fetch-real-data.js'); process.exit(H.done() ? 1 : 0); }
   let MAIN, V2A, V2AP;
   try {
-    const mainRef = (() => { try { execSync('git -C "' + ROOT + '" rev-parse --verify -q origin/main', { stdio: 'pipe' }); return 'origin/main'; } catch (e) { return 'main'; } })();
+    const mainRef = process.env.OLD_REF || 'f706665';   // 2026-12-20 發布全站學習者之前的正式版（固定，不跟著 main 變）
     MAIN = exportVersion('main', mainRef);
     V2A = exportVersion('stage2a', process.env.STAGE2A_REF || '2279ecd');
     V2AP = exportVersion('stage2aplus', process.env.STAGE2AP_REF || 'bc09651');
     const sha = r => execSync('git -C "' + ROOT + '" rev-parse --short ' + r).toString().trim();
-    console.log('版本：正式版 main＝' + sha(mainRef) + '、階段 2a＝' + sha(process.env.STAGE2A_REF || '2279ecd') + '、階段 2a+＝' + sha(process.env.STAGE2AP_REF || 'bc09651') + '、新版＝工作目錄');
+    console.log('版本：全站學習者之前的正式版＝' + sha(mainRef) + '、階段 2a＝' + sha(process.env.STAGE2A_REF || '2279ecd') + '、階段 2a+＝' + sha(process.env.STAGE2AP_REF || 'bc09651') + '、新版＝工作目錄');
   } catch (e) { check(false, '取不到舊版本：' + e.message); process.exit(H.done() ? 1 : 0); }
   const NEW = ROOT;
   const srv = await serve();
@@ -182,8 +183,9 @@ async function fullDay(ctx, url, today) {
   const sc5 = SID + '|八上|L5';
   const ME_KEYS = /^(enReadingPractice\.(v1|v2|settings\.v1|stars\.v1|battle\.v1|battle\.hidden\.v1|wordStars\.v1|vocab\.v1|daily\.v1|prefs\.v1))$/;
 
-  console.log('\n## A. 正式版 → 新版（三位學習者）→ 退回 2a+ → 2a → 正式版（退回期間繼續練習）→ 再升級');
-  { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compat-lr-'));
+  if (PART !== 'D')
+  { console.log('\n## A. 正式版 → 新版（三位學習者）→ 退回 2a+ → 2a → 正式版（退回期間繼續練習）→ 再升級');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compat-lr-'));
     let ctx = await persistCtx(dir);
     root = MAIN;
     let p = await ctx.newPage(); await p.goto(B0 + 'seed'); await p.evaluate(s => { localStorage.clear(); Object.keys(s).forEach(k => localStorage.setItem(k, s[k])); }, SEED); await p.close();
@@ -328,8 +330,9 @@ async function fullDay(ctx, url, today) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 
-  console.log('\n## B. 階段 2a（今天練到一半）→ 新版');
-  { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compat-lr-'));
+  if (PART !== 'D')
+  { console.log('\n## B. 階段 2a（今天練到一半）→ 新版');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compat-lr-'));
     const ctx = await persistCtx(dir);
     root = V2A;
     let p = await ctx.newPage(); await p.goto(B0 + 'seed'); await p.evaluate(s => { localStorage.clear(); Object.keys(s).forEach(k => localStorage.setItem(k, s[k])); }, SEED); await p.close();
@@ -359,8 +362,9 @@ async function fullDay(ctx, url, today) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 
-  console.log('\n## C. 階段 2a+（有學習日曆）→ 新版');
-  { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compat-lr-'));
+  if (PART !== 'D')
+  { console.log('\n## C. 階段 2a+（有學習日曆）→ 新版');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compat-lr-'));
     const ctx = await persistCtx(dir);
     root = V2AP;
     let p = await ctx.newPage(); await p.goto(B0 + 'seed'); await p.evaluate(s => { localStorage.clear(); Object.keys(s).forEach(k => localStorage.setItem(k, s[k])); }, SEED); await p.close();
@@ -388,6 +392,50 @@ async function fullDay(ctx, url, today) {
     await p.close();
     await ctx.close();
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+
+  if (PART === 'D')
+  { console.log('\n## D. 目前的正式版（有兩位學習者）→ 新版（打一場、配對一次）→ 退回目前的正式版');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compat-lr-'));
+    const ctx = await persistCtx(dir), REL = exportVersion('release', process.env.RELEASE_REF || '5b48e1e');
+    root = REL;
+    let p = await ctx.newPage(); await p.goto(B0 + 'seed'); await p.evaluate(s => { localStorage.clear(); Object.keys(s).forEach(k => localStorage.setItem(k, s[k])); }, SEED); await p.close();
+    p = await go(ctx, HOME); await waitCard(p); await addLearner(p, 'Amy'); await p.close();
+    const f = await fullDay(ctx, L5); await f.page.goto(B0 + HOME); await waitCard(f.page); await switchTo(f.page, '我的學習'); await f.page.close();
+    const s0 = await signature(ctx), before = await dumpNow(ctx), isAmy = k => /^enReadingPractice\.u\./.test(k);
+    check(s0.errs.length === 0 && Object.keys(before).some(isAmy), '目前的正式版：我的學習、Amy 都有紀錄 ' + s0.errs.join(' / '));
+    root = NEW;
+    const s1 = await signature(ctx), d1 = await dumpNow(ctx);
+    check(s1.errs.length === 0 && ['reading', 'vocabStars', 'battle', 'hidden', 'exam'].every(k => JSON.stringify(s1.sig[k]) === JSON.stringify(s0.sig[k])), '換成新版：每個畫面讀到的紀錄都一樣 ' + JSON.stringify(s1.sig) + s1.errs.join(' / '));
+    const diff = (a, b) => Object.keys(Object.assign({}, a, b)).filter(k => a[k] !== b[k]);
+    // 新版的對戰設定多一個背景音樂開關（music），其他設定不變
+    const BS = 'enReadingPractice.battle.settings.v1', noMusic = o => { const x = JSON.parse(o); delete x.music; return JSON.stringify(x); };
+    if (d1[BS] && noMusic(d1[BS]) === before[BS]) d1[BS] = before[BS];
+    check(diff(before, d1).length === 0, '換成新版：只打開來看，' + Object.keys(before).length + ' 個 key 一個字都沒變、也沒有多出新的 key ' + diff(before, d1).map(k => k + '：' + before[k] + ' → ' + d1[k]).join(' / ').slice(0, 900));
+    p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(B0 + 'battle.html?sheet=' + SID + '&tab=八上&lesson=L6'); await p.waitForSelector('#setup:not([hidden])');
+    await p.click('.diff-btn[data-diff="easy"]'); await p.click('#startBtn');
+    for (let i = 0; i < 60 && await p.isHidden('#result'); i++) {
+      await p.evaluate(() => { const q = BattleQuiz._q(), o = [...document.querySelectorAll('#options .opt')]; if (!q || !o.length || o.some(b => b.disabled)) return; const i = q.options.indexOf(q.answer); o.find(b => +b.dataset.i === i).click(); });
+      await p.waitForTimeout(350);
+    }
+    check(await p.isVisible('#result'), '新版：打贏一場（輕鬆）');
+    await p.goto(B0 + 'vocab.html?sheet=' + SID + '&tab=八上&lesson=L6'); await p.waitForSelector('#setup:not([hidden])'); await p.click('[data-mode="match"]'); await p.waitForSelector('#mGrid');
+    await p.evaluate(() => { const n = VocabPractice._run().pairs.length; for (let i = 0; i < n; i++) ['en', 'zh'].forEach(k => { const c = VocabPractice._run().cards; document.querySelector('#mGrid .mcard[data-k="' + c.findIndex(x => x.i === i && x.kind === k) + '"]').click(); }); });
+    await p.waitForSelector('.result-card'); check(p.errs.length === 0, '新版：配對完成，沒有程式錯誤 ' + p.errs.join(' / ')); await p.close();
+    const d2 = await dumpNow(ctx), J = k => JSON.parse(d2[k]);
+    check(Object.keys(d2).every(k => k in before), '新版沒有建立新的紀錄種類（key 和正式版一樣）');
+    check(Object.keys(before).filter(isAmy).every(k => d2[k] === before[k]), '用「我的學習」玩，Amy 的紀錄一個字都沒變');
+    const easy = J('enReadingPractice.battle.v1').best[SID + '|八上|L6|輕鬆'];
+    check(easy && ['ms', 'combo', 'correct', 'total', 'date'].every(k => k in easy) && J('enReadingPractice.battle.v1').best[SID + '|八上|L6'].ms === 50000, '對戰紀錄格式不變，原本的「一般」紀錄還在');
+    check(Object.values(J('enReadingPractice.wordStars.v1')[SID + '|八上']).every(x => x.s >= 0 && x.s <= 4 && x.t > 0), '單字星星格式不變（0～4 顆）');
+    check(intact(d2, before, ['enReadingPractice.battle.settings.v1', 'enReadingPractice.vocab.settings.v1', 'enReadingPractice.settings.v1', 'enReadingPractice.wordStars.v1', 'enReadingPractice.vocab.v1', 'enReadingPractice.prefs.v1']).length === 0, '其他紀錄都在 ' + intact(d2, before).slice(0, 3).join(' / '));
+    root = REL;
+    const s2 = await signature(ctx);
+    check(s2.errs.length === 0 && s2.sig.reading === s0.sig.reading && s2.sig.exam === s0.sig.exam && s2.sig.hidden && /輕鬆/.test(s2.sig.battle) && /50 秒/.test(s2.sig.battle), '退回正式版：讀得到原本的紀錄和新版打的紀錄（' + s2.sig.battle + '）' + s2.errs.join(' / '));
+    p = await go(ctx, HOME); await waitCard(p); await switchTo(p, 'Amy'); await p.goto(B0 + L5); await waitCard(p).catch(() => {});
+    check((await dumpNow(ctx))[Object.keys(before).filter(isAmy).find(k => /daily/.test(k))] === before[Object.keys(before).filter(isAmy).find(k => /daily/.test(k))], '退回正式版：Amy 的今日練習紀錄還在'); await p.close();
+    await ctx.close(); fs.rmSync(dir, { recursive: true, force: true });
   }
 
   srv.close();

@@ -136,7 +136,7 @@ async function fullDay(ctx, url, today) {
 // ===== 階段 2a+：既有學習紀錄的升級、退回相容性（正式版 main、階段 2a、階段 2a+ 在同一個網址輪流上線） =====
 const http = require('http'), os = require('os'), { execSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
-const VER = path.join(OUT, 'versions');
+const VER = path.join(OUT, 'versions-' + path.basename(__filename, '.js'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 let root = ROOT;   // 目前「上線」的版本
 function serve() {
@@ -248,11 +248,11 @@ async function signature(ctx, ver) {
   if (!fs.existsSync(path.join(REAL, '八上.csv'))) { check(false, '需要真實資料：先跑 node tests/fetch-real-data.js'); console.log('\n通過 ' + ok + '，失敗 ' + bad); process.exit(1); }
   let MAIN, V2A;
   try {
-    const mainRef = (() => { try { execSync('git -C "' + ROOT + '" rev-parse --verify -q origin/main', { stdio: 'pipe' }); return 'origin/main'; } catch (e) { return 'main'; } })();
+    const mainRef = process.env.OLD_REF || 'f706665';   // 2026-12-20 發布全站學習者之前的正式版（固定，不跟著 main 變）
     MAIN = exportVersion('main', mainRef);
     V2A = exportVersion('stage2a', process.env.STAGE2A_REF || '2279ecd');
     const sha = r => execSync('git -C "' + ROOT + '" rev-parse --short ' + r).toString().trim();
-    console.log('版本：正式版 main＝' + sha(mainRef) + '、階段 2a＝' + sha(process.env.STAGE2A_REF || '2279ecd') + '、階段 2a+＝' + sha(process.env.STAGE2AP_REF || 'bc09651'));
+    console.log('版本：全站學習者之前的正式版＝' + sha(mainRef) + '、階段 2a＝' + sha(process.env.STAGE2A_REF || '2279ecd') + '、階段 2a+＝' + sha(process.env.STAGE2AP_REF || 'bc09651'));
   } catch (e) { check(false, '取不到舊版本（需要 git 和 main、2279ecd）：' + e.message); console.log('\n通過 ' + ok + '，失敗 ' + bad); process.exit(1); }
   // 這組測試固定比較「正式版、2a、2a+」三個已完成的版本（2a+ 用 git 取出 bc09651，不受之後的開發影響）；
   // 全站學習者版本的升級、退回在 compat-learners.js。
