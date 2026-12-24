@@ -21,7 +21,7 @@
      mnemonic    諧音記憶口訣
      collocation 常見搭配詞：en 英文、zh 中文
      example     例句：en 英文、zh 中文
-   一局會從這裡隨機抽 10 個（不到 10 個就全部出）。
+   一局會從這裡挑 7 個字來練，出 10 題（會了的字會換題型再考一次）。
    ===================================================================== */
 const WORDS = [
   {
@@ -99,10 +99,12 @@ const WORDS = [
 /* 遊戲設定（可以自己改數字） */
 const GAME = {
   QUESTIONS: 10,     // 一局幾題
+  DECK: 7,           // 一局練幾個不同的字（先挑不熟的、還沒練過的；剩下的題目換題型再考一次）
   LIVES: 3,          // 主角幾條命
   HINTS: 2,          // 提示魔法每局幾次
   MONSTER_HP: 30,    // 每隻怪物的血量
   DAMAGE: 10,        // 答對一題打掉多少血（30 血 ÷ 10 = 答對 3 題打倒一隻）
+  POWER_DAMAGE: 20,  // 上一個字「不偷看、一次拼對」時，這一擊打掉多少血
   SPEECH_RATE: 0.85, // 念單字的速度（1 是正常速度）
   DEFAULT_BOOK: "八上",  // 讀試算表時，預設的冊別
   DEFAULT_LESSONS: []   // 預設的課次，例如 ["L5", "L6"]；空的 [] ＝ 有填「記憶提示」的課
@@ -111,7 +113,9 @@ const GAME = {
 <!-- 網站共用的程式：讀 Google 試算表用。單獨打開這個檔案時找不到，會自動改用上面的內建單字。 -->
 <script src="../config.js"></script>
 <script src="../sheet.js"></script>
+<script src="../learner.js"></script>
 <script src="../words.js"></script>
+<script src="../quest-core.js"></script>
 <style>
   :root {
     --panel: #fffaf0; --ink: #2b2b3a; --accent: #ff8a3d; --good: #2e9e5b;
@@ -127,6 +131,7 @@ const GAME = {
     -webkit-tap-highlight-color: transparent;
   }
   button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+  [hidden] { display: none !important; }
   svg { display: block; }
 
   /* ---------- 戰鬥場景 ---------- */
@@ -248,7 +253,18 @@ const GAME = {
   .opt.gone { visibility: hidden; }
   .opt:disabled { cursor: default; }
   .busy .opt { opacity: .6; }
+  .options.en .opt { font-family: "Segoe UI", Arial, sans-serif; }
   .tools { margin-top: clamp(12px, 1.8vw, 24px); }
+  .qtype { margin: 0 0 4px; color: #7a6a44; font-weight: 700; font-size: clamp(16px, 1.8vw, 24px); text-align: center; }
+  .qtype em { font-style: normal; background: #ffe9c2; color: #8a4a10; border-radius: 99px; padding: 2px 10px; margin-left: 6px; font-size: .85em; }
+  .word.zh { font-family: inherit; font-size: clamp(32px, 5vw, 68px); }
+  .word.ask { color: #b9ac8a; letter-spacing: 6px; }
+  .iconbtn.wide { font-size: clamp(22px, 3vw, 38px); min-height: 72px; padding: 12px 28px; }
+  .bar .power { display: none; margin-top: 4px; color: #ffe27a; font-weight: 800; font-size: clamp(13px, 1.5vw, 20px); text-shadow: 0 0 10px #ff9a2a, 0 2px 0 #000; }
+  .powered .bar .power { display: block; animation: glowtxt .8s ease-in-out infinite alternate; }
+  @keyframes glowtxt { from { opacity: .7; } to { opacity: 1; } }
+  .pop.crit { color: #ffe27a; font-size: clamp(38px, 6vw, 80px); }
+  .pop.heal { -webkit-text-stroke: 2px #b01e4a; }
 
   /* ---------- 學習卡、開始、結束 ---------- */
   .overlay {
@@ -287,8 +303,45 @@ const GAME = {
   .spell input.good { border-color: var(--good); background: #e9fbef; }
   .spellmsg { min-height: 1.6em; margin-top: 6px; font-size: clamp(17px, 2vw, 26px); color: #5a6070; }
   .spellmsg.good { color: var(--good); font-weight: 700; }
+  /* 按字母拼（手機不用叫出鍵盤） */
+  .slots { display: flex; flex-wrap: wrap; justify-content: center; min-height: 52px; margin: 4px 0 8px; }
+  .slot { min-width: 26px; height: 46px; margin: 2px; padding: 0 3px; border-bottom: 4px solid #cdbf95; font: 700 30px/42px "Segoe UI", Arial, sans-serif; text-align: center; color: var(--good); }
+  .slot.fix { border-bottom-color: transparent; color: #8a8aa0; min-width: 14px; }
+  .slot.now { border-bottom-color: var(--accent); background: #fff; border-radius: 8px 8px 0 0; }
+  .tiles { display: flex; flex-wrap: wrap; justify-content: center; }
+  .tile { min-width: 48px; height: 50px; margin: 4px; padding: 0 10px; border-radius: 14px; border: 3px solid #d9cba6; background: #fff; box-shadow: 0 4px 0 #d9cba6;
+    font: 700 27px/1 "Segoe UI", Arial, sans-serif; color: var(--ink); }
+  .tile:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #d9cba6; }
+  .tile:disabled { opacity: .18; box-shadow: none; }
+  .tile.no { animation: tileno .3s; border-color: #8a9cc8; }
+  @keyframes tileno { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .spelling .row, .spelling .read-btns { display: none; }
+  .spelling h2 { display: none; }
+  .spellhead { display: flex; align-items: center; justify-content: space-between; }
+  .spellhead label { flex: 1 1 auto; min-width: 0; margin: 0 8px 4px 0; font-size: clamp(17px, 2.1vw, 28px); }
+  .spellhead .linkbtn { flex: 0 0 auto; }
+  .linkbtn { border: 2px solid #c9b98c; background: #fff; color: #6a5a30; border-radius: 12px; font-weight: 700; font-size: clamp(15px, 1.7vw, 20px); padding: 6px 12px; min-height: 44px; }
+  .goal { margin: 0 0 6px; font-weight: 700; color: #8a4a10; font-size: clamp(16px, 1.9vw, 24px); }
+  .goal svg { width: 1.2em; height: 1.2em; display: inline-block; vertical-align: -.2em; }
+  .masked { color: transparent !important; background: repeating-linear-gradient(90deg, #d9cba6 0 14px, transparent 14px 20px) 0 88% / 100% 6px no-repeat; }
+  .rules { list-style: none; margin: 0 auto 12px; padding: 0; max-width: 640px; text-align: left; font-size: clamp(16px, 2vw, 25px); line-height: 1.45; color: #e8e8f4; }
+  .rules li { display: flex; align-items: flex-start; margin-bottom: 6px; }
+  .rules svg { flex: 0 0 auto; width: 26px; height: 26px; margin: 0 10px 0 0; }
+  .homelink { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 10px; padding: 6px 16px; color: #ffcf8a; font-weight: 700; font-size: clamp(16px, 1.9vw, 22px); }
+  #endBody .homelink { color: #3b56a8; }
+  .donelist { list-style: none; margin: 10px auto; padding: 0; max-width: 640px; text-align: left; font-size: clamp(17px, 2.1vw, 26px); }
+  .donelist li { display: flex; align-items: center; padding: 4px 2px; border-bottom: 1px dashed #d9cba6; }
+  .donelist .iconbtn { flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 6px 10px; margin-right: 10px; }
+  .donelist .iconbtn svg { margin: 0; }
+  .donelist .w { flex: 1 1 auto; min-width: 0; }
+  .donelist .w b { font-family: "Segoe UI", Arial, sans-serif; margin-right: 8px; }
+  .donelist .w small { color: #6a6a80; font-size: .85em; }
+  .donelist .t { flex: 0 0 auto; margin-left: 8px; font-size: .8em; font-weight: 700; color: var(--good); }
+  .donelist .t.again { color: #8a4a10; background: #ffe9c2; border-radius: 99px; padding: 2px 10px; }
+  .cover { font-weight: 700; color: #3b2a8a; font-size: clamp(16px, 1.9vw, 24px); margin: 6px 0; }
   .cardbtns { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 14px; }
   .cardbtns .iconbtn { margin-top: 6px; }
+  .cardbtns .linkbtn { margin-left: 6px; }
   .bigbtn {
     border: none; border-radius: 18px; background: var(--accent); color: #fff; font-size: clamp(24px, 3vw, 40px); font-weight: 800;
     padding: 12px 32px; min-height: 64px; box-shadow: 0 5px 0 #c4621f; margin-top: 6px;
@@ -321,26 +374,66 @@ const GAME = {
   .row .note { display: block; color: #8a8aa0; font-size: .75em; margin-top: 4px; }
   .endbtns { display: flex; flex-wrap: wrap; justify-content: center; }
   .endbtns .bigbtn { margin: 6px 8px; }
+  .result-num span { white-space: nowrap; }
   .bigbtn.ghost { background: #5d7bd6; box-shadow: 0 5px 0 #3b56a8; }
 
   @media (max-width: 600px) {
-    .options { grid-template-columns: 1fr; }
-    .opt { min-height: 58px; }
-    #scene { height: 36vh; min-height: 210px; }
+    .options { grid-gap: 10px; }
+    .opt { min-height: 64px; font-size: 20px; line-height: 1.25; padding: 6px 8px; text-align: center; border-radius: 16px; }
+    .opt .key { display: none; }
+    .options.en .opt { font-size: 21px; }
+    #board { padding: 10px 12px; }
+    .iconbtn { min-height: 48px; font-size: 18px; padding: 8px 14px; }
+    .word { font-size: 36px; margin-right: 10px; } #word.long { font-size: 27px; margin-right: 8px; }
+    .tools { margin-top: 12px; }
+    .card { padding: 14px; border-radius: 20px; }
+    .card h2 { font-size: 21px; } .card .cardword { margin: 2px 0 8px; } .card .cardword .word { font-size: 32px; } .card .cardword .zh { font-size: 21px; }
+    .card .pos { font-size: 18px; margin-right: 10px; }
+    .row { font-size: 17px; padding: 8px 10px; margin-bottom: 8px; }
+    .spell { padding: 10px; margin-top: 8px; }
+    .bigbtn { min-height: 56px; font-size: 20px; padding: 10px 18px; }
+    .cardbtns { flex-wrap: nowrap; } .cardbtns > span { white-space: nowrap; } .cardbtns .bigbtn { flex: 0 0 auto; margin-left: 8px; }
+    .cardbtns .iconbtn { font-size: 16px; padding: 8px 10px; } .cardbtns .iconbtn svg { margin-right: 5px; } .cardbtns .linkbtn { padding: 6px 9px; }
+    .title { font-size: 34px; } .result-num { font-size: 21px; }
+    .topbar { font-size: 15px; padding: 8px 10px 0; } .qcount { padding: 4px 10px; white-space: nowrap; }
+    .chip { padding: 5px 14px; }
+    #scene { flex: 1 1 0%; height: auto; min-height: 170px; max-height: none; }
+    #board { flex: 0 0 auto; min-height: 372px; }   /* 題目區要多少拿多少，戰場用剩下的高度 */
     .fighter { width: 38%; }
     #heroBox { left: 4%; } #monBox { right: 4%; }
     .sprite { height: clamp(90px, 17vh, 160px); }
     .moon { width: 40px; height: 40px; }
     .bar { width: 44%; }
-    .row { flex-wrap: wrap; }
-    .row .iconbtn { margin: 8px 0 0 auto; }
+    .row .iconbtn { margin: 0 0 0 6px; padding: 6px 10px; }
+    .row .iconbtn span { display: none; } .row .iconbtn svg { margin: 0; }
   }
-  @media (max-height: 760px) and (min-width: 601px) {
-    #scene { height: 40vh; min-height: 200px; }
+  @media (max-height: 820px) and (min-width: 601px) {
+    #scene { height: 35vh; min-height: 190px; }
+    #board { padding: 10px 20px; }
     .sprite { height: clamp(90px, 18vh, 200px); }
     .opt { min-height: 60px; }
     .wordline { margin-bottom: 8px; }
     .tools { margin-top: 10px; }
+  }
+  /* 手機橫著拿：左邊戰場、右邊題目 */
+  @media (max-height: 500px) and (min-width: 560px) {
+    body { flex-direction: row; }
+    #scene { flex: 0 0 44%; width: 44%; height: 100vh; height: 100dvh; min-height: 0; max-height: none; }
+    #board { min-width: 0; min-height: 100vh; min-height: 100dvh; padding: 8px 12px; border-top: 0; border-left: 5px solid #8a6a3a; box-shadow: inset 5px 0 0 #d8b56a; justify-content: center; }
+    .options { grid-gap: 8px; }
+    .opt { min-height: 56px; font-size: 18px; line-height: 1.2; padding: 4px 8px; }
+    .options.en .opt { font-size: 19px; }
+    .opt .key { display: none; }
+    .word { font-size: 34px; } .word.zh { font-size: 30px; }
+    .iconbtn { min-height: 44px; font-size: 16px; padding: 6px 12px; }
+    .wordline { margin-bottom: 8px; } .tools { margin-top: 10px; }
+    .topbar { font-size: 13px; padding: 6px 8px 0; } .qcount { padding: 3px 8px; white-space: nowrap; }
+    .bar { width: 44%; }
+    .title { font-size: 28px; } .result-num { font-size: 22px; }
+    .card { padding: 12px 16px; } .card h2 { font-size: 19px; } .card .cardword { margin: 0 0 6px; } .card .cardword .word { font-size: 30px; } .card .cardword .zh { font-size: 20px; }
+    .bigbtn { min-height: 48px; font-size: 19px; } .cardbtns { margin-top: 8px; }
+    #startBtn { position: sticky; bottom: 0; }
+    .spell { padding: 8px 10px; margin-top: 4px; } .row { padding: 6px 10px; margin-bottom: 6px; font-size: 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
@@ -366,12 +459,13 @@ const GAME = {
     </div>
   </div>
   <div class="bars">
-    <div class="bar"><div class="name">勇者</div><div class="hpbar"><div class="hpfill" id="heroHp"></div></div></div>
+    <div class="bar"><div class="power" id="power">劍氣集滿！下一擊加倍</div><div class="name">勇者</div><div class="hpbar"><div class="hpfill" id="heroHp"></div></div></div>
     <div class="bar r"><div class="name" id="monName">怪物</div><div class="hpbar"><div class="hpfill" id="monHp"></div></div></div>
   </div>
 </section>
 
 <main id="board">
+  <p class="qtype" id="qtype"></p>
   <div class="wordline">
     <span class="word" id="word">word</span>
     <span class="pos" id="pos">v.</span>
@@ -387,14 +481,10 @@ const GAME = {
 <div class="overlay" id="startView">
   <div class="card center start-card">
     <h1 class="title">答單字打怪</h1>
-    <div class="intro">
-      看英文單字，選出正確的中文意思。<br>
-      答對：勇者揮劍攻擊魔龍！答錯：魔龍噴火反擊，少 1 條命（共 3 條）。<br>
-      每題之後會出現「學習卡」，把單字拼一次才能進下一題。<br>
-      不計時，慢慢想沒關係。
-    </div>
+    <ul class="rules" id="rules"></ul>
     <div class="pick" id="pick"><div class="status" id="pickStatus">正在讀取單字……</div><div id="pickBody"></div></div>
-    <button class="bigbtn" id="startBtn" type="button">開始冒險</button>
+    <button class="bigbtn" id="startBtn" type="button">開始冒險</button><br>
+    <a class="homelink" data-home href="../">回首頁</a>
   </div>
 </div>
 
@@ -436,6 +526,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     muted: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M15 9.4 16.4 8l2.1 2.1L20.6 8 22 9.4l-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg>',
     wand: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20 16 8l-2-2L2 18z"/><path d="M18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8zM21 10l.5 1.5L23 12l-1.5.5L21 14l-.5-1.5L19 12l1.5-.5zM10 1l.5 1.5L12 3l-1.5.5L10 5l-.5-1.5L8 3l1.5-.5z"/></svg>',
     repeat: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>',
+    sword: '<svg viewBox="0 0 24 24"><path d="M20 2 9 12.2l2.8 2.8L22 4V2z" fill="#cfeaff" stroke="#fff" stroke-width="1"/><path d="M6 11l7 7-1.6 1.6-3-3-4 4-2-2 4-4-2-2z" fill="#ffc94a"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24"><path d="M13 1 4 14h6l-2 9 11-14h-7z" fill="#ffcf3d" stroke="#a85a00" stroke-width="1"/></svg>',
     heart: '<svg viewBox="0 0 24 24"><path fill="#ff4d6d" stroke="#fff" stroke-width="1.5" d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4 6.8 4c2.2 0 3.6 1.3 5.2 3 1.6-1.7 3-3 5.2-3C21 4 23.2 8.2 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>'
   };
 
@@ -502,6 +595,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       death(t) { roar(t, 1.5, 0.8); },
       bigboom(t) { noise(t, 1.6, "lowpass", 2400, 50, 1, 1.0, 0.004); tone(t, 1.2, "sine", 80, 22, 1.0, 0.004); },
       rise(t) { noise(t, 1.0, "lowpass", 120, 900, 1, 0.6, 0.5); tone(t, 1.0, "sawtooth", 40, 70, 0.2, 0.4, 300); },
+      tap(t) { tone(t, 0.09, "triangle", 760, 900, 0.16, 0.004); },
+      nope(t) { tone(t, 0.14, "sine", 300, 240, 0.12, 0.006); },
+      spelled(t) { [784, 988, 1319].forEach((f, i) => tone(t + i * 0.07, 0.3, "triangle", f, f * 1.005, 0.16, 0.008)); },
+      charge(t) { noise(t, 0.7, "bandpass", 400, 5200, 2, 0.35, 0.3); [523, 784, 1047, 1568].forEach((f, i) => tone(t + 0.05 + i * 0.09, 0.5, "sine", f, f * 1.01, 0.13, 0.01)); },
+      crit(t) { noise(t, 0.5, "lowpass", 5000, 120, 1, 0.9, 0.003); tone(t, 0.6, "sine", 220, 30, 1, 0.003); tone(t, 0.35, "sawtooth", 1400, 180, 0.12, 0.004, 3000); },
       magic(t) { [880, 1175, 1397, 1760, 2349].forEach((f, i) => tone(t + i * 0.07, 0.4, "sine", f, f * 1.01, 0.13, 0.01)); },
       lose(t) { [392, 330, 262].forEach((f, i) => tone(t + i * 0.22, 0.4, "triangle", f, f * 0.98, 0.18, 0.02)); }
     };
@@ -534,7 +632,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2));
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = small ? 1.3 : 1.15;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
@@ -1040,7 +1138,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     /* ---- 動作狀態（每一格畫面依狀態算出姿勢） ---- */
     const ms = { lunge: 0, recoil: 0, head: 0, jaw: 0, rise: 0, dead: 0, grow: 1, glow: 0 };
-    const hs = { dash: 0, swing: 0, hurt: 0, fall: 0, power: 0 };
+    const hs = { dash: 0, swing: 0, hurt: 0, fall: 0, power: 0, charge: 0 };
+    const REDUCE = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
     const v3 = new T.Vector3(), v3b = new T.Vector3();
     let time = 0;
 
@@ -1083,9 +1182,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const sw = hs.swing < 0 ? 1.2 - hs.swing * 1.4 : 1.2 - hs.swing * 1.75;
       hero.swordArm.rotation.z = sw * (1 - hs.fall) + 0.25 * hs.fall + Math.sin(t * 1.7) * 0.04;
       hero.swordArm.rotation.x = -0.15 * hs.swing;
-      hero.swordLight.intensity = 5 + hs.power * 25 + Math.sin(t * 5) * 0.8;
-      hero.bladeGlowMesh.material.opacity = 0.3 + hs.power * 0.5;
-      hero.tipGlow.scale.setScalar(0.6 + hs.power * 1.2);
+      const pw = Math.max(hs.power, hs.charge * (0.75 + 0.25 * Math.sin(t * 9)));
+      hero.swordLight.intensity = 5 + pw * 25 + Math.sin(t * 5) * 0.8;
+      hero.bladeGlowMesh.material.opacity = 0.3 + pw * 0.5;
+      hero.bladeGlowMesh.scale.set(1 + hs.charge * 0.15, 1, 1 + hs.charge * 0.15);
+      H.bladeGlow.color.setHex(hs.charge > 0.5 ? 0xffc23a : 0x4ab8ff);
+      hero.tipGlow.material.color.setHex(hs.charge > 0.5 ? 0xffd66a : 0x9fe0ff);
+      hero.tipGlow.scale.setScalar(0.6 + pw * 1.2);
+      if (hs.charge > 0.5 && Math.random() < 0.25) { hero.sword.updateMatrixWorld(); emit(v3.set(0, rand(0.3, 1.6), 0).applyMatrix4(hero.sword.matrixWorld), 1, 0xffe27a, 0.6, { grav: -1.2, life: 0.7 }); }
       const cp = hero.cape.geometry.attributes.position, cb = hero.capeBase;
       for (let i = 0; i < cp.count; i++) {
         const y = cb[i * 3 + 1], x = cb[i * 3], k = -y / 1.35;
@@ -1103,7 +1207,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       lava.intensity = 14 + Math.sin(t * 4.7) * 3;
       crystalMat.emissiveIntensity = 1.1 + Math.sin(t * 2) * 0.4;
       // 鏡頭
-      shake = Math.max(0, shake - dt * 2.2);
+      shake = REDUCE ? 0 : Math.max(0, shake - dt * 2.2);
       const s2 = shake * shake;
       camera.position.set(camBase.x + Math.sin(t * 0.3) * 0.25 + rand(-1, 1) * s2 * 0.5, camBase.y + Math.sin(t * 0.4) * 0.08 + rand(-1, 1) * s2 * 0.35, camBase.z);
       camera.lookAt(camTarget.x, camTarget.y + rand(-1, 1) * s2 * 0.1, camTarget.z);
@@ -1114,7 +1218,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       renderer.setSize(w, h);
       camera.aspect = w / h;
       const tanH = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
-      const needH = 5.4, needW = 10.8;
+      const needH = 5.4, needW = camera.aspect < 1.2 ? 8.4 : 10.8;   // 手機直拿時靠近一點，角色比較大
       const dist = Math.max(needH / 2 / tanH, needW / 2 / (tanH * camera.aspect));
       camBase.set(0, 2.2 + dist * 0.08, dist);
       camTarget.set(0, 2.05, 0);
@@ -1124,9 +1228,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (window.ResizeObserver) new ResizeObserver(resize).observe(container);
 
     const clock = new T.Clock();
+    /* 畫得太慢就降低畫質（先降解析度，再關影子）；學習卡蓋住畫面時放慢，省電也讓打字順一點 */
+    let calm = false, skip = 0, quality = 0, slowN = 0, slowT = 0;
+    function lowerQuality() {
+      quality++;
+      if (quality === 1) renderer.setPixelRatio(1);
+      else if (quality === 2) { moon.castShadow = false; embers.visible = false; }
+      else renderer.setPixelRatio(0.7);
+      resize();
+    }
     function frame() {
       requestAnimationFrame(frame);
-      const dt = Math.min(0.1, clock.getDelta());
+      if (calm && !tweens.length && (skip = (skip + 1) % 5)) return;
+      const raw = clock.getDelta(), dt = Math.min(0.1, raw);
+      if (!calm && quality < 3 && raw < 0.5) {
+        slowT += raw;
+        if (++slowN >= 40) { if (slowT / slowN > 0.036) lowerQuality(); slowN = slowT = 0; }
+      }
       time += dt;
       runTweens(dt);
       animate(dt);
@@ -1160,6 +1278,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     const api = {
       names: VARIANTS.map((v) => v.name),
+      calm(on) { calm = on; slowN = slowT = 0; },
+      charge(on) { const a = hs.charge, b = on ? 1 : 0; if (on) { hero.root.updateMatrixWorld(true); emit(heroChest(), 60, 0xffe27a, 3, { spread: 0.5, grav: -2, life: 1.1 }); } return tw(0.4, (k) => { hs.charge = a + (b - a) * k; }); },
+      quality: () => quality,
       prepare(i) { setVariant(i); mon.root.visible = false; ms.grow = 0; },
       async spawn(i, animated) {
         setVariant(i);
@@ -1173,9 +1294,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         emit(base, 120, variant.vein, 4, { spread: 1.3, spreadY: 0.05, up: 3.5, grav: 3, life: 1.3 });
         emit(base, 60, 0x887766, 2.5, { spread: 1.4, spreadY: 0.05, up: 1.5, grav: 1, life: 1.2 });
         await tw(1.0, (k) => { ms.rise = -3.2 * (1 - k); shake = Math.max(shake, 0.35); }, EASE.out);
-        await roar(0.7);
+        await roar(i ? 0.3 : 0.7);
       },
-      async heroAttack(onHit) {
+      async heroAttack(onHit, crit) {
         Snd.play("slash");
         await tw(0.2, (k) => { hs.swing = -k; hs.dash = 0.12 * k; hs.power = k; }, EASE.out);
         await tw(0.22, (k) => { hs.dash = 0.12 + 0.88 * k; }, EASE.in);
@@ -1188,10 +1309,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         tw(0.32, (k) => { slash.scale.setScalar(0.6 + k * 0.8); slash.rotation.z = -0.9 - k * 0.6; slashMat.opacity = 1 - k; }, EASE.out).then(() => { slash.visible = false; });
         emit(c, 70, 0xfff0c0, 7, { dir: [0.6, 0.3, 0.4], grav: 6, life: 0.8 });
         emit(c, 50, variant.vein, 5, { grav: 2, life: 1.0 });
+        if (crit) {
+          emit(c, 160, 0xffe27a, 10, { grav: 3, life: 1.1 });
+          Snd.play("crit");
+          tw(0.4, (k) => { slash.scale.setScalar(1 + k * 1.5); }, EASE.out);
+        }
         Snd.play("hit");
         setTimeout(() => Snd.play("growl"), 120);
-        flash(mon, M.flash, 90);
-        shake = 0.75;
+        flash(mon, M.flash, crit ? 160 : 90);
+        shake = crit ? 1.15 : 0.75;
         if (onHit) onHit();
         tw(0.15, (k) => { ms.recoil = k; }, EASE.out).then(() => tw(0.45, (k) => { ms.recoil = 1 - k; }));
         await sleep(0.18);
@@ -1252,7 +1378,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         await tw(0.5, (k) => { hs.power = 1 - k; });
       },
       heroFall() { return tw(0.6, (k) => { hs.fall = k; }, EASE.out); },
-      resetHero() { Object.assign(hs, { dash: 0, swing: 0, hurt: 0, fall: 0, power: 0 }); },
+      resetHero() { Object.assign(hs, { dash: 0, swing: 0, hurt: 0, fall: 0, power: 0, charge: 0 }); },
       monsterScreen() { mon.root.updateMatrixWorld(true); return toScreen(monChest()); },
       heroScreen() { hero.root.updateMatrixWorld(true); return toScreen(heroChest()); }
     };
@@ -1348,7 +1474,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     word: w.word, pos: w.pos, zh: w.zh, wrong: w.wrong, hint: w.mnemonic,
     col: w.collocation, ex: w.example ? { en: w.example.en, zh: w.example.zh, html: esc(w.example.en) } : null
   }));
-  const D = { books: [], book: null, sel: [], loading: true, fromSheet: false, note: "" };
+  const D = { books: [], book: null, sel: [], loading: true, fromSheet: false, note: "", id: "" };
+  const HAS_TTS = "speechSynthesis" in window;
+  const HAS_KIT = typeof WordKit !== "undefined";
+  // 熟練度和單字練習、單字對戰共用；課堂模式、內建單字、還沒選好是誰在練習時不記
+  function canSave() { return HAS_KIT && D.fromSheet && !WordKit.CLASS_MODE && !(window.Learner && Learner.needAsk()); }
+  function starInfo(w) { return canSave() && w.raw ? WordKit.Stars.info(D.id, D.book.name, w.raw) : { s: 0, t: 0 }; }
+  const wkey = (w) => w.word.toLowerCase() + "|" + w.zh;
+  const recent = {};   // 這次打開網頁後剛練過的字：下一局先出其他字
 
   function escRe(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
   // 在課文句子裡找這個單字（最後一個字可以加 s/es/d/ed/ing；括號、sb/sth、one's 不算）
@@ -1405,6 +1538,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const qs = new URLSearchParams(location.search);
     const raw = qs.get("sheet");
     const id = raw ? SheetLoader.extractSheetId(raw) : CONFIG.SHEET_ID;
+    D.id = id || "";
     if (!id) return useBuiltin("網址的 sheet 看不懂，先用內建的 " + BUILTIN.length + " 個單字。");
     const SUF = CONFIG.WORD_TAB_SUFFIX || "單字";
     const TABS = CONFIG.TABS || [];
@@ -1487,8 +1621,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }).join("") + `</div>`;
     const n = currentPool().length;
     h += `<div class="sum">${esc(D.book.label)}・${D.sel.map(lessonName).map(esc).join("、") || "還沒選課次"}：共 ${n} 個單字` +
-      (n > GAME.QUESTIONS ? `，每局隨機抽 ${GAME.QUESTIONS} 個` : "") + `</div>`;
+      (n > GAME.DECK ? `，每局挑 ${GAME.DECK} 個來練` : "") + `</div>`;
+    if (window.Learner && !Learner.classMode && Learner.ids().length > 1) h += `<div class="plabel">現在是「${esc(Learner.name())}」在練習（換人請回首頁）</div>`;
     body.innerHTML = h;
+    drawHome();
   }
   $("pickBody").addEventListener("click", (e) => {
     const b = e.target.closest(".chip");
@@ -1499,8 +1635,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     D.sel.sort((a, c) => D.book.lessons.indexOf(a) - D.book.lessons.indexOf(c));
     renderPick();
   });
+  // 回首頁（帶著現在的冊別、課次）
+  function drawHome() {
+    const q = [], sh = new URLSearchParams(location.search).get("sheet");
+    if (sh) q.push("sheet=" + encodeURIComponent(sh));
+    if (D.fromSheet && D.book) q.push("tab=" + encodeURIComponent(D.book.name), "lesson=" + encodeURIComponent(D.sel[0] || ""));
+    q.push("home=1");
+    document.querySelectorAll("[data-home]").forEach((a) => { a.href = "../index.html?" + q.join("&"); });
+  }
   // 中文選項：內建單字用陣列裡寫好的；試算表的單字從同一冊挑「不會太像」的中文
-  function optionsFor(w) {
+  function optionsFor(w, type) {
+    if (type === "zh2en") {
+      const raws = w.raw ? D.book.words.map((x) => x.raw) : null;
+      const tricky = w.raw && starInfo(w).s >= 2 && typeof QuestCore !== "undefined" ? QuestCore.trickyOptions(w.raw, raws, WordKit, 1) : null;
+      const en = tricky ? tricky : w.raw ? WordKit.distractors(w.raw, "en", 3, raws)
+        : shuffle(BUILTIN.filter((x) => x.word !== w.word)).slice(0, 3).map((x) => x.word);
+      return shuffle([{ t: w.word, ok: true }].concat(en.slice(0, 3).map((t) => ({ t, ok: false }))));
+    }
     let wrong = w.wrong;
     if (!wrong && w.raw) wrong = WordKit.distractors(w.raw, "zh", 3, D.book.words.map((x) => x.raw));
     return shuffle([{ t: w.zh, ok: true }].concat((wrong || []).slice(0, 3).map((t) => ({ t, ok: false }))));
@@ -1525,15 +1676,32 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   function setBusy(b) { S.busy = b; document.body.classList.toggle("busy", b); }
 
-  function newGame(firstLoad) {
-    const pool = currentPool();
-    const list = shuffle(pool).slice(0, Math.min(GAME.QUESTIONS, pool.length));
-    S = {
-      list, idx: 0, lives: GAME.LIVES, hints: GAME.HINTS,
-      monIdx: 0, monHp: GAME.MONSTER_HP, kills: 0,
-      correct: 0, missed: [], answered: false, opts: [], busy: false
+  // 沒有 quest-core.js（單獨打開這個檔案）時的簡單出題
+  function simpleRun(deck) {
+    let q = deck.slice(), n = 0, cur = null;
+    return {
+      next() { if (!q.length) q = shuffle(deck); cur = q.shift(); n++; return { w: cur, type: n <= deck.length ? "en2zh" : "zh2en", retry: false }; },
+      answer(ok) { if (!ok) q.splice(2, 0, cur); }
     };
-    drawLives();
+  }
+  function makeDeck(pool) {
+    const n = Math.min(GAME.DECK, pool.length);
+    if (typeof QuestCore === "undefined") return shuffle(pool).slice(0, n);
+    pool.forEach((w) => { w.en = w.word; w.must = !!(w.raw && w.raw.must); });
+    return QuestCore.pickDeck(pool, n, { info: starInfo, recent: (w) => recent[wkey(w)] || 0 });
+  }
+
+  function newGame(firstLoad, onlyWords) {
+    const pool = currentPool();
+    const deck = onlyWords || makeDeck(pool);
+    S = {
+      deck, review: !!onlyWords, total: Math.min(GAME.QUESTIONS, onlyWords ? Math.max(3, deck.length * 2) : pool.length < 4 ? pool.length : GAME.QUESTIONS),
+      run: typeof QuestCore === "undefined" ? simpleRun(deck) : QuestCore.createRun(deck, { stars: (w) => starInfo(w).s || 0, canListen: HAS_TTS, spellable: () => false }),
+      cur: null, idx: 0, lives: GAME.LIVES, hints: GAME.HINTS, power: false, revived: false,
+      monIdx: 0, monHp: GAME.MONSTER_HP, kills: 0,
+      correct: 0, seen: {}, answered: false, opts: [], busy: false
+    };
+    drawLives(); drawPower();
     if (G3) G3.resetHero();
     let p = Promise.resolve();
     if (firstLoad) {
@@ -1542,8 +1710,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     } else {
       p = startSpawn();
     }
+    nextWord();
     drawQuestion();
     return p;
+  }
+  // 先把這一局的字都遇過一次，剩下的題目再換題型重考
+  function nextWord() { S.cur = S.run.next(S.deck.some((w) => !S.seen[wkey(w)]) ? 0.1 : 0.7); }
+  function drawPower() { document.body.classList.toggle("powered", !!S.power); }
+  // 每個字這一局的狀況；星星一局最多加一顆（第一次就選對），選錯減一顆
+  function track(w, ok) {
+    const k = wkey(w), r = S.seen[k] || (S.seen[k] = { w, ok: 0, miss: 0, up: 0, down: 0 }), save = canSave() && w.raw;
+    if (ok) {
+      r.ok++;
+      if (!r.miss && r.ok === 1) recent[k] = (recent[k] || 0) + 1;
+      if (save) { WordKit.Stars.add(D.id, D.book.name, w.raw, !r.miss && !r.up ? 1 : 0); if (!r.miss) r.up = 1; }
+    } else {
+      r.miss++; recent[k] = 0;
+      if (save && !r.down) { WordKit.Stars.add(D.id, D.book.name, w.raw, -1); r.down = 1; }
+    }
   }
 
   function drawLives() {
@@ -1580,17 +1764,27 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
 
   function drawQuestion() {
-    const w = S.list[S.idx];
+    const w = S.cur.w, type = S.cur.type, ask = type === "listen";
     S.answered = false;
-    $("qcount").textContent = `第 ${S.idx + 1} / ${S.list.length} 題`;
+    $("qcount").textContent = `第 ${S.idx + 1} / ${S.total} 題`;
     $("kills").textContent = `打倒 ${S.kills} 隻`;
-    $("word").textContent = w.word;
-    $("pos").textContent = w.pos;
-    S.opts = optionsFor(w);
+    $("qtype").innerHTML = (type === "zh2en" ? "哪一個英文是這個意思？" : ask ? "聽發音，選出中文意思" : "這個單字是什麼意思？") + (S.cur.retry ? "<em>剛剛那個字，再試一次</em>" : "");
+    $("word").textContent = type === "zh2en" ? w.zh : ask ? "" : w.word;
+    $("word").className = "word" + (type === "zh2en" ? " zh" : "") + ($("word").textContent.length > 11 ? " long" : "");
+    $("word").hidden = ask;
+    $("pos").textContent = ask ? "" : w.pos;
+    $("sayBtn").hidden = type === "zh2en";
+    $("sayBtn").classList.toggle("wide", ask);
+    $("sayBtn").lastChild.textContent = ask ? "再聽一次" : "聽發音";
+    S.opts = optionsFor(w, type);
+    $("options").className = "options" + (type === "zh2en" ? " en" : "");
     $("options").innerHTML = S.opts.map((o, i) =>
       `<button class="opt" type="button" data-i="${i}"><span class="key">${i + 1}</span>${esc(o.t)}</button>`).join("");
     drawHint();
   }
+
+  // 看中文選英文時，還沒回答不能念（會念出答案）
+  function sayQuestion() { if (S && S.cur && (S.cur.type !== "zh2en" || S.answered)) return speak(S.cur.w.word); }
 
   function drawHint() {
     const b = $("hintBtn");
@@ -1622,14 +1816,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     drawHint();
     btns.forEach((b) => (b.disabled = true));
     const ok = S.opts[i].ok;
-    const rightIdx = S.opts.findIndex((o) => o.ok);
+    const rightIdx = S.opts.findIndex((o) => o.ok), w = S.cur.w;
     btns[rightIdx].classList.add("right");
+    S.run.answer(ok);
+    track(w, ok);
+    if (S.cur.type === "listen") { $("word").textContent = w.word; $("word").hidden = false; $("pos").textContent = w.pos; }
     if (ok) {
       S.correct++;
       await heroAttack();
     } else {
       btns[i].classList.add("miss");
-      S.missed.push(S.list[S.idx]);
       await monsterAttack();
     }
     await wait(300);
@@ -1655,13 +1851,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   function popAt(p, text, me) { fx(esc(text), "pop" + (me ? " me" : ""), p.x, p.y - 30, 1100); }
 
   async function heroAttack() {
+    const crit = S.power, dmg = crit ? GAME.POWER_DAMAGE : GAME.DAMAGE;
     const hit = () => {
-      S.monHp -= GAME.DAMAGE;
+      S.monHp -= dmg;
       drawMonHp();
-      popAt(G3 ? G3.monsterScreen() : centerOf($("monster")), "-" + GAME.DAMAGE);
+      const at = G3 ? G3.monsterScreen() : centerOf($("monster"));
+      fx(esc((crit ? "加倍 " : "") + "-" + dmg), "pop" + (crit ? " crit" : ""), at.x, at.y - 30, 1100);
+      if (crit) { S.power = false; drawPower(); if (G3) G3.charge(false); }
     };
     if (G3) {
-      await G3.heroAttack(hit);
+      await G3.heroAttack(hit, crit);
     } else {
       replay($("heroBox"), "lunge-r");
       await wait(220);
@@ -1711,108 +1910,211 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
 
   /* ---------- 學習卡 ---------- */
+  // 拼字可以按字母（手機預設，不用叫出鍵盤）或打字；開始拼之後單字會先蓋起來，隨時可以再看一次。
+  // 不偷看、一次拼對：選對的題目 → 下一擊加倍；選錯的題目 → 救回一顆心。
+  let typeMode = window.matchMedia("(pointer: fine)").matches;
   function showCard(ok) {
-    const w = S.list[S.idx];
-    const last = S.lives <= 0 || S.idx >= S.list.length - 1;
+    const w = S.cur.w, first = S.seen[wkey(w)].ok + S.seen[wkey(w)].miss === 1;
+    const end = () => S.lives <= 0 || S.idx >= S.total - 1;
+    const goalOn = ok ? !end() : S.lives > 0 || !S.revived;
+    const goal = !goalOn ? "" : ok ? `${ICON.bolt} 不偷看、一次拼對：下一擊加倍！` : `${ICON.heart} 不偷看、一次拼對：${S.lives <= 0 ? "勇者重新站起來！" : "救回一顆心！"}`;
+    const more = first || !ok;   // 第二次遇到又答對的字，學習卡精簡一點
     $("cardBody").innerHTML = `
       <h2 class="${ok ? "ok" : "soft"}">${ok ? "答對了！勇者一劍命中！" : "沒關係，這次記起來就好！"}</h2>
       <div class="cardword">
-        <span class="word">${esc(w.word)}</span>
+        <span class="word hide-me">${esc(w.word)}</span>
         <span class="pos">${esc(w.pos)}</span>
         <span class="zh">${esc(w.zh)}</span>
       </div>
-      ${w.hint ? `<div class="row"><span class="label">記憶</span><span class="text">${hintHtml(w.hint)}</span></div>` : ""}
-      ${w.col ? `<div class="row"><span class="label b">搭配</span>
+      ${more && w.hint ? `<div class="row"><span class="label">記憶</span><span class="text">${hintHtml(w.hint)}</span></div>` : ""}
+      ${more && w.col ? `<div class="row"><span class="label b">搭配</span>
         <span class="text"><span class="en">${esc(w.col.en)}</span>${w.col.zh ? `<br><span class="zhsub">${esc(w.col.zh)}</span>` : ""}</span>
         <button class="iconbtn small" type="button" data-say="col">${ICON.speaker}<span>聽</span></button></div>` : ""}
-      ${w.ex ? `<div class="row"><span class="label c">例句</span>
+      ${more && w.ex ? `<div class="row"><span class="label c">例句</span>
         <span class="text"><span class="en">${w.ex.html}</span>${w.ex.zh ? `<br><span class="zhsub">${esc(w.ex.zh)}</span>` : ""}${w.raw ? `<span class="note">課文裡的句子</span>` : ""}</span>
         <button class="iconbtn small" type="button" data-say="ex">${ICON.speaker}<span>聽</span></button></div>` : ""}
-      <div class="cardbtns">
-        <button class="iconbtn" type="button" id="threeBtn">${ICON.repeat}<span>念三遍</span></button>
+      <div class="cardbtns read-btns">
+        <button class="iconbtn small" type="button" id="threeBtn">${ICON.repeat}<span>念三遍</span></button>
+        <button class="bigbtn" type="button" id="goSpell">記好了，來拼字</button>
       </div>
-      <div class="spell">
-        <label for="spellInput">自己拼一次：把 <b>${esc(w.word)}</b> 打出來</label>
-        <input id="spellInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="latin">
-        <div class="spellmsg" id="spellMsg">打對了才能按「${last ? "看結果" : "下一題"}」</div>
+      <div class="spell" id="spellBox" hidden>
+        ${goal ? `<p class="goal" id="goal">${goal}</p>` : ""}
+        <div class="spellhead"><label for="spellInput">把「${esc(w.zh)}」的英文拼出來</label>
+          <button class="linkbtn" type="button" id="peekBtn">再看一次</button></div>
+        <div id="spellArea"></div>
+        <div class="spellmsg" id="spellMsg"></div>
       </div>
-      <div class="cardbtns" style="justify-content:flex-end">
-        <button class="bigbtn" type="button" id="nextBtn" disabled>${last ? "看結果" : "下一題"}</button>
+      <div class="cardbtns" id="spellBtns" hidden>
+        <span><button class="iconbtn small" type="button" id="hearBtn">${ICON.speaker}<span>聽發音</span></button>
+        <button class="linkbtn" type="button" id="modeBtn"></button></span>
+        <button class="bigbtn" type="button" id="nextBtn" disabled></button>
       </div>`;
+    $("cardBody").classList.remove("spelling");
     $("cardView").hidden = false;
     $("cardBody").scrollTop = 0;
-    const input = $("spellInput");
-    input.addEventListener("input", () => {
-      const v = normSpell(input.value);
-      const targets = spellTargets(w.word);
-      const good = targets.indexOf(v) >= 0;
-      const target = targets.find((t) => t.startsWith(v)) || targets[0];
-      input.classList.toggle("good", good);
-      $("nextBtn").disabled = !good;
-      const msg = $("spellMsg");
-      msg.classList.toggle("good", good);
-      if (good) msg.textContent = "拼對了！按「" + (last ? "看結果" : "下一題") + "」繼續";
-      else if (v && !target.startsWith(v)) msg.textContent = "有一個字母不太對，再看一下上面的拼法";
-      else msg.textContent = `還差 ${Math.max(0, target.length - v.length)} 個字母`;
+    if (G3) G3.calm(true);
+    const nextLabel = () => { $("nextBtn").textContent = end() ? "看結果" : "下一題"; };
+    nextLabel();
+    const targets = spellTargets(w.word), st = { peek: 0, miss: 0, done: false };
+    const mask = (on) => $("cardBody").querySelectorAll(".hide-me").forEach((e) => e.classList.toggle("masked", on));
+    const msg = (t, good) => { $("spellMsg").textContent = t; $("spellMsg").classList.toggle("good", !!good); };
+    // 第二步：把單字蓋起來，試著自己拼（提示、例句先收起來，畫面比較單純）
+    const begin = () => {
+      if (!$("spellBox").hidden) return;
+      speakToken++;
+      if (HAS_TTS) speechSynthesis.cancel();
+      $("cardBody").classList.add("spelling");
+      $("spellBox").hidden = false; $("spellBtns").hidden = false;
+      mask(true); drawArea();
+      $("cardBody").scrollTop = 0;
+    };
+    const finish = () => {
+      if (st.done) return;
+      st.done = true;
+      clearTimeout(st.t); mask(false);
+      $("peekBtn").hidden = true; $("modeBtn").hidden = true;
+      Snd.play("spelled");
+      const perfect = !st.peek && !st.miss;
+      let text = perfect ? "一次就拼對了！" : "拼對了！";
+      if (perfect && goalOn) {
+        if (ok) { S.power = true; drawPower(); text += "劍氣集滿，下一擊加倍！"; if (G3) G3.charge(true); }
+        else {
+          if (S.lives <= 0) { S.revived = true; if (G3) G3.resetHero(); }
+          S.lives++; drawLives(); text += "救回一顆心！";
+          if (G3) G3.magic();
+        }
+        setTimeout(() => Snd.play("charge"), 180);
+        if ($("goal")) $("goal").hidden = true;
+      }
+      nextLabel();
+      msg(text, true);
+      $("nextBtn").disabled = false;
+      speak(w.word);
+    };
+    $("peekBtn").addEventListener("click", () => {
+      st.peek++;
+      if ($("goal")) $("goal").hidden = true;
+      mask(false); clearTimeout(st.t);
+      st.t = setTimeout(() => { if (!st.done) mask(true); }, 2200);
     });
-    input.addEventListener("keydown", (e) => {
+    const drawArea = () => {
+      const area = $("spellArea"), target = targets[0];
+      $("modeBtn").textContent = typeMode ? "改用按的" : "改用打字";
+      if (typeMode) {
+        area.innerHTML = `<input id="spellInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="latin">`;
+        msg("");
+        const input = $("spellInput"); let bad = false;
+        input.addEventListener("input", () => {
+          const v = normSpell(input.value), hit = targets.find((t) => t.startsWith(v));
+          if (targets.indexOf(v) >= 0) { input.classList.add("good"); input.disabled = true; return finish(); }
+          if (v && !hit) { if (!bad) { st.miss++; if ($("goal")) $("goal").hidden = true; } bad = true; msg("有一個字母不太對，改一下，或按「再看一次」"); }
+          else { bad = false; msg(v ? `還差 ${Math.max(0, (hit || target).length - v.length)} 個字母` : ""); }
+        });
+        input.focus();
+        return;
+      }
+      // 按字母：空格、撇號、連字號直接給，其他字母打散
+      const need = []; target.split("").forEach((c, i) => { if (/[a-z0-9]/.test(c)) need.push(i); });
+      let at = 0;
+      const tiles = shuffle(need.map((i) => target[i]));
+      area.innerHTML = `<div class="slots">${target.split("").map((c, i) => need.indexOf(i) >= 0 ? `<span class="slot" data-s="${i}"></span>` : `<span class="slot fix">${c === " " ? "&nbsp;" : esc(c)}</span>`).join("")}</div>
+        <div class="tiles">${tiles.map((c) => `<button type="button" class="tile" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
+      msg("依序按字母");
+      const now = () => area.querySelectorAll(".slot").forEach((e) => e.classList.toggle("now", at < need.length && e.dataset.s === String(need[at])));
+      now();
+      area.querySelector(".tiles").addEventListener("click", (e) => {
+        const b = e.target.closest(".tile");
+        if (!b || b.disabled || st.done) return;
+        if (b.dataset.c === target[need[at]]) {
+          area.querySelector(`.slot[data-s="${need[at]}"]`).textContent = target[need[at]];
+          b.disabled = true; at++; now();
+          Snd.play("tap");
+          if (at >= need.length) finish(); else msg("");
+        } else {
+          st.miss++;
+          if ($("goal")) $("goal").hidden = true;
+          replay(b, "no"); Snd.play("nope");
+          msg("不是這個字母，再想一下，或按「再看一次」");
+        }
+      });
+    };
+    $("goSpell").addEventListener("click", begin);
+    $("hearBtn").addEventListener("click", () => speak(w.word));
+    if (typeMode) setTimeout(() => $("goSpell") && $("goSpell").focus(), 50);
+    $("modeBtn").addEventListener("click", () => { typeMode = !typeMode; drawArea(); });
+    $("cardBody").onkeydown = (e) => {
       if (e.key === "Enter" && !$("nextBtn").disabled) { e.preventDefault(); nextQuestion(); }
-    });
+    };
     $("cardBody").querySelectorAll("[data-say]").forEach((b) =>
       b.addEventListener("click", () => speak(b.dataset.say === "col" ? w.col.en.replace(/\+.*$/, "") : w.ex.en)));
     $("threeBtn").addEventListener("click", (e) => speakThree(w.word, e.currentTarget));
     $("nextBtn").addEventListener("click", nextQuestion);
     speak(w.word);
-    // 手機上自動跳出鍵盤會擋住學習卡，所以只在電腦上自動把游標放進輸入框
-    if (window.matchMedia("(pointer: fine)").matches) setTimeout(() => input.focus(), 300);
   }
 
   function nextQuestion() {
     speakToken++;
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     $("cardView").hidden = true;
+    if (G3) G3.calm(false);
     if (S.lives <= 0) return endGame(false);
     S.idx++;
-    if (S.idx >= S.list.length) return endGame(true);
+    if (S.idx >= S.total) return endGame(true);
+    nextWord();
     drawQuestion();
     if (S.needNewMonster) {
       S.needNewMonster = false;
       S.monIdx++;
-      startSpawn().then(() => speak(S.list[S.idx].word));
+      startSpawn().then(sayQuestion);
     } else {
-      speak(S.list[S.idx].word);
+      sayQuestion();
     }
   }
 
   function endGame(survived) {
-    const total = S.list.length;
+    const seen = S.deck.map((w) => S.seen[wkey(w)]).filter(Boolean), missed = seen.filter((r) => r.miss).map((r) => r.w);
     let title, msg;
     if (!survived) {
       title = "勇者需要休息一下";
-      msg = "命用完了，但你已經學了好幾個單字！再挑戰一次吧。";
-    } else if (S.missed.length === 0) {
+      msg = "心用完了，但你已經練了 " + seen.length + " 個單字！再挑戰一次吧。";
+    } else if (!missed.length) {
       title = "完美通關！";
       msg = "全部答對，太厲害了！";
     } else {
       title = "冒險完成！";
-      msg = "撐過全部 " + total + " 題，做得好！";
+      msg = "撐過全部 " + S.total + " 題，做得好！";
     }
-    const answered = survived ? total : S.idx + 1;
+    const answered = survived ? S.total : S.idx + 1, pool = currentPool();
+    let cover = "";
+    if (canSave() && !S.review && pool.length > S.deck.length) {
+      const n = pool.filter((w) => starInfo(w).t).length;
+      cover = `<p class="cover">${D.sel.length === 1 ? esc(lessonName(D.sel[0])) + "共" : "這次選的範圍共"} ${pool.length} 個單字，你練過 ${n} 個了${n < pool.length ? "。再玩一次會換其他的字！" : "，全部練過一輪了！"}</p>`;
+    }
     $("endBody").innerHTML = `
       <h1 class="title">${title}</h1>
       <div class="intro center" style="text-align:center">${msg}</div>
-      <div class="result-num">答對 ${S.correct} / ${answered} 題・打倒 ${S.kills} 隻魔龍</div>
-      ${S.missed.length ? `<div class="intro" style="text-align:center;margin-bottom:4px">再複習這幾個：</div>
-        <div class="wronglist">${S.missed.map((w) => `<div><b>${esc(w.word)}</b> ${esc(w.pos)} ${esc(w.zh)}</div>`).join("")}</div>` : ""}
+      <div class="result-num"><span>答對 ${S.correct} / ${answered} 題</span>・<span>打倒 ${S.kills} 隻魔龍</span></div>
+      <ul class="donelist">${seen.map((r, i) => `<li><button class="iconbtn" type="button" data-i="${i}" aria-label="聽發音 ${esc(r.w.word)}">${ICON.speaker}</button><span class="w"><b>${esc(r.w.word)}</b> <small>${esc(r.w.zh)}</small></span>
+        <span class="t${r.miss ? " again" : ""}">${r.miss ? "再練一次" : "答對"}</span></li>`).join("")}</ul>
+      ${cover}
       <div class="endbtns">
-        <button class="bigbtn" type="button" id="againBtn">再玩一次</button>
+        ${missed.length ? `<button class="bigbtn" type="button" id="missBtn">只練錯的 ${missed.length} 個字</button>` : ""}
+        <button class="bigbtn${missed.length ? " ghost" : ""}" type="button" id="againBtn">再玩一次</button>
         ${D.fromSheet ? `<button class="bigbtn ghost" type="button" id="rangeBtn">換課次</button>` : ""}
-      </div>`;
+      </div>
+      <a class="homelink" data-home href="../">回首頁</a>`;
+    drawHome();
     $("endView").hidden = false;
-    $("againBtn").addEventListener("click", () => { $("endView").hidden = true; newGame(false); });
+    $("endBody").scrollTop = 0;
+    if (G3) G3.calm(true);
+    const again = (words) => { $("endView").hidden = true; if (G3) G3.calm(false); newGame(false, words).then(sayQuestion); };
+    $("endBody").querySelector(".donelist").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) speak(seen[Number(b.dataset.i)].w.word); });
+    if ($("missBtn")) $("missBtn").addEventListener("click", () => again(missed));
+    $("againBtn").addEventListener("click", () => again());
     if ($("rangeBtn")) $("rangeBtn").addEventListener("click", () => {
       $("endView").hidden = true;
       $("startView").hidden = false;
+      if (G3) G3.calm(false);
       S.restart = true;
       renderPick();
     });
@@ -1820,7 +2122,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   /* ---------- 事件 ---------- */
   $("sayBtn").innerHTML = `${ICON.speaker}<span>聽發音</span>`;
-  $("sayBtn").addEventListener("click", () => S && speak(S.list[S.idx].word));
+  $("sayBtn").addEventListener("click", sayQuestion);
+  $("rules").innerHTML = `<li>${ICON.sword}<span>選對了，勇者揮劍打魔龍；選錯了，少一顆心</span></li>
+    <li>${ICON.bolt}<span>每題之後把單字拼一次：不偷看、一次拼對，<b>下一擊加倍</b>，或<b>救回一顆心</b></span></li>
+    <li>${ICON.heart}<span>不計時，慢慢想沒關係</span></li>`;
   $("hintBtn").addEventListener("click", useHint);
   $("muteBtn").innerHTML = ICON.speaker;
   $("muteBtn").addEventListener("click", () => { $("muteBtn").innerHTML = Snd.toggle() ? ICON.muted : ICON.speaker; });
@@ -1831,16 +2136,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   document.addEventListener("keydown", (e) => {
     if (!S || !$("cardView").hidden || !$("endView").hidden || !$("startView").hidden) return;
     if (e.key >= "1" && e.key <= "4") answer(Number(e.key) - 1);
-    else if (e.key === " ") { e.preventDefault(); speak(S.list[S.idx].word); }
+    else if (e.key === " ") { e.preventDefault(); sayQuestion(); }
   });
   $("startBtn").addEventListener("click", () => {
     if (!currentPool().length) return;
     $("startView").hidden = true;
     Snd.unlock();
     if ("speechSynthesis" in window) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }
-    if (S.restart) { newGame(false).then(() => speak(S.list[S.idx].word)); return; }
+    if (S.restart) { newGame(false).then(sayQuestion); return; }
     newGame(true);
-    startSpawn().then(() => speak(S.list[S.idx].word));
+    startSpawn().then(sayQuestion);
   });
 
   if (!G3) {
@@ -1857,6 +2162,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   newGame(true);
   renderPick();
   loadSheet();
+  window.MonsterGame = { _s: () => S, _d: () => D, _g3: () => G3 };   // 給測試用
 })();
 </script>
 </body>
