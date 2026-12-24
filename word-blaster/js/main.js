@@ -1,16 +1,16 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld } from './world.js?v=5';
-import { Input } from './input.js?v=5';
-import { Game, WIN_ROUNDS } from './game.js?v=5';
-import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=5';
-import { WordBank } from './words.js?v=5';
-import { Save } from './save.js?v=5';
-import { Quiz } from './quiz.js?v=5';
-import { speak, unlock as unlockVoice, hush } from './speech.js?v=5';
-import { wake, play as sfx, setSound, musicOn } from './sound.js?v=5';
-import { makeIcons } from './models.js?v=5';
-import { RULES } from './bubbles.js?v=5';
-import { MiniMap } from './minimap.js?v=5';
+import { buildWorld } from './world.js?v=6';
+import { Input } from './input.js?v=6';
+import { Game, WIN_ROUNDS } from './game.js?v=6';
+import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=6';
+import { WordBank } from './words.js?v=6';
+import { Save } from './save.js?v=6';
+import { Quiz } from './quiz.js?v=6';
+import { speak, unlock as unlockVoice, hush } from './speech.js?v=6';
+import { wake, play as sfx, setSound, musicOn } from './sound.js?v=6';
+import { makeIcons } from './models.js?v=6';
+import { RULES } from './bubbles.js?v=6';
+import { MiniMap } from './minimap.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -29,7 +29,11 @@ renderer.shadowMap.enabled = !lowPower;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xbfe6f2);
+{
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d'), k = g.createLinearGradient(0, 0, 0, 256);
+  k.addColorStop(0, '#8fd0ee'); k.addColorStop(0.45, '#c3e8f3'); k.addColorStop(1, '#e2f3ee'); g.fillStyle = k; g.fillRect(0, 0, 2, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
+}
 scene.fog = new THREE.Fog(0xbfe6f2, 45, 95);
 scene.add(new THREE.HemisphereLight(0xffffff, 0xcfe0c8, 1.7));
 const sun = new THREE.DirectionalLight(0xfff2d8, 2);
@@ -69,19 +73,19 @@ const ui = {
   count(n) { if (n > 0 && n !== this.last) { this.last = n; msg(n, '準備'); sfx('count'); } },
   go() { msg('開始！', '', 700); sfx('go'); },
   sfx,
-  blocked() { $('shieldChip').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 200); },
+  blocked() { if (saved.right < 5 && performance.now() > sayT + 3000) say('有護盾，打不動！先答對單字', 'note', 2200); $('shieldChip').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 200); },
   hit() { $('cross').classList.add('hit'); clearTimeout(hitTimer); hitTimer = setTimeout(() => $('cross').classList.remove('hit'), 110); },
   hurt(a) { $('hurt').animate([{ opacity: .9, transform: `rotate(${-a}rad)` }, { opacity: 0, transform: `rotate(${-a}rad)` }], 700); },
   // ---- 單字泡泡 ----
-  nextWord(recent) { const w = bank.next(lessonIds(), saved, recent); return w && { w, options: bank.options(w, 3) }; },
+  nextWord(recent, n, again) { const w = again || bank.next(lessonIds(), saved, recent); return w && { w, options: bank.options(w, n) }; },
   ask(w) {
     $('msg').hidden = true;
     if (!saved.met.includes(w.id)) { saved.met.push(w.id); saved.write(); }
-    askWord = w; $('askZh').textContent = w.zh; $('ask').hidden = false; sfx('ask'); speak(w.say);
+    askWord = w; this.again = false; $('askZh').textContent = w.zh; $('ask').classList.toggle('teach', saved.right < 5); $('askHow').textContent = input.touch ? '點一下正確的英文泡泡' : '準心移到正確的泡泡，按左鍵'; $('ask').hidden = false; sfx('ask'); speak(w.say);
   },
   askEnd(how, w) {
     askWord = null; $('ask').hidden = true; if (!how) return;
-    if (how === 'right') { say('答對！護盾破了，快攻擊！', 'good', 2200); sfx('right'); }
+    if (how === 'right') { say(saved.right < 6 ? '答對！護盾破了，快打紅隊！' : '答對！護盾破了，快攻擊！', 'good', 2200); sfx('right'); }
     else { say(`${how === 'late' ? '太慢了，全隊扣能量' : '答錯，全隊滑倒'}！答案是 ${w.say}`, 'note', 2800); sfx('wrong'); if (how === 'wrong') speak(w.say); }
   },
   answered(w, ok) { saved.answer(w.id, ok); },
@@ -134,6 +138,8 @@ const ui = {
     const sec = Math.max(0, Math.ceil(g.clock)); text($('clock'), `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`); $('clock').classList.toggle('low', sec <= 10);
     $('scope').hidden = !g.zoom; $('tScope').classList.toggle('using', g.zoom);
     map.draw(g);
+    // 還沒作答時再唸一次
+    if (askWord && !this.again && g.bubbles.t > g.bubbles.life * 0.45) { this.again = true; speak(askWord.say); }
     if (askWord) $('askBar').style.width = `${Math.max(0, 1 - g.bubbles.t / g.bubbles.life) * 100}%`;
     const n = (g.right || 0) % RULES.ultAt; if (this.stars !== n) { this.stars = n; $('stars').firstElementChild.replaceChildren(...Array.from({ length: RULES.ultAt }, (_, i) => { const d = document.createElement('i'); d.className = i < n ? 'on' : ''; return d; })); }
     const open = g.openT > 0; $('shieldChip').className = open ? 'open' : ''; const [c1, c2] = $('shieldChip').children; text(c1, open ? `護盾破了 ${Math.ceil(g.openT)}` : '對手有護盾'); text(c2, open ? '　快攻擊' : '，答對單字才能打破');
@@ -147,14 +153,14 @@ const ui = {
 game = new Game(scene, camera, world, !lowPower, ui);
 game.baseFov = camera.fov;
 const map = new MiniMap($('map'), world);
-if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __game: game, __save: saved, __bank: bank, __quiz: quiz });
+if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __renderer: renderer, __game: game, __save: saved, __bank: bank, __quiz: quiz });
 let running = false;
 
 const syncSound = () => { setSound({ fx: settings.fx !== false, music: settings.music !== false }); document.querySelectorAll('[data-snd]').forEach((b) => { const k = b.dataset.snd, on = settings[k] !== false; b.setAttribute('aria-pressed', on); b.textContent = `${k === 'fx' ? '音效' : '音樂'}：${on ? '開' : '關'}`; }); };
 document.querySelectorAll('[data-snd]').forEach((b) => { b.onclick = () => { settings[b.dataset.snd] = settings[b.dataset.snd] === false; save(); syncSound(); }; }); syncSound();
 addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
 addEventListener('click', (e) => { if (!running && e.target.closest('button')) sfx('click'); }, true);
-function play() { musicOn(true); $('menu').hidden = $('end').hidden = $('pause').hidden = true; $('hud').hidden = false; running = true; input.setActive(true); }
+function play() { musicOn(true); keepAwake(true); $('menu').hidden = $('end').hidden = $('pause').hidden = true; $('hud').hidden = false; running = true; input.setActive(true); }
 function pause() {
   if (!running) return;
   hush(); musicOn(false); $('btnGuns2').hidden = !game.opt;
@@ -162,9 +168,16 @@ function pause() {
   $('btnGuns2').textContent = '換武器';
   $('btnFull').hidden = !document.documentElement.requestFullscreen;
 }
-function home() { running = false; musicOn(false); hush(); saved.write(); document.body.classList.remove('carding'); $('card').hidden = true; input.setActive(false); game.state = 'idle'; $('hud').hidden = $('end').hidden = $('pause').hidden = $('msg').hidden = true; $('menu').hidden = false; }
+function home() { running = false; musicOn(false); keepAwake(false); hush(); saved.write(); document.body.classList.remove('carding'); $('card').hidden = true; input.setActive(false); game.state = 'idle'; $('hud').hidden = $('end').hidden = $('pause').hidden = $('msg').hidden = true; $('menu').hidden = false; }
 input.onPause = pause;
-const begin = () => { unlockVoice(); game.start({ size: settings.size, diff: settings.diff, loadout: settings.loadout }); play(); };
+input.onTap = (x, y) => game.tapAt(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
+// 第一次玩先看玩法，之後從主選單打開
+const showHow = (then) => { $('menu').hidden = true; $('howto').hidden = false; $('howto').scrollTop = 0; $('howGo').textContent = then ? '知道了，開始' : '知道了'; $('howGo').onclick = () => { $('howto').hidden = true; $('menu').hidden = false; settings.how = 1; save(); then?.(); }; };
+$('btnHow').onclick = () => showHow();
+// 對戰時螢幕不要自動變暗
+let awake = null;
+const keepAwake = async (on) => { try { if (on && !awake) { awake = await navigator.wakeLock?.request('screen') || null; awake?.addEventListener('release', () => { awake = null; }); } else if (!on && awake) { const a = awake; awake = null; await a.release(); } } catch { awake = null; } };
+const begin = () => { unlockVoice(); if (!settings.how) { showHow(begin); return; } game.start({ size: settings.size, diff: settings.diff, loadout: settings.loadout }); play(); };
 $('btnStart').onclick = $('btnAgain').onclick = begin;
 $('btnPause').onclick = pause; $('btnResume').onclick = play; $('btnQuit').onclick = $('btnHome').onclick = home;
 // 選武器：從主選單或暫停畫面打開

@@ -7,7 +7,7 @@ export class Input {
     this.active = false;
     this.sens = 1;
     this.touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
-    this.onPause = () => {};
+    this.onPause = () => {}; this.onTap = () => false;   // 點到單字泡泡時回傳 true
     this.keys = new Set();
     this.stickPtr = null;
     this.look = new Map();      // pointerId -> 上次位置
@@ -55,7 +55,7 @@ export class Input {
       this.sx = x / R * k; this.sy = y / R * k;
     };
     down(move, (e) => {
-      if (this.stickPtr !== null) return;
+      if (this.onTap(e.clientX, e.clientY) || this.stickPtr !== null) return;
       this.stickPtr = e.pointerId; ox = e.clientX; oy = e.clientY;
       stick.style.left = ox + 'px'; stick.style.top = oy + 'px'; stick.classList.add('on'); setStick(e);
     });
@@ -73,7 +73,7 @@ export class Input {
       });
       up(el, (e) => { this.look.delete(e.pointerId); onUp?.(e); });
     };
-    lookable($('zoneLook'));
+    lookable($('zoneLook'), (e) => this.onTap(e.clientX, e.clientY));
     const fire = $('tFire');
     lookable(fire, (e) => { this.firePtrs.add(e.pointerId); fire.classList.add('on'); },
       (e) => { this.firePtrs.delete(e.pointerId); if (!this.firePtrs.size) fire.classList.remove('on'); });

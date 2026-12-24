@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-version="5">
+<html lang="zh-Hant-TW" data-version="6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -8,7 +8,10 @@
 <meta name="theme-color" content="#2f8f6b">
 <title>桌上大對戰</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='10' cy='14' r='8' fill='%23ffc933'/><circle cx='19' cy='6' r='4' fill='%233b8fe0'/></svg>">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="桌上大對戰">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -27,7 +30,7 @@
     <div id="gun2"><img id="gun2Icon" alt=""><span id="gun2Name"></span><kbd>Q</kbd></div>
   </div>
   <div id="feed"></div>
-  <button id="ask" hidden><svg viewBox="0 0 24 24" class="spk"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><b id="askZh"></b><small>打中正確的英文泡泡</small><span><i id="askBar"></i></span></button>
+  <button id="ask" hidden><svg viewBox="0 0 24 24" class="spk"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><b id="askZh"></b><small id="askHow"></small><span><i id="askBar"></i></span></button>
   <div id="card" hidden><b id="cardEn"></b><span id="cardZh"></span><small id="cardNote"></small><button id="cardSay"><svg viewBox="0 0 24 24" class="spk"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><span></span></button><div id="cardBar"><i></i></div></div>
   <div id="tip"></div>
 </div>
@@ -62,11 +65,24 @@
     </div>
     <button id="btnStart" class="big">開始</button></div>
     <p id="wordsMsg" class="rule bad" role="alert" hidden></p>
-    <p class="rule">對手有<b>單字護盾</b>，平常幾乎打不動。打中<b>正確的英文泡泡</b>，護盾就破掉、對手滑倒，答對 3 個放<b>大招</b>。<b>答錯全隊滑倒扣能量！</b></p>
-    <div class="how" id="howKey"><b>WASD</b> 移動　<b>滑鼠</b> 轉視角　<b>左鍵</b> 射擊<br><b>空白鍵</b> 跳，空中再按一次二段跳　<b>R</b> 補充<br><b>Q</b> 或滾輪換武器　<b>右鍵</b> 開瞄準鏡　<b>V</b> 重聽單字　<b>Esc</b> 暫停</div>
-    <div class="how" id="howTouch">左手拖曳移動，右手拖曳轉視角<br>按住「射擊」時手指滑動也能轉視角，「跳」連按兩下二段跳，橫拿比較好玩</div>
-    <div class="two snd"><button class="plain" data-snd="fx"></button><button class="plain" data-snd="music"></button></div>
+    <p class="rule">對手有<b>單字護盾</b>，完全打不動。<b>答對單字</b>才會破盾，不答單字不可能贏！</p>
+    <div class="two snd"><button id="btnHow" class="plain">怎麼玩</button><button class="plain" data-snd="fx"></button><button class="plain" data-snd="music"></button></div>
     <small id="ver"></small>
+  </div>
+</section>
+
+<section id="howto" class="screen" hidden>
+  <div class="panel howpanel">
+    <h1>怎麼玩</h1>
+    <ol id="howSteps">
+      <li><svg viewBox="-6 0 126 80"><path d="M10 48q0-32 22-32t22 32v18H10z" fill="#ef5a4c"/><circle cx="32" cy="40" r="35" fill="#4fb4ff55" stroke="#3b8fe0" stroke-width="4"/><circle cx="104" cy="40" r="7" fill="#ffc933"/><path d="M92 40H76m6-6-6 6 6 6" fill="none" stroke="#24352e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>紅隊有護盾</b><span>直接打，完全沒有用</span></li>
+      <li><svg viewBox="0 0 120 80"><circle cx="30" cy="40" r="26" fill="#f4fcff" stroke="#3b8fe0" stroke-width="4"/><circle cx="90" cy="40" r="26" fill="#fff3b8" stroke="#ef8a1d" stroke-width="5"/><text x="30" y="46" text-anchor="middle" font-size="17" font-weight="800" fill="#24352e">leg</text><text x="90" y="46" text-anchor="middle" font-size="17" font-weight="800" fill="#24352e">arm</text></svg><b>打正確的英文泡泡</b><span class="t">聽發音、看中文，用手指點泡泡</span><span class="k">聽發音、看中文，準心對準再射擊</span></li>
+      <li><svg viewBox="0 0 120 80"><g transform="rotate(80 44 46)"><path d="M22 46q0-32 22-32t22 32v18H22z" fill="#ef5a4c"/></g><path d="M92 14l6 14 15 2-11 10 3 15-13-7-13 7 3-15-11-10 15-2z" fill="#ffc933" stroke="#d99a00" stroke-width="2"/></svg><b>護盾破了，快攻擊</b><span>對手滑倒，8 秒內沒有護盾，你的子彈也會補滿</span></li>
+    </ol>
+    <p class="rule bad">答錯：<b>我方全隊滑倒、扣能量！</b>　答對 3 個：放<b>大招</b></p>
+    <div class="how" id="howKey"><b>WASD</b> 移動　<b>滑鼠</b> 轉視角　<b>左鍵</b> 射擊<br><b>空白鍵</b> 跳，空中再按一次二段跳　<b>R</b> 補充<br><b>Q</b> 或滾輪換武器　<b>右鍵</b> 開瞄準鏡　<b>V</b> 重聽單字　<b>Esc</b> 暫停</div>
+    <div class="how" id="howTouch">左手拖曳移動，右手拖曳轉視角<br>按住「射擊」時手指滑動也能轉視角，「跳」連按兩下二段跳<br>手機橫著拿比較好玩</div>
+    <button id="howGo" class="big"></button>
   </div>
 </section>
 
@@ -174,6 +190,6 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

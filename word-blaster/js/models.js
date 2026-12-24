@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { ramp } from './world.js?v=5';
+import { ramp } from './world.js?v=6';
 
 // 把很多小零件合成一個模型，每個零件有自己的顏色。零件越少次繪製，手機越順。
 const mat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });

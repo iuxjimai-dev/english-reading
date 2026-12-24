@@ -41,6 +41,22 @@ const HALF = [
 ];
 const FLIP_LETTER = { A: 'F', B: 'G', C: 'H', D: 'J', E: 'K' };
 
+// 把不會動的單色道具合成一個模型，一次畫完，手機比較順
+function mergeStatic(scene, list, shadows) {
+  const pos = [], nor = [], col = [], n = new THREE.Matrix3();
+  for (const m of list) {
+    m.updateWorldMatrix(true, false);
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld);
+    const p = g.attributes.position.array, q = g.attributes.normal.array, c = m.material.color;
+    for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); nor.push(q[i], q[i + 1], q[i + 2]); col.push(c.r, c.g, c.b); }
+    m.parent.remove(m); g.dispose(); m.geometry.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const mesh = new THREE.Mesh(out, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }));
+  mesh.castShadow = mesh.receiveShadow = shadows; scene.add(mesh);
+}
+
 export function buildWorld(scene, shadows) {
   const boxes = [];
   const add = (kind, x, z, w, d, h, color, y = 0, letter) => {
@@ -140,6 +156,12 @@ export function buildWorld(scene, shadows) {
   deco(new THREE.CylinderGeometry(5, 5, 9, 24), 0xfffdf3, 30, 4.5, 28);
   deco(new THREE.TorusGeometry(2.8, .7, 10, 20), 0xfffdf3, 36, 4.5, 28);
   deco(new THREE.BoxGeometry(9, 9, 9), 0x59b85c, -32, 4.5, 26);
+
+  // 有貼圖的（字母、尺、地板）保留，其他合併；遠處擺設不產生影子，另外合
+  const near = [], far = [];
+  scene.traverse((o) => { if (o.isMesh && !o.material.map && o !== desk) (o.parent === scene ? far : near).push(o); });
+  mergeStatic(scene, near, shadows); mergeStatic(scene, far, false);
+  scene.traverse((o) => { if (o.isMesh) { o.updateMatrixWorld(); o.matrixAutoUpdate = false; } });
 
   return new World(boxes);
 }
