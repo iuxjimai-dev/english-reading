@@ -624,14 +624,25 @@
     var b = $('#battle');
     return b.scrollHeight > b.clientHeight + 1;
   }
+  var sideOk = false;
   // reset＝畫面大小變了，重新從頭判斷；否則只會更精簡，不會在題目之間忽大忽小
   function autoFit(reset) {
     document.body.classList.toggle('compact', !!bset.compact);
     clearSpriteSize();
-    if (!document.body.classList.contains('in-battle')) { setFit(0); return; }
-    if ($('#battle').hidden) { setFit(0); duelFit(reset); return; }   // 雙人搶答有自己的精簡規則
+    if (!document.body.classList.contains('in-battle')) { document.body.classList.remove('side', 'side-s'); setFit(0); return; }
+    if ($('#battle').hidden) { document.body.classList.remove('side', 'side-s'); setFit(0); duelFit(reset); return; }   // 雙人搶答有自己的精簡規則
     var min = bset.compact ? 2 : 0, lv = reset ? min : Math.max(min, fitLevel);
+    // 手機橫著拿、矮的視窗：左邊戰場、右邊題目，角色才看得到；題目放不下時改回上下排
+    if (reset) sideOk = !min && window.innerWidth >= 640 && window.innerHeight <= 520 && window.innerWidth > window.innerHeight * 1.5;
+    document.body.classList.toggle('side', sideOk && lv === 0);
+    if (reset || !sideOk) document.body.classList.remove('side-s');
     setFit(lv);
+    if (sideOk && lv === 0) {
+      if (tooTall()) document.body.classList.add('side-s');   // 字和按鈕先小一點
+      if (!tooTall()) { fixSpriteSize(); BattleFX.resize(); return; }
+      sideOk = false;
+      document.body.classList.remove('side', 'side-s');
+    }
     // 戰鬥區被擠得太扁（角色看不清楚）也改用小頭像
     if (lv === 0 && (tooTall() || $('#arena').clientHeight < 150)) setFit(lv = 1);
     while (lv < 3 && tooTall()) setFit(++lv);
@@ -724,7 +735,7 @@
   // 開始對戰時提示「建議先按全螢幕」（支援全螢幕、還沒全螢幕、沒按過「不再提示」）
   var fsHintTimer = 0;
   function showFsHint() {
-    if (!FS_OK || fsElement() || bset.fsHintOff || window.innerWidth < 700) return;   // 手機畫面小，提示會擋住戰鬥區，不顯示
+    if (!FS_OK || fsElement() || bset.fsHintOff || window.innerWidth < 700 || window.innerHeight < 460) return;   // 手機畫面小，提示會擋住戰鬥區，不顯示
     var box = $('#fsHint'), head = $('.battle-head');
     box.style.top = Math.round(head.getBoundingClientRect().bottom + 6) + 'px';
     box.hidden = false;
@@ -1722,12 +1733,23 @@
   }
 
   // 畫面太矮時精簡（duel-tight-1、duel-tight-2）
+  // 選項的字太長時縮小一點，不會從一個字的中間斷開、也不會超出按鈕
+  function fitOptions() {
+    $all('#duelField .dopt').forEach(function (b) {
+      var t = b.querySelector('span'), sizes = [1, .86, .74, .64, .56];
+      for (var i = 0; t && i < sizes.length; i++) {
+        t.style.fontSize = sizes[i] + 'em';
+        if (b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1) return;
+      }
+    });
+  }
   function duelFit(reset) {
     var el = $('#duel'); if (!el || el.hidden) return;
     var lv = reset ? 0 : (el.getAttribute('data-tight') | 0);
     function set(n) { lv = n; el.setAttribute('data-tight', n); el.classList.toggle('tight-1', n >= 1); el.classList.toggle('tight-2', n >= 2); }
     set(lv);
     while (lv < 2 && el.scrollHeight > el.clientHeight + 1) set(lv + 1);
+    fitOptions();
   }
 
   function bindDuel() {
