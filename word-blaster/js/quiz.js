@@ -1,4 +1,4 @@
-import { speak, hush, canSpeak } from './speech.js?v=9';
+import { speak, hush, canSpeak } from './speech.js?v=10';
 
 // 測驗畫面。run(題目, 選項) 回傳 Promise：{ right, total, wrong } 或 null（中途離開）
 const $ = (id) => document.getElementById(id);

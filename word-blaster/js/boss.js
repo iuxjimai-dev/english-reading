@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { box, merged } from './models.js?v=9';
-import { shieldMat } from './character.js?v=9';
-import { HALF_X, HALF_Z } from './world.js?v=9';
+import { box, merged } from './models.js?v=10';
+import { shieldMat } from './character.js?v=10';
+import { HALF_X, HALF_Z } from './world.js?v=10';
 
 // 魔王關：考卷大魔王。一開始 0 分，打到 100 分就獲勝。
 export const BOSS = {
@@ -112,7 +112,7 @@ export class Hazards {
 
 export class BossBrain {
   constructor(f, diff) { this.f = f; this.d = BOSS[diff]; this.spots = null; this.reset(); }
-  reset() { this.mode = 'rest'; this.t = 2.2; this.last = ''; this.jump = null; this.phase = 0; this.shots = 0; }
+  reset() { this.mode = 'rest'; this.t = this.d.rest + 2; this.last = ''; this.jump = null; this.phase = 0; this.shots = 0; }
   fired() {}
   // 站得下魔王的空地
   open(w) {

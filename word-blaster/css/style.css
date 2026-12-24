@@ -182,3 +182,5 @@ body.is-touch #hud{z-index:4}
 @media (max-height:430px){.closetpanel{grid-template-columns:200px 1fr;padding:10px 16px;width:min(760px,100%)}.closetpanel h1{font-size:22px}.closetpanel .sub{font-size:12px}#cView{width:150px;height:150px}#cBack{padding:6px;font-size:17px;margin-top:2px}}
 #menu .two .plain{white-space:nowrap}.closetpanel .sub,#endNew{text-wrap:balance}@media (max-width:360px){#menu .two .plain{font-size:14px;letter-spacing:-.02em}}
 @media (max-height:430px){.mapt{display:none}#maps{margin-top:6px}#maps button{padding:6px 2px;font-size:14px}}@media (orientation:portrait) and (max-width:600px){.mapt{display:none}#maps{margin-top:8px}}
+#hud.asking #feed{top:auto;bottom:calc(132px + var(--sb))}@media (orientation:portrait) and (max-width:600px){#hud.asking #feed{bottom:auto;top:58%}}@media (max-height:430px){#hud.asking #feed{bottom:calc(112px + var(--sb))}}
+#lUrl{width:100%;margin-top:8px;border-radius:10px;border:2px solid #cfc49a;padding:8px;font:13px monospace;-webkit-user-select:text;user-select:text}#fromLink{font-weight:700;font-size:14px;background:#fdf3c4;border-radius:9px;padding:4px 8px;margin-top:6px}

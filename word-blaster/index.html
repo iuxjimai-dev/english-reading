@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-version="9">
+<html lang="zh-Hant-TW" data-version="10">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="桌上大對戰">
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -52,6 +52,7 @@
   <div class="panel wide">
     <div class="col"><h1>桌上大對戰</h1>
     <p class="sub" id="goal">先贏 3 回合的隊伍獲勝</p>
+    <p id="fromLink" hidden></p>
     <h2>我的武器</h2>
     <button id="btnGuns" class="guns"></button>
     <div class="two"><button id="btnLessons" class="plain">練習課次</button><button id="btnProgress" class="plain">進度</button><button id="btnCloset" class="plain">造型</button></div>
@@ -147,7 +148,8 @@
   <div class="panel">
     <h1>練習課次</h1><p class="sub" id="lSum"></p>
     <div id="lList"></div>
-    <button id="lAll" class="plain">全部勾選</button><button id="lNone" class="plain">全部取消</button>
+    <button id="lAll" class="plain">全部勾選</button><button id="lNone" class="plain">全部取消</button><button id="lLink" class="plain"></button>
+    <input id="lUrl" readonly hidden aria-label="課次連結">
     <button id="lOk" class="big">選好了</button>
   </div>
 </section>
@@ -201,6 +203,6 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
-<script type="module" src="js/main.js?v=9"></script>
+<script type="module" src="js/main.js?v=10"></script>
 </body>
 </html>

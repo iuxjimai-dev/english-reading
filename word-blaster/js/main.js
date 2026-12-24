@@ -1,17 +1,17 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld, MAPS } from './world.js?v=9';
-import { Input } from './input.js?v=9';
-import { Game, WIN_ROUNDS as FULL } from './game.js?v=9';
-import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=9';
-import { WordBank, LEARNED } from './words.js?v=9';
-import { Save } from './save.js?v=9';
-import { Quiz } from './quiz.js?v=9';
-import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=9';
-import { wake, play as sfx, setSound, musicOn } from './sound.js?v=9';
-import { makeIcons } from './models.js?v=9';
-import { RULES } from './bubbles.js?v=9';
-import { Closet } from './closet.js?v=9';
-import { MiniMap } from './minimap.js?v=9';
+import { buildWorld, MAPS } from './world.js?v=10';
+import { Input } from './input.js?v=10';
+import { Game, WIN_ROUNDS as FULL } from './game.js?v=10';
+import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=10';
+import { WordBank, LEARNED } from './words.js?v=10';
+import { Save } from './save.js?v=10';
+import { Quiz } from './quiz.js?v=10';
+import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=10';
+import { wake, play as sfx, setSound, musicOn } from './sound.js?v=10';
+import { makeIcons } from './models.js?v=10';
+import { RULES } from './bubbles.js?v=10';
+import { Closet } from './closet.js?v=10';
+import { MiniMap } from './minimap.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -71,6 +71,8 @@ const msg = (big, small = '', ms = 0) => {
   if (ms) msgTimer = setTimeout(() => { $('msg').hidden = true; }, ms);
 };
 const text = (el, v) => { if (el.textContent !== String(v)) el.textContent = v; };
+// 手機輕輕震一下（iPhone 不支援就沒有）
+const buzz = (p) => { if (input.touch && settings.fx !== false) try { navigator.vibrate?.(p); } catch { /* 不支援 */ } };
 const pips = (el, n) => { el.replaceChildren(...Array.from({ length: FULL }, (_, i) => { const d = document.createElement('i'); d.className = i < n ? 'on' : ''; return d; })); };
 const ui = {
   round(g) { $('hud').classList.remove('practice'); $('hud').classList.toggle('boss', !!g.boss); text($('roundNo'), `第 ${g.round} 回合`); pips($('pipsA'), g.score[0]); pips($('pipsB'), g.score[1]); this.last = 0; },
@@ -80,7 +82,7 @@ const ui = {
   sfx,
   blocked() { if (saved.right < 5 && performance.now() > sayT + 3000) say('有護盾，打不動！先答對單字', 'note', 2200); $('shieldChip').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 200); },
   hit() { $('cross').classList.add('hit'); clearTimeout(hitTimer); hitTimer = setTimeout(() => $('cross').classList.remove('hit'), 110); },
-  hurt(a) { $('hurt').animate([{ opacity: .9, transform: `rotate(${-a}rad)` }, { opacity: 0, transform: `rotate(${-a}rad)` }], 700); },
+  hurt(a) { buzz(25); $('hurt').animate([{ opacity: .9, transform: `rotate(${-a}rad)` }, { opacity: 0, transform: `rotate(${-a}rad)` }], 700); },
   // ---- 單字泡泡 ----
   nextWord(recent, n, again) { const w = again || bank.next(lessonIds(), saved, recent); return w && bank.battle(w, n, saved.lv[w.id] || 0, canSpeak); },
   ask(w, q = { kind: 'read' }) {
@@ -89,13 +91,13 @@ const ui = {
     askWord = w; this.again = false; this.kind = q.kind; const zh = $('askZh');
     // 越熟的字越難：先只聽發音，或是缺一個字母
     if (q.kind === 'letter') { const u = document.createElement('u'), m = document.createElement('span'); u.textContent = ' '; m.className = 'mask'; m.append(q.mask[0], u, q.mask[1]); zh.replaceChildren(m, w.zh); } else zh.textContent = q.kind === 'listen' ? '聽發音，選單字' : w.zh;
-    if (q.kind === 'letter') { settings.sawLetter = (settings.sawLetter || 0) + 1; save(); } $('ask').classList.toggle('teach', saved.right < 5 || (q.kind === 'letter' && settings.sawLetter < 5)); $('askHow').textContent = q.kind === 'letter' ? '這個字你很熟了！打中缺少的字母' : input.touch ? '點一下正確的英文泡泡' : '準心移到正確的泡泡，按左鍵'; $('ask').hidden = false; sfx('ask'); speak(w.say, () => this.showZh());
+    if (q.kind === 'letter') { settings.sawLetter = (settings.sawLetter || 0) + 1; save(); } $('ask').classList.toggle('teach', saved.right < 5 || (q.kind === 'letter' && settings.sawLetter < 5)); $('askHow').textContent = q.kind === 'letter' ? '這個字你很熟了！打中缺少的字母' : input.touch ? '點一下正確的英文泡泡' : '準心移到正確的泡泡，按左鍵'; $('ask').hidden = false; $('hud').classList.add('asking'); sfx('ask'); speak(w.say, () => this.showZh());
   },
   showZh() { if (askWord && this.kind === 'listen') { this.kind = 'read'; $('askZh').textContent = askWord.zh; } },
   askEnd(how, w) {
-    askWord = null; $('ask').hidden = true; if (!how) return;
+    askWord = null; $('ask').hidden = true; $('hud').classList.remove('asking'); if (!how) return;
     if (how === 'right') { const n = game.combo; say(saved.right < 6 ? '答對！護盾破了，快打紅隊！' : `${w.say}　${saved.lv[w.id] === LEARNED && this.up ? '學會了！' : n > 1 ? `連續答對 ${n} 題！` : '答對！'}護盾破了`, 'good', 2400); sfx('right', 1, n); }
-    else { say(`${how === 'late' ? '太慢了，全隊扣能量' : '答錯，全隊滑倒'}！答案是 ${w.say}`, 'note', 2800); sfx('wrong'); if (how === 'wrong') speak(w.say); }
+    else { buzz([60, 40, 60]); say(`${how === 'late' ? '太慢了，全隊扣能量' : '答錯，全隊滑倒'}！答案是 ${w.say}`, 'note', 2800); sfx('wrong'); if (how === 'wrong') speak(w.say); }
   },
   answered(w, ok) { const a = saved.lv[w.id] || 0; saved.answer(w.id, ok); this.up = (saved.lv[w.id] || 0) > a; },
   ult() { say('單字大招！對手全部滑倒', 'ult', 2400); },
@@ -236,6 +238,7 @@ function showLessons() {
 }
 const boxes = () => [...$('lList').querySelectorAll('input')];
 function countLessons() {
+  $('lLink').textContent = '複製這些課次的連結'; $('lUrl').hidden = true;
   const ids = boxes().filter((c) => c.checked).map((c) => c.value), n = bank.pool(ids).length;
   $('lSum').textContent = ids.length ? `已選 ${ids.length} 課，共 ${n} 個單字` : '請至少勾選 1 課'; $('lOk').disabled = !ids.length; $('lOk').style.opacity = ids.length ? 1 : .4;
 }
@@ -248,7 +251,19 @@ const openLessons = (from) => { lessonsFrom = from; $(from).hidden = true; $('le
 $('btnLessons').onclick = () => openLessons('menu');
 $('lAll').onclick = () => { boxes().forEach((c) => { c.checked = true; }); countLessons(); };
 $('lNone').onclick = () => { boxes().forEach((c) => { c.checked = false; }); countLessons(); };
-$('lOk').onclick = () => { saved.lessons = boxes().filter((c) => c.checked).map((c) => c.value); saved.write(); labelLessons(); $('lessons').hidden = true; if (lessonsFrom === 'unlock') openUnlock(unlockId); else $('menu').hidden = false; };
+// 複製連結：別人打開就直接是這幾課，連結裡只有課次
+$('lLink').onclick = async () => {
+  const ids = boxes().filter((c) => c.checked).map((c) => c.value); if (!ids.length) return;
+  const u = `${location.origin}${location.pathname}?l=${ids.join('.')}`; $('lUrl').hidden = false; $('lUrl').value = u;
+  try { await navigator.clipboard.writeText(u); $('lLink').textContent = '已複製，可以貼給學生'; } catch { $('lUrl').select(); $('lLink').textContent = '請長按下面的網址複製'; }
+  $('lUrl').scrollIntoView({ block: 'center' });
+};
+function fromLink() {
+  const u = new URL(location.href), l = (u.searchParams.get('l') || '').split('.').filter((i) => bank.lessons.some((x) => x.id === i)); if (!u.searchParams.has('l')) return;
+  if (l.length) { saved.lessons = l; saved.write(); const n = bank.lessons.filter((x) => l.includes(x.id)); $('fromLink').textContent = `這次練習：${n[0].book}　${n.map((x) => x.lesson).join('、')}`; $('fromLink').hidden = false; }
+  u.searchParams.delete('l'); history.replaceState(null, '', u);
+}
+$('lOk').onclick = () => { saved.lessons = boxes().filter((c) => c.checked).map((c) => c.value); saved.write(); $('fromLink').hidden = true; labelLessons(); $('lessons').hidden = true; if (lessonsFrom === 'unlock') openUnlock(unlockId); else $('menu').hidden = false; };
 
 // ---- 結束畫面：這場遇到的單字、下一把武器 ----
 function showEnd(g) {
@@ -257,7 +272,7 @@ function showEnd(g) {
   $('endWords').replaceChildren(...[...got.values()].map(({ w, ok }) => { const b = wordRow(w), e = document.createElement('em'); const lv = saved.lv[w.id] || 0, d = document.createElement('i'); d.className = 'lv'; d.style.setProperty('--n', Math.min(LEARNED, lv)); d.title = `熟練度 ${Math.min(LEARNED, lv)} / ${LEARNED}`; b.append(d); e.textContent = ok ? lv >= LEARNED ? '學會' : '答對' : ok === false ? '再練' : '沒打到'; e.className = ok ? 'yes' : ''; b.append(e); return b; }));
   // 新造型
   const news = closet.fresh(), goal = closet.next(); $('endNew').hidden = !news.length && !(goal && saved.top);
-  if (news.length) { const i = news[0], pic = closet.photos()[`${i.slot}-${i.id}`]; $('endNew').className = 'got'; $('endNew').innerHTML = `<img alt="" src="${pic}"><b>拿到新造型：${news.map((x) => x.name).join('、')}</b><span>去穿上</span>`; } else if (goal) { $('endNew').className = ''; $('endNew').textContent = `學會 ${saved.top} 個單字，再 ${goal.need - saved.top} 個拿到${goal.name}`; }
+  if (news.length) { const i = news[0], pic = closet.photo(i); $('endNew').className = 'got'; $('endNew').innerHTML = `<img alt="" src="${pic}"><b>拿到新造型：${news.map((x) => x.name).join('、')}</b><span>去穿上</span>`; } else if (goal) { $('endNew').className = ''; $('endNew').textContent = `學會 ${saved.top} 個單字，再 ${goal.need - saved.top} 個拿到${goal.name}`; }
   const next = WEAPON_LIST.find((w) => !has(w.id)); $('btnNext').hidden = !next;
   if (next) { $('btnNext').textContent = `考 ${next.words} 個單字，拿${next.name}`; $('btnNext').onclick = () => { home(); openUnlock(next.id); }; }
 }
@@ -330,7 +345,7 @@ $('ver').textContent = `版本 ${document.documentElement.dataset.version}`;
 async function loadWords() {
   $('btnStart').disabled = $('btnLessons').disabled = true; $('btnStart').textContent = '單字載入中'; $('wordsMsg').hidden = true;
   for (let i = 0; i < 3; i++) {
-    try { await bank.load(); $('btnStart').disabled = $('btnLessons').disabled = false; $('btnStart').textContent = '開始'; $('btnStart').onclick = begin; labelLessons(); return; } catch (e) { console.warn(e); bank.lessons = []; await new Promise((r) => setTimeout(r, 800)); }
+    try { await bank.load(); $('btnStart').disabled = $('btnLessons').disabled = false; $('btnStart').textContent = '開始'; $('btnStart').onclick = begin; fromLink(); labelLessons(); return; } catch (e) { console.warn(e); bank.lessons = []; await new Promise((r) => setTimeout(r, 800)); }
   }
   $('wordsMsg').textContent = '單字載入失敗，請確認網路後按「重新載入單字」。'; $('wordsMsg').hidden = false;
   $('btnStart').disabled = false; $('btnStart').textContent = '重新載入單字'; $('btnStart').onclick = loadWords;

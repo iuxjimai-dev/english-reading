@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { box } from './models.js?v=9';
+import { box } from './models.js?v=10';
 
 // 造型：學會的單字越多，拿到的越多。need 是要學會幾個字；boss 是要打敗考卷大魔王（any 任何難度、hard 困難）。
 // 帽子的位置以頭頂為準（頭頂約 y = 0.82），背後的東西以身體中心為準，臉朝 -Z。

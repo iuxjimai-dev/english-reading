@@ -1,15 +1,15 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { Character } from './character.js?v=9';
-import { merged, snapper } from './models.js?v=9';
-import { WEAPONS } from './weapons.js?v=9';
-import { ITEMS, needText, owned } from './looks.js?v=9';
+import { Character } from './character.js?v=10';
+import { merged, snapper } from './models.js?v=10';
+import { WEAPONS } from './weapons.js?v=10';
+import { ITEMS, needText, owned } from './looks.js?v=10';
 
 // 造型衣櫃：左邊是會轉的角色，右邊選髮型、帽子、背後的造型
 const $ = (id) => document.getElementById(id);
 const SIZE = 210;
 export class Closet {
   constructor(renderer, saved, sfx) {
-    Object.assign(this, { r: renderer, saved, sfx, open: false, spin: 0, cheer: 0 });
+    Object.assign(this, { r: renderer, saved, sfx, open: false, icons: {}, cheer: 0 });
     this.scene = new THREE.Scene(); this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd8e0d8, 1.9));
     const l = new THREE.DirectionalLight(0xffffff, 2); l.position.set(2, 5, -3); this.scene.add(l);
     this.cam = new THREE.PerspectiveCamera(24, 1, 0.1, 30); this.cam.position.set(0, 1.9, -7.7); this.cam.lookAt(0, 1.33, 0);
@@ -23,9 +23,12 @@ export class Closet {
   seen(list) { if (!list.length) return; this.saved.got.push(...list.map((i) => `${i.slot}-${i.id}`)); this.saved.write(); }
   next() { return ITEMS.filter((i) => !i.boss && !owned(i, this.saved)).sort((a, b) => a.need - b.need)[0]; }
   // 圖示第一次用到時才拍照
+  photo(i, s = null) {
+    const k = `${i.slot}-${i.id}`; if (this.icons[k]) return this.icons[k];
+    const cam = s || snapper(this.r), m = merged(i.make()); this.icons[k] = cam.shoot(m, i.slot === 'back' ? [1.1, 0.5, 2.4] : [1, 0.75, -2.4]); m.geometry.dispose(); if (!s) cam.end(); return this.icons[k];
+  }
   photos() {
-    if (this.icons) return this.icons; this.icons = {}; const s = snapper(this.r);
-    for (const i of ITEMS) { const m = merged(i.make()); this.icons[`${i.slot}-${i.id}`] = s.shoot(m, i.slot === 'back' ? [1.1, 0.5, 2.4] : [1, 0.75, -2.4]); m.geometry.dispose(); }
+    if (this.heads) return this.icons; const s = snapper(this.r); for (const i of ITEMS) this.photo(i, s);
     this.heads = [0, 1, 2, 3, 4].map((k) => { const c = new Character(s.scene, 0, false, false, k); c.blob.visible = false; c.setWeapon(WEAPONS.bubble); c.gun.visible = false; c.update({ ...this.f, yaw: 0.4 }, 0.01, 0); s.scene.remove(c.root); const url = s.shoot(c.root, [0, 0.25, -1], { center: new THREE.Vector3(0, 1.42, 0), radius: 0.62 }); c.dispose(); return url; });
     s.end(); return this.icons;
   }
