@@ -6,7 +6,8 @@
 
 ```bash
 node tests/fetch-real-data.js          # 第一次：唯讀下載真實的七上、八上分頁到 tests/.realdata/
-NODE_PATH=$(npm root -g) node tests/run.js            # 全部
+NODE_PATH=$(npm root -g) node tests/run.js            # 全部（一組一組跑，約 25 分鐘）
+NODE_PATH=$(npm root -g) node tests/run.js -j3        # 全部，3 組同時跑（約 10 分鐘；4 核心的電腦不要超過 3）
 NODE_PATH=$(npm root -g) node tests/run.js stage1 exam   # 只跑檔名含這些字的
 ```
 
@@ -31,7 +32,13 @@ NODE_PATH=$(npm root -g) node tests/run.js stage1 exam   # 只跑檔名含這些
 | `class-mode-isolation.js` | 課堂模式不讀、不寫個人紀錄：放好 10 種個人紀錄後，用裝置開關和 `?class=1` 實際做朗讀、句子重組、單字學習、配對、對戰打贏、會考單字本，逐一比對個人紀錄沒變；另用個人模式對照 |
 | `battle.js`、`battle-duel.js`、`battle-hidden-boss.js` | 單字對戰（單人、雙人、隱藏魔王） |
 | `battle-fit.js`、`battle-pin.js`、`compat-old-devices.js` | 對戰版面縮放、釘住畫面、舊機種寫法 |
+| `battle-landscape.js` | 手機橫著拿的對戰版面（左邊戰場、右邊題目，含舊瀏覽器）、轉直轉橫、雙人選項的字不超出按鈕 |
 | `vocab.js` | 單字練習（學習、單字卡、配對、今日複習） |
+| `quest-core.js` | 單字遊戲的出題規則（Node）：挑字、由簡單到難、答錯降級、拼法像的選項 |
+| `sheet-cache.js` | 上次的教材先顯示、背景更新、沒網路時用上次的 |
+| `monster.js` | 答單字打怪：完整一局、先記再拼、拼對加強、答錯再考、熟練度、課堂模式、沒網路、單獨開檔案、7 種螢幕大小、3D 和鍵盤 |
+| `practice-ux.js` | 接著上次的組學、單字卡左右滑（單字練習、會考單字本）、配對換字、鍵盤拼字、減少動態效果、朗讀成績的「再聽一次」「下一句」、首頁先抓好下一頁 |
+| `compat-release.js` | 目前的正式版（`5b48e1e`，環境變數 `RELEASE_REF` 可改）→ 新版 → 退回：兩位學習者的紀錄一個字都沒變、紀錄格式不變、退回後讀得到新版打的紀錄（程式在 `compat-learners.js` 的 D 段）。**每次發布後把預設的 `RELEASE_REF` 換成新的正式版** |
 | `quiz.js` | 單字小考小幫手 |
 | `exam.js`、`exam-cloze-book-weekly-report.js`、`exam-screening.js` | 會考單字本 |
 | `textbook-versions.js` | 課本版本標示 |
@@ -46,6 +53,8 @@ NODE_PATH=$(npm root -g) node tests/run.js stage1 exam   # 只跑檔名含這些
 | `layout.js` | 階段 2c：主要頁面的響應式排版掃描。首頁、作業連結、念句子、單字練習、對戰、會考單字本（首頁、設定）、學習紀錄、小考（選班級、首頁）、教師專區、用自己的試算表、學習者面板，在 320×568、360×640、412×800、640×360、740×360、1024×768、1366×768、1920×1080（兩位學習者、名字 12 個字）找出文字被擠成直排、元件超出畫面右邊、按鈕互相重疊、程式錯誤；對戰、單字練習的頁首標題一行、按鈕在畫面內且至少 44px。換回修改前的樣式時會抓到對戰頁首、單字練習頁首（320）、念句子上方列的問題 |
 
 這些測試是 2026-12 從開發時的測試檔整理進來的（`stage1-navigation.js`、`class-mode-isolation.js` 是新寫的）。更早的測試檔沒有留下來，這裡只包含上表這些。
+
+`compat-learners.js`、`compat-upgrade.js` 的「正式版」固定用 `f706665`（2026-12-20 發布全站學習者之前的正式版，環境變數 `OLD_REF` 可改），不跟著 `main` 變。
 
 ## 已知的偶發失敗（先記錄，不改遊戲畫面）
 
