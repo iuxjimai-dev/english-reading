@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const CONFIG = vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8') + ';CONFIG');
 const DIR = path.join(__dirname, '.realdata');
-const TABS = ['七上', '七上單字', '七上附錄', '八上', '八上單字', '八上附錄'];
+const TABS = ['七上', '七上單字', '七上附錄', '八上', '八上單字', '八上附錄', '文法題庫', '文法教學'];
 (async () => {
   fs.mkdirSync(DIR, { recursive: true });
   for (const t of TABS) {

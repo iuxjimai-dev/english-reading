@@ -33,7 +33,7 @@
   var ID_RE = /^l[a-z0-9]{4,30}$/;
   var U_RE = /^enReadingPractice\.u\.(l[a-z0-9]{4,30})\./;
   // 依學習者分開的紀錄（盤點見 CLAUDE.md「全站學習者」）。enReadingPractice.v1（很舊的朗讀進度）只屬於「我的學習」。
-  var PERSONAL = ['v2', 'stars.v1', 'wordStars.v1', 'vocab.v1', 'battle.v1', 'battle.hidden.v1', 'daily.v1', 'prefs.v1']
+  var PERSONAL = ['v2', 'stars.v1', 'wordStars.v1', 'vocab.v1', 'battle.v1', 'battle.hidden.v1', 'daily.v1', 'prefs.v1', 'grammar.v1']
     .map(function (k) { return PREFIX + k; });
 
   function memStore() {

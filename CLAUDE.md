@@ -174,6 +174,17 @@
 - 單字對戰：`battle.js` 的 `SPECIAL`（`__today__` 今天學的字、`__review__` 錯題本）只在會考單字本＋非課堂模式＋有目前學生時出現（`.chip-special`，和主題互斥），用 `ExamCore.todayKeys`／`reviewKeys` 篩字；`battle.html` 載入 `exam-core.js`。
 - `window.ExamApp`（`_store()`、`_run()`、`_day()`、`_data`、`today`、`INAPP`、`clozeQ`、`pickVoice`）給測試用。測試：假試算表「七上單字」（含 `Apple`、`child (children)`）＋「會考單字」4 主題 80 字（60 必背、有例句、一個沒中文）；Node 測盒子間隔、課本比對、12 天新字不重複、積壓 40 個、打卡和中斷；Playwright 測問名字、加入主畫面、課本字優先、打卡、睡前、第 2 天複習（自測）、中斷和回來訊息、單字表標記、進度、設定、多位學生和刪除、積壓暫停、FB／IG 提醒、standalone、課堂模式不寫入、對戰和單字練習的冊別名稱與特別範圍、360×640／1920×1080。第二份測試（假資料：動詞含備註 `過去式 stole`、`be (am, is, are)`、`child (children)`、`ice cream`、`a lot`）：Node 測 clozeFind 各種找法和找不到、inflectWord 拼字表、干擾選項字尾一致與退回原形、錯題本加入／畢業、weeklyPick 補題、weekRecord 最高分、monthStats 跨月；Playwright 用 `__fakeToday` 測填空題（只出學過的字、念整句）、答錯說明、錯題本列表和畢業提示、週五預告／週六開放／重玩保留最高分、月成績單數字和箭頭／「—」／跨年／兩位學生分開／360×640 放得下、每天統計、課堂模式不顯示、美式聲音（`getVoices` 假清單時要連 `SpeechSynthesisUtterance` 一起換掉，否則設定 voice 會丟錯）。第三份測試（快速篩選，假資料：食物 12 基本＋2 進階、課本有 3 個；動物 6；學校 12）：Node 測抽題範圍（基本／進階）、課本字優先、隨機、9 題門檻、不足 10 題全對、剩下的字一併放入／沒過不放、答錯進錯題本、重測只抽沒學的、「這個我會」扣回新字數和換字、`screenCleanDay`、只做篩選不打卡（篩光、這個我會拿光、學完其他字才打卡）、sq 不算進 q／acc、monthStats 的 sc、suggest 剩餘字數；Playwright 測第一次提示（好／先跳過）、依序測下一個主題、進度頁按鈕、再測、這個我會答對／答錯／沒得換、月成績單（只篩選時練習題數 0、答對率 —、打卡 0 天；本月上月並排、沒有箭頭）和 360×640、課堂模式不寫入。
 
+## 文法練習（`grammar.html`、`grammar.js`、`grammar-core.js`、`grammar.css`）
+
+- 對象是普通班、低動機的學生。流程：選文法點 → 看重點（`mode: 'card'`）→ 一局 8 題（`mode: 'quiz'`）→ 結果（`mode: 'end'`）。一次一題、溫和回饋（不用紅字）、不用表情符號，答完一定有說明並念整句。
+- 資料在主試算表的「文法題庫」（gid 900910）、「文法教學」（gid 900911）分頁，格式說明在 README「十四」。名稱在 `config.js`：`GRAMMAR_TAB`、`GRAMMAR_CARD_TAB`；一局的組成 `GRAMMAR_ROUND`。`G.parse` 在前 5 列找標題列；寫錯的題目跳過並 `console.warn`。
+- **首頁入口 `#grammarLink` 預設 `hidden`**，`app.js` 的 `start` 看到試算表有「文法題庫」分頁才顯示（別的老師的試算表沒有就不出現）。網址由 `updateBattleLink` 帶 `sheet`、`tab`、`lesson`、`from=home`、`class=1`。
+- 規則全部在 `grammar-core.js`（Node 可 `require`）：`toQuestion`、`parseBlocks`（顏色→角色、`//` 換行、【】底線）、`pick`（同題型內：上次答錯 → 沒做過 → 最久沒做）、`checkOrder`（**比對文字，不比對索引**：句子裡有兩個 I 時對調也算對）、`speech`（不念中文提示和 A:、B:）、`progress`（八成算學會）。
+- 重組錯了：對的留下、錯的退回，第 3 次直接公布；抓兇手錯 2 次公布。只有**第一次作答就對**才記 1；局末重練答錯的，不改這次的紀錄。
+- 紀錄 `enReadingPractice.grammar.v1`（經 `Learner.key`，在 `learner.js` 的 `PERSONAL`）＝`{ v: 1, sheets: { 試算表ID: { '冊別|課次|文法點': { q: { 題號: [1|0, 時間] }, n: 局數, d: 最後日期 } } } }`。每次存檔先重新讀再寫。課堂模式不讀不寫。上次的冊別用 `Learner.setPref('grammarBook', 試算表ID, …)`；音效 `enReadingPractice.grammar.settings.v1`（共用、不分人）。
+- 改文法點名稱、課次、題號＝換了紀錄的 key，學生的進度會重新算。
+- `window.GrammarPractice`（`_run()`、`_state`、`_store()`）給測試用。
+
 ## 課堂模式
 
 - `WordKit.CLASS_MODE` 在載入時決定：網址 `class=1` → 開（`CLASS_FROM_URL`，不改裝置設定）；`class=0` → 關，並刪掉 `enReadingPractice.classMode.v1`；沒帶 → 看 `enReadingPractice.classMode.v1` 是不是 `'1'`（這台裝置記住的）。
@@ -221,7 +232,7 @@
 - 目的：家裡共用一支手機時把個人紀錄分開。**不是帳號**：沒有密碼、不同步、不上傳。名字只是顯示用（最多 `NAME_MAX` 12 個字，`Array.from` 計算；`cleanName` 去掉控制字元和零寬字元、合併空白；大小寫不分不能重複），紀錄一律用 **ID** 對應，改名不影響紀錄。最多 `MAX` 6 位（只算沒封存的）。
 - 名單 `enReadingPractice.learners.v1`＝`{ v:1, last, ask, order:[id], list:{ id:{ name, created, exam, archived? } } }`。`me`＝「我的學習」，**用原本的 key**（不搬移、不複製）；其他學習者 ID `l` + 亂碼（`ID_RE`），個人紀錄 key 改成 `enReadingPractice.u.<id>.<原本的後綴>`（`Learner.key(原本的 key)`／`keyFor(id, key)`）。名單壞掉（讀不懂）：**不覆蓋**，第一次看到就把原文備份到 `enReadingPractice.learners.bak.v1`（已經有備份就不再寫），網站先用「我的學習」，面板顯示「找回學習者」。`update(fn)` 每次改名單前都重新讀最新的。
 - 這個分頁的學習者：sessionStorage `enReadingPractice.learner.tab`（每個分頁各自記；網址**不帶**學習者）。新分頁用名單的 `last`。分頁原本的人被封存或找不到：先用「我的學習」並強制選人（`needAsk`、`notice`），**不會寫給別人**。`ask: true`＋兩位以上＋新分頁 → 強制選人。兩個分頁同時新增時（瀏覽器在分頁之間同步 localStorage 有延遲）可能有一位被蓋掉：`add` 另外記在 sessionStorage `enReadingPractice.learner.pending`，那個分頁下次打開時補回名單（同名加 `-2`，已滿就先封存）。
-- 個人紀錄（分開存）：`v2`、`stars.v1`、`wordStars.v1`、`vocab.v1`、`battle.v1`、`battle.hidden.v1`、`daily.v1`，以及新的 `prefs.v1`（`lastTab`、`lastLesson`（`試算表|冊別` → 課次）、`vocabBook`、`battleBook`；「我的學習」的上次冊別仍存在原本的 `settings.v1`／`vocab.settings.v1`／`battle.settings.v1`）。**共用、不分人**：`settings.v1` 的其他設定（語速、聲音、模式）、`battle.settings.v1`、`vocab.settings.v1`、`class.v1`、`classMode.v1`、`quiz.*`、`exam.device.v1`。舊的 `v1` → `v2` 搬移只對「我的學習」做。各頁怎麼取 key：`app.js` 的 `pk()`、`saveRecord`；`words.js` 的 `Stars._key()`；`daily-core.js` 的 `curKey()`；`vocab.js`、`battle.js` 的 `pk()`。`app.js`、`battle.js` 存檔時先重新讀再合併（朗讀分數取高、對戰取快）。
+- 個人紀錄（分開存）：`v2`、`stars.v1`、`wordStars.v1`、`vocab.v1`、`battle.v1`、`battle.hidden.v1`、`daily.v1`、`grammar.v1`，以及新的 `prefs.v1`（`grammarBook`、`lastTab`、`lastLesson`（`試算表|冊別` → 課次）、`vocabBook`、`battleBook`；「我的學習」的上次冊別仍存在原本的 `settings.v1`／`vocab.settings.v1`／`battle.settings.v1`）。**共用、不分人**：`settings.v1` 的其他設定（語速、聲音、模式）、`battle.settings.v1`、`vocab.settings.v1`、`class.v1`、`classMode.v1`、`quiz.*`、`exam.device.v1`。舊的 `v1` → `v2` 搬移只對「我的學習」做。各頁怎麼取 key：`app.js` 的 `pk()`、`saveRecord`；`words.js` 的 `Stars._key()`；`daily-core.js` 的 `curKey()`；`vocab.js`、`battle.js` 的 `pk()`。`app.js`、`battle.js` 存檔時先重新讀再合併（朗讀分數取高、對戰取快）。
 - 冊課記憶：首頁沒帶 `tab` 時用這位學習者上次的冊別和**課次**（`selectTab(tab, updateUrl, wantLesson, useMemory)`；點冊別按鈕也會回到那一冊上次的課）。網址帶了 `tab`／`lesson` 一律照網址（舊作業連結規則不變）。
 - 換人＝重新載入：首頁 → `index.html?sheet`（不帶冊課，讓新的人用自己的）、會考單字本 → `exam.html?sheet`、其他頁重新整理。練習中不能換人（念句子頁 `body.daily-read` 藏起學習者列；單字練習、對戰的標題只顯示名字 `mountTag` 不能點）。返回快取：`pageshow` 的 `persisted` 時這個分頁的學習者已經不同就重新載入。
 - 畫面 `Learner.ui`：`setup({ sheetId, onSwitch })`、`mountBar(host)`（首頁 `#learnerBar`：一位「我的學習・家裡有人一起用？」、兩位以上 `has-many`「X 在練習・換人」、名單有問題「學習者名單要處理」；`body.hub-collapsed`（作業連結收起入口）時一位學習者不顯示）、`mountTag(host, { switchable })`（只有一位時不顯示）、`open`／`close`／`boot`（每頁一開始呼叫，需要時跳出強制選人）。面板 `#lrPanel`：`.lr-pick`、`.lr-more`（改名 `#lrRename`、封存 `.lr-archive`）、新增 `#lrNew`／`.lr-addbtn`／`#lrAddErr`、`#lrArc`（還原）、`#lrExam`（會考紀錄：`.lr-link`、`.lr-unlink`、`.lr-delx`）、`#lrCheck`（紀錄檢查，只看）、`#lrRecover`（找回）、`#lrAbout`（`#lrAsk` 每次先問、隱私提醒）。強制選人時沒有關閉和管理功能。確認用 `WordKit.confirmBox`（`html.lr-open .cm-dialog` 的 z-index 比面板高）。名字一律 `esc` 後才放進畫面。
@@ -285,6 +296,7 @@
 | `battle.html` / `battle.js` / `battle.css` | 單字對戰 |
 | `vocab.html` / `vocab.js` / `vocab.css` | 單字練習（學習模式、單字卡、配對遊戲） |
 | `quiz.html` / `quiz.js` / `quiz.css` | 單字小考小幫手（導師早自修用） |
+| `grammar.html` / `grammar.js` / `grammar.css` / `grammar-core.js` | 文法練習（`grammar-core.js` 是規則，Node 可測） |
 | `exam.html` / `exam.js` / `exam.css` / `exam-core.js` | 會考單字本（`exam-core.js` 是規則，Node 可測） |
 | `quest-core.js` | 單字遊戲的出題規則（`QuestCore`：挑字、由簡單到難、拼法像的選項），對戰、打怪、單字練習共用，Node 可 `require` |
 | `battle-art.js` / `battle-fx.js` | 單字對戰的角色、魔王、場景（SVG）／特效和背景音樂 |

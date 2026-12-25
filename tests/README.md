@@ -34,6 +34,8 @@ NODE_PATH=$(npm root -g) node tests/run.js stage1 exam   # 只跑檔名含這些
 | `battle-fit.js`、`battle-pin.js`、`compat-old-devices.js` | 對戰版面縮放、釘住畫面、舊機種寫法 |
 | `battle-landscape.js` | 手機橫著拿的對戰版面（左邊戰場、右邊題目，含舊瀏覽器）、轉直轉橫、雙人選項的字不超出按鈕 |
 | `vocab.js` | 單字練習（學習、單字卡、配對、今日複習） |
+| `grammar-core.js` | 文法練習的規則（Node）：讀題目和積木句、選題、對答案、進度 |
+| `grammar.js` | 文法練習：首頁入口、選文法點、看重點、四種題型、紀錄、學習者分開、課堂模式、鍵盤、真實題庫 13 個文法點在 3 種螢幕大小各做一局（需要 `.realdata` 的「文法題庫」「文法教學」） |
 | `quest-core.js` | 單字遊戲的出題規則（Node）：挑字、由簡單到難、答錯降級、拼法像的選項 |
 | `sheet-cache.js` | 上次的教材先顯示、背景更新、沒網路時用上次的 |
 | `classroom805.js` | 805 教室：第一次來的完整流程、看不懂時的幫忙、亂按開關、圖鑑、學習者和課堂模式的紀錄、舊遊戲、搖桿和鍵盤 |

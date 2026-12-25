@@ -1,0 +1,138 @@
+/* ===== 文法練習（grammar.html）：手機直式優先，教室大螢幕也好用 =====
+ * 標題列、選課卡片用 battle.css，練習畫面用 vocab.css。
+ * 積木顏色和老師的「句型積木」電子教具相同。舊瀏覽器：排列用 margin，不用 flex gap。 */
+
+/* ---------- 選文法點 ---------- */
+.g-points { margin: 4px 0 0; }
+.g-book { margin: 16px 0 6px; font-size: 1.05rem; font-weight: 900; color: var(--board-dark); }
+.g-book:first-child { margin-top: 4px; }
+.g-point { margin: 0 0 10px; padding: 12px; border-radius: 14px; border: 3px solid #d6e0da; background: #fff; }
+.g-point.now { border-color: #d9b52f; background: #fffbe6; }
+.g-point.done { border-color: #9fd3ad; }
+.g-head { display: flex; align-items: center; flex-wrap: wrap; }
+.g-lesson { flex: none; margin: 0 8px 4px 0; padding: 2px 10px; border-radius: 99px; background: var(--board); color: var(--chalk); font-size: .88rem; font-weight: 800; }
+.g-name { flex: 1 1 170px; margin: 0 0 4px; font-size: 1.15rem; font-weight: 900; color: var(--board-dark); line-height: 1.35; }
+.g-badge { flex: none; margin: 0 0 4px; padding: 2px 10px; border-radius: 99px; background: var(--ok-bg); color: #13592a; font-size: .88rem; font-weight: 800; }
+.g-badge .ic { width: 1em; height: 1em; vertical-align: -.12em; }
+.g-prog { display: flex; align-items: center; margin: 4px 0 10px; color: var(--ink-soft); font-size: .92rem; font-weight: 700; }
+.g-bar { flex: 1 1 auto; height: 10px; margin-right: 10px; border-radius: 99px; background: #e4ebe7; overflow: hidden; }
+.g-bar i { display: block; height: 100%; border-radius: 99px; background: var(--ok); }
+.g-btns { display: flex; }
+.g-btn {
+  flex: 1 1 0; min-height: 50px; padding: 6px 10px; border-radius: 12px; border: 3px solid var(--board); background: #fff;
+  color: var(--board-dark); font-size: 1.05rem; font-weight: 800; font-family: inherit;
+}
+.g-btn + .g-btn { margin-left: 8px; }
+.g-btn.main { background: var(--chalk); border-color: #e2c94f; }
+.g-btn .ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+@media (min-width: 760px) {
+  .g-point { display: flex; align-items: center; flex-wrap: wrap; }
+  .g-point .g-head { flex: 1 1 300px; }
+  .g-point .g-prog { flex: 0 1 240px; margin: 0 14px; }
+  .g-point .g-btns { flex: 0 0 290px; }
+}
+
+/* ---------- 積木（看重點） ---------- */
+.g-card h3 { margin: 0 0 10px; font-size: 1.3rem; color: var(--board-dark); }
+.g-vars { display: flex; flex-wrap: wrap; justify-content: center; margin: 0 -4px 12px; }
+.g-var {
+  min-height: 46px; min-width: 64px; margin: 4px; padding: 6px 16px; border-radius: 99px; border: 3px solid #b9cfc4; background: #fff;
+  color: var(--board-dark); font-size: 1.05rem; font-weight: 800; font-family: inherit;
+}
+.g-var[aria-pressed="true"] { background: var(--board); border-color: var(--board); color: var(--chalk); }
+.g-blocks { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; margin: 0 -4px; }
+.g-br { flex: 0 0 100%; height: 6px; }
+.g-cell { margin: 4px; max-width: 100%; text-align: center; }
+.g-blk {
+  display: inline-block; max-width: 100%; padding: 8px 14px 10px; border-radius: 14px; border: 3px solid rgba(0, 0, 0, .12); box-shadow: 0 4px 0 rgba(0, 0, 0, .15);
+  color: #14202b; font-family: var(--en); font-weight: 700; font-size: 1.5rem; font-size: clamp(1.35rem, 5.6vw, 3rem); line-height: 1.2;
+}
+.g-blk u { text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.g-lab { display: block; margin-top: 7px; color: var(--ink-soft); font-size: .95rem; font-weight: 700; }
+.g-end { margin: 0 0 0 8px; font-family: var(--en); font-weight: 700; font-size: 1.6rem; font-size: clamp(1.4rem, 5.6vw, 3rem); line-height: 1.2; }
+.g-who { background: #FFB054; } .g-do { background: #43C072; } .g-aux { background: #CDF3B4; } .g-what { background: #7DB6FF; }
+.g-where { background: #C6A2FF; } .g-when { background: #FFDD55; } .g-how { background: #FF9CC6; } .g-other { background: #D3D9DE; }
+.g-cell.new .g-blk { animation: gPop .45s ease-out; }
+@keyframes gPop { 0% { transform: scale(.8); } 60% { transform: scale(1.08); } 100% { transform: none; } }
+.g-zh { margin: 12px 0 0; font-size: 1.25rem; font-weight: 800; }
+.g-tip { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #fff6d6; color: #4a3a00; font-size: 1.1rem; font-weight: 700; line-height: 1.55; text-align: left; }
+.g-tip .ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; color: #b07d00; }
+.g-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 10px; }
+.g-foot .round-btn { margin: 0 0 0 auto; }
+.g-legend { flex: 1 1 120px; margin: 0; text-align: left; }
+.g-legend span { display: inline-block; margin: 2px 3px; padding: 2px 10px; border-radius: 99px; color: #14202b; font-size: .85rem; font-weight: 800; }
+
+/* ---------- 題目 ---------- */
+.g-kind { margin: 0 0 10px; font-weight: 800; color: var(--board); font-size: 1.08rem; }
+.g-again { display: inline-block; margin-left: 6px; padding: 1px 10px; border-radius: 99px; background: #fff3c4; color: #6b5200; font-size: .85rem; }
+.g-q { margin: 0; font-family: var(--en); font-weight: 700; color: var(--board-dark); font-size: 1.45rem; font-size: clamp(1.3rem, 5.4vw, 2.7rem); line-height: 1.5; text-align: center; }
+.g-q.talk { text-align: left; }
+.g-q.talk span.l { display: block; padding-left: 1.5em; text-indent: -1.5em; }
+.g-q .hint { display: block; font-family: var(--zh); font-size: .72em; color: var(--ink-soft); }
+.g-blank { display: inline-block; min-width: 2.6em; border-bottom: 4px solid #d9b52f; text-align: center; line-height: 1.15; text-indent: 0; }
+.g-blank.ok { min-width: 0; padding: 0 .2em; border-bottom-color: var(--ok); color: #13592a; background: var(--ok-bg); border-radius: 6px 6px 0 0; }
+.g-opts { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; gap: 10px; margin-top: 16px; }
+.g-opts.one { grid-template-columns: 1fr; }
+.g-opts .opt { font-family: var(--en); }
+.g-ask { margin: 0 0 12px; font-size: 1.35rem; font-size: clamp(1.25rem, 5vw, 2.2rem); font-weight: 900; color: var(--board-dark); }
+
+.g-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; min-height: 62px; margin: 0 -4px; }
+.g-slot {
+  min-width: 60px; min-height: 52px; margin: 4px; padding: 6px 12px; border-radius: 12px; border: 3px dashed #b9cfc4; background: #f6faf7;
+  color: var(--board-dark); font-family: var(--en); font-weight: 700; font-size: 1.25rem; font-size: clamp(1.15rem, 4.6vw, 2.1rem); line-height: 1.2;
+}
+.g-slot.full { border-style: solid; border-color: #d9b52f; background: #fffbe6; }
+.g-slot.right { border-color: var(--ok); background: var(--ok-bg); color: #13592a; }
+.g-slot.next { border-color: #d9b52f; }
+.g-tray { display: flex; flex-wrap: wrap; justify-content: center; margin: 14px -4px 0; padding-top: 12px; border-top: 2px dashed #d6e0da; min-height: 74px; }
+.g-tile {
+  min-height: 52px; margin: 4px; padding: 6px 14px; border-radius: 12px; border: 3px solid #c9d8d0; background: #fff; color: var(--ink);
+  font-family: var(--en); font-weight: 700; font-size: 1.25rem; font-size: clamp(1.15rem, 4.6vw, 2.1rem); line-height: 1.2; box-shadow: 0 4px 0 rgba(0, 0, 0, .14);
+}
+.g-tile:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .14); }
+.g-tile.clear { border-color: #aab6c4; background: #eef1f5; color: #4a5563; box-shadow: none; }
+.g-tile.found { border-color: var(--ok); background: var(--ok-bg); color: #13592a; }
+.g-tile s { color: #8a5a00; margin-right: .3em; }
+.g-tile:disabled { opacity: 1; }
+.g-lastcell { display: flex; align-items: center; max-width: 100%; }
+.g-dot { margin: 4px; font-family: var(--en); font-weight: 700; font-size: 1.6rem; }
+.shake { animation: wobble .35s; }
+
+.g-say { margin: 10px 0 0; min-height: 1.6em; font-size: 1.1rem; font-weight: 800; color: #5c4600; }
+.g-result { margin-top: 14px; padding: 12px; border-radius: 12px; background: #fff6d6; color: #4a3a00; font-size: 1.12rem; font-weight: 700; line-height: 1.55; text-align: left; }
+.g-result.good { background: var(--ok-bg); color: #13592a; }
+.g-result b.t { display: block; font-size: 1.12em; }
+.g-result .ic { width: 1.2em; height: 1.2em; vertical-align: -.22em; }
+.g-result .full { display: block; margin-top: 4px; font-family: var(--en); color: var(--board-dark); }
+
+/* ---------- 一局完成（可以截圖） ---------- */
+.g-shot { margin: 0 0 10px; color: var(--ink-soft); font-weight: 700; font-size: .98rem; line-height: 1.5; }
+.g-shot b { display: block; color: var(--board-dark); font-size: 1.2rem; }
+.g-end-card .stats { grid-template-columns: 1fr 1fr; }
+.g-end-card .stats.one { grid-template-columns: 1fr; }
+.g-learned { margin: 0 0 10px; padding: 10px; border-radius: 12px; background: #fff3c4; color: #6b5200; font-size: 1.15rem; font-weight: 900; }
+.g-learned .ic { width: 1.4em; height: 1.4em; vertical-align: -.3em; }
+.g-left { margin: 0 0 10px; font-weight: 700; color: var(--ink-soft); }
+.g-miss { margin: 0; padding: 0; list-style: none; text-align: left; }
+.g-miss li { margin: 6px 0 0; padding: 8px 12px; border-radius: 10px; background: #f6faf7; }
+.g-miss b { display: block; font-family: var(--en); font-size: 1.12rem; color: var(--board-dark); }
+.g-miss small { color: var(--ink-soft); font-size: .95rem; }
+
+@media (max-width: 599px) {      /* 手機：「再練一局」一整排，另外兩顆並排 */
+  .g-end-card .result-actions { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; gap: 10px; }
+  .g-end-card .result-actions .big-btn { margin: 0; }
+  .g-end-card .result-actions .big-btn:first-child, .g-end-card .result-actions .big-btn:nth-child(2):last-child { grid-column: 1 / -1; }
+}
+@media (max-height: 700px) and (max-width: 599px) {
+  .g-card h3 { margin-bottom: 4px; font-size: 1.2rem; } .g-vars { margin-bottom: 6px; } .g-zh { margin-top: 6px; } .g-tip { margin-top: 6px; padding: 8px 10px; font-size: 1.02rem; }
+}
+@media (max-width: 370px) { .g-btn { font-size: .98rem; padding: 6px 4px; } .g-blk { padding: 6px 10px 8px; } }
+@media (min-width: 900px) and (min-height: 600px) {
+  .g-lab { font-size: 1.2rem; } .g-tip, .g-result { font-size: 1.4rem; } .g-zh { font-size: 1.6rem; } .g-kind { font-size: 1.3rem; }
+  .g-opts .opt { min-height: 78px; }
+}
+@media (min-width: 900px) and (max-height: 850px) {      /* 教室 1366×768：看重點不用捲動 */
+  .g-blk, .g-end { font-size: 2.2rem; } .g-tip, .g-result { font-size: 1.25rem; } .g-zh { margin-top: 6px; font-size: 1.45rem; } .g-lab { font-size: 1.1rem; margin-top: 5px; }
+  .g-card h3 { margin-bottom: 4px; } .g-vars { margin-bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .g-cell.new .g-blk, .shake { animation: none; } }

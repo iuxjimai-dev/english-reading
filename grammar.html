@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="no-zoom">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f362d">
+  <meta name="description" content="國中英文文法練習：先看彩色積木懂重點，再練 8 題。">
+  <title>文法練習</title>
+  <!-- LINE、Facebook 分享時的連結預覽 -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:site_name" content="國中英文練習">
+  <meta property="og:title" content="文法練習｜國中英文練習">
+  <meta property="og:description" content="先看彩色積木懂重點，再練 8 題，用手機每天練一點。">
+  <script>
+    // 從 LINE 內建瀏覽器開啟時，改用手機預設瀏覽器開啟
+    (function () {
+      try {
+        if (/\bLine\//i.test(navigator.userAgent || '')) {
+          var u = new URL(location.href);
+          if (!u.searchParams.has('openExternalBrowser')) {
+            u.searchParams.set('openExternalBrowser', '1');
+            location.replace(u.toString());
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- 字型不擋畫面：先用手機內建的字顯示，字型到了再換 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="battle.css">
+  <link rel="stylesheet" href="learner.css">
+  <link rel="stylesheet" href="vocab.css">
+  <link rel="stylesheet" href="grammar.css">
+</head>
+<body class="battle-page vocab-page grammar-page">
+  <header class="board battle-head">
+    <a id="backLink" class="head-btn" href="index.html" aria-label="回朗讀練習"><i data-ic="back"></i><span class="lbl">&nbsp;朗讀練習</span></a>
+    <h1><span><i data-ic="pencil"></i> 文法練習</span><span id="where" class="where"></span><span id="learnerTag" class="lr-tag-host" hidden></span></h1>
+    <div class="head-tools">
+      <button type="button" id="soundBtn" class="head-btn" aria-pressed="true" title="音效"><i data-ic="sound"></i><span class="lbl">&nbsp;音效開</span></button>
+    </div>
+  </header>
+
+  <div id="grammarNotice" class="notice warn battle-notice" hidden></div>
+
+  <!-- 讀取中 -->
+  <section id="loading" class="screen"><p class="loading"><i data-ic="book"></i> 正在讀取文法題目…</p></section>
+
+  <!-- 選文法點 -->
+  <section id="setup" class="screen setup" hidden>
+    <div class="setup-card">
+      <h2 id="pickTitle">選一個文法點</h2>
+      <div id="bookPick" class="books pick-books" role="group" aria-label="冊別"></div>
+      <p id="classNote" class="class-note" hidden><i data-ic="school"></i> 課堂模式：不記錄個人的進度。</p>
+      <div id="pointList" class="g-points"></div>
+    </div>
+    <div id="classToggleHost" class="class-toggle-row"></div>
+  </section>
+
+  <!-- 看重點、練習 -->
+  <section id="practice" class="screen practice" hidden>
+    <div class="p-top">
+      <div class="p-title"><b id="pTitle"></b><span id="pSub"></span></div>
+      <button type="button" id="quitBtn" class="quit-btn"><i data-ic="flag"></i> 離開</button>
+    </div>
+    <div id="pBar" class="p-bar" aria-hidden="true"><i id="pFill"></i></div>
+    <div id="stage" class="stage scrollable" aria-live="polite"></div>
+  </section>
+
+  <script src="config.js"></script>
+  <script src="sheet.js"></script>
+  <script src="icons.js"></script>
+  <script src="learner.js"></script>
+  <script src="voices.js"></script>
+  <script src="words.js"></script>
+  <script src="practice-fx.js"></script>
+  <script src="grammar-core.js"></script>
+  <script src="grammar.js"></script>
+</body>
+</html>

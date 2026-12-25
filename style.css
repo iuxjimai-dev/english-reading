@@ -593,6 +593,8 @@ table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark);
 .free-btn:active { transform: translateY(2px); }
 .review-entry { background: #2c7a6b; }
 .game-entry { background: #4b5bb0; }
+.grammar-entry { grid-column: 1 / -1; background: #a5552f; }
+.free-btn[hidden] { display: none; }
 .game-entry[aria-expanded="true"] { background: #36438a; }
 .game-panel { margin-top: 8px; }
 .game-panel[hidden] { display: none; }

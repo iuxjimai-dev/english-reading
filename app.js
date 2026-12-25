@@ -777,6 +777,9 @@
     if (a) a.href = link('battle.html' + fq);
     var v = document.getElementById('vocabLink');
     if (v) v.href = link('vocab.html' + fq);
+    // 文法練習
+    var gr = document.getElementById('grammarLink');
+    if (gr) gr.href = link('grammar.html' + fq);
     // 課本複習：單字練習的「今日複習」（從整冊挑比較不熟的字）
     var rv = document.getElementById('reviewLink');
     if (rv) rv.href = link('vocab.html' + (fq ? fq + '&' : '?') + 'review=1');
@@ -1285,6 +1288,9 @@
     (result.tabs || []).forEach(function (t) {
       if (t && t.csv && t.name.length > suffix.length && t.name.slice(-suffix.length) === suffix) state.wordTabs[t.name.slice(0, -suffix.length)] = t.csv;
     });
+    // 文法練習：這份試算表有「文法題庫」分頁才顯示入口
+    var gl = document.getElementById('grammarLink');
+    if (gl) gl.hidden = !(result.tabs || []).some(function (t) { return t && t.name === CONFIG.GRAMMAR_TAB && t.csv && !t.error; });
     state.versions = SheetLoader.versions(result.tabs);
     state.tabs = SheetLoader.usableTabs(result.tabs, CONFIG.TABS);
     if (!state.tabs.length) {
@@ -1387,7 +1393,7 @@
   }
   window.addEventListener('load', function () {
     setTimeout(function () {
-      var go = function () { prefetch(['vocab.css', 'battle.css', 'quest-core.js', 'practice-fx.js', 'vocab.js', 'battle-art.js', 'battle-fx.js', 'battle.js']); };
+      var go = function () { prefetch(['vocab.css', 'battle.css', 'quest-core.js', 'practice-fx.js', 'vocab.js', 'battle-art.js', 'battle-fx.js', 'battle.js', 'grammar.css', 'grammar-core.js', 'grammar.js']); };
       if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go();
     }, 1500);
     var g = $('#gameBtn');
