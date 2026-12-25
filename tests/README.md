@@ -36,9 +36,12 @@ NODE_PATH=$(npm root -g) node tests/run.js stage1 exam   # 只跑檔名含這些
 | `vocab.js` | 單字練習（學習、單字卡、配對、今日複習） |
 | `quest-core.js` | 單字遊戲的出題規則（Node）：挑字、由簡單到難、答錯降級、拼法像的選項 |
 | `sheet-cache.js` | 上次的教材先顯示、背景更新、沒網路時用上次的 |
+| `classroom805.js` | 805 教室：第一次來的完整流程、看不懂時的幫忙、亂按開關、圖鑑、學習者和課堂模式的紀錄、舊遊戲、搖桿和鍵盤 |
+| `classroom805-tasks.js` | 805 教室：每一種任務都真的做得到、抽 2700 次句子都完整、用走的走到每個地點不會卡住 |
+| `classroom805-layout.js` | 805 教室：7 種螢幕大小，按鈕不重疊、字不超出 |
 | `monster.js` | 答單字打怪：完整一局、先記再拼、拼對加強、答錯再考、熟練度、課堂模式、沒網路、單獨開檔案、7 種螢幕大小、3D 和鍵盤 |
 | `practice-ux.js` | 接著上次的組學、單字卡左右滑（單字練習、會考單字本）、配對換字、鍵盤拼字、減少動態效果、朗讀成績的「再聽一次」「下一句」、首頁先抓好下一頁 |
-| `compat-release.js` | 目前的正式版（`5b48e1e`，環境變數 `RELEASE_REF` 可改）→ 新版 → 退回：兩位學習者的紀錄一個字都沒變、紀錄格式不變、退回後讀得到新版打的紀錄（程式在 `compat-learners.js` 的 D 段）。**每次發布後把預設的 `RELEASE_REF` 換成新的正式版** |
+| `compat-release.js` | 目前的正式版（`eaddbc2`，環境變數 `RELEASE_REF` 可改）→ 新版 → 退回：兩位學習者的紀錄一個字都沒變、紀錄格式不變、退回後讀得到新版打的紀錄（程式在 `compat-learners.js` 的 D 段）。**每次發布後把預設的 `RELEASE_REF` 換成新的正式版** |
 | `quiz.js` | 單字小考小幫手 |
 | `exam.js`、`exam-cloze-book-weekly-report.js`、`exam-screening.js` | 會考單字本 |
 | `textbook-versions.js` | 課本版本標示 |

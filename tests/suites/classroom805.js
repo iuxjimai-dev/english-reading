@@ -88,12 +88,19 @@ async function rules(open) {
   await p.click('#book .cell.s1'); check(/Use the mop/.test(await txt(p, '#book .detail')), '點圖鑑的字看例句'); await p.shot('805-book');
   await p.click('#book .pill'); check(await p.evaluate(() => !!A8.debug.guide) && !await p.locator('#book').isVisible(), '「帶我去看」出現箭頭');
   await p.click('#corner button:nth-child(1)'); await p.click('#book .tabs button:last-child'); check(await p.locator('.st-row').count() === 5, '老師章頁有五位老師'); await p.click('#book .x');
+  // 搖桿、滑動畫面
+  await p.evaluate(() => { A8.debug.rest(); x = 0.67; z = 0.6; yaw = 0; pitch = 0; });
+  const J = await p.locator('#joy').boundingBox(), at = () => p.evaluate(() => [x, z, yaw]); const p0 = await at();
+  await p.mouse.move(J.x + J.width / 2, J.y + J.height / 2); await p.mouse.down(); await p.mouse.move(J.x + J.width / 2, J.y + 6); await p.waitForTimeout(700); await p.mouse.up(); await p.waitForTimeout(250); const p1 = await at(); await p.waitForTimeout(250); const p2 = await at();
+  check(p1[1] < p0[1] - .3 && Math.abs(p1[0] - p0[0]) < .3, '搖桿往上推會往前走'); check(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) < .02, '放開搖桿就停下來');
+  await p.mouse.move(250, 350); await p.mouse.down(); await p.mouse.move(130, 350, { steps: 5 }); await p.mouse.up(); check((await at())[2] < p2[2] - .3, '在畫面上滑動可以看四周');
   // 換地方、俯瞰、舊遊戲
   await p.evaluate(() => { const D = A8.debug; D.give([D.step.find('door')]); });
   await p.click('#corner button:nth-child(2)'); check(await p.locator('dialog').isVisible(), '選單打得開'); await p.shot('805-menu');
   await p.click('#topview'); await p.waitForTimeout(100); check(await p.locator('#backRoom').isVisible() && !await p.locator('#board').isVisible(), '俯瞰時任務先收起來，有「回到教室」'); await p.click('#backRoom'); await p.waitForTimeout(120); check(await p.locator('#board').isVisible(), '回到教室，任務還在');
   for (const [name, sel] of [['方位題', 'Where is it?'], ['小遊戲', 'Mini games']]) { await p.click('#corner button:nth-child(2)'); await p.locator('#learn button', { hasText: sel }).click(); await p.waitForTimeout(150); const on = await p.locator('#posQuiz').isVisible(); const away = !await p.locator('#board').isVisible(); await p.locator('#posQuiz .pq-top button').last().click(); await p.waitForTimeout(150); check(on && away && !await p.locator('#posQuiz').isVisible() && await p.locator('#board').isVisible() && await p.evaluate(() => mode === 0), name + '打得開、關得掉，任務接著做'); }
   await p.click('#corner button:nth-child(2)'); await p.locator('#learn button', { hasText: 'Word labels' }).click(); await p.waitForTimeout(500); check(await p.locator('#labels button').count() > 0, '單字標籤打得開'); await p.click('#corner button:nth-child(2)'); await p.locator('#learn button', { hasText: 'Word labels' }).click(); await p.waitForTimeout(200); check(await p.locator('#labels button').count() === 0, '再點一次就關掉');
+  await p.evaluate(() => { document.querySelector('#place').value = '飲水機旁'; document.querySelector('#place').onchange(); }); check(await p.evaluate(() => !third && z > 16), '「直接到」可以換地方'); await p.evaluate(() => { dz = -1; move(.05); dz = 0; }); check(await p.evaluate(() => third), '換地方以後一走路就回到第三人稱');
   const t = await p.evaluate(() => document.body.innerText + document.querySelector('dialog').innerHTML); check(!EMOJI.test(t) && !/A7\.\d/.test(t), '沒有表情符號和舊版本代號');
   await p.ctx.close();
 }
@@ -109,4 +116,12 @@ async function store(open) {
   const c = await open(390, 700, { q: '&class=1' }); await c.click('.s-go'); check(await c.evaluate(() => !localStorage['class805.book.v1'] && !!sessionStorage['class805.book.v1']), '課堂模式：關掉分頁就清掉'); await c.ctx.close();
 }
 
-run([open => firstVisit(open).then(() => store(open)), rules]);
+async function keyboard(open) {
+  const p = await open(1280, 720, { pc: true, store: { 'class805.book.v1': '{"intro":true}' } }); await p.click('.s-go'); await p.keyboard.press('KeyW');
+  check(await phase(p) === 'talk', '老師說話時按鍵盤不會亂跑'); await p.locator('#talk button', { hasText: 'look around' }).click(); check(!await p.locator('#joy').isVisible(), '電腦上不顯示搖桿');
+  const a = await p.evaluate(() => { x = 0.67; z = 0.6; yaw = 0; return z; }); await p.keyboard.down('KeyW'); await p.waitForTimeout(500); await p.keyboard.up('KeyW'); check(await p.evaluate(a => z < a - .2, a), 'W 鍵往前走');
+  await p.evaluate(() => { rested(); stand4(items.find(a => a.id === 'fanSwitch').at); }); await p.waitForTimeout(300); const f = await p.evaluate(() => [spinning, acts()[0]]); await p.keyboard.press('KeyE'); check(await p.evaluate(f => f[1].includes('fans') ? spinning !== f[0] : true, f), 'E 鍵做動作');
+  await p.keyboard.press('Space'); await p.waitForTimeout(100); check(await p.evaluate(() => A72.y === 0) && /Finish your missions/.test(await txt(p, '#slot')), '還沒完成任務時按空白鍵，會告訴他先做任務');
+  await p.ctx.close();
+}
+run([keyboard, open => firstVisit(open).then(() => store(open)), rules]);

@@ -61,8 +61,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #joy{position:absolute;bottom:calc(26px + var(--sab));left:calc(24px + var(--sal));width:116px;height:116px;border:3px solid #fffc;background:#12382c55;border-radius:50%;touch-action:none}
 #joy::before{content:"";position:absolute;inset:-26px;border-radius:50%}
 #joy i{position:absolute;inset:30%;background:#fff;border-radius:50%;box-shadow:0 2px 6px #0004}
-#acts{position:absolute;right:calc(12px + var(--sar));bottom:calc(26px + var(--sab));display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:56vw}
-#acts button{background:var(--paper);border:2.5px solid var(--board);font-weight:700;font-size:16px;min-height:46px;padding:6px 15px;box-shadow:0 3px 0 var(--board);line-height:1.2;text-align:right;touch-action:none}
+#acts{position:absolute;right:calc(12px + var(--sar));bottom:calc(26px + var(--sab));display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:62vw}
+#acts button{background:var(--paper);border:2.5px solid var(--board);font-weight:700;font-size:15.5px;min-height:46px;padding:6px 13px;box-shadow:0 3px 0 var(--board);line-height:1.2;text-align:right;touch-action:none}
 body.can-run #acts{bottom:calc(102px + var(--sab))}
 #acts button:active{transform:translateY(3px);box-shadow:none}
 #acts button.main{background:var(--yel);font-size:18px;min-height:52px}
@@ -3367,14 +3367,15 @@ let heading = 0,
 // 從門邊退開時，畫面用滑的過去，不要一下子跳過去
 const slip = { x: 0, z: 0 };
 function stepAside(d) {
-  let best = null, bd = 9;
-  for (let r = 0.1; r < 1.7 && !best; r += 0.1)
+  // 由近到遠找一個門掃不到、而且門開了以後還走得出去的位置（不能退到門板和牆的夾角裡）
+  const list = [];
+  for (let r = 0.1; r < 1.9; r += 0.1)
     for (let a = 0; a < 24; a++) {
       const u = x + r * Math.cos((a * Math.PI) / 12), v = z + r * Math.sin((a * Math.PI) / 12);
-      if (u < 4 !== x < 4 || inDoorSwing(d, u, v) || !free(u, v) || !window.A72?.legal(u, v)) continue;
-      const k = Math.hypot(u - x, v - z);
-      if (k < bd) { bd = k; best = [u, v]; }
+      if (u < 4 === x < 4 && !inDoorSwing(d, u, v) && free(u, v) && window.A72?.legal(u, v)) list.push([u, v]);
     }
+  const out = [x < 4 ? 2.6 : 5, d.k * 3.1];
+  const best = list.find((p) => A7.nearest(p, 0.14) >= 0 && A7.route(p, out));
   if (!best) return;
   slip.x += x - best[0]; slip.z += z - best[1];
   [x, z] = best;
@@ -3428,7 +3429,7 @@ function animatePupil(t, dt) {
 }
 // 只檢查會擋住頭部的高物件。桌椅低於鏡頭路徑。
 const ARM = 2.5;
-let shoulder = 0;
+let shoulder = 0, tight = false;
 function followCam(dt) {
   const p = pupils[choice].root.position,
     sx = Math.sin(yaw),
@@ -3455,11 +3456,16 @@ function followCam(dt) {
       break;
     }
   }
+  // 背後空間太小時直接改成「自己的眼睛」看，免得整個畫面都是自己的後腦勺
+  const full = ARM * Math.cos(Math.max(0, angle));
+  if (max < 0.56 * full) tight = true;
+  else if (max > 0.68 * full) tight = false;
+  if (tight) max = 0.03;
   boom = Math.min(max, boom + (max - boom) * (1 - Math.exp(-dt * 9)));
   // 鏡頭沿著「頭到鏡頭」的直線伸縮。後面是牆、伸不開時，就變成從頭的高度往前看，不會變成看頭頂。
   // 主角放在畫面偏下面，前面的老師和東西才不會被擋住
   const h = seated ? 0.9 : 1.03,
-    k = clamp(boom / (ARM * Math.cos(Math.max(0, angle))), 0, 1),
+    k = clamp(boom / full, 0, 1),
     near = clamp((1 - k - 0.35) / 0.4, 0, 1),
     rise = Math.max(0.14, ARM * Math.sin(angle));
   const y = Math.min(2.62, p.y + h + rise * k + 0.24 * near);
@@ -3473,7 +3479,7 @@ function followCam(dt) {
   const talk = shoulder * (cam.aspect < 1 ? 0.75 : 0.35);
   const tilt = clamp((down + talk - (cam.aspect < 1 ? 0.29 : 0.2) + Math.min(0, angle - 0.1)) * (1 - near * 0.6), -1.3, 1.47);
   cam.rotation.set(-tilt, yaw, 0, "YXZ");
-  if (k < 0.34) pupils[choice].root.visible = false;
+  pupils[choice].root.visible = k >= 0.5;
 }
 </script><script>"use strict";
 // 全站唯一的語音出口。新的一句會打斷舊的一句；同一句正在念就不重來。
@@ -7391,7 +7397,7 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     turn(){return {kind:"turn",en:[["Turn around","轉身"]],zh:"轉過身去（把畫面轉到後面）",past:"turned around",pastZh:"轉了身",words:[],acts:["turn"],ready:()=>!seated,at:()=>null};},
     look(id,zh){return {kind:"look",id,en:[["Look at","看著"],["the "+words[id][0],words[id][1]]],zh:"看著"+words[id][1]+"（把畫面轉過去）",past:"looked at the "+words[id][0],pastZh:"看了"+words[id][1],words:[id],acts:["look"],ready:()=>!looking(id),at:()=>topOf(closest(id))};},
     find(id){const n=article(id);return {kind:"touch",id,en:[["Find","找到"],[n+".",words[id][1]],["Touch "+them(id)[0],"點"+them(id)[1]+"一下"]],zh:"找到"+words[id][1]+"，點它一下",past:"found "+n,pastZh:"找到了"+words[id][1],words:[id],acts:["find"],ready:()=>!!closest(id),at:()=>topOf(closest(id))};},
-    clue(id){const [en,zh]=CLUES[id];return {kind:"touch",clue:true,id,en:[...en.slice(0,-1).map((p,i)=>/^(It's|It has)/.test(en[i+1][0])?[p[0]+".",p[1]]:p),[en.at(-1)[0]+".",en.at(-1)[1]],["Find "+them(id)[0],"找到"+them(id)[1]]],zh:zh+"找到它，點一下",past:"found "+article(id),pastZh:"找到了"+words[id][1],words:[id],acts:["find"],ready:()=>!!closest(id),at:()=>topOf(closest(id))};},
+    clue(id){const [en,zh]=CLUES[id];return {kind:"touch",clue:true,id,en:[...en.slice(0,-1).map((p,i)=>/^(It's|It has)/.test(en[i+1][0])?[p[0]+".",p[1]]:p),[en.slice(-1)[0][0]+".",en.slice(-1)[0][1]],["Find "+them(id)[0],"找到"+them(id)[1]]],zh:zh+"找到它，點一下",past:"found "+article(id),pastZh:"找到了"+words[id][1],words:[id],acts:["find"],ready:()=>!!closest(id),at:()=>topOf(closest(id))};},
     pick(p,s){return {kind:"pick",prop:p,spot:s,en:[["Find","找到"],[p.mine+".",p.mineZh],[p.plural?"They're":"It's",p.plural?"它們在":"它在"],...s.parts],zh:"找到"+p.mineZh+"，"+s.zh,past:"found "+p.yours,you:"found "+p.mine,pastZh:"找到了"+p.mineZh,words:s.w,acts:["find","pick"],ready:()=>true,at:()=>new T.Vector3(s.at[0],s.at[1]+.25,s.at[2])};},
     bring(p){return {kind:"bring",prop:p,en:[["Bring","拿來"],[p.plural?"them":"it",p.plural?"它們":"它"],["to me","給我"]],zh:"拿來給老師",past:"brought "+(p.plural?"them":"it")+" to the teacher",you:"brought "+(p.plural?"them":"it")+" to me",pastZh:"拿給老師了",words:[],acts:["bring"],run:true,ready:()=>true,at:()=>headOf(round?.who)};},
     follow(id){const p=PLACES[id];return {kind:"follow",to:p,en:[["Follow me","跟我來"]],zh:"跟著老師走",past:"followed the teacher",you:"followed me",pastZh:"跟著老師走",words:[p.word],acts:["follow"],ready:()=>true,at:()=>null,place:null,dest:p};},
@@ -7453,6 +7459,9 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
   }
 
   /* ---------- 流程 ---------- */
+  // 第一次玩：一個任務只教一件事，邊做邊學
+  const mouse=matchMedia("(hover:hover) and (pointer:fine)").matches;
+  const TIPS=["點右下角的按鈕做動作。有底線的字可以點，會出現中文。",mouse?"按住滑鼠拖曳，可以看四周。":"手指在畫面上滑一滑，可以看四周。",mouse?"按空白鍵，或點右下角的 Jump。":"點右下角的 Jump。",mouse?"用 WASD 或方向鍵走過去。":"用左下角的圓盤走過去。"];
   let phase="start",round=null,cur=null,talkOn=false,runUntil=0,free=null,hunt=null,tick0=0,actSig="",actsUp=0,paused=false,deny=0,idleT=0,bootAt=now();
   const profile=id=>A7.profile(id),who=id=>LINES[id];
   const cx=s=>s.charAt(0)==="T"?s:up1(s);
@@ -7461,7 +7470,7 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
   function sentence(m=cur){
     // 兩步以上：First, … Then, …
     if(m.steps.length===1)return m.steps[0].en;
-    if(m.steps[1].kind==="bring")return [...m.steps[0].en.slice(0,-1),[m.steps[0].en.at(-1)[0]+".",m.steps[0].en.at(-1)[1]],...m.steps[1].en];
+    if(m.steps[1].kind==="bring")return [...m.steps[0].en.slice(0,-1),[m.steps[0].en.slice(-1)[0][0]+".",m.steps[0].en.slice(-1)[0][1]],...m.steps[1].en];
     return m.steps.flatMap((s,i)=>[[i?"Then,":"First,",i?"然後":"先"],...s.en.map((p,j)=>[j?p[0]:low1(p[0]),p[1]]).map((p,j,a)=>j===a.length-1&&i<m.steps.length-1?[p[0]+".",p[1]]:p)]);
   }
   const text=m=>plain(sentence(m))+".";
@@ -7494,13 +7503,13 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
       if(cur.listen&&!cur.shown){const d2=E("div","b-line",null,mid);d2.lang="en";d2.append("Listen! ");const b=E("span","ck","Show the words",d2);b.tabIndex=0;b.setAttribute("role","button");b.onclick=()=>{cur.shown=true;drawBoard();};E("div","b-zh","先用聽的。聽不清楚，再點 Show the words 看字。",mid);}
       else{let at=0;const marks=cur.steps.flatMap(s=>{const n=s.en.length+(cur.steps.length>1&&cur.steps[1].kind!=="bring"?1:0);at+=n;return Array(n).fill(!!s.done);});line(sentence(),mid,i=>marks[i],()=>{cur.helped=true;cur.peek=true;});}
       if(cur.zh)E("div","b-zh",zhOf(cur),mid);
-      if(cur.note)E("div","b-note",cur.note,mid);else if(!S.intro&&round.i===0)E("div","b-note","有底線的字可以點，會出現中文。",mid);
+      if(cur.note)E("div","b-note",cur.note,mid);else if(!S.intro&&round.list)E("div","b-note",TIPS[round.i],mid);
       const st=active();if(st?.need)E("div","b-count",st.n+" / "+st.need,mid);
       btn("round",ic("say"),"再聽一次",()=>say(text(cur)),side);helpBtn();
     }else if(phase==="seek"){
-      E("span","b-who","Find "+low1(who(id).t)+" · 找"+profile(id).title,top);
+      E("span","b-who","找"+profile(id).title,top);
       const p=round.place,parts=[[who(id).t,profile(id).title],["is",""],...p.en];line(parts,mid,()=>false,()=>{});
-      if(round.zh)E("div","b-zh",profile(id).title+"在"+p.zh+"。",mid);if(round.note)E("div","b-note",round.note,mid);
+      if(round.zh)E("div","b-zh",profile(id).title+"在"+p.zh+"。",mid);if(S.rounds<2)E("div","b-note",TIPS[3],mid);
       btn("round",ic("say"),"再聽一次",()=>A7Audio.play(plain(parts)+".",.92,{owner:"quest"}),side);helpBtn();
     }else if(phase==="report"){
       E("span","b-who","All done! · 三個都完成了",top);line([["Run back","跑回去"],["to me!","我這裡"]],mid);if(round.zh)E("div","b-zh","跑回去找"+profile(id).title+"。",mid);
@@ -7717,7 +7726,7 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     const l=closest("liftButton");if(l&&dist(l)<1.9)out.push({d:dist(l),k:"lift",en:"Press the elevator button",fn:()=>ringLift(l)});
     if(seated)out.push({d:0,k:"up",en:"Stand up",fn:stand});
     else if(m[0]<3.9){const c=seatNear();if(c&&Math.hypot(c.x-m[0],c.z+.4-m[1])<(s?.kind==="seat"?1.1:.78)&&(!out.length||s?.kind==="seat"))out.push({d:2,k:"sit"+c.n,en:"Sit down",fn:()=>sit(c)});}
-    return out.sort((a,b)=>a.d-b.d).slice(0,3);
+    return out.sort((a,b)=>a.d-b.d).slice(0,document.body.classList.contains("can-run")?2:3);
   }
   // 小卡片要讓開右下角的按鈕
   function liftSlot(){const up=acts.childElementCount?Math.round(innerHeight-acts.getBoundingClientRect().top)+10:0;if(up!==actsUp){actsUp=up;hud.style.setProperty("--up",up+"px");}}

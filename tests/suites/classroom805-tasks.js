@@ -29,4 +29,28 @@ async function kinds(open) {
   await p.ctx.close();
 }
 
-run([kinds]);
+// 真的用走的：跟著地上的箭頭，從前門走到每一個地點，門關著就按「Open the … door」
+async function walking(open) {
+  const p = await open(390, 780); await p.click('.s-go'); await p.click('#talk .main');
+  const r = await p.evaluate(async () => {
+    const out = [], D = A8.debug; A7.clear();
+    for (const id in PLACES) {
+      for (const d of doors) { d.open = false; setDoor(d, 0); } locks.clear(); if (seated) stand();
+      x = 2.38; z = -2.81; yaw = 2.35; D.rest(); D.give([D.step.go(id)]); A7.clear(); const to = PLACES[id].p; let t = 0, opened = 0, path = null, stuck = 0, last = [x, z];
+      while (t < 60 && D.phase === 'mission') {
+        if (!path || t % 1 < .05) path = A7.route([x, z], A7.point(A7.nearest(to, 1.2)));
+        if (!path) { out.push(id + ' 沒有路'); break; }
+        while (path.length > 1 && Math.hypot(path[0][0] - x, path[0][1] - z) < .16) path.shift();
+        const g = path[0], a = Math.atan2(x - g[0], z - g[1]); let dy = Math.atan2(Math.sin(a - yaw), Math.cos(a - yaw)); yaw += Math.max(-.15, Math.min(.15, dy)); dx = 0; dz = -1;
+        move(.05); t += .05; D.skip(.2 * (Math.round(t * 20) % 4 === 0));
+        if (Math.hypot(x - last[0], z - last[1]) < .01) stuck += .05; else stuck = 0; last = [x, z];
+        if (stuck > .5) { const b = D.nearby().find(o => /^Open the (front|back) door/.test(o.en)); if (b) { b.fn(); opened++; for (let i = 0; i < 40 && doors.some(d => d.raf); i++) await new Promise(r => setTimeout(r, 50)); stuck = 0; path = null; } else if (stuck > 3) { out.push(id + ' 卡在 ' + x.toFixed(2) + ',' + z.toFixed(2)); break; } }
+      }
+      dx = dz = 0; out.push(D.phase === 'done' ? true : id + ' 沒走到 ' + x.toFixed(2) + ',' + z.toFixed(2)); out.time = Math.max(out.time || 0, t);
+    }
+    return [out.filter(v => v !== true), out.length, out.time];
+  });
+  check(!r[0].length, '用走的走到 ' + r[1] + ' 個地點都沒有卡住，最遠走 ' + Math.round(r[2]) + ' 秒 ' + r[0].join('；'));
+  await p.ctx.close();
+}
+run([kinds, walking]);

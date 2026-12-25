@@ -397,7 +397,7 @@ async function fullDay(ctx, url, today) {
   if (PART === 'D')
   { console.log('\n## D. 目前的正式版（有兩位學習者）→ 新版（打一場、配對一次）→ 退回目前的正式版');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compat-lr-'));
-    const ctx = await persistCtx(dir), REL = exportVersion('release', process.env.RELEASE_REF || '5b48e1e');
+    const ctx = await persistCtx(dir), REL = exportVersion('release', process.env.RELEASE_REF || 'eaddbc2');
     root = REL;
     let p = await ctx.newPage(); await p.goto(B0 + 'seed'); await p.evaluate(s => { localStorage.clear(); Object.keys(s).forEach(k => localStorage.setItem(k, s[k])); }, SEED); await p.close();
     p = await go(ctx, HOME); await waitCard(p); await addLearner(p, 'Amy'); await p.close();
