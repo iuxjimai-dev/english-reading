@@ -275,6 +275,7 @@ async function fullDay(ctx, url, today) {
     check(!L.list.me.exam && JSON.parse(d[EKEY]).students.a.name === '小明', '取消對應：小明的會考紀錄還在');
     await p.close();
     p = await go(ctx, 'exam.html?sheet=' + SID);
+    await p.waitForSelector('.who-link b', { timeout: 15000 }).catch(() => {});   // 名單要等單字表讀完才出現
     const names = await p.$$eval('.who-link b', x => x.map(e => e.textContent).sort().join());
     check(names === '小明,小華', '重新打開會考單字本：列出還沒對應的小明、小華（' + names + '）');
     check((await examEnter(p, '小明')).includes('小明') && (await learners(ctx)).list.me.exam === 'a', '重新對應回小明');
