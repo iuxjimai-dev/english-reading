@@ -16,7 +16,10 @@ async function layout(open, list) {
     await probe('開始'); await p.click('.s-go'); await probe('對話'); await p.click('#talk .main');
     await p.evaluate(() => { const D = A8.debug, t = things805()[0], s = spots805()[3]; D.give([D.step.pick(t, s), D.step.bring(t)]); D.cur.zh = true; D.cur.note = '這是 teacher\'s desk（導師辦公桌）。再試一次！'; D.cur.shake = false; stand4(items.find(a => a.id === 'fanSwitch').at); A8.tap(items.find(a => a.id === 'recycling')); A8.debug.wordCard(items.find(a => a.id === 'college')); }); await probe('長任務＋單字卡');
     await p.evaluate(() => { const D = A8.debug; D.endTalk(); D.S.intro = true; D.round.done = [D.step.go('college'), D.step.pick(things805()[1], spots805()[0]), D.step.tap(true, true)]; stand4(items.find(a => a.id === 'lightSwitch').at); D.startHunt(); }); await probe('捉迷藏');
-    await p.evaluate(() => { const D = A8.debug; D.report(2); }); await probe('回報'); await p.evaluate(() => A8.debug.stamp('stood in front of the community college office', '站在社大辦公室前面')); await p.waitForTimeout(650); await probe('蓋章');
+    await p.evaluate(() => { const D = A8.debug; D.report(2); }); await probe('回報'); await p.evaluate(() => A8.debug.stamp('stood in front of the community college office', '站在社大辦公室前面')); await p.waitForTimeout(650);
+    // 章放大的那一瞬間，卡片不能變成可以左右捲（Chrome 會在上方閃一塊灰色）
+    if (await p.evaluate(() => { const c = document.querySelector('.t-card'); document.querySelector('.seal').classList.remove('in'); void c.offsetWidth; document.querySelector('.seal').classList.add('in'); return c.scrollWidth > c.clientWidth; })) bads.push('蓋章的動畫超出卡片');
+    await p.waitForTimeout(650); await probe('蓋章');
     const cut = await p.evaluate(() => { const c = document.querySelector('.t-card'); return c.scrollHeight - c.clientHeight; }); if (cut > 12) bads.push('蓋章 要捲動 ' + cut);
     await p.shot('805-' + w + 'x' + h);
     await p.evaluate(() => { A8.debug.endTalk(); A8.openBook(0); }); await probe('圖鑑');
