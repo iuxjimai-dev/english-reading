@@ -657,13 +657,41 @@ var ExamCore = (function () {
     if (cat === 'irr' || cat === 'er' || cat === 'est') return null;
     return inflectPhrase(b, cat, x.pos);
   }
+  // 「不要當選項」欄：老師寫在答案那一列、放進句子也說得通的字（例如 girl 那一列寫 woman）。
+  // 用「、」分開（也接受 ，,；;／/ 和換行；括號裡的逗號不算分隔）。兩個方向都算：girl 寫了 woman，woman 的題目也不會出現 girl
+  function noOptList(s) {
+    var out = [], depth = 0, cur = '';
+    String(s || '').split('').forEach(function (ch) {
+      if (ch === '(' || ch === '（') depth++;
+      else if ((ch === ')' || ch === '）') && depth) depth--;
+      if (!depth && /[、，,；;／\/\n\r]/.test(ch)) { out.push(cur); cur = ''; } else cur += ch;
+    });
+    out.push(cur);
+    var seen = {};
+    return out.map(normEn).filter(function (v) { if (!v || seen[v]) return false; seen[v] = 1; return true; });
+  }
+  // 一個字可以用哪些寫法對上：單字欄的每種寫法、括號裡的變化形、備註寫的不規則形（women、went…）
+  function optNames(x) {
+    var out = variants(x.en);
+    [baseOf(x.en)].concat(parenForms(x.en), noteForms(x.note).map(function (f) { return f.form; })).forEach(function (f) {
+      var v = normEn(f); if (v && out.indexOf(v) < 0) out.push(v);
+    });
+    return out;
+  }
+  function noOptBlocks(w, x) {
+    function hit(a, b) { var L = noOptList(a.noOpt), N = optNames(b); return L.some(function (v) { return N.indexOf(v) >= 0; }); }
+    return !!((w.noOpt && hit(w, x)) || (x.noOpt && hit(x, w)));
+  }
   // 例句填空題的選項。pool：全部單字；isLearned(x)：學過了沒；rank(w, list, n)：照 WordKit.distractors 的規則挑出不太像的字（回傳單字物件）
-  // 先挑同詞性、學過的字（同主題優先），套用相同的字尾；套不了的字就跳過，湊不到 3 個就改用不需要變化的原形；還是不夠就不出（回傳 null）
+  // 只挑同詞性的字，而且**先挑不同主題的**（同主題的字最容易放進句子也說得通：girl 和 woman 都在「人物」），學過的先；
+  // 套用相同的字尾，套不了的字就跳過；不同主題湊不到 3 個就改用不需要變化的原形；還是不夠才用同主題的字補；再不夠就不出（回傳 null）。
+  // 「不要當選項」欄列的字一律不挑。
+  var RANK_N = 12;
   function clozeQuestion(w, found, pool, isLearned, rank) {
     if (!found) return null;
     var answer = found.text, cap = /^[A-Z]/.test(answer) && found.index === 0;
     var cands = pool.filter(function (x) {
-      return x !== w && lc(x.en) !== lc(w.en) && samePos(x.pos, w.pos) && baseOf(x.en) && lc(baseOf(x.en)) !== lc(found.base);
+      return x !== w && lc(x.en) !== lc(w.en) && samePos(x.pos, w.pos) && baseOf(x.en) && lc(baseOf(x.en)) !== lc(found.base) && !noOptBlocks(w, x);
     });
     // 答案是 -ed／-ing：只挑動詞（rain 是 n./v.，不能挑到 noon 變成 nooning）
     if (found.cat === 'ed' || found.cat === 'ing') cands = cands.filter(function (x) { return isVerbPos(x.pos); });
@@ -677,13 +705,20 @@ var ExamCore = (function () {
         return !wn || countable(x);
       });
     }
-    var learned = cands.filter(isLearned), rest = cands.filter(function (x) { return !isLearned(x); });
-    function pick(cat) {
+    function topicOf(x) { return String(x.lesson || '').trim(); }
+    var wt = topicOf(w), other = cands.filter(function (x) { return !wt || topicOf(x) !== wt; }),
+      same = cands.filter(function (x) { return wt && topicOf(x) === wt; });
+    function split(list) { return [list.filter(isLearned), list.filter(function (x) { return !isLearned(x); })]; }
+    var far = split(other), all = far.concat(split(same));
+    function pick(cat, groups) {
       var out = [], seen = {};
       seen[lc(answer)] = 1;
-      [learned, rest].forEach(function (group) {
+      groups.forEach(function (group) {
         if (out.length >= 3 || !group.length) return;
-        rank(w, group, group.length).forEach(function (x) {
+        // 先拿掉套不了變化的字，再只排前 RANK_N 個：整群（上千個字）一起排，手機上一題要等好幾秒
+        group = group.filter(function (x) { return !!formFor(x, cat); });
+        if (!group.length) return;
+        rank(w, group, Math.min(group.length, RANK_N)).forEach(function (x) {
           if (out.length >= 3) return;
           var f = formFor(x, cat);
           if (!f || seen[lc(f)]) return;
@@ -694,7 +729,8 @@ var ExamCore = (function () {
       });
       return out.length >= 3 ? out : null;
     }
-    var ds = (found.cat === 'irr' ? null : pick(found.cat)) || (found.cat ? pick('') : null);
+    function tryAll(groups) { return (found.cat === 'irr' ? null : pick(found.cat, groups)) || (found.cat ? pick('', groups) : null); }
+    var ds = tryAll(far) || (same.length ? tryAll(all) : null);
     if (!ds) return null;
     var opts = ds.map(function (d) { return d.f; });
     if (cap) opts = opts.map(function (o) { return o.charAt(0).toUpperCase() + o.slice(1); });
@@ -787,7 +823,7 @@ var ExamCore = (function () {
     checkins: checkins, streak: streak, longest: longest, broken: broken, dayNumber: dayNumber,
     bookKeys: bookKeys, statDay: statDay, tally: tally, checkin: checkin,
     topicLeft: topicLeft, screenPick: screenPick, screenPass: screenPass, screenTally: screenTally, screenMiss: screenMiss, screenPassed: screenPassed, screenFinish: screenFinish, screenCleanDay: screenCleanDay, swapNew: swapNew, SCREEN_N: SCREEN_N, SCREEN_PASS: SCREEN_PASS,
-    baseOf: baseOf, parenForms: parenForms, noteForms: noteForms, inflectWord: inflectWord, inflectPhrase: inflectPhrase, clozeFind: clozeFind, clozeQuestion: clozeQuestion, samePos: samePos, formFor: formFor,
+    baseOf: baseOf, parenForms: parenForms, noteForms: noteForms, inflectWord: inflectWord, inflectPhrase: inflectPhrase, clozeFind: clozeFind, clozeQuestion: clozeQuestion, noOptList: noOptList, noOptBlocks: noOptBlocks, samePos: samePos, formFor: formFor,
     weekStart: weekStart, isWeekend: isWeekend, weeklyPick: weeklyPick, weekRecord: weekRecord, prevMonth: prevMonth, monthStats: monthStats, WEEKLY_N: WEEKLY_N, BOOK_PASS: BOOK_PASS,
     progress: progress, week: week, examYear: examYear, examDate: examDate, suggest: suggest, todayKeys: todayKeys, reviewKeys: reviewKeys
   };

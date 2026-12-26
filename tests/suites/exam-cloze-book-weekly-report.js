@@ -249,10 +249,10 @@ async function drive(page, wrong = [], onQ) {
     let seen = null, rightSeen = null;
     await drive(page, [], async s => {
       if (!s.cloze) return;
-      const info = await page.evaluate(() => ({ sent: document.querySelector('#czSent').textContent, zhHidden: document.querySelector('#czZh').hidden, opts: [...document.querySelectorAll('#qOpts .opt')].map(b => b.textContent.trim()) }));
+      const info = await page.evaluate(() => ({ sent: document.querySelector('#czSent').textContent, zh: !document.querySelector('#czZh').hidden && document.querySelector('#czZh').textContent, exZh: ExamApp._run().q.item.w.exZh, opts: [...document.querySelectorAll('#qOpts .opt')].map(b => b.textContent.trim()) }));
       if (!seen) { seen = Object.assign({ en: s.en, ans: s.ans }, info); rightSeen = { en: s.en, ex: await page.evaluate(() => ExamApp._run().q.item.w.ex) }; }
     });
-    check(seen && /______/.test(seen.sent) && seen.zhHidden && seen.opts.length === 4 && seen.opts.includes(seen.ans), '例句填空：句子挖空、不顯示翻譯、4 個英文選項（' + (seen && seen.sent) + '：' + (seen && seen.opts.join('、')) + '）');
+    check(seen && /______/.test(seen.sent) && !!seen.zh && seen.zh === seen.exZh && seen.opts.length === 4 && seen.opts.includes(seen.ans), '例句填空：句子挖空、作答前就顯示中文翻譯（' + (seen && seen.zh) + '）、4 個英文選項（' + (seen && seen.sent) + '：' + (seen && seen.opts.join('、')) + '）');
     const spk = await page.evaluate(() => window.__spoken);
     check(rightSeen && spk.includes(rightSeen.ex), '作答後念出整句：' + (rightSeen && rightSeen.ex));
     check(page.errs.length === 0, '沒有程式錯誤' + (page.errs.length ? '：' + page.errs.join(' / ') : ''));
