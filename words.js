@@ -7,7 +7,7 @@
 var WordKit = (function () {
   'use strict';
 
-  var WCOLS = { lesson: '課次', id: '編號', en: '單字', pos: '詞性', zh: '中文', must: '必背', note: '備註', ex: '例句', exZh: '例句翻譯' };
+  var WCOLS = { lesson: '課次', id: '編號', en: '單字', pos: '詞性', zh: '中文', must: '必背', note: '備註', ex: '例句', exZh: '例句翻譯', noOpt: '不要當選項' };
   var STARS_KEY = 'enReadingPractice.wordStars.v1';   // 熟練度：{ "試算表ID|冊別": { "單字|中文": { s: 0~4, t: 上次練習時間 } } }
   var CLASS_KEY = 'enReadingPractice.class.v1';       // 課堂模式的紀錄：{ battle: { best }, match: { best }, unlocks: {} }
   var MAX_STARS = 4;
@@ -43,7 +43,7 @@ var WordKit = (function () {
       if (!en || !zh) return;
       var lesson = g('lesson') || lastLesson || '全部';   // 課次留白就沿用上一列
       lastLesson = lesson;
-      out.push({ lesson: lesson, id: g('id') || String(n + 1), en: en, pos: g('pos'), zh: zh, must: isMust(g('must')), note: g('note'), ex: g('ex'), exZh: g('exZh') });
+      out.push({ lesson: lesson, id: g('id') || String(n + 1), en: en, pos: g('pos'), zh: zh, must: isMust(g('must')), note: g('note'), ex: g('ex'), exZh: g('exZh'), noOpt: g('noOpt') });
     });
     return out;
   }

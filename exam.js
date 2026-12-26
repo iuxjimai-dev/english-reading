@@ -853,9 +853,10 @@
     say(w.en);
   }
 
-  // 例句填空：找得到目標字才出（快取在單字上）；選項每次重新挑
+  // 例句填空：找得到目標字、而且有例句翻譯才出（快取在單字上）；選項每次重新挑
+  // 翻譯在作答前就顯示：很多例句太短（He is ___.），只看英文好幾個選項都說得通，看了中文就只有一個答案
   function clozeFor(w) {
-    if (w._cz === undefined) w._cz = E.clozeFind(w) || false;
+    if (w._cz === undefined) w._cz = (String(w.exZh || '').trim() && E.clozeFind(w)) || false;
     return w._cz;
   }
   var rankDistractors = function (w, list, n) {
@@ -876,7 +877,7 @@
       : { item: item, answer: w.zh, options: shuffle(K.distractors(w, 'zh', 3, data.words).concat(w.zh)) };
     run.q = q; run.locked = false;
     var prompt = cz
-      ? '<p class="step-tip">' + ic('pencil') + ' 例句填空：選出空格裡的字</p><p class="cloze" id="czSent" lang="en">' + esc(cz.before) + '<span class="blank" id="czBlank">______</span>' + esc(cz.after) + '</p><p class="cloze-zh" id="czZh" hidden>' + esc(w.exZh || '') + '</p>'
+      ? '<p class="step-tip">' + ic('pencil') + ' 例句填空：看中文，選出空格裡的字</p><p class="cloze" id="czSent" lang="en">' + esc(cz.before) + '<span class="blank" id="czBlank">______</span>' + esc(cz.after) + '</p><p class="cloze-zh" id="czZh">' + esc(w.exZh || '') + '</p>'
       : item.type === 'listen'
         ? '<p class="step-tip">' + ic('ear') + ' 聽發音，選出中文意思</p><div class="prompt listen"><button type="button" class="say-btn big" id="qSay" aria-label="再聽一次">' + ic('sound') + '</button><span class="replay-hint">點喇叭再聽一次</span></div>'
         : '<p class="step-tip">' + ic('en') + ' 這個字是什麼意思？</p><div class="prompt"><span class="word" lang="en">' + esc(w.en) + '</span>' + posHtml(w) + '</div>';
@@ -897,10 +898,9 @@
     if (!ok) { btn.classList.add('miss'); Snd.play('soft'); } else { Snd.play('ok'); PracticeFX.yay($('#stage .learn-card')); }
     var r = $('#qReveal'), again = run.kind === 'screen' ? '沒關係，這個字放進錯題本，之後會慢慢練' : run.kind === 'weekly' ? (run.retryPhase ? '' : '沒關係，最後會再考一次') : '沒關係，等一下會再出現一次';
     if (q.cz) {
-      // 作答後：把答案填進句子、顯示翻譯、念整句
+      // 作答後：把答案填進句子、念整句（翻譯一開始就顯示了）
       $('#czBlank').textContent = q.answer;
       $('#czBlank').classList.add(ok ? 'filled' : 'filled-gentle');
-      $('#czZh').hidden = !w.exZh;
       if (!ok) {
         r.innerHTML = '答案是 <b lang="en">' + esc(q.answer) + '</b>（' + esc(w.en) + ' ' + posHtml(w) + ' ' + esc(w.zh) + '）' + explainHtml(w, true) + (again ? '<small>' + again + '</small>' : '');
         r.hidden = false;
