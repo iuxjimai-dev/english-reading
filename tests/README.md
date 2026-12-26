@@ -43,7 +43,7 @@ NODE_PATH=$(npm root -g) node tests/run.js stage1 exam   # 只跑檔名含這些
 | `practice-ux.js` | 接著上次的組學、單字卡左右滑（單字練習、會考單字本）、配對換字、鍵盤拼字、減少動態效果、朗讀成績的「再聽一次」「下一句」、首頁先抓好下一頁 |
 | `compat-release.js` | 目前的正式版（`eaddbc2`，環境變數 `RELEASE_REF` 可改）→ 新版 → 退回：兩位學習者的紀錄一個字都沒變、紀錄格式不變、退回後讀得到新版打的紀錄（程式在 `compat-learners.js` 的 D 段）。**每次發布後把預設的 `RELEASE_REF` 換成新的正式版** |
 | `quiz.js` | 單字小考小幫手 |
-| `exam.js`、`exam-cloze-book-weekly-report.js`、`exam-screening.js` | 會考單字本 |
+| `exam.js`、`exam-cloze-book-weekly-report.js`、`exam-screening.js`、`exam-cloze-topic.js` | 會考單字本（`exam-cloze-topic.js`：例句填空的干擾選項先挑不同主題、「不要當選項」欄） |
 | `textbook-versions.js` | 課本版本標示 |
 | `daily-core.js` | 階段 2a：今日英語練習的規則（Node，不開瀏覽器）。真實七上、八上每一課排完一輪：每天 1～3 句、依課文順序、沒念完的隔天先排、一課完成不換課、從頭再練一輪；單字配對（詞形變化、片語、one's、不會錯配）、必背先、星星只影響排序、不硬湊、沒有單字也能念；同一天沿用、換日、教材改變、紀錄壞掉、存不進去 |
 | `daily.js` | 階段 2a：首頁改版和今日英語練習（Playwright，真實八上資料）。首頁版面和入口、完整流程（單字→念句子、拼字只做第 1 步、低分也算、聽示範不算、自己確認）、同一天和隔天、先念句子、中途離開、課堂模式、範例句子、存檔失敗、紀錄壞掉、一課練完、舊作業連結、自己的試算表、九年級、長名稱、360×640～1920×1080、課本複習、教師專區 |
