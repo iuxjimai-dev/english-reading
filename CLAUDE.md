@@ -186,14 +186,15 @@
 - 改文法點名稱、課次、題號＝換了紀錄的 key，學生的進度會重新算。
 - `window.GrammarPractice`（`_run()`、`_state`、`_store()`）給測試用。
 
-## 念給 AI 聽（測試中，`ai-asr.js`、`functions/api/asr.js`）
+## AI 幫忙聽（測試中，`ai-asr.js`、`functions/api/asr.js`）
 
-- 朗讀模式每張卡片 `.actions` 裡第 4 個按鈕 `.btn-ai`（一整排，預設 `hidden`）。`app.js` 的 `aiSetup()` 在 `init` 時用 `AiAsr.probe(CONFIG.AI_ASR_URL)` GET 一次（不花額度），回 `{ ok, service: 'en-asr', ai }` 才顯示；GitHub Pages 是 404，所以正式網站不會出現。`AI_ASR_URL` 是相對路徑 `api/asr`。
-- `startAi(card)`：`AiAsr.record`（getUserMedia＋ScriptProcessor 收 PCM，背景聲音＝最安靜那一格 ×3，念完停 1.6 秒自動結束，剪掉前後空白、降成 16 kHz、太小聲放大，編成 WAV）→ 沒聲音不送 → `AiAsr.send`（POST audio/wav）→ `evaluate(card, [[text]], 'ai')`（和「我來念」同一套 `Matcher` 計分、紀錄、今日練習完成判定，`heard` 多標「念給 AI 聽」）。錄音中再按＝念完了；按別的按鈕或切到背景 `stopAll` 會取消錄音或中斷送出。**`record` 一定要在 click 裡同步呼叫**（iPhone 的 AudioContext）。
+- 2026-12-27 老師用 Android 試過：內建辨識和 AI 差不多，所以**沒有另外的按鈕**。朗讀模式的「我來念」（`startSpeak`）平常照舊用內建 `SR`；只有 `useAi()`＝`AI.ready && (!SR || AI.prefer)` 時改走 `startAi(card)`（同一顆 `.btn-speak`）。
+- `aiSetup()`：只在 `!SR` 時於 `init` 用 `AiAsr.probe(CONFIG.AI_ASR_URL)` GET 一次（不花額度），回 `{ ok, service: 'en-asr', ai: true }` 才 `AI.ready`，並拿掉 `#notice-sr`、重畫今日練習的「我已經念過了」（`canSpeak()`）。內建辨識正常的手機完全不呼叫 `/api/asr`。內建辨識失敗（`new SR` 丟錯、`start` 丟錯、`SR_BROKEN`：service-not-allowed、language-not-supported、network）→ `aiFallback`：網站有 AI 就 `AI.prefer = true`，顯示 `MSG.aiSwitch`「已經換成 AI，請再按一次」（要學生再按，iPhone 的 AudioContext 才能開），沒有就顯示原本的訊息。GitHub Pages 是 404，所以正式網站和原本一樣。`AI_ASR_URL` 是相對路徑 `api/asr`。分段跟讀（`modes.js`）沒有改，只用內建辨識。
+- `startAi(card)`：`AiAsr.record`（getUserMedia＋ScriptProcessor 收 PCM，背景聲音＝最安靜那一格 ×3，念完停 1.6 秒自動結束，剪掉前後空白、降成 16 kHz、太小聲放大，編成 WAV）→ 沒聲音不送 → `AiAsr.send`（POST audio/wav）→ `evaluate(card, [[text]], 'ai')`（和內建辨識同一套 `Matcher` 計分、紀錄、今日練習完成判定，`heard` 開頭 ☁️）。錄音中再按＝念完了；按別的按鈕或切到背景 `stopAll` 會取消錄音或中斷送出。**`record` 一定要在 click 裡同步呼叫**（iPhone 的 AudioContext）。
 - 這台裝置的次數 `enReadingPractice.aiAsr.v1`＝`{ d: 日期, n: 次數, q: 額度用完到什麼時候（ms） }`，不分學習者、不是個人紀錄。額度用完（429 quota）記到下一個 UTC 0 點，不再送。
 - `functions/api/asr.js` 是 Cloudflare **Pages Function**（只有 Cloudflare Pages 會執行；GitHub Pages 當成一般檔案，不會執行）。用 Pages 專案的 Workers AI 綁定 `env.AI`（老師在後台加，見 README「十五」），沒有 API 權杖。模型 `@cf/openai/whisper-large-v3-turbo`（audio 傳 base64）。只收 16 位元單聲道 WAV、最長 15 秒、同網域或 `ALLOW` 名單的 Origin、同一個 IP 每分鐘 40 次（只在記憶體）。不存任何東西。錯誤碼：`off`（沒綁定）、`quota`（4006）、`busy`、`too-long`、`bad-audio`、`forbidden`、`ai-failed`。
 - 上正式網站的做法還沒決定（GitHub Pages 不能跑 Function：可以把 `AI_ASR_URL` 改成 Cloudflare 上的完整網址，`ALLOW` 已經有 github.io）。
-- 測試：`tests/suites/ai-asr.js`（Node 測轉接程式；Playwright 用 `--use-file-for-fake-audio-capture` 假麥克風、`page.route` 假 `/api/asr`）。沒有 Playwright 內建 Chromium 時用環境變數 `CHROME_PATH`。真正的麥克風、Whisper 的準確度、iPhone 只能實機驗。
+- 測試：`tests/suites/ai-asr.js`（Node 測轉接程式；Playwright 用 `--use-file-for-fake-audio-capture` 假麥克風、`page.route` 假 `/api/asr`，`sr`：none／ok／broken 模擬沒有、正常、壞掉的內建辨識）。沒有 Playwright 內建 Chromium 時用環境變數 `CHROME_PATH`。真正的麥克風、Whisper 的準確度、iPhone 只能實機驗。
 
 ## 課堂模式
 
@@ -308,7 +309,7 @@
 | `quiz.html` / `quiz.js` / `quiz.css` | 單字小考小幫手（導師早自修用） |
 | `grammar.html` / `grammar.js` / `grammar.css` / `grammar-core.js` | 文法練習（`grammar-core.js` 是規則，Node 可測） |
 | `exam.html` / `exam.js` / `exam.css` / `exam-core.js` | 會考單字本（`exam-core.js` 是規則，Node 可測） |
-| `ai-asr.js` / `functions/api/asr.js` | 念給 AI 聽（測試中）：錄音轉 WAV、送給 Cloudflare Pages Function，用 Workers AI 的 Whisper 轉文字 |
+| `ai-asr.js` / `functions/api/asr.js` | AI 幫忙聽（測試中）：手機不支援語音辨識時，「我來念」錄音轉 WAV、送給 Cloudflare Pages Function，用 Workers AI 的 Whisper 轉文字 |
 | `quest-core.js` | 單字遊戲的出題規則（`QuestCore`：挑字、由簡單到難、拼法像的選項），對戰、打怪、單字練習共用，Node 可 `require` |
 | `battle-art.js` / `battle-fx.js` | 單字對戰的角色、魔王、場景（SVG）／特效和背景音樂 |
 | `practice-fx.js` | 單字練習、會考單字本共用的小動畫和左右滑卡片（`PracticeFX`） |
