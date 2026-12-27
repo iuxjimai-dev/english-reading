@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>答單字打怪</title>
 <script>
+// 從 LINE 內建瀏覽器開啟時，改用手機預設瀏覽器開啟（和其他頁面相同；學習紀錄才會留在同一個瀏覽器）
+(function () { try { if (/\bLine\//i.test(navigator.userAgent || '')) { var u = new URL(location.href); if (!u.searchParams.has('openExternalBrowser')) { u.searchParams.set('openExternalBrowser', '1'); location.replace(u.toString()); } } } catch (e) {} })();
+</script>
+<script>
 /* =====================================================================
    單字從哪裡來：
    ★ 放在網站上（和 config.js 同一個儲存庫）時，會讀 Google 試算表的「八上單字」這類分頁，
