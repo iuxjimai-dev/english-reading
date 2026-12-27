@@ -265,13 +265,13 @@
 - `?daily=1`：打開這一課的今日英語練習（留在首頁、不收起入口）；`&step=read` 直接到念句子（課堂模式、範例不理會）。
 - **作業連結收起入口**：網址的 `lesson` 找得到、而且沒有 `daily=1` 時（`selectTab` 裡），`collapseHub(true)` 把 `#hub` 藏起來、顯示 `#hubShow`「回首頁：顯示全部練習」（`aria-expanded`），讓學生一打開就看到句子（360×640、412×800 第一張句子卡在第一個畫面）；按下去 `collapseHub(false)` 並捲回最上面。沒帶課次、課次找不到時不收起（首頁照舊）。從單字練習、對戰按「朗讀練習」回來（會帶課次）也會收起。
 - 切換冊別或課次時，用 `history.replaceState` 更新 `tab`、`lesson`，保留 `sheet`。
-- `openExternalBrowser=1`：LINE 內建瀏覽器的轉址（`index.html`、`teacher.html`、`battle.html` 的 `<head>` 裡都有）。
+- `openExternalBrowser=1`：LINE 內建瀏覽器的轉址（所有學生頁面、教師專區、`monster/index.html`、`classroom805.html` 的 `<head>` 裡都有；新增頁面時記得加）。
 
 ## 標題
 
 - 預設試算表：`CONFIG.SITE_TITLE｜七上 L5`。
 - 其他老師的試算表：`試算表檔名｜七上 L5`，副標題改成「英文朗讀練習・老師的句子」。
-- 連結預覽（LINE、Facebook 分享）：讀的是 HTML 裡寫死的 `<title>`、`og:title`、`og:description`（不會執行 JavaScript，所以上面那些執行時改的標題不影響預覽）。`index.html` 的 `<title>`、`og:title`＝「國中英文練習：朗讀・單字・會考單字本」；`vocab`、`battle`、`quiz`、`exam` 的 `<title>` 保留各自的名稱，`og:title`＝「頁名｜國中英文練習：朗讀・單字・會考單字本」。五頁的 `og:description` 都是「課文朗讀、單字遊戲，加上會考 2000 單字本，用手機每天練一點。」（`index.html` 的 `description` 也是）。另有 `og:type`、`og:locale` zh_TW、`og:site_name`「國中英文練習」。改網站內容時記得一起看這裡。LINE、Facebook 會快取預覽，改完要等一段時間（Facebook 可用「分享偵錯工具」重新抓取）。
+- 連結預覽（LINE、Facebook 分享）：讀的是 HTML 裡寫死的 `<title>`、`og:title`、`og:description`（不會執行 JavaScript，所以上面那些執行時改的標題不影響預覽）。`index.html` 的 `<title>`、`og:title`＝「國中英文練習：朗讀・單字・會考單字本」；`vocab`、`battle`、`quiz`、`exam` 的 `<title>` 保留各自的名稱，`og:title`＝「頁名｜國中英文練習：朗讀・單字・會考單字本」。五頁的 `og:description` 都是「課文朗讀、單字遊戲，加上會考 2000 單字本，用手機每天練一點。」（`index.html` 的 `description` 也是）。另有 `og:type`、`og:locale` zh_TW、`og:site_name`「國中英文練習」、`og:image`（正式網站的 `icon-512.png`，絕對網址）。改網站內容時記得一起看這裡。LINE、Facebook 會快取預覽，改完要等一段時間（Facebook 可用「分享偵錯工具」重新抓取）。
 
 ## 學生資料（localStorage）
 
@@ -296,7 +296,7 @@
 
 - 路徑：`audio/冊別/課次_編號.mp3`（例如 `audio/七上/L5_1.mp3`），6 個冊別資料夾已經建好（裡面有 `.gitkeep`）。
 - **只有預設試算表會使用 MP3**（其他老師的句子不同）；讀不到試算表、改用範例時也不用。
-- 載入時先用 HEAD 檢查 MP3 是否存在，沒有就用 speechSynthesis。
+- 載入時先用 HEAD 檢查 MP3 是否存在，沒有就用 speechSynthesis。**只先問每一課的第 1 句**（`probeAudio`／`headAudio`）：第 1 句沒有就把這一課其他句都當成沒有（不發請求），有才逐句檢查。所以老師放 MP3 時第 1 句一定要有（README 有寫）。
 
 ## 檔案結構
 
@@ -328,6 +328,7 @@
 | `style.css` | 黑板綠＋粉筆黃的教室風格，兩個頁面共用 |
 | `vendor/qrcode.js` | qrcode-generator 2.0.4（MIT，Kazuhiko Arase），全域函式 `qrcode` |
 | `audio/` | 示範 MP3 |
+| `icon-32.png`／`icon-180.png`／`icon-192.png`／`icon-512.png` | 網站圖示（瀏覽器分頁、加入主畫面的 apple-touch-icon、LINE 分享預覽的 og:image＝正式網站的 `icon-512.png`）。學生頁面、教師專區、打怪的 `<head>` 都有；805 教室沒有加 |
 | `docs/project-instructions.md` | 給 claude.ai「專案」用的指示，負責選句、做講義、寫入試算表 |
 | `docs/ui-backlog.md` | 後續介面改版清單：實機驗收發現、暫不影響功能的介面問題（只記錄，改版階段再處理） |
 | `docs/verification-backlog.md` | 自動化測試做不到、要實機或老師確認的項目（各階段累積，驗完要更新狀態） |
