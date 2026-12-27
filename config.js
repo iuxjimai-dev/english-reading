@@ -49,9 +49,10 @@ var CONFIG = {
   // 讀取試算表最多等幾秒
   FETCH_TIMEOUT_SECONDS: 12,
 
-  /* ---------- 念給 AI 聽（測試中，Cloudflare Workers AI） ---------- */
-  // 學生念完一句，錄音交給 Cloudflare 的 AI（Whisper）聽，標出沒念清楚的字。
-  // 只有網站有 /api/asr 的時候（Cloudflare Pages 測試站）按鈕才會出現；GitHub Pages 正式網站沒有，按鈕不會出現。
+  /* ---------- AI 幫忙聽（測試中，Cloudflare Workers AI） ---------- */
+  // 平常「我來念」用手機內建的語音辨識（不用額度）。只有手機不支援語音辨識時（例如從 LINE 打開），
+  // 「我來念」才改成錄音交給 Cloudflare 的 AI（Whisper）聽，一樣標出沒念清楚的字。
+  // 只有網站有 /api/asr 的時候（Cloudflare Pages 測試站）才會這樣；GitHub Pages 正式網站沒有，和原本一樣。
   // 改成空白 '' 就完全關掉這個功能。
   AI_ASR_URL: 'api/asr',
   // 一句最長錄幾秒（念完停一下會自動結束）

@@ -1,4 +1,4 @@
-// 念給 AI 聽（測試中）：functions/api/asr.js（Node，假的 Workers AI）＋朗讀頁的按鈕（Playwright，假的麥克風和 /api/asr）
+// AI 幫忙聽（測試中）：functions/api/asr.js（Node，假的 Workers AI）＋朗讀頁「我來念」在手機不支援語音辨識時改用 AI（Playwright，假的麥克風和 /api/asr）
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
 const { pathToFileURL } = require('url');
@@ -85,8 +85,10 @@ const csv = [
 ].map(r => r.map(c => '"' + c.replace(/"/g, '""') + '"').join(',')).join('\n');
 const htmlview = '<html><head><title>測試 - Google 雲端硬碟</title></head><body><script>items.push({name: "七上", pageUrl: "x", gid: "111"});</script></body></html>';
 
-async function newPage(browser, api, size) {
-  const ctx = await browser.newContext(size ? { viewport: size } : { ...devices['Pixel 7'] });
+// sr：'none'＝手機沒有語音辨識（像 LINE 內建瀏覽器）、'ok'＝內建辨識正常（回 window.__say 的文字）、'broken'＝內建辨識回 service-not-allowed
+async function newPage(browser, api, opts) {
+  opts = opts || {};
+  const ctx = await browser.newContext(opts.size ? { viewport: opts.size } : { ...devices['Pixel 7'] });
   await ctx.grantPermissions(['microphone']);
   await ctx.route('https://docs.google.com/**', route => {
     const u = route.request().url();
@@ -99,32 +101,45 @@ async function newPage(browser, api, size) {
     const body = fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8').replace(/AI_ASR_MAX_SECONDS:\s*\d+/, 'AI_ASR_MAX_SECONDS: 4');
     route.fulfill({ status: 200, contentType: 'text/javascript', body });
   });
-  const posts = [];
-  if (api) {
-    await ctx.route('**/api/asr', async route => {
-      const rq = route.request();
-      if (rq.method() === 'GET') return api.get ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(api.get) }) : route.fulfill({ status: 404, body: 'nf' });
-      const body = rq.postDataBuffer();
-      posts.push({ type: rq.headers()['content-type'], body });
-      if (api.abort) return route.abort();
-      const ans = typeof api.post === 'function' ? api.post(posts.length) : api.post;
-      route.fulfill({ status: ans.status || 200, contentType: 'application/json', body: JSON.stringify(ans.body) });
-    });
-  }
-  await ctx.addInitScript(() => {
+  const posts = [], gets = [];
+  await ctx.route('**/api/asr', async route => {
+    const rq = route.request();
+    if (rq.method() === 'GET') { gets.push(1); return api && api.get ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(api.get) }) : route.fulfill({ status: 404, body: 'nf' }); }
+    const body = rq.postDataBuffer();
+    posts.push({ type: rq.headers()['content-type'], body });
+    if (!api || api.abort) return route.abort();
+    const ans = typeof api.post === 'function' ? api.post(posts.length) : api.post;
+    route.fulfill({ status: ans.status || 200, contentType: 'application/json', body: JSON.stringify(ans.body) });
+  });
+  await ctx.addInitScript((sr) => {
     const ss = window.speechSynthesis;
     if (ss) { ss.speak = function (u) { setTimeout(() => { u.onend && u.onend(); }, 50); }; ss.cancel = function () {}; }
-  });
+    window.__say = []; window.__srStarts = 0;
+    if (sr === 'none') { try { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; } catch (e) {} window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; return; }
+    class FakeSR {
+      start() {
+        window.__srStarts++;
+        setTimeout(() => {
+          if (sr === 'broken') this.onerror && this.onerror({ error: 'service-not-allowed' });
+          else { const t = window.__say.shift(); if (t) this.onresult && this.onresult({ results: [Object.assign([{ transcript: t }], { isFinal: true })] }); else this.onerror && this.onerror({ error: 'no-speech' }); }
+          setTimeout(() => this.onend && this.onend(), 20);
+        }, 40);
+      }
+      stop() {} abort() {}
+    }
+    window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR;
+  }, opts.sr || 'none');
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
-  await page.goto(B + '?sheet=' + SID + '&tab=七上&lesson=L1');
+  await page.goto(B + '?sheet=' + SID + '&tab=七上&lesson=L1' + (opts.daily ? '' : ''));
   await page.waitForSelector('.card');
-  return { ctx, page, posts, errs };
+  await page.waitForTimeout(400);
+  return { ctx, page, posts, gets, errs };
 }
 const txt = (page, s) => page.$eval(s, e => e.innerText).catch(() => null);
-const vis = (page, s) => page.$eval(s, e => !e.hidden && e.offsetParent !== null).catch(() => false);
 const c1 = '.card >> nth=0';
+const AI_ON = { ok: true, service: 'en-asr', ai: true, maxSeconds: 15 };
 
 async function browserPart() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aiasr-'));
@@ -136,21 +151,32 @@ async function browserPart() {
   const launch = (file) => chromium.launch(Object.assign({ args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + file, '--autoplay-policy=no-user-gesture-required'] }, extra));
   const browser = await launch(speech);
 
-  console.log('\n## 網站沒有 /api/asr（像 GitHub Pages）');
-  let t = await newPage(browser, null);
-  await t.page.waitForTimeout(500);
-  check((await t.page.$$('.card .btn-ai')).length === 2, '每張卡片有按鈕（藏起來）');
-  check(!(await vis(t.page, c1 + ' >> .btn-ai')), '按鈕不顯示，朗讀頁和原本一樣');
-  check((await t.page.$$('.card .btn-rec')).length === 2 && await vis(t.page, c1 + ' >> .btn-speak'), '原本的三個按鈕都在');
+  console.log('\n## 內建辨識正常：照舊，不用 AI');
+  let t = await newPage(browser, { get: AI_ON, post: { body: { ok: true, text: 'x' } } }, { sr: 'ok' });
+  check(!(await t.page.$('.btn-ai')), '沒有另外的「念給 AI 聽」按鈕');
+  check((await t.page.$$('.card .btn-rec')).length === 2, '原本的三個按鈕都在');
+  await t.page.evaluate(() => window.__say.push('I like apples very much.'));
+  await t.page.click(c1 + ' >> .btn-speak');
+  await t.page.waitForSelector(c1 + ' >> .score', { timeout: 8000 });
+  check((await txt(t.page, c1 + ' >> .pct')) === '100%' && await t.page.evaluate(() => window.__srStarts) === 1, '「我來念」用內建辨識，100%');
+  check(t.posts.length === 0 && t.gets.length === 0, '完全沒有呼叫 AI（不花額度，也不多問一次）');
+  check((await txt(t.page, c1 + ' >> .heard')).startsWith('🤖'), '顯示原本的「🤖 AI 聽到的是」');
   await t.ctx.close();
 
-  console.log('\n## 念給 AI 聽：念對');
-  t = await newPage(browser, { get: { ok: true, service: 'en-asr', ai: true, maxSeconds: 15 }, post: { body: { ok: true, text: 'I like apples very much.' } } });
-  await t.page.waitForSelector(c1 + ' >> .btn-ai:not([hidden])');
-  check((await txt(t.page, c1 + ' >> .btn-ai')).includes('念給 AI 聽'), '按鈕出現：念給 AI 聽');
-  await t.page.click(c1 + ' >> .btn-ai');
+  console.log('\n## 手機沒有語音辨識、網站也沒有 AI（像 GitHub Pages 從 LINE 打開）');
+  t = await newPage(browser, null, { sr: 'none' });
+  check(!!(await t.page.$('#notice-sr')), '上方照舊提醒「不支援語音辨識」');
+  await t.page.click(c1 + ' >> .btn-speak');
   await t.page.waitForTimeout(300);
-  check((await txt(t.page, c1 + ' >> .btn-ai')).includes('念完了'), '錄音中按鈕變「念完了」');
+  check((await txt(t.page, c1 + ' >> .msg')).includes('不支援語音辨識') && t.posts.length === 0, '按「我來念」照舊說不支援');
+  await t.ctx.close();
+
+  console.log('\n## 手機沒有語音辨識 → 「我來念」改用 AI 聽');
+  t = await newPage(browser, { get: AI_ON, post: { body: { ok: true, text: 'I like apples very much.' } } }, { sr: 'none' });
+  check(!(await t.page.$('#notice-sr')), '網站有 AI 時，不顯示「不支援語音辨識」的提醒');
+  await t.page.click(c1 + ' >> .btn-speak');
+  await t.page.waitForTimeout(300);
+  check((await txt(t.page, c1 + ' >> .btn-speak')).includes('念完了'), '錄音中按鈕變「念完了」');
   await t.page.waitForSelector(c1 + ' >> .score', { timeout: 12000 });
   check(t.posts.length === 1 && t.posts[0].type === 'audio/wav', '送出一次 WAV');
   const b = t.posts[0].body;
@@ -158,94 +184,84 @@ async function browserPart() {
   const secs = (b.length - 44) / 32000;
   check(secs > 0.8 && secs < 2.6, '前後的空白剪掉了，只送 ' + secs.toFixed(2) + ' 秒（念完停一下自動結束）');
   check((await txt(t.page, c1 + ' >> .pct')) === '100%', '念對 100%');
-  check((await txt(t.page, c1 + ' >> .heard')).includes('念給 AI 聽'), '寫明是 AI 聽到的');
-  check((await txt(t.page, c1 + ' >> .btn-ai')).includes('念給 AI 聽'), '按鈕恢復');
+  check((await txt(t.page, c1 + ' >> .heard')).startsWith('☁️'), '「☁️ AI 聽到的是」看得出是 AI 聽的');
+  check((await txt(t.page, c1 + ' >> .btn-speak')).includes('我來念'), '按鈕恢復「我來念」');
   check(await t.page.evaluate(() => JSON.parse(localStorage.getItem('enReadingPractice.aiAsr.v1')).n) === 1, '這台裝置今天用了 1 次');
   const best = await t.page.evaluate(() => JSON.parse(localStorage.getItem('enReadingPractice.v2') || '{}'));
   check(best.best && Object.values(best.best)[0] === 100, '朗讀成績照常記錄');
   await t.page.screenshot({ path: OUT + '/ai-asr-ok.png' });
+  await t.ctx.close();
 
   console.log('\n## 念錯一部分：標出沒念清楚的字');
-  await t.ctx.close();
-  t = await newPage(browser, { get: { ok: true, service: 'en-asr', ai: true }, post: { body: { ok: true, text: 'I like apple.' } } });
-  await t.page.waitForSelector(c1 + ' >> .btn-ai:not([hidden])');
-  await t.page.click(c1 + ' >> .btn-ai');
+  t = await newPage(browser, { get: AI_ON, post: { body: { ok: true, text: 'I like apple.' } } }, { sr: 'none' });
+  await t.page.click(c1 + ' >> .btn-speak');
   await t.page.waitForSelector(c1 + ' >> .score', { timeout: 12000 });
   const marks = await t.page.$$eval('.card >> nth=0 >> .w', e => e.map(x => x.className.includes('bad') ? 'x' : 'o').join(''));
   check(marks === 'oooxx', 'apples 寬鬆算對（差一個字母），very much 標出來：' + marks);
   check((await txt(t.page, c1 + ' >> .miss-words')).includes('very'), '列出沒念到的字可以點來聽');
   await t.ctx.close();
 
-  console.log('\n## 額度用完、裝置上限、還沒接上、網路錯誤');
-  t = await newPage(browser, { get: { ok: true, service: 'en-asr', ai: true }, post: { status: 429, body: { ok: false, error: 'quota' } } });
-  await t.page.waitForSelector(c1 + ' >> .btn-ai:not([hidden])');
-  await t.page.click(c1 + ' >> .btn-ai');
+  console.log('\n## 內建辨識壞掉（service-not-allowed）→ 換成 AI');
+  t = await newPage(browser, { get: AI_ON, post: { body: { ok: true, text: 'Tom is my friend.' } } }, { sr: 'broken' });
+  check(t.gets.length === 0, '一開始不問 AI（內建辨識看起來有）');
+  await t.page.click('.card >> nth=1 >> .btn-speak');
+  await t.page.waitForSelector('.card >> nth=1 >> .msg:not([hidden])', { timeout: 5000 });
+  check((await txt(t.page, '.card >> nth=1 >> .msg')).includes('已經換成 AI'), '說明已經換成 AI，請再按一次');
+  await t.page.click('.card >> nth=1 >> .btn-speak');
+  await t.page.waitForSelector('.card >> nth=1 >> .score', { timeout: 12000 });
+  check((await txt(t.page, '.card >> nth=1 >> .pct')) === '100%' && t.posts.length === 1, '再按一次就由 AI 聽，100%');
+  check(await t.page.evaluate(() => window.__srStarts) === 1, '之後不再試內建辨識');
+  await t.ctx.close();
+
+  t = await newPage(browser, null, { sr: 'broken' });
+  await t.page.click(c1 + ' >> .btn-speak');
+  await t.page.waitForSelector(c1 + ' >> .msg:not([hidden])', { timeout: 5000 });
+  check((await txt(t.page, c1 + ' >> .msg')).includes('語音辨識沒有開啟') && t.posts.length === 0, '網站沒有 AI 時，照舊顯示原本的說明');
+  await t.ctx.close();
+
+  console.log('\n## 額度用完、裝置上限、網路錯誤、取消');
+  t = await newPage(browser, { get: AI_ON, post: { status: 429, body: { ok: false, error: 'quota' } } }, { sr: 'none' });
+  await t.page.click(c1 + ' >> .btn-speak');
   await t.page.waitForSelector(c1 + ' >> .msg:not([hidden])', { timeout: 12000 });
-  check((await txt(t.page, c1 + ' >> .msg')).includes('額度用完'), '額度用完 → 溫和說明明天 8 點再用：' + (await txt(t.page, c1 + ' >> .msg')).split('\n')[0]);
-  await t.page.click('.card >> nth=1 >> .btn-ai');
+  const qm = await txt(t.page, c1 + ' >> .msg');
+  check(qm.includes('額度用完') && qm.includes('聽示範'), '額度用完 → 明天 8 點再用，先聽示範跟著念：' + qm.split('\n')[0]);
+  await t.page.click('.card >> nth=1 >> .btn-speak');
   await t.page.waitForTimeout(300);
   check(t.posts.length === 1 && (await txt(t.page, '.card >> nth=1 >> .msg')).includes('額度用完'), '再按不會再送（不浪費），直接說明');
   await t.ctx.close();
 
-  t = await newPage(browser, { get: { ok: true, service: 'en-asr', ai: true }, post: { body: { ok: true, text: 'x' } } });
+  t = await newPage(browser, { get: AI_ON, post: { body: { ok: true, text: 'x' } } }, { sr: 'none' });
   await t.page.evaluate(() => { const d = new Date(); const s = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); localStorage.setItem('enReadingPractice.aiAsr.v1', JSON.stringify({ d: s, n: 60 })); });
-  await t.page.waitForSelector(c1 + ' >> .btn-ai:not([hidden])');
-  await t.page.click(c1 + ' >> .btn-ai');
+  await t.page.click(c1 + ' >> .btn-speak');
   await t.page.waitForTimeout(300);
   check(t.posts.length === 0 && (await txt(t.page, c1 + ' >> .msg')).includes('明天再來'), '一台裝置一天 60 次上限');
   await t.ctx.close();
 
-  t = await newPage(browser, { get: { ok: true, service: 'en-asr', ai: false } });
-  await t.page.waitForSelector(c1 + ' >> .btn-ai:not([hidden])');
-  await t.page.click(c1 + ' >> .btn-ai');
-  await t.page.waitForTimeout(300);
-  check((await txt(t.page, c1 + ' >> .msg')).includes('還沒有接上'), '還沒綁定 AI → 說明，先用「我來念」');
-  await t.ctx.close();
-
-  t = await newPage(browser, { get: { ok: true, service: 'en-asr', ai: true }, abort: true });
-  await t.page.waitForSelector(c1 + ' >> .btn-ai:not([hidden])');
-  await t.page.click(c1 + ' >> .btn-ai');
+  t = await newPage(browser, { get: AI_ON, abort: true }, { sr: 'none' });
+  await t.page.click(c1 + ' >> .btn-speak');
   await t.page.waitForSelector(c1 + ' >> .msg:not([hidden])', { timeout: 12000 });
   check((await txt(t.page, c1 + ' >> .msg')).includes('網路'), '網路錯誤 → 說明');
   await t.ctx.close();
 
-  console.log('\n## 錄音中按「念完了」、換按別的按鈕');
-  t = await newPage(browser, { get: { ok: true, service: 'en-asr', ai: true }, post: { body: { ok: true, text: 'Tom is my friend.' } } });
-  await t.page.waitForSelector('.card >> nth=1 >> .btn-ai:not([hidden])');
-  await t.page.click('.card >> nth=1 >> .btn-ai');
+  t = await newPage(browser, { get: AI_ON, post: { body: { ok: true, text: 'Tom is my friend.' } } }, { sr: 'none' });
+  await t.page.click('.card >> nth=1 >> .btn-speak');
   await t.page.waitForTimeout(700);
-  await t.page.click('.card >> nth=1 >> .btn-ai');
+  await t.page.click('.card >> nth=1 >> .btn-speak');
   await t.page.waitForSelector('.card >> nth=1 >> .score', { timeout: 8000 });
-  check((await txt(t.page, '.card >> nth=1 >> .pct')) === '100%', '按「念完了」馬上送出');
-  await t.page.click(c1 + ' >> .btn-ai');
+  check((await txt(t.page, '.card >> nth=1 >> .pct')) === '100%', '錄音中按「念完了」馬上送出');
+  await t.page.click(c1 + ' >> .btn-speak');
   await t.page.waitForTimeout(300);
   await t.page.click(c1 + ' >> .btn-listen');
   await t.page.waitForTimeout(2500);
-  check(t.posts.length === 1 && (await txt(t.page, c1 + ' >> .btn-ai')).includes('念給 AI 聽'), '錄音中按「聽示範」→ 取消錄音、不送出');
+  check(t.posts.length === 1 && (await txt(t.page, c1 + ' >> .btn-speak')).includes('我來念'), '錄音中按「聽示範」→ 取消錄音、不送出');
   check(!t.errs.length, '沒有程式錯誤 ' + t.errs.join(' | '));
   await t.ctx.close();
-
-  console.log('\n## 版面');
-  for (const size of [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 1366, height: 768 }]) {
-    t = await newPage(browser, { get: { ok: true, service: 'en-asr', ai: true } }, size);
-    await t.page.waitForSelector(c1 + ' >> .btn-ai:not([hidden])');
-    const g = await t.page.evaluate(() => {
-      const card = document.querySelector('.card').getBoundingClientRect();
-      const ai = document.querySelector('.card .btn-ai').getBoundingClientRect();
-      const rec = document.querySelector('.card .btn-rec').getBoundingClientRect();
-      return { inside: ai.left >= card.left - 1 && ai.right <= card.right + 1, below: ai.top >= rec.bottom - 1, h: ai.height, sw: document.documentElement.scrollWidth, w: innerWidth };
-    });
-    check(g.inside && g.below && g.h >= 44 && g.sw <= g.w, size.width + '×' + size.height + '：按鈕一整排在原本三個下面、高 ' + Math.round(g.h) + 'px、不超出畫面');
-    if (size.width === 360) await t.page.screenshot({ path: OUT + '/ai-asr-360.png' });
-    await t.ctx.close();
-  }
   await browser.close();
 
   console.log('\n## 沒有聲音');
   const b2 = await launch(quiet);
-  t = await newPage(b2, { get: { ok: true, service: 'en-asr', ai: true }, post: { body: { ok: true, text: 'Thank you.' } } });
-  await t.page.waitForSelector(c1 + ' >> .btn-ai:not([hidden])');
-  await t.page.click(c1 + ' >> .btn-ai');
+  t = await newPage(b2, { get: AI_ON, post: { body: { ok: true, text: 'Thank you.' } } }, { sr: 'none' });
+  await t.page.click(c1 + ' >> .btn-speak');
   await t.page.waitForSelector(c1 + ' >> .msg:not([hidden])', { timeout: 12000 });
   check(t.posts.length === 0 && (await txt(t.page, c1 + ' >> .msg')).includes('沒有聽到聲音'), '沒聲音 → 不送給 AI（省額度），提醒大聲一點');
   await b2.close();
