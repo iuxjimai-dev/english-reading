@@ -68,6 +68,12 @@ async function nodePart() {
   r = await F.onRequestPost({ request: req(makeWav(16000, 1, true)), env: quotaEnv });
   j = await r.json();
   check(r.status === 429 && j.error === 'quota', '額度用完 → 429 quota');
+  r = await F.onRequestOptions({ request: new Request('https://english-hub-preview.pages.dev/api/asr', { method: 'OPTIONS', headers: { Origin: 'https://iuxjimai-dev.github.io' } }) });
+  check(r.status === 204 && r.headers.get('access-control-allow-origin') === 'https://iuxjimai-dev.github.io' && /POST/.test(r.headers.get('access-control-allow-methods')) && /Content-Type/.test(r.headers.get('access-control-allow-headers')), '正式網站跨網域送錄音的預檢（OPTIONS）可以通過');
+  r = await F.onRequestOptions({ request: new Request('https://english-hub-preview.pages.dev/api/asr', { method: 'OPTIONS', headers: { Origin: 'https://evil.example.com' } }) });
+  check(r.status === 403, '別的網站的預檢不通過');
+  r = await F.onRequestGet({ request: new Request('https://english-hub-preview.pages.dev/api/asr', { headers: { Origin: 'https://iuxjimai-dev.github.io' } }), env });
+  check(r.headers.get('access-control-allow-origin') === 'https://iuxjimai-dev.github.io', '正式網站讀得到 GET 的回答（CORS）');
   r = await F.onRequestGet({ request: new Request('https://x.english-hub-preview.pages.dev/api/asr'), env });
   j = await r.json();
   check(j.ok && j.service === 'en-asr' && j.ai === true, 'GET 回報有接上 AI，不花額度');

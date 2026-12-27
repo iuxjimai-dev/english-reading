@@ -52,9 +52,10 @@ var CONFIG = {
   /* ---------- AI 幫忙聽（測試中，Cloudflare Workers AI） ---------- */
   // 平常「我來念」用手機內建的語音辨識（不用額度）。只有手機不支援語音辨識時（例如從 LINE 打開），
   // 「我來念」才改成錄音交給 Cloudflare 的 AI（Whisper）聽，一樣標出沒念清楚的字。
-  // 只有網站有 /api/asr 的時候（Cloudflare Pages 測試站）才會這樣；GitHub Pages 正式網站沒有，和原本一樣。
+  // AI 的轉接程式放在 Cloudflare 測試站（english-hub-preview）上，正式網站（GitHub Pages）也呼叫它。
+  // 測試站沒有轉接程式或 AI 沒開時，「我來念」和原本一樣（不支援就顯示不支援）。
   // 改成空白 '' 就完全關掉這個功能。
-  AI_ASR_URL: 'api/asr',
+  AI_ASR_URL: 'https://english-hub-preview.pages.dev/api/asr',
   // 一句最長錄幾秒（念完停一下會自動結束）
   AI_ASR_MAX_SECONDS: 12,
   // 一台裝置一天最多用幾次（免費額度是全站共用的，避免一個人用光）。0＝不限制
