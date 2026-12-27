@@ -393,19 +393,38 @@
     if (p && p.catch) p.catch(function (err) { if (!err || err.name !== 'AbortError') fallback(); });
   }
 
-  // 事先檢查每一句有沒有 MP3，點下去時就能直接用對的方式播放
+  // 事先檢查每一句有沒有 MP3，點下去時就能直接用對的方式播放。
+  // 先只問每一課的第 1 句：沒有就當成這一課都沒有 MP3（不再一句一句問，省下十幾個沒用的連線，
+  // iPhone 也不會因為等 MP3 失敗才改用電腦語音而沒聲音）；第 1 句有，才檢查這一課的其他句子
+  function headAudio(url, cb) {
+    state.audioExists[url] = null;
+    fetch(url, { method: 'HEAD', cache: 'no-cache' })
+      .then(function (res) {
+        var type = res.headers.get('content-type') || '';
+        state.audioExists[url] = res.ok && !/text\/html/i.test(type);
+        if (cb) cb(state.audioExists[url]);
+      })
+      .catch(function () { state.audioExists[url] = null; });
+  }
   function probeAudio(rows) {
     if (!useAudioFiles() || location.protocol === 'file:' || !window.fetch) return;
+    var seen = {};
     rows.forEach(function (r) {
-      var url = audioUrl(r);
-      if (url in state.audioExists) return;
-      state.audioExists[url] = null;
-      fetch(url, { method: 'HEAD', cache: 'no-cache' })
-        .then(function (res) {
-          var type = res.headers.get('content-type') || '';
-          state.audioExists[url] = res.ok && !/text\/html/i.test(type);
-        })
-        .catch(function () { state.audioExists[url] = null; });
+      if (seen[r.lesson]) return;
+      seen[r.lesson] = true;
+      var all = lessonRows(r.lesson), lead = all[0];
+      if (!lead) return;
+      var rest = rows.filter(function (x) { return x.lesson === r.lesson && x !== lead; });
+      function others(has) {
+        rest.forEach(function (x) {
+          var url = audioUrl(x);
+          if (url in state.audioExists && state.audioExists[url] !== null) return;
+          if (has) headAudio(url); else state.audioExists[url] = false;
+        });
+      }
+      var leadUrl = audioUrl(lead);
+      if (leadUrl in state.audioExists) { if (state.audioExists[leadUrl] !== null) others(state.audioExists[leadUrl]); return; }
+      headAudio(leadUrl, others);
     });
   }
 
