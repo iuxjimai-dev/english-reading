@@ -16,9 +16,10 @@
   var SET_KEY = 'enReadingPractice.settings.v1';
   var STARS_KEY = 'enReadingPractice.stars.v1';    // 新模式的星星：{ chunk: { "試算表ID|冊別|課次_編號": 1 }, puzzle: {...} }
   var MODES = [
-    { id: 'read', icon: '🎤', label: '朗讀' },
-    { id: 'chunk', icon: '🪜', label: '分段跟讀' },
-    { id: 'puzzle', icon: '🧩', label: '句子重組' }
+    // ic：icons.js 的圖示（舊手機看不到 🪜、🧩 這類比較新的表情符號，會變成方塊）；icon 是沒有 icons.js 時的備用
+    { id: 'read', ic: 'mic', icon: '🎤', label: '朗讀' },
+    { id: 'chunk', ic: 'list', icon: '📶', label: '分段跟讀' },
+    { id: 'puzzle', ic: 'shuffle', icon: '🔀', label: '句子重組' }
   ];
   var CAT_LABEL = { dialogue: '對話', reading: '閱讀', vocabulary: '單字', grammar: '文法', sentence: '句型', song: '歌曲' };
 
@@ -764,7 +765,7 @@
     box.innerHTML = MODES.map(function (m) {
       var on = m.id === mode();
       return '<button type="button" class="mode" data-mode="' + m.id + '" aria-pressed="' + on + '">' +
-        '<span class="ic" aria-hidden="true">' + m.icon + '</span><span>' + m.label + '</span></button>';
+        '<span class="ic" aria-hidden="true">' + ((window.Icons && Icons.svg(m.ic)) || m.icon) + '</span><span>' + m.label + '</span></button>';
     }).join('');
   }
 

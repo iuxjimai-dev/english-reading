@@ -409,6 +409,7 @@ table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark);
   font-weight: 800; font-size: 1rem; line-height: 1.2;
 }
 .mode .ic { font-size: 1.5rem; line-height: 1; }
+.mode .ic svg { display: block; width: 28px; height: 28px; }
 .mode[aria-pressed="true"] { background: var(--chalk); color: var(--board-dark); border-color: var(--chalk); box-shadow: 0 4px 0 rgba(0, 0, 0, .25); }
 
 /* ===== 新模式共用 ===== */
