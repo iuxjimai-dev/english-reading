@@ -396,6 +396,7 @@ table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark);
 .qr-box { margin-top: 14px; text-align: center; }
 .qr-box img { display: block; width: 100%; max-width: 280px; margin: 0 auto 10px; border: 1px solid #ddd; border-radius: 8px; background: #fff; }
 .back { text-align: center; margin-top: 20px; }
+.back a { display: inline-block; padding: 12px 10px; min-height: 44px; }  /* 手指好按 */
 
 /* ===== 練習模式切換 ===== */
 .modes {
@@ -673,7 +674,7 @@ body.daily-read .sticky { display: none; }
   .hub { grid-template-columns: 1fr; max-width: 640px; }
 }
 @media (max-width: 360px) {
-  .free-btn small { font-size: .72rem; }
+  .free-btn small { font-size: .76rem; }
   .dc-main { font-size: 1.05rem; padding: 6px 10px; }
 }
 /* 舊瀏覽器（no-flexgap）不用 flex gap，上面都是用 margin */
