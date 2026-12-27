@@ -240,6 +240,8 @@ body.hide-zh .zh:not(.peek) .zh-peek { display: inline-block; }
 .btn-speak.on { background: var(--bad); color: #fff; border-color: #a92620; animation: pulse 1.2s infinite; }
 .btn-rec.on { background: var(--bad); color: #fff; border-color: #a92620; animation: pulse 1.2s infinite; }
 .btn-listen.on { background: #ffe680; }
+/* 手機不支援語音辨識、改用 AI 聽時：等 AI 回答 */
+.btn-speak.wait { animation: none; opacity: .85; }
 @keyframes pulse {
   0% { box-shadow: 0 0 0 0 rgba(208, 52, 44, .5); }
   70% { box-shadow: 0 0 0 12px rgba(208, 52, 44, 0); }

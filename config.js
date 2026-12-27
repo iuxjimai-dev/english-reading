@@ -49,6 +49,20 @@ var CONFIG = {
   // 讀取試算表最多等幾秒
   FETCH_TIMEOUT_SECONDS: 12,
 
+  /* ---------- AI 幫忙聽（測試中，Cloudflare Workers AI） ---------- */
+  // 平常「我來念」用手機內建的語音辨識（不用額度）。只有手機不支援語音辨識時（例如從 LINE 打開），
+  // 「我來念」才改成錄音交給 Cloudflare 的 AI（Whisper）聽，一樣標出沒念清楚的字。
+  // AI 的轉接程式放在 Cloudflare 測試站（english-hub-preview）上，正式網站（GitHub Pages）也呼叫它。
+  // 測試站沒有轉接程式或 AI 沒開時，「我來念」和原本一樣（不支援就顯示不支援）。
+  // 改成空白 '' 就完全關掉這個功能。
+  AI_ASR_URL: 'https://english-hub-preview.pages.dev/api/asr',
+  // 一句最長錄幾秒（念完停一下會自動結束）
+  AI_ASR_MAX_SECONDS: 12,
+  // 一台裝置一天最多用幾次（免費額度是全站共用的，避免一個人用光）。0＝不限制
+  AI_ASR_DAILY_LIMIT: 60,
+  // 等 AI 回答最多幾秒
+  AI_ASR_TIMEOUT_SECONDS: 20,
+
   /* ---------- 文法練習（grammar.html） ---------- */
   // 題庫的分頁名稱（欄位：冊別、課次、文法點、題號、題型、題目、選項、答案、解析）。沒有這個分頁，首頁就不顯示「文法練習」
   GRAMMAR_TAB: '文法題庫',

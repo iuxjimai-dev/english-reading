@@ -181,8 +181,26 @@
     network: '📶 網路連線有問題，語音辨識需要網路。\n請確認 Wi-Fi 或行動網路正常後再試一次。',
     noRecorder: '😢 這個瀏覽器不支援錄音。\n請改用 Chrome（Android）或 Safari（iPhone）開啟。',
     insecure: '🔒 這個網址不是 https，瀏覽器不允許使用麥克風。請用 GitHub Pages 的 https 網址開啟。',
-    noTTS: '😢 這個瀏覽器不支援朗讀功能，請改用 Chrome（Android）或 Safari（iPhone）開啟。'
+    noTTS: '😢 這個瀏覽器不支援朗讀功能，請改用 Chrome（Android）或 Safari（iPhone）開啟。',
+    aiSwitch: '🔁 這支手機的語音辨識用不了，已經換成 AI 幫你聽。\n請再按一次「我來念」。',
+    aiQuota: '😴 今天的 AI 額度用完了，明天早上 8 點以後就可以再用。\n現在可以先按「聽示範」跟著念，或用「錄音自己聽」。',
+    aiDevice: '🙂 這台裝置今天已經請 AI 聽很多次了，明天再來！\n現在可以先按「聽示範」跟著念，或用「錄音自己聽」。',
+    aiBusy: '⏳ 現在很多人同時在用 AI，請等一下再按一次「我來念」。',
+    aiTooLong: '✂️ 這次錄得太長了，請只念這一句，念完停一下就好。',
+    aiFailed: '😵 AI 這次沒有聽清楚，請再按一次「我來念」試試看。',
+    aiNetwork: '📶 網路連線有問題，AI 沒有收到你的聲音。請確認網路正常後再試一次。'
   };
+  function aiErrorMsg(e) {
+    switch (e && e.code) {
+      case 'mic': return micErrorMsg(e.cause);
+      case 'unsupported': case 'off': return MSG.unsupported;
+      case 'quota': return MSG.aiQuota;
+      case 'busy': return MSG.aiBusy;
+      case 'too-long': return MSG.aiTooLong;
+      case 'network': case 'timeout': return MSG.aiNetwork;
+      default: return MSG.aiFailed;
+    }
+  }
 
   function recErrorMsg(code) {
     switch (code) {
@@ -393,7 +411,8 @@
 
   /* ---------------- 3. 我來念（語音辨識） ---------------- */
   function startSpeak(card) {
-    if (state.active && state.active.type === 'rec' && state.active.card === card) { state.active.finish(); return; }
+    if (state.active && (state.active.type === 'rec' || state.active.type === 'ai') && state.active.card === card) { state.active.finish(); return; }
+    if (useAi()) { startAi(card); return; }   // 手機不支援語音辨識時，改用 AI 聽（見 3b）
     stopAll();
     clearMsg(card);
     if (!SR) { showMsg(card, MSG.unsupported); return; }
@@ -403,7 +422,7 @@
     var btn = $('.btn-speak', card.el);
     var live = $('.live', card.el);
     var rec;
-    try { rec = new SR(); } catch (e) { showMsg(card, MSG.unsupported); return; }
+    try { rec = new SR(); } catch (e) { aiFallback(card, MSG.unsupported); return; }
     rec.lang = 'en-US';
     rec.continuous = false;
     rec.interimResults = true;
@@ -444,6 +463,7 @@
       if (!finals.length && interim.trim()) finals = [[interim.trim()]];
       if (!finals.length) {
         if (error === 'aborted') return;
+        if (SR_BROKEN[error]) { aiFallback(card, recErrorMsg(error)); return; }
         showMsg(card, recErrorMsg(error || 'no-speech'));
         return;
       }
@@ -461,7 +481,7 @@
     } catch (err) {
       state.active = null;
       reset();
-      showMsg(card, '😵 語音辨識啟動失敗，請稍等一下再按一次「我來念」。');
+      aiFallback(card, '😵 語音辨識啟動失敗，請稍等一下再按一次「我來念」。');
       return;
     }
     timer = setTimeout(function () { me.finish(); }, CONFIG.MAX_LISTEN_SECONDS * 1000);
@@ -487,7 +507,7 @@
   var CHEER_FAIL = ['💪 差一點點！再試一次，你可以的！', '🙂 先按「聽示範」，再跟著念一次看看～', '🔁 紅色的字多練幾次，下次一定更好！'];
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
-  function evaluate(card, finals) {
+  function evaluate(card, finals, src) {
     var res = Matcher.bestResult(card.words, buildCandidates(finals));
     if (!res) { showMsg(card, MSG.noSpeech); return; }
     dailyMark(card, 'sr');   // 今日練習：有開口念就算完成（分數高低都算）
@@ -508,7 +528,7 @@
         (pass ? '✅ 通過！' : '通過標準：' + CONFIG.PASS_THRESHOLD + '%') + '</div>' +
       '</div>' +
       '<p class="cheer">' + cheer + '</p>' +
-      '<p class="heard">🤖 AI 聽到的是：<q lang="en">' + esc(res.heard) + '</q></p>' +
+      '<p class="heard">' + (src === 'ai' ? '☁️' : '🤖') + ' AI 聽到的是：<q lang="en">' + esc(res.heard) + '</q></p>' +
       '<p class="legend"><span><i class="l-ok"></i>綠色＝念對</span><span><i class="l-bad"></i>紅色＝沒念到或念錯</span>' +
       (hasName ? '<span><i class="l-name"></i>灰色虛線＝人名地名，不計分</span>' : '') + '</p>' +
       missHtml(card, res.status) +
@@ -555,6 +575,88 @@
       var n = nextCard(card);
       if (n) scrollBySoft(n.el.getBoundingClientRect().top - topBarHeight() - 22);
     }
+  }
+
+  /* ---------------- 3b. AI 幫忙聽（測試中：錄音交給 Cloudflare Workers AI 的 Whisper，見 ai-asr.js、functions/api/asr.js） ---------------- */
+  // 平常照舊用手機內建的語音辨識（不用額度）。只有內建辨識不能用時（LINE 等內建瀏覽器、部分 iPhone、Firefox、舊平板），
+  // 「我來念」才改成錄音交給 AI 聽。網站沒有 /api/asr（GitHub Pages）時完全沒有這個功能，和原本一樣。
+  var AI = { ready: false, info: null, prefer: false };
+  // 這幾種錯誤代表手機的辨識本身用不了（不是沒念、不是麥克風被拒），可以改用 AI
+  var SR_BROKEN = { 'service-not-allowed': 1, 'language-not-supported': 1, 'network': 1 };
+  function aiProbe() {
+    if (!window.AiAsr || !CONFIG.AI_ASR_URL) return Promise.resolve(false);
+    return AiAsr.probe(CONFIG.AI_ASR_URL).then(function (info) {
+      if (!info || info.ai === false) return false;
+      AI.ready = true; AI.info = info;
+      return true;
+    });
+  }
+  function useAi() { return AI.ready && (!SR || AI.prefer); }
+  function canSpeak() { return !!SR || AI.ready; }
+  // 一打開就知道不支援語音辨識：先問網站有沒有 AI，有的話拿掉「不支援」的提醒
+  function aiSetup() {
+    if (SR) return;
+    aiProbe().then(function (ok) {
+      if (!ok) return;
+      removeNotice('sr');
+      if (state.daily) state.cards.forEach(paintDailyLine);
+    });
+  }
+  // 內建辨識失敗：網站有 AI 就換成 AI（要學生再按一次，iPhone 才能開麥克風），沒有就顯示原本的訊息
+  function aiFallback(card, msg) {
+    aiProbe().then(function (ok) {
+      if (ok) { AI.prefer = true; showMsg(card, MSG.aiSwitch, true); }
+      else showMsg(card, msg);
+    });
+  }
+  function startAi(card) {
+    stopAll();
+    clearMsg(card);
+    if (!window.isSecureContext && location.hostname !== 'localhost') { showMsg(card, MSG.insecure); return; }
+    if (navigator.onLine === false) { showMsg(card, MSG.offline); return; }
+    var why = AiAsr.limitReason(+CONFIG.AI_ASR_DAILY_LIMIT || 0);
+    if (why) { showMsg(card, why === 'quota' ? MSG.aiQuota : MSG.aiDevice); return; }
+
+    var btn = $('.btn-speak', card.el), live = $('.live', card.el);
+    var rec, ctl = null, sending = false;
+    try { rec = AiAsr.record({ maxSeconds: +CONFIG.AI_ASR_MAX_SECONDS || 12 }); }
+    catch (e) { showMsg(card, aiErrorMsg(e)); return; }
+    function reset() { btn.classList.remove('wait'); setBtn(btn, '🎤', '我來念'); live.hidden = true; }
+    var me = {
+      type: 'ai', card: card,
+      stop: function () { rec.cancel(); if (ctl) try { ctl.abort(); } catch (e) { /* 忽略 */ } reset(); },
+      finish: function () { if (!sending) rec.stop(); }
+    };
+    state.active = me;
+    setBtn(btn, '⏹️', '念完了', true);
+    live.hidden = false;
+    live.textContent = '👂 請開始念英文句子…念完停一下，或按「念完了」';
+    $('.result', card.el).hidden = true;
+    clearWordMarks(card);
+
+    rec.done.then(function (r) {
+      if (state.active !== me) return null;
+      if (!r.voiced) { state.active = null; reset(); showMsg(card, MSG.noSpeech); return null; }
+      sending = true;
+      setBtn(btn, '⏳', 'AI 正在聽…', true);
+      btn.classList.add('wait');
+      live.textContent = '☁️ AI 正在聽你剛剛念的句子，等一下下…';
+      AiAsr.count();
+      ctl = window.AbortController ? new AbortController() : null;
+      return AiAsr.send(CONFIG.AI_ASR_URL, r.wav, (+CONFIG.AI_ASR_TIMEOUT_SECONDS || 20) * 1000, ctl).then(function (res) {
+        if (state.active !== me) return;
+        state.active = null;
+        reset();
+        if (!res.text.trim()) { showMsg(card, MSG.noSpeech); return; }
+        evaluate(card, [[res.text]], 'ai');
+      });
+    }).catch(function (e) {
+      if (e && e.code === 'cancelled') return;
+      if (state.active !== me) return;
+      state.active = null;
+      reset();
+      showMsg(card, aiErrorMsg(e));
+    });
   }
 
   /* ---------------- 4. 錄音自己聽 ---------------- */
@@ -1129,7 +1231,7 @@
     else if (c.mode === 'puzzle') text = '句子重組是暖身。換到「朗讀」或「分段跟讀」，開口念整句就算完成';
     else if (c.mode === 'chunk') text = '一段一段念完，最後按「我來念」念整句，就算完成';
     else text = '先聽示範，再按「我來念」開口念整句，就算完成（分數不用很高）';
-    var trouble = !SR || c.dailyTrouble;
+    var trouble = !canSpeak() || c.dailyTrouble;
     c.dailyLine.className = 'daily-line' + (how ? ' done' : '');
     c.dailyLine.innerHTML = ic(how ? 'check' : 'mic') + '<span class="dl-text">' + text + '</span>' +
       '<button type="button" class="daily-self"' + (how || !trouble ? ' hidden' : '') + '>我已經念過了</button>';
@@ -1273,7 +1375,7 @@
     var ua = navigator.userAgent || '';
     if (/FBAN|FBAV|Instagram|Messenger|MicroMessenger/i.test(ua)) {
       notice('⚠️ 你正在 App 的內建瀏覽器裡，麥克風可能不能用。<br>請點右上角選單，選「用瀏覽器開啟」，或改用 Chrome（Android）／Safari（iPhone）開啟。', { id: 'inapp', warn: true });
-    } else if (!SR) {
+    } else if (!SR && !AI.ready) {
       notice('⚠️ 這個瀏覽器不支援語音辨識，「我來念」沒辦法使用。<br><b>請改用 Chrome（Android）或 Safari（iPhone）開啟。</b>', { id: 'sr', warn: true });
     }
     if (navigator.onLine === false) {
@@ -1337,6 +1439,7 @@
 
   function init() {
     if (window.Icons) Icons.fill();
+    aiSetup();
     if (window.WordKit) {   // 課堂模式：右下角小標籤、頁尾的開關
       WordKit.showClassBadge();
       WordKit.mountClassToggle(document.getElementById('classToggleHost'));

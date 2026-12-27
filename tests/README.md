@@ -28,6 +28,7 @@ NODE_PATH=$(npm root -g) node tests/run.js stage1 exam   # 只跑檔名含這些
 |------|------|
 | `stage1-navigation.js` | 階段 1：回朗讀頁帶冊課（單課、多課、全部、會考）、找不到範圍的提示、打怪入口帶課次並選到該課、課堂模式朗讀不讀寫個人紀錄、會考存檔失敗提示、首頁入口少了也不壞、作業連結收起入口（360×640、412×800、1366×768）、今日複習後的魔王範圍文字 |
 | `read-modes.js` | 朗讀、分段跟讀、句子重組 |
+| `ai-asr.js` | AI 幫忙聽（測試中）：轉接程式 `functions/api/asr.js`（Node，假的 Workers AI：WAV 檢查、長度和來源限制、額度用完）、朗讀頁「我來念」（假麥克風 WAV、假 `/api/asr`、假內建辨識：內建正常時不呼叫 AI、沒有內建辨識時改用 AI、內建壞掉時換成 AI、網站沒有 AI 時照舊、念對念錯、剪掉空白、額度用完不再送、裝置上限、網路錯誤、取消、沒聲音不送）。可用 `CHROME_PATH` 指定 Chromium |
 | `class-mode.js` | 課堂模式開關、`?class=1`／`?class=0`、本班紀錄 |
 | `class-mode-isolation.js` | 課堂模式不讀、不寫個人紀錄：放好 10 種個人紀錄後，用裝置開關和 `?class=1` 實際做朗讀、句子重組、單字學習、配對、對戰打贏、會考單字本，逐一比對個人紀錄沒變；另用個人模式對照 |
 | `battle.js`、`battle-duel.js`、`battle-hidden-boss.js` | 單字對戰（單人、雙人、隱藏魔王） |
