@@ -49,6 +49,18 @@ var CONFIG = {
   // 讀取試算表最多等幾秒
   FETCH_TIMEOUT_SECONDS: 12,
 
+  /* ---------- 念給 AI 聽（測試中，Cloudflare Workers AI） ---------- */
+  // 學生念完一句，錄音交給 Cloudflare 的 AI（Whisper）聽，標出沒念清楚的字。
+  // 只有網站有 /api/asr 的時候（Cloudflare Pages 測試站）按鈕才會出現；GitHub Pages 正式網站沒有，按鈕不會出現。
+  // 改成空白 '' 就完全關掉這個功能。
+  AI_ASR_URL: 'api/asr',
+  // 一句最長錄幾秒（念完停一下會自動結束）
+  AI_ASR_MAX_SECONDS: 12,
+  // 一台裝置一天最多用幾次（免費額度是全站共用的，避免一個人用光）。0＝不限制
+  AI_ASR_DAILY_LIMIT: 60,
+  // 等 AI 回答最多幾秒
+  AI_ASR_TIMEOUT_SECONDS: 20,
+
   /* ---------- 文法練習（grammar.html） ---------- */
   // 題庫的分頁名稱（欄位：冊別、課次、文法點、題號、題型、題目、選項、答案、解析）。沒有這個分頁，首頁就不顯示「文法練習」
   GRAMMAR_TAB: '文法題庫',

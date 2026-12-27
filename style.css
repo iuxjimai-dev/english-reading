@@ -240,6 +240,13 @@ body.hide-zh .zh:not(.peek) .zh-peek { display: inline-block; }
 .btn-speak.on { background: var(--bad); color: #fff; border-color: #a92620; animation: pulse 1.2s infinite; }
 .btn-rec.on { background: var(--bad); color: #fff; border-color: #a92620; animation: pulse 1.2s infinite; }
 .btn-listen.on { background: #ffe680; }
+/* 念給 AI 聽（測試中）：一整排、比較矮 */
+.btn.btn-ai { grid-column: 1 / -1; flex-direction: row; min-height: 52px; background: #eaf3ff; color: #1d4f8c; border-color: #9fc2ef; }
+.btn.btn-ai .ic { font-size: 1.3rem; margin-right: 6px; }
+.btn.btn-ai[hidden] { display: none; }
+.btn-ai.on { background: #2f6db5; color: #fff; border-color: #1d4f8c; animation: pulse 1.2s infinite; }
+.btn-ai.wait { animation: none; opacity: .85; }
+.heard .src { font-size: .85em; opacity: .8; }
 @keyframes pulse {
   0% { box-shadow: 0 0 0 0 rgba(208, 52, 44, .5); }
   70% { box-shadow: 0 0 0 12px rgba(208, 52, 44, 0); }
