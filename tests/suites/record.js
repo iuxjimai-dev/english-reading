@@ -158,7 +158,7 @@ const OTHERS = {   // 其他功能的紀錄：2a+ 不可以動到
     check(main[0] !== main[1] && parseFloat(main[2]) > parseFloat(main[3]), '入口比主按鈕低調（顏色、字級不同）：' + main.join(' / '));
     check((await recSum(page)).includes('這個月還沒有紀錄'), '還沒練：' + await recSum(page));
     const href = await page.getAttribute('#recordLink', 'href');
-    check(href.startsWith('record.html?sheet=' + SID + '&tab=') && await page.$('#moreBox #recordLink2'), '入口網址帶試算表、冊別、課次，延伸學習也有入口：' + href);
+    check(href.startsWith('record.html?sheet=' + SID + '&tab=') && !(await page.$('#moreBox #recordLink2')), '入口網址帶試算表、冊別、課次（延伸學習不再重複放入口）：' + href);
     check(!/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(await page.textContent('#recordLink')), '入口沒有表情符號');
     // 只開網站、打開遊戲、自由單字練習：都不打卡
     const b = await ctx.newPage(); await b.goto(B + 'battle.html?sheet=' + SID + '&tab=八上&lesson=L6'); await b.waitForTimeout(1500); await b.close();
@@ -288,7 +288,7 @@ const OTHERS = {   // 其他功能的紀錄：2a+ 不可以動到
     const ctx = await newCtx({ seed });
     const page = await go(ctx, base + '&class=1');
     await waitCard(page);
-    check(await page.isHidden('#recordLink') && await page.isHidden('#recordLink2'), '課堂模式：首頁不顯示我的學習紀錄');
+    check(await page.isHidden('#recordLink'), '課堂模式：首頁不顯示我的學習紀錄');
     const r = await go(ctx, 'record.html?sheet=' + SID + '&class=1');
     await r.waitForSelector('.rec-class');
     check(!(await r.$('#recGrid')) && !(await r.textContent('body')).includes('小販'), '課堂模式打開紀錄頁：不顯示個人紀錄');
