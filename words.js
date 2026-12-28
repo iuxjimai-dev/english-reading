@@ -337,6 +337,31 @@ var WordKit = (function () {
     return { say: say, stop: stop, HAS_TTS: HAS_TTS };
   }
 
+  /* 選項排位置：每次都打亂，而且這一輪裡正確答案平均分到每個位置，
+   * 同一題再出現時（例如答錯再練）答案不會在上次的位置。不是固定輪流，所以猜不到。判斷對錯一律看文字，不看位置。
+   * var place = placer(); place(選項, 答案, 題目 key, 比較函式) → 排好的新陣列 */
+  function placer(rnd) {
+    rnd = rnd || Math.random;
+    var count = {}, last = {};
+    function mix(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    return function (opts, answer, key, same) {
+      same = same || function (a, b) { return a === b; };
+      var n = opts.length, ai = -1;
+      for (var i = 0; i < n; i++) if (ai < 0 && same(opts[i], answer)) ai = i;
+      if (ai < 0 || n < 2) return mix(opts);
+      var rest = mix(opts.filter(function (_, i) { return i !== ai; }));
+      // 不完全輪流（不然學生猜得到）：用得比最少的位置多 2 次以上才排除
+      var ok = [], pos = [], min = Infinity, k = key != null ? n + '|' + key : null;
+      for (var p = 0; p < n; p++) if (!(k && last[k] === p)) { ok.push(p); min = Math.min(min, count[n + ':' + p] || 0); }
+      ok.forEach(function (p) { if ((count[n + ':' + p] || 0) <= min + 1) pos.push(p); });
+      var at = pos[Math.floor(rnd() * pos.length)];
+      count[n + ':' + at] = (count[n + ':' + at] || 0) + 1;
+      if (k) last[k] = at;
+      rest.splice(at, 0, opts[ai]);
+      return rest;
+    };
+  }
+
   /* ================= 會考單字本 ================= */
   // 「會考單字」分頁也以「單字」結尾，在單字練習、單字對戰會被當成一冊（冊別名稱「會考」），畫面上改叫「會考單字本」
   var EXAM_TAB = (typeof CONFIG !== 'undefined' && CONFIG.EXAM_TAB) || '會考單字';
@@ -350,7 +375,7 @@ var WordKit = (function () {
     parseWords: parseWords, isMust: isMust, recognizeOnly: recognizeOnly,
     spellSlots: spellSlots, spellable: spellable, letterSlots: letterSlots,
     closeness: closeness, zhMeanings: zhMeanings, distractors: distractors,
-    shuffle: shuffle, rand: rand, naturalSort: naturalSort, lessonLabel: lessonLabel, norm: norm,
+    shuffle: shuffle, placer: placer, rand: rand, naturalSort: naturalSort, lessonLabel: lessonLabel, norm: norm,
     loadJSON: loadJSON, saveJSON: saveJSON,
     CLASS_MODE: CLASS_MODE, CLASS_FROM_URL: CLASS_FROM_URL, link: link, showClassBadge: showClassBadge, mountClassToggle: mountClassToggle, askClassOn: askOn, askClassOff: askOff, classStore: classStore, saveClassStore: saveClassStore,
     Stars: Stars, starsHtml: starsHtml, wordKey: wordKey,

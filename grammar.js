@@ -226,7 +226,7 @@
   var KIND = { two: '選出對的', four: '挑戰題', order: '把句子排好', culprit: '抓兇手：有一塊寫錯了' };
   function startQuiz(p) {
     var list = G.pick(p, rec(p), roundCfg());
-    run = { mode: 'quiz', point: p, list: list, i: 0, total: list.length, first: {}, again: [], redo: false };
+    run = { mode: 'quiz', point: p, list: list, i: 0, total: list.length, first: {}, again: [], redo: false, place: G.placer() };
     show('practice');
     renderQ();
   }
@@ -255,7 +255,7 @@
     qTop();
     if (q.type === 'order') return renderOrder(q);
     if (q.type === 'culprit') return renderCulprit(q);
-    var opts = G.shuffle(q.options), long = opts.some(function (o) { return o.length > 15; });
+    var opts = run.place(q.options, q.answer, q.id, G.same), long = opts.some(function (o) { return o.length > 15; });
     stage('<div class="learn-card">' + kindHtml(q) + '<div id="qText">' + textHtml(q) + '</div>' +
       '<div class="g-opts' + (long ? ' one' : '') + '" id="qOpts">' + opts.map(function (o) {
         return '<button type="button" class="opt" lang="en" data-o="' + esc(o) + '">' + esc(o.replace(/\s*;\s*/g, ' … ')) + '</button>';
@@ -298,7 +298,7 @@
     if (!run || !run.locked) return;
     run.i++;
     if (run.i < run.list.length) return renderQ();
-    if (run.again.length) { run.list = run.again; run.again = []; run.i = 0; run.redo = true; return renderQ(); }
+    if (run.again.length) { run.list = G.shuffle(run.again); run.again = []; run.i = 0; run.redo = true; return renderQ(); }
     result();
   }
 

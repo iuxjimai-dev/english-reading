@@ -58,7 +58,22 @@ console.log('選題');
   check(good, '每局 8 題：組成固定、不重複、由簡單到難');
   const rec = { q: { two0: [0, 5], two1: [1, 1], two2: [1, 9], two3: [1, 2], two4: [1, 3], two5: [1, 4], two6: [1, 5] } };
   const r = G.pick(p, rec).filter(x => x.type === 'two').map(x => x.id);
-  check(r[0] === 'two0' && r[1] === 'two7' && r[2] === 'two1' && r[3] === 'two3', '先出答錯的，再來沒做過的，最後是最久沒做的');
+  check(r.slice().sort().join() === 'two0,two1,two3,two7', '挑題：先挑答錯的，再來沒做過的，最後是最久沒做的');
+  const orders = new Set();
+  for (let k = 0; k < 50; k++) orders.add(G.pick(p, rec).filter(x => x.type === 'two').map(x => x.id).join());
+  check(orders.size > 3, '同一種題型裡的出題順序每次打亂（50 局有 ' + orders.size + ' 種順序）');
+  const place = G.placer(), pos = [0, 0], posB = [0, 0, 0, 0];
+  let streak = 0, run1 = 0, prev = -1, again = true;
+  for (let k = 0; k < 400; k++) {
+    const o = place(['is', 'are'], 'are', 'q' + k), a = o.indexOf('are'); pos[a]++;
+    run1 = a === prev ? run1 + 1 : 1; streak = Math.max(streak, run1); prev = a;
+    posB[place(['Am', 'Is', 'Are', 'Do'], 'Is', 'f' + k).indexOf('Is')]++;
+  }
+  for (let k = 0; k < 20; k++) { const a = place(['a', 'b', 'c', 'd'], 'c', 'same').indexOf('c'), b = place(['a', 'b', 'c', 'd'], 'c', 'same').indexOf('c'); if (a === b) again = false; }
+  check(Math.abs(pos[0] - pos[1]) <= 2 && streak <= 6, '二選一：答案左右平均（' + pos.join('／') + '），不會一直在同一邊（最多連續 ' + streak + ' 題）');
+  check(posB.every(n => n >= 95 && n <= 105), '四選一：答案平均分到四個位置（' + posB.join('／') + '）');
+  check(again, '同一題再出現（答錯再練）：答案換位置');
+  check(place(['x', 'y'], 'z', 'k').length === 2, '選項裡沒有答案也不會壞掉');
   check(G.pick({ qs: qs.slice(0, 3) }, null).length === 3, '題目不夠：有幾題出幾題');
   check(G.pick({ qs: qs.slice(0, 8).concat(qs.slice(8, 9)) }, null).length === 8, '某種題型不夠：用別的補滿');
   let store = null, seen = new Set(), rounds = 0;

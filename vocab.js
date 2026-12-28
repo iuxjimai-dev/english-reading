@@ -16,6 +16,7 @@
   var HAS_TTS = !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined';
 
   var loadJSON = K.loadJSON, saveJSON = K.saveJSON, shuffle = K.shuffle, rand = K.rand;
+  var place = K.placer ? K.placer() : function (o) { return shuffle(o); };  // 選項位置：打亂，答案平均分到每個位置
   var naturalSort = K.naturalSort, lessonLabel = K.lessonLabel, norm = K.norm;
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -654,11 +655,11 @@
     learnTop(run.done / n);
     var q = { w: w, type: item.type };
     if (item.type === 'listen') {
-      q.answer = w.zh; q.options = shuffle(K.distractors(w, 'zh', 3, state.book.words).concat(w.zh));
+      q.answer = w.zh; q.options = place(K.distractors(w, 'zh', 3, state.book.words).concat(w.zh), w.zh, w.en + '|zh');
     } else {
       // 已經有星星的字：混一個拼法長得像的字，不能只看開頭就猜
       var tricky = Stars.get(state.sheetId, state.book.name, w) > 0 && window.QuestCore ? QuestCore.trickyOptions(w, state.book.words, K, 1) : null;
-      q.answer = w.en; q.options = shuffle((tricky || K.distractors(w, 'en', 3, state.book.words)).concat(w.en));
+      q.answer = w.en; q.options = place((tricky || K.distractors(w, 'en', 3, state.book.words)).concat(w.en), w.en, w.en + '|en');
     }
     run.q = q; run.locked = false;
     var prompt = item.type === 'listen'

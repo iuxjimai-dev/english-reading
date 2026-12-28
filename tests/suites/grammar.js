@@ -161,7 +161,7 @@ const fits = p => p.evaluate(() => {
     await p.click('[data-act="quiz"]');
     const s1 = await playRound(p, [1, 4, 6]);
     check(s1.slice(0, 8).map(x => x.type).join() === 'two,two,two,two,order,order,culprit,four', '8 題由簡單到難');
-    check(s1.length === 11 && s1.slice(8).every(x => x.redo) && s1.slice(8).map(x => x.id).join() === [s1[1].id, s1[4].id, s1[6].id].join(), '答錯的 3 題，最後再練一次');
+    check(s1.length === 11 && s1.slice(8).every(x => x.redo) && s1.slice(8).map(x => x.id).sort().join() === [s1[1].id, s1[4].id, s1[6].id].sort().join(), '答錯的 3 題，最後再練一次（順序打亂）');
     check((await p.$eval('.stats', e => e.innerText.replace(/\s+/g, ' '))).includes('5 / 8'), '結果：第一次就答對 5 / 8（重練的不算）');
     check(await p.$$eval('.g-miss li', a => a.length) === 3, '結果：列出 3 句再看一眼');
     await shot(p, 'result');

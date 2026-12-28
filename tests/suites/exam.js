@@ -263,17 +263,21 @@ async function drive(page, wrong = []) {
   await page.click('#methodSeg [data-v="self"]');
   await page.click('#goBtn');
   await page.waitForSelector('#reveal');
-  check(await page.isHidden('#selfAns') && (await page.textContent('.big-word')) === 'child', '自測：只顯示英文，中文藏起來');
-  await page.waitForFunction(() => window.__spoken.includes('child'));
+  // 複習的順序每次打亂：看第一個出現的字是哪一個（要是第 1 天學過的字）
+  const firstRev = (await page.textContent('.big-word')).trim();
+  check(await page.isHidden('#selfAns') && day1.includes(firstRev), '自測：只顯示英文，中文藏起來（第一個是 ' + firstRev + '）');
+  await page.waitForFunction((w) => window.__spoken.includes(w), firstRev);
   check(true, '自測自動念英文');
   await page.click('#reveal');
-  check(await page.isVisible('#selfAns') && (await txt(page, '#selfAns')).includes(ZH.child), '點一下才看到中文和例句');
+  check(await page.isVisible('#selfAns') && (await txt(page, '#selfAns')).includes(ZH[firstRev]), '點一下才看到中文和例句');
   await page.click('#notYet');
   await drive(page, []);
   check((await txt(page, '#stage')).includes('接著學新字'), '複習完：可以接著學新字');
   st = await cur(page);
-  check(st.w['child|n.'].b === 1 && st.w['child|n.'].st === 'r' && st.w['child|n.'].due === '2026-12-13', '自測「還不熟」：回第 1 盒、需複習');
-  check(st.w['apple|n.'].b === 2 && st.w['apple|n.'].due === '2026-12-14', '自測「我答對了」：第 2 盒、2 天後');
+  const kFirst = Object.keys(st.w).find(k => k.split('|')[0] === firstRev);
+  const kOther = Object.keys(st.w).find(k => day1.includes(k.split('|')[0]) && k !== kFirst);
+  check(st.w[kFirst].b === 1 && st.w[kFirst].st === 'r' && st.w[kFirst].due === '2026-12-13', '自測「還不熟」：回第 1 盒、需複習');
+  check(st.w[kOther].b === 2 && st.w[kOther].due === '2026-12-14', '自測「我答對了」：第 2 盒、2 天後');
   await page.click('#toNew');
   await page.waitForSelector('.learn-card.intro');
   // 閃卡（設定成 cards）
@@ -306,9 +310,12 @@ async function drive(page, wrong = []) {
   await page.click(row + ' [data-mark="review"]');
   await page.click('#lFilter [data-v="review"]');
   const revList = await page.$$eval('#wordList li[data-k]', l => l.map(x => x.dataset.k.split('|')[0]));
-  check(revList.includes('banana') && revList.includes('child'), '篩選需複習：' + revList.join('、'));
+  check(revList.includes('banana') && revList.includes(firstRev), '篩選需複習：' + revList.join('、'));
   await page.selectOption('#lTopic', '食物');
-  check((await page.$$eval('#wordList li[data-k]', l => l.map(x => x.dataset.k.split('|')[0]))).join() === 'banana', '主題＋需複習：banana');
+  const food = await page.evaluate(() => ExamApp._data.words.filter(w => w.lesson === '食物').map(w => w.en));
+  const wantFood = ['banana', firstRev].filter((w, i, a) => food.includes(w) && a.indexOf(w) === i).sort().join();
+  const gotFood = (await page.$$eval('#wordList li[data-k]', l => l.map(x => x.dataset.k.split('|')[0]))).sort().join();
+  check(gotFood === wantFood, '主題＋需複習：' + gotFood);
 
   // ================= 進度 =================
   console.log('\n## 進度頁');

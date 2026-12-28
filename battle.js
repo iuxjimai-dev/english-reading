@@ -25,6 +25,9 @@
   function $all(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
   function rand(n) { return Math.floor(Math.random() * n); }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rand(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  // 選項位置：打亂，這次打開網頁裡答案平均分到每個位置，同一個字再出現時答案不在上次的位置
+  var placeOpt = window.WordKit && WordKit.placer ? WordKit.placer() : null;
+  function arrange(opts, answer, key) { return placeOpt ? placeOpt(opts, answer, key) : shuffle(opts); }
   function naturalSort(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
   function lessonLabel(l) { var m = /^L(\d+)$/i.exec(l); return m ? '第 ' + m[1] + ' 課' : l; }
   function fmtTime(ms) {
@@ -910,13 +913,13 @@
         '<div class="prompt"><span class="word spell" lang="en">' + sp.shown + '</span><button type="button" class="say-btn" aria-label="聽發音">' + Icons.svg('sound') + '</button>' +
         '<span class="hint">' + esc(w.zh) + ' ' + pos + '</span></div>';
     } else if (type === 'zh2en') {
-      q.answer = w.en; q.options = shuffle(enOptions(w, hard || g.hidden || it.lv >= 2).concat(w.en));
+      q.answer = w.en; q.options = arrange(enOptions(w, hard || g.hidden || it.lv >= 2).concat(w.en), w.en, w.en + '|en');
       box.innerHTML = '<p class="qtype">' + Icons.svg('en') + ' 哪一個是這個意思？' + again + '</p><div class="prompt"><span class="word zh">' + esc(w.zh) + '</span>' + pos + '</div>';
     } else if (type === 'listen') {
-      q.answer = w.zh; q.options = shuffle(distractors(w, 'zh', 3).concat(w.zh));
+      q.answer = w.zh; q.options = arrange(distractors(w, 'zh', 3).concat(w.zh), w.zh, w.en + '|zh');
       box.innerHTML = '<p class="qtype">' + Icons.svg('ear') + ' 聽發音，選出中文意思' + again + '</p><div class="prompt listen"><button type="button" class="say-btn big" aria-label="再聽一次">' + Icons.svg('sound') + '</button><span class="replay-hint">點喇叭再聽一次</span></div>';
     } else {
-      q.answer = w.zh; q.options = shuffle(distractors(w, 'zh', 3).concat(w.zh));
+      q.answer = w.zh; q.options = arrange(distractors(w, 'zh', 3).concat(w.zh), w.zh, w.en + '|zh');
       box.innerHTML = '<p class="qtype">' + Icons.svg('book') + ' 這個單字是什麼意思？' + again + '</p><div class="prompt"><span class="word" lang="en">' + esc(w.en) + '</span>' + pos +
         '<button type="button" class="say-btn" aria-label="聽發音">' + Icons.svg('sound') + '</button></div>';
     }

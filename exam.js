@@ -14,6 +14,7 @@
   var DAILY_OPTIONS = CONFIG.EXAM_DAILY_OPTIONS || [5, 10, 15, 20];
   var SUFFIX = CONFIG.WORD_TAB_SUFFIX || '單字';
   var loadJSON = K.loadJSON, saveJSON = K.saveJSON, shuffle = K.shuffle, norm = K.norm;
+  var place = K.placer ? K.placer() : function (o) { return shuffle(o); };  // 選項位置：打亂，答案平均分到每個位置
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -642,7 +643,7 @@
   // 「這個我會」：先考一題看英文選中文。答對 → 第 3 盒、換下一個新字（不算進今天的新字數）；答錯 → 繼續學這個字
   function knowCheck(w) {
     hush();
-    var k = keyOf(w), opts = shuffle(K.distractors(w, 'zh', 3, data.words).concat(w.zh)), locked = false;
+    var k = keyOf(w), opts = place(K.distractors(w, 'zh', 3, data.words).concat(w.zh), w.zh, k + '|zh'), locked = false;
     run.triedKnow[k] = 1;
     stage('<div class="learn-card quiz"><p class="step-tip">' + ic('check') + ' 真的會嗎？選出意思</p><div class="prompt"><span class="word" lang="en">' + esc(w.en) + '</span>' + posHtml(w) + '</div>' +
       '<div class="options" id="qOpts">' + opts.map(function (o, i) { return '<button type="button" class="opt" data-i="' + i + '">' + esc(o) + '</button>'; }).join('') +
@@ -747,7 +748,7 @@
   }
   function startPractice(words) {
     run.queue = run.method === 'quiz' ? assignTypes(words) : words.map(function (w) { return { w: w, type: 'en2zh' }; });
-    if (run.method === 'quiz' && run.kind !== 'review') run.queue = shuffle(run.queue);
+    run.queue = shuffle(run.queue);  // 每次出題順序都不一樣（要複習哪些字不變）
     run.first = {};
     run.doneN = 0;
     run.totalN = words.length;
@@ -873,8 +874,8 @@
   function showQuiz(item) {
     var w = item.w, cz = item.type === 'cloze' ? clozeQ(w) : null;
     if (item.type === 'cloze' && !cz) item.type = 'en2zh';
-    var q = cz ? { item: item, cz: cz, answer: cz.answer, options: shuffle(cz.options) }
-      : { item: item, answer: w.zh, options: shuffle(K.distractors(w, 'zh', 3, data.words).concat(w.zh)) };
+    var q = cz ? { item: item, cz: cz, answer: cz.answer, options: place(cz.options, cz.answer, keyOf(w) + '|cz') }
+      : { item: item, answer: w.zh, options: place(K.distractors(w, 'zh', 3, data.words).concat(w.zh), w.zh, keyOf(w) + '|zh') };
     run.q = q; run.locked = false;
     var prompt = cz
       ? '<p class="step-tip">' + ic('pencil') + ' 例句填空：看中文，選出空格裡的字</p><p class="cloze" id="czSent" lang="en">' + esc(cz.before) + '<span class="blank" id="czBlank">______</span>' + esc(cz.after) + '</p><p class="cloze-zh" id="czZh">' + esc(w.exZh || '') + '</p>'

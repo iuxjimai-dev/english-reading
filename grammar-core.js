@@ -153,6 +153,30 @@ var GrammarCore = (function () {
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  /* 選項排位置：每次都打亂，而且這一輪裡正確答案平均分到每個位置，
+   * 同一題再出現時（例如答錯再練）答案不會在上次的位置。不是固定輪流，所以猜不到。判斷對錯一律看文字，不看位置。
+   * var place = placer(); place(選項, 答案, 題目 key, 比較函式) → 排好的新陣列 */
+  function placer(rnd) {
+    rnd = rnd || Math.random;
+    var count = {}, last = {};
+    function mix(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    return function (opts, answer, key, same) {
+      same = same || function (a, b) { return a === b; };
+      var n = opts.length, ai = -1;
+      for (var i = 0; i < n; i++) if (ai < 0 && same(opts[i], answer)) ai = i;
+      if (ai < 0 || n < 2) return mix(opts);
+      var rest = mix(opts.filter(function (_, i) { return i !== ai; }));
+      // 不完全輪流（不然學生猜得到）：用得比最少的位置多 2 次以上才排除
+      var ok = [], pos = [], min = Infinity, k = key != null ? n + '|' + key : null;
+      for (var p = 0; p < n; p++) if (!(k && last[k] === p)) { ok.push(p); min = Math.min(min, count[n + ':' + p] || 0); }
+      ok.forEach(function (p) { if ((count[n + ':' + p] || 0) <= min + 1) pos.push(p); });
+      var at = pos[Math.floor(rnd() * pos.length)];
+      count[n + ':' + at] = (count[n + ':' + at] || 0) + 1;
+      if (k) last[k] = at;
+      rest.splice(at, 0, opts[ai]);
+      return rest;
+    };
+  }
   function pick(point, rec, round, rnd) {
     var R = (rec && rec.q) || {}, want = round || DEF_ROUND, used = {}, out = [], total = 0;
     function rank(q) { var r = R[q.id]; return !r ? 1 : r[0] ? 2 : 0; }
@@ -168,9 +192,11 @@ var GrammarCore = (function () {
     });
     // 某種題型不夠：用其他還沒選到的補
     sorted(point.qs.filter(function (q) { return !used[q.id]; })).slice(0, Math.max(0, total - out.length)).forEach(function (q) { out.push(q); });
-    return out.map(function (q, i) { return { q: q, i: i }; }).sort(function (a, b) {
-      return TYPE_ORDER.indexOf(a.q.type) - TYPE_ORDER.indexOf(b.q.type) || a.i - b.i;
-    }).map(function (x) { return x.q; });
+    // 題型照由簡單到難的順序；同一種題型裡的出題順序每次打亂（挑哪幾題仍是答錯的優先）
+    var rest = out.filter(function (q) { return TYPE_ORDER.indexOf(q.type) < 0; });
+    return TYPE_ORDER.reduce(function (acc, t) {
+      return acc.concat(shuffle(out.filter(function (q) { return q.type === t; }), rnd));
+    }, []).concat(shuffle(rest, rnd));
   }
   // 重組：打亂後不能剛好是正確順序（相同文字的塊視為一樣）
   function mix(parts, rnd) {
@@ -217,7 +243,7 @@ var GrammarCore = (function () {
     ROLE_NAMES: ROLE_NAMES, TYPE_ORDER: TYPE_ORDER, DEF_ROUND: DEF_ROUND, pointKey: pointKey,
     parse: parse, toQuestion: toQuestion, parseBlocks: parseBlocks, blockText: blockText, same: same,
     fill: fill, solved: solved, speech: speech, lines: lines,
-    shuffle: shuffle, pick: pick, mix: mix, checkOrder: checkOrder,
+    shuffle: shuffle, placer: placer, pick: pick, mix: mix, checkOrder: checkOrder,
     clean: clean, recOf: recOf, mark: mark, endRound: endRound, progress: progress
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

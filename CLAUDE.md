@@ -180,7 +180,8 @@
 - 對象是普通班、低動機的學生。流程：選文法點 → 看重點（`mode: 'card'`）→ 一局 8 題（`mode: 'quiz'`）→ 結果（`mode: 'end'`）。一次一題、溫和回饋（不用紅字）、不用表情符號，答完一定有說明並念整句。
 - 資料在主試算表的「文法題庫」（gid 900910）、「文法教學」（gid 900911）分頁，格式說明在 README「十四」。名稱在 `config.js`：`GRAMMAR_TAB`、`GRAMMAR_CARD_TAB`；一局的組成 `GRAMMAR_ROUND`。`G.parse` 在前 5 列找標題列；寫錯的題目跳過並 `console.warn`。
 - **首頁入口 `#grammarLink` 預設 `hidden`**，`app.js` 的 `start` 看到試算表有「文法題庫」分頁才顯示（別的老師的試算表沒有就不出現）。網址由 `updateBattleLink` 帶 `sheet`、`tab`、`lesson`、`from=home`、`class=1`。
-- 規則全部在 `grammar-core.js`（Node 可 `require`）：`toQuestion`、`parseBlocks`（顏色→角色、`//` 換行、【】底線）、`pick`（同題型內：上次答錯 → 沒做過 → 最久沒做）、`checkOrder`（**比對文字，不比對索引**：句子裡有兩個 I 時對調也算對）、`speech`（不念中文提示和 A:、B:）、`progress`（八成算學會）。
+- 規則全部在 `grammar-core.js`（Node 可 `require`）：`toQuestion`、`parseBlocks`（顏色→角色、`//` 換行、【】底線）、`pick`（同題型內挑題：上次答錯 → 沒做過 → 最久沒做；挑好之後同題型內的出題順序打亂，題型照 `TYPE_ORDER` 由簡單到難）、`placer`（選項位置，見下）、`checkOrder`（**比對文字，不比對索引**：句子裡有兩個 I 時對調也算對）、`speech`（不念中文提示和 A:、B:）、`progress`（八成算學會）。
+- 選項位置（2026-12-29）：`placer()`（`grammar-core.js` 和 `words.js` 各一份，內容相同，改一份要一起改）每次打亂，一輪裡正確答案平均分到每個位置（用得比最少的位置多 2 次以上才避開，所以不是固定輪流、猜不到），同一題再出現（答錯再練）時答案換位置；對錯一律比文字。單字練習、會考單字本、單字對戰（單人）的選擇題也用 `WordKit.placer`。局末重練答錯的題目時順序也打亂；會考單字本的複習、閃卡、自測順序每次打亂。
 - 重組錯了：對的留下、錯的退回，第 3 次直接公布；抓兇手錯 2 次公布。只有**第一次作答就對**才記 1；局末重練答錯的，不改這次的紀錄。
 - 紀錄 `enReadingPractice.grammar.v1`（經 `Learner.key`，在 `learner.js` 的 `PERSONAL`）＝`{ v: 1, sheets: { 試算表ID: { '冊別|課次|文法點': { q: { 題號: [1|0, 時間] }, n: 局數, d: 最後日期 } } } }`。每次存檔先重新讀再寫。課堂模式不讀不寫。上次的冊別用 `Learner.setPref('grammarBook', 試算表ID, …)`；音效 `enReadingPractice.grammar.settings.v1`（共用、不分人）。
 - 改文法點名稱、課次、題號＝換了紀錄的 key，學生的進度會重新算。
