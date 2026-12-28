@@ -626,12 +626,13 @@ table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark);
 .more-btns { padding-bottom: 10px; }
 
 /* 頁尾的教師專區連結 */
-.teacher-foot { margin: 6px 0 0; }
-.teacher-foot a {
+.teacher-foot, .about-foot { margin: 6px 0 0; }
+.teacher-foot a, .about-foot a {
   display: inline-flex; align-items: center; min-height: 40px; padding: 4px 14px; border-radius: 99px;
   border: 2px dashed rgba(243, 240, 230, .45); color: var(--chalk-white); text-decoration: none; font-weight: 700;
 }
-.teacher-foot .ic { width: 18px; height: 18px; margin-right: 6px; }
+.teacher-foot .ic, .about-foot .ic { width: 18px; height: 18px; margin-right: 6px; }
+.about-foot a { border-style: solid; border-color: rgba(243, 240, 230, .25); font-weight: 600; }
 
 /* 今日練習念句子：上方列、每張卡片的完成狀況 */
 .daily-bar {

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="theme-color" content="#1f362d">
+  <meta name="description" content="國中英文練習網站給家長的說明：學習紀錄存在哪裡、語音辨識和錄音怎麼處理。">
+  <title>給家長的說明｜國中英文練習</title>
+  <script>
+    // 從 LINE 內建瀏覽器開啟時，改用手機預設瀏覽器開啟
+    (function () {
+      try {
+        if (/\bLine\//i.test(navigator.userAgent || '')) {
+          var u = new URL(location.href);
+          if (!u.searchParams.has('openExternalBrowser')) {
+            u.searchParams.set('openExternalBrowser', '1');
+            location.replace(u.toString());
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .about h2 { display: flex; align-items: center; }
+    .about h2 .ic { width: 26px; height: 26px; margin-right: 8px; flex: none; }
+    .about ul { margin: 6px 0 0; padding-left: 1.2em; line-height: 1.75; }
+    .about li { margin-bottom: 6px; }
+    .about .hint { margin-top: 10px; }
+  </style>
+</head>
+<body class="teacher-page about-page">
+  <header class="board">
+    <h1><i data-ic="info"></i> 給家長的說明</h1>
+    <p class="sub">學習紀錄存在哪裡、聲音怎麼處理</p>
+  </header>
+
+  <main class="teacher about">
+    <section class="card">
+      <h2><i data-ic="phone"></i>學習紀錄只存在孩子的手機裡</h2>
+      <ul>
+        <li>網站不需要註冊、不用登入，也不會問孩子的姓名、學號或電話。</li>
+        <li>朗讀分數、單字星星、每日練習、會考單字本這些紀錄，只存在這支手機的瀏覽器裡，網站不會收集，也不會上傳。</li>
+        <li>「學習者」的名字只是方便家裡共用一支手機時分開紀錄，同樣只存在這支手機裡。</li>
+        <li>所以換手機、清除瀏覽器資料，或用無痕模式時，紀錄會不見。建議用同一支手機、同一個瀏覽器練習。</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><i data-ic="mic"></i>「我來念」的語音辨識</h2>
+      <ul>
+        <li>按「我來念」時，手機瀏覽器內建的語音辨識會把孩子念的聲音轉成文字，網站再拿文字和課文比對、算分數。</li>
+        <li>這個功能由手機的瀏覽器提供：Android 的 Chrome 通常會送到 Google 辨識，iPhone 的 Safari 由 Apple 處理。網站本身拿不到聲音。</li>
+        <li>少數手機的瀏覽器沒有語音辨識，這時網站會把這一句的錄音送到 Cloudflare（網站使用的雲端服務）的 AI 轉成文字。只用來辨識這一句，網站不會保存錄音。</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><i data-ic="play"></i>「錄音自己聽」</h2>
+      <ul>
+        <li>錄下來的聲音只留在手機上，給孩子自己重聽，不會上傳。關掉網頁就不見了。</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><i data-ic="link"></i>網站會連到的地方</h2>
+      <ul>
+        <li>課文句子和單字放在老師的 Google 試算表，網站從那裡讀取教材，不會寫入任何孩子的資料。</li>
+        <li>英文字型由 Google Fonts 提供，網站放在 GitHub Pages。和一般網站一樣，這些服務會看到連線的網路位址。</li>
+      </ul>
+      <p class="hint">有任何問題，歡迎直接詢問孩子的英文老師。</p>
+    </section>
+
+    <p class="back"><a id="homeLink" href="./">← 回到學生練習頁面</a></p>
+  </main>
+
+  <script src="icons.js"></script>
+  <script>Icons.fill();</script>
+</body>
+</html>

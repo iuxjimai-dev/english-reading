@@ -317,6 +317,7 @@
 | `daily-core.js` | 今日英語練習的規則（`DailyCore`：選句、選字、配對、紀錄），不碰畫面，Node 可 `require`；`index.html`、`vocab.html` 載入 |
 | `learner.js` / `learner.css` | 全站學習者（階段 2c）：名單、這個分頁的學習者、個人紀錄 key、會考紀錄對應、學習者列和面板（`Learner`，核心 Node 可 `require`）；`index`、`vocab`、`battle`、`record`、`exam` 都載入（在 `words.js` 前面） |
 | `record.html` / `record.js` / `record.css` | 我的學習紀錄（階段 2a+）：今日練習的學習日曆、本月統計，只讀不寫 |
+| `about.html` | 給家長的說明（2026-12-28）：學習紀錄只存在手機、語音辨識（瀏覽器內建→Google／Apple；不支援時送 Cloudflare Workers AI、網站不存錄音）、錄音自己聽不上傳、會連到的服務。靜態頁，只載入 `style.css`、`icons.js`。入口：首頁頁尾 `#aboutLink`、學習紀錄的提醒、教師專區的說明。**改了紀錄、語音或連線方式要一起改這一頁** |
 | `teacher-zone.html` / `teacher-zone.js` | 教師專區：學生連結（朗讀作業／每日練習＋QR）、課堂模式、小考和自己的試算表入口 |
 | `teacher.html` / `teacher.js` | 用自己的試算表（原本的老師專區）：讀取並檢查試算表、統計冊數課數句數、產生學生網址、複製網址、下載 QR Code（含檔名和冊別文字） |
 | `sheet.js` | 讀取試算表（`SheetLoader`）：`extractSheetId`、`copyUrl`、`load`、`usableTabs`、`errorMessage` |
