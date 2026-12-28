@@ -24,7 +24,7 @@ var CONFIG = {
   // 範本試算表：給其他老師「建立副本」用。
   // 貼上範本試算表的網址或 ID 都可以，程式會自動改成「建立副本」的網址。
   // 留空白的話，老師專區的「建立副本」按鈕會顯示「範本還沒設定」。
-  TEMPLATE_SHEET: '',
+  TEMPLATE_SHEET: '18RdE0-4xHswjWrTmmTYuZP3Y9WyG5yJY2cXqia28OIc',   // 「英文朗讀練習－範本（給其他老師複製）」，在老師的 AI 帳號
 
   // 通過門檻（百分比）：念對的字達到這個比例就算通過，例如 60 代表 60%
   PASS_THRESHOLD: 60,
