@@ -78,7 +78,7 @@ export class Game extends Emitter {
   goStation(id) {
     if (!this.stations[id] || this.mode === 'taste') return; if (this.station?.id === id) { this.retarget(); return; } if (this.deco.on) return; if (this.chef.carry) { if (this.service.on) { this.service.putBack(); } }
     const S = this.stations[id], from = this.station; if (from) { this._bring(from, id); from.exit(); } this.hud.closeSea(true); this.station = S; this.audio.hushLoops(); if (this.mode !== 'cook') { this.mode = 'cook'; document.body.dataset.mode = 'cook'; this.hud.stationMarks(false); this.act ||= this.service.on ? 'shop' : 'free'; }
-    const a = ANCHORS[id]; this.chef.place(a.stand[0], a.stand[1], a.face); this.chef.g.visible = false; const g = this.guide && !this.guide.finished ? this.guide.goal() : null; if (g?.st === id) { if (g.tab && S.sel !== g.tab) S.sel = g.tab; if (g.tool) S._want = g.tool; } S.enter(); if (g?.st === id && g.tab) S.select?.(g.tab); this.aim(S); this.audio.play('page'); this.hud.buildCook(); this.pad(); if (!this.save.d.seen['st_' + id]) { this.save.d.seen['st_' + id] = 1; this.save.touch(); this.screens.stationTip(id); }
+    const a = ANCHORS[id]; this.chef.place(a.stand[0], a.stand[1], a.face); this.chef.g.visible = false; const g = this.guide && !this.guide.finished ? this.guide.goal() : null; if (g?.st === id) { if (g.tab && S.sel !== g.tab) S.sel = g.tab; if (g.tool) { S._want = g.tool; S._mold0 = g.mold; } } S.enter(); if (g?.st === id && g.tab) S.select?.(g.tab); this.aim(S); this.audio.play('page'); this.hud.buildCook(); this.pad(); if (!this.save.d.seen['st_' + id]) { this.save.d.seen['st_' + id] = 1; this.save.touch(); this.screens.stationTip(id); }
   }
   // 照著食譜做時，離開大碗會順手把調好的東西帶走
   _bring(from, id) { const g = this.guide; if (!g || g.finished || !['bowl', 'blender'].includes(from.id) || from.crack) return; const c = g.goal(); if (c.collect && c.st === from.id && id !== from.id) from.take(); }
@@ -110,7 +110,7 @@ export class Game extends Emitter {
   // 裝盤完成 → 端出去
   finishDish(dish, style) {
     this.save.d.stats.garnish += dish.plating?.garnishes?.length || 0; const cv = this.thumbs.photo(dish, style, 320), img = jpg(cv); this.lastImg = img;
-    if (this.service.on) { if (!this.service.addPass({ dish, style, img })) { this.hud.toast('出餐檯放滿了，先端一盤給客人吧', 'warn'); return false; } this.guide = null; this.k.newLog(); setTimeout(() => { this.leave(); this.chef.place(PASS.stand[0], PASS.stand[1], Math.PI / 2); this.cam.x = this.chef.x; this.home(); this.service.autoCarry(); }, 350); return true; }
+    if (this.service.on) { if (!this.service.addPass({ dish, style, img })) { this.hud.toast('出餐檯放滿了，先端一盤給客人吧', 'warn'); return false; } this.guide = null; this.k.newLog(); for (const v of ['pan', 'pot', 'steamer']) if (this.k[v].empty) this.k[v].knob = 0; setTimeout(() => { this.leave(); this.chef.place(PASS.stand[0], PASS.stand[1], Math.PI / 2); this.cam.x = this.chef.x; this.home(); this.service.autoCarry(); }, 350); return true; }
     const target = this.guide ? this.guide.r : null, res = judge(dish, { target }); const learn = !!this.guide; this.act = learn ? 'learn' : 'free'; setTimeout(() => this.taste(dish, style, res, img, target), 260); return true;
   }
   // 試吃員：站在小凳子上吃給你看

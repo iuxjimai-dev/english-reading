@@ -125,12 +125,15 @@ body[data-mode=title] :is(.top,.left,.right,.dock,.shelf,.dial,.plaque,.stick),b
 @media (max-aspect-ratio:1/1){.top{flex-wrap:nowrap}.rb.back span:not(.i){display:none}.stations{flex:1}.plaque{max-width:94vw;top:calc(74px + var(--st))}.left{top:calc(172px + var(--st));width:min(270px,58vw)}.stip{top:calc(180px + var(--st));right:12px;max-width:46vw}.acts-s{grid-template-columns:auto}.rcp,.res{display:block;overflow-y:auto}.rcp .scroll{overflow:visible}.r-l{margin-bottom:12px}.r-r{height:auto}.res-r{margin-top:12px}.res .polaroid img{width:200px}.dock{flex-wrap:wrap;padding:0 10px}.stick{bottom:calc(230px + var(--sb));left:14px}.dk{width:86px;height:78px}.dk.big{width:100px;height:84px}.side{place-items:end center}.side .sheet{width:100%;height:56%}.title{background:linear-gradient(#f4e9fbd9,#f4e9fb00 40%,#f4e9fb00 62%,#f4e9fbd0);align-items:center;text-align:center}.t-btns{align-items:center}.serve{top:calc(130px + var(--st))}.shop .row{flex-wrap:wrap}.toasts{bottom:calc(250px + var(--sb))}body[data-mode=cook] .toasts{bottom:calc(150px + var(--sb))}}
 @media (max-aspect-ratio:1/1) and (max-width:560px){.st{width:50px}.left{width:62vw;top:calc(168px + var(--st))}.order,.welcome,.nm{flex-direction:column;text-align:center}.o-who img{width:120px;height:120px}.o-say{width:100%}.bubble:before{display:none}.flds,.bars{grid-template-columns:1fr}.dk{width:calc(33% - 9px)}.dk.big{width:calc(33% - 9px)}.grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.right{bottom:calc(140px + var(--sb))}.act{width:66px;height:66px}.act.pri{width:84px;height:84px}.dial{transform:scale(.85);transform-origin:left bottom;left:6px}.sheet{padding:20px 17px 16px}.sheet h2{font-size:22px;padding-right:44px}.status{font-size:14px}.tab{padding:4px 11px;font-size:14.5px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+
+@media (max-height:540px) and (min-aspect-ratio:1/1){.dial{left:calc(222px + var(--sl))}body[data-hand=left] .dial{left:auto;right:calc(8px + var(--sr))}.dial .d-lab{white-space:nowrap}}
+@media (max-width:560px) and (max-aspect-ratio:1/1){.stip,body[data-hand=left] .stip{top:auto;bottom:calc(238px + var(--sb));left:12px;right:12px;max-width:none;z-index:13}.toasts{bottom:calc(172px + var(--sb))}}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="ui"></div>
 <div id="boot"><div class="boot-in"><div class="boot-ham"><i></i><i></i><b></b></div><h1>倉鼠幸福小廚房</h1><p id="bootMsg">正在幫倉鼠梳毛……</p><div class="boot-bar"><i id="bootBar"></i></div></div></div>
-<script src="./game.js?v=1.0.0-my8z1ojp"></script>
+<script src="./game.js?v=1.0.0-my8z7m8b"></script>
 </body>
 </html>

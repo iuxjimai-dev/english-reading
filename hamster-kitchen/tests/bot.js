@@ -54,7 +54,7 @@
     sea(a) { const g = G.guide.goal(); go(g.st); if (g.tab) sel(g.tab); if (g.st === 'table') { const c = G.guide.steps.slice(G.guide.i).find((s) => s[0] === 'craft'); DO.craft(c[1], true); step(0.5); } for (const id in a) { const h = G.guide.have(G.guide.i)?.find((x) => x.id === id); sea(id, h ? Math.max(1, h.n - h.h) : a[id]); } },
     blend(v) { go('blender'); for (let i = 0; i < 6; i++) { const q = K.tray.find((x) => G.guide.wants(x, (y) => G.station.accept(y))); if (!q) break; use(q); step(1); } const p = inView(scr(0, 0.3, 0)); ev('pointerdown', p.x, p.y); for (let i = 0; i < 40 && K.blender.blend < v; i++) step(0.2); ev('pointerup', p.x, p.y); if (!G.guide.steps.slice(G.guide.i).some((s) => s[0] === 'out')) act('take'); },
     chill() { go('fridge'); const q = K.tray.find((x) => G.station.accept(x)); if (q) use(q); step(14); act('chill'); step(0.5); },
-    plate(a) { go('plate'); for (const id of a) { const q = K.tray.find((x) => x.form === id) || find(id); if (q) { use(q); step(0.5); } else warn.push('裝盤找不到 ' + id); } },
+    plate(a) { go('plate'); for (const id of a) { const q = K.tray.find((x) => x.form === id) || K.tray.find((x) => x.form === G.guide?.alt(id)) || find(id); if (q) { use(q); step(0.5); } else warn.push('裝盤找不到 ' + id); } },
   };
   // 做完一道：回傳每一步的紀錄
   async function cook(id, { serve = true } = {}) {
@@ -75,7 +75,7 @@
       if (G.mode !== 'home') continue; if (n === 8) await shot?.('enter'); if (done >= serve) { if (!S.closing) { say('提早打烊'); step(0.2); say('打烊', '.modal button'); await wait(300); } continue; }
       if (S.carry) { const g = S.guests.find((x) => x.st === 'wait' && x === S._to) || S.guests.find((x) => x.st === 'wait'); if (g) { if (!g.shotC) { g.shotC = 1; if (done === 0) await shot?.('carry'); } S.tap(g); for (let i = 0; i < 30 && S.carry; i++) step(0.3); if (!S.carry) { done++; if (done === 1) { step(2.4); await shot?.('eat'); for (let i = 0; i < 40 && g.st !== 'react'; i++) step(0.3); step(0.6); await shot?.('react'); } } } continue; }
       const a = S.guests.find((x) => x.st === 'order'), w = S.guests.find((x) => x.st === 'wait');
-      if (w) { S._to = w; if (w.order.r) { G.cookWith(w.order.r.id); step(1); } else { G.startLearn; G.cookWith('friedEgg'); step(1); } const l = follow(); if (l.length) { log.push(...l); if (l.some((x) => x[0] === '✗')) { G.guide = null; G.k.reset(); G.leaveStation(); break; } } go('plate'); act('go'); await wait(400); step(1); cooked.push(w.order.key); if (cooked.length > max) { log.push('太多次'); break; } continue; }
+      if (w) { S._to = w; if (w.order.r) { G.cookWith(w.order.r.id); step(1); } else { G.startLearn; G.cookWith('friedEgg'); step(1); } const l = follow(); if (l.length) { log.push(...l); if (l.some((x) => x[0] === "✗")) { G.guide = null; G.k.reset(); G.leaveStation(); break; } } go('plate'); act('go'); await wait(400); step(1); cooked.push(w.order.key); if (cooked.length > max) { log.push('太多次'); break; } continue; }
       if (a) { S.tap(a); for (let i = 0; i < 24 && !G.hud.busy; i++) step(0.3); await wait(30); if (done === 0 && !cooked.length) await shot?.('ask'); if (G.hud.busy) { say('接單', '.modal .b.soft'); await wait(300); step(0.3); } else log.push('走不到 ' + a.id); }
     }
     step(0.5); await wait(400); await shot?.('sum'); const sum = S.sum; const r = { on: S.on, served: G.save.d.stats.served - T0, done, cooked, sum: { coins: sum.coins, hearts: sum.hearts, stars: sum.stars, names: sum.names }, day: G.save.d.day, lv: G.save.d.lv, log, mode: G.mode }; say('收工'); await wait(300); return r;

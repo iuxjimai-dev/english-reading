@@ -5,6 +5,8 @@ import { mkItem, mkFood, mkPart, foodName } from '../src/core/food.js';
 import { Bowl, Pan, Pot, Steamer, Oven, Blender, Chill } from '../src/core/sims.js';
 import { plateUp, judge, identify, creativeName } from '../src/core/judge.js';
 import { gather, stackForm, fillScore, stackScore } from '../src/core/craft.js';
+import { Kitchen } from '../src/game/kitchen.js';
+import { Guide } from '../src/game/guide.js';
 
 let fail = 0, pass = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  ✗ ' + m); } };
@@ -78,5 +80,7 @@ console.log('■ 失敗、改良、神祕、創意');
 { const b = new Bowl(); b.add(it('flour', 2)); b.add(it('water')); b.stir(8); const j = judge(plateUp([b.take()], P)); ok(j.kind === 'failed', '生麵團應該失敗 ' + j.kind); console.log('   ', j.name); }
 { const L = [mkItem('lettuce', 2, { cut: 'slice' }), it('tomato', 1, 'slice'), it('corn')]; const b = new Bowl(); L.forEach((x) => b.add(x)); b.seasonAdd('mayo'); b.stir(6); const j = judge(plateUp([b.take()], P)); ok(j.tips.some((t) => t.includes('洗')), '沒洗菜要說'); }
 { const p = new Pan(); p.knob = 0.45; p.addFat('oil'); run(p, 4); p.crackEgg(); until(p, () => p.bodies[0].A > 1); p.seasonAdd('salt', 6); const j = judge(plateUp([p.take()], P)); ok(j.S.sea < 0.5, '太鹹要扣分 ' + j.S.sea); }
+console.log('■ 步驟卡：煮成別的樣子也接得下去');
+{ const k = new Kitchen(), g = new Guide(k, RBY.scramble), i = g.steps.findIndex((q) => q[0] === 'out'); g.done.fill(true, 0, i); g.check(); ok(g.step[0] === 'out', '停在盛起來這一步'); k.mark('out', 'omelette'); g.check(); ok(g.alt('scramble') === 'omelette' && g.step?.[0] === 'plate', '炒蛋變蛋皮也能往下走 ' + JSON.stringify(g.step)); k.log.in.plate['#omelette'] = 1; g.check(); ok(g.finished || g.step[0] !== 'plate', '蛋皮裝盤後算完成'); }
 console.log('\n各步驟時間（秒）', JSON.stringify(times, (k, v) => (typeof v === 'number' ? +v.toFixed(1) : v)));
 console.log(`\n通過 ${pass}，失敗 ${fail}`); process.exit(fail ? 1 : 0);

@@ -2,7 +2,7 @@
 import { Station, THREE, clamp, damp, lerp, rnd, smooth, kit, handTool, pourAnim, disposeTree, TAU } from './base.js';
 import { EggCrack, swipeSpeed } from './mix.js';
 import { ING } from '../core/ingredients.js';
-import { foodName, mkItem } from '../core/food.js';
+import { foodName, mkItem, FORM_ZH } from '../core/food.js';
 import { heatZh } from '../core/sims.js';
 import { Pieces, cookMat, eggWhiteGeo, yolkGeo, layerModel, dumplingGeo, foodModel, liquidColor, sauceColor, sauceAmt, withFood, shMesh, specks, swirl } from '../world/dishmodels.js';
 import { pieceGeo } from '../world/foodmodels.js';
@@ -114,7 +114,7 @@ export class StoveStation extends Station {
   takePan() { const f = this.pan.take(); if (!f) return; this.clearPan(); this._took(f, -0.8, 'pan'); }
   takePot(st) { const g = this.G.guide?.step; if (g && g[0] === 'out' && (g[1] === 'boiled' || g[1] === 'dumplings') && !st) { st = true; this.G.ui.toast('這道只要料，小助手幫你把水濾掉了', 'strain'); } const f = st ? this.pot.strain() : this.pot.ladle(); if (!f) return; this.ppcs.clear(); this.clearDump(); this._pw = 0; this._took(f, 0, 'pot'); }
   takeSteam() { const f = this.st.take(); if (!f) return; if (this.sM) this.free(this.sM); this.sM = null; this.st.lid = false; this._took(f, 0.8, 'steamer'); }
-  _took(f, x) { this.k.mark('out', f.form); this.k.give(f); const m = foodModel(f); m.scale.setScalar(0.85); m.position.set(x, 0.15, 0); this.g.add(m); this.G.audio.play('ok'); this.tween(0.55, (t) => { m.position.set(x, 0.15 + t * 0.5, t * t * 1.2); m.rotation.y = t * 1.5; m.scale.setScalar(0.85 * (1 - t * t * 0.7)); }, () => this.free(m)); this.G.ui.toast(`${foodName(f)}放到托盤了`); this.G.refresh(); }
+  _took(f, x) { const q = this.G.guide?.step; this.k.mark('out', f.form); this.k.give(f); if (q?.[0] === 'out' && this.G.guide.alt(q[1]) === f.form) this.G.ui.toast(`這次變成「${FORM_ZH[f.form]}」了！一樣可以裝盤端出去`, 'spark'); const m = foodModel(f); m.scale.setScalar(0.85); m.position.set(x, 0.15, 0); this.g.add(m); this.G.audio.play('ok'); this.tween(0.55, (t) => { m.position.set(x, 0.15 + t * 0.5, t * t * 1.2); m.rotation.y = t * 1.5; m.scale.setScalar(0.85 * (1 - t * t * 0.7)); }, () => this.free(m)); this.G.ui.toast(`${foodName(f)}放到托盤了`); this.G.refresh(); }
   clearDump() { while (this.dG.children.length) { const c = this.dG.children[0]; this.dG.remove(c); disposeTree(c); } if (this.rib) { this.potG.remove(this.rib); disposeTree(this.rib); this.rib = null; } }
   // ── 一句話描述看到的樣子（不直接說數字）──
   status() {

@@ -18,11 +18,11 @@ export class TableStation extends Station {
     this.hands = new THREE.Group(); this.hl = handTool(() => {}, { at: [-0.2, 0, 0.05], rot: [0.25, 0.5, 0], s: 0.95 }); this.hr = handTool(() => {}, { at: [0.2, 0, 0.05], rot: [0.25, -0.5, 0], s: 0.95 }); this.hands.add(this.hl, this.hr); this.hands.visible = false; this.g.add(this.hands);
     this.shape = 'ham'; this.moldId = 'cup';
   }
-  enter() { this.mat.visible = true; this.G.house.prop.table.visible = false; if (!this.tool && this._want) { this.setTool(this._want); this._want = null; } }
+  enter() { this.mat.visible = true; this.G.house.prop.table.visible = false; const w = this._want, m = this._mold0; this._want = this._mold0 = null; if (w && !this.foods.length && (this.tool !== w || (m && this.moldId !== m))) { if (m) this.moldId = m; this.setTool(w, true); } } // 照著食譜做時，自動擺好這一步要用的工具和模具
   exit() { super.exit(); this.mat.visible = false; this.G.house.prop.table.visible = true; this.cancel(true); this.pin.visible = this.hands.visible = false; }
   clear() { while (this.w.children.length) { const c = this.w.children[0]; this.w.remove(c); disposeTree(c); } }
   cancel(quiet) { const l = this.foods; this.foods = []; for (const f of l) this.k.give(f); if (l.length && !quiet) this.G.ui.toast('材料放回托盤了'); this.S = null; this.season = {}; this.clear(); this.pin.visible = this.hands.visible = false; this.G.refresh?.(); }
-  setTool(id) { if (this.foods.length) this.cancel(true); this.tool = id; this.S = null; this.G.audio.play('tap'); if (id === 'mold') this.showMold(); this.G.refresh(); }
+  setTool(id) { if (this.foods.length) this.cancel(true); this.tool = id; this.S = null; this.G.audio.play('tap'); if (id === 'mold') this.showMold(); else this.clear(); this.G.refresh(); }
   tabs() { return Object.keys(TOOLS).map((id) => ({ id, zh: TOOLS[id].zh, on: this.tool === id, fn: () => this.setTool(id) })); }
   auto(f) { return isDough(f) ? null : f.form === 'batter' || f.form === 'eggmix' ? 'mold' : ground(f) ? 'press' : f.parts[0].id === 'wrapper' ? 'wrap' : ['bread', 'bun', 'icecream'].includes(f.parts[0].id) || f.form === 'flatDough' || f.form === 'toast' ? 'stack' : null; }
   can(f, t = this.tool) {
