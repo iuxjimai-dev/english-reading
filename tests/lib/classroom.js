@@ -5,12 +5,15 @@ let ok = 0, bad = 0;
 exports.OUT = OUT; exports.EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B55}]/u;
 const check = exports.check = (c, m) => { if (c) { ok++; console.log('  ✔', m); } else { bad++; console.log('  ✘', m); } };
 exports.run = async jobs => {
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  // 沒有 Playwright 內建的 Chromium 時，可以用環境變數 CHROME_PATH 指定別的 Chromium（和 ai-asr 相同）
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
   const errs = [];
   async function open(w, h, o) {
     o = o || {};
-    const ctx = o.ctx || await browser.newContext({ viewport: { width: w, height: h }, isMobile: !o.pc, hasTouch: !o.pc });
-    const p = await ctx.newPage(); p.ctx = ctx;
+    // CHROME_PATH 的 Chromium（例如 @sparticuz/chromium）一個瀏覽器只撐得住一個 context，所以每次另開一個
+    const own = process.env.CHROME_PATH && !o.ctx ? await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: process.env.CHROME_PATH }) : null;
+    const ctx = o.ctx || await (own || browser).newContext({ viewport: { width: w, height: h }, isMobile: !o.pc, hasTouch: !o.pc });
+    const p = await ctx.newPage(); p.ctx = ctx; if (own) { const close = ctx.close.bind(ctx); ctx.close = async () => { await close(); await own.close(); }; }
     p.on('pageerror', e => errs.push(e.message));
     await p.addInitScript(() => {
       window.__said = [];
