@@ -134,4 +134,13 @@ async function gear(open) {
   check(await c.evaluate(() => !localStorage['class805.book.v1'] && /"dy"/.test(sessionStorage['class805.book.v1'] || '')), '課堂模式：今天的任務和裝備只存在這個分頁');
   await c.ctx.close();
 }
-run([hunt, daily, gear]);
+/* ---- 4. 教室號碼照台灣的念法：805 念 eight oh five ---- */
+async function rooms(open) {
+  const p = await open(390, 700);
+  const r = await p.evaluate(() => ['Welcome to Classroom 805!', 'Classroom 806 is next to Classroom 805.', 'Go to 810 and 812.', 'Jump 3 times. 100 points. 7:20'].map(A7Audio.roomSay));
+  check(r[0] === 'Welcome to Classroom eight oh five!' && r[1] === 'Classroom eight oh six is next to Classroom eight oh five.' && r[2] === 'Go to eight ten and eight twelve.' && r[3] === 'Jump 3 times. 100 points. 7:20', '教室號碼念成 eight oh five、eight ten，其他數字不變 ' + r.join(' / '));
+  await p.click('.s-go'); await p.waitForTimeout(200);
+  check(await p.evaluate(() => __said.some(t => /Classroom eight oh five/.test(t)) && !__said.some(t => /805/.test(t))) && /Classroom 805/.test(await p.evaluate(() => document.querySelector('#talk').innerText)), '導師說歡迎時念 eight oh five，畫面上還是寫 805');
+  await p.ctx.close();
+}
+run([hunt, daily, gear, rooms]);

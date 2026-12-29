@@ -3531,6 +3531,10 @@ window.A7Audio = (() => {
     if(role==="male"||role&&role in rates)return v.male||v.original;
     return v.original;
   }
+  // 教室號碼照台灣學校的念法：805 念 eight oh five，810 念 eight ten（語音原本會念 eight hundred five）。畫面上還是寫 805
+  const ONES=["oh","one","two","three","four","five","six","seven","eight","nine"],TEENS=["ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"],TENS=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  const roomNum=n=>{const h=ONES[+n[0]],t=+n[1],o=+n[2];return h+" "+(t===0?(o===0?"hundred":"oh "+ONES[o]):t===1?TEENS[o]:TENS[t]+(o?"-"+ONES[o]:""));};
+  function roomSay(text){return String(text).replace(/\b(Class(?:room)?|class(?:room)?|Room|room)(\s+)([1-9]\d\d)\b/g,(m,w,sp,n)=>w+sp+roomNum(n)).replace(/(^|[^\d.:,$])\b([789](?:0[1-9]|1[0-2]))\b(?![.:,]?\d)/g,(m,b,n)=>b+roomNum(n));}
   function play(text, rate = 1, {owner = "game", status, complete, role} = {}) {
     if (active && active.text === text && active.owner === owner) return true;
     const cut = !!active;
@@ -3545,7 +3549,7 @@ window.A7Audio = (() => {
     const go = () => {
       if (active !== token) return;
       try {
-        const u = new SpeechSynthesisUtterance(text);
+        const u = new SpeechSynthesisUtterance(roomSay(text));
         token.u = u;
         const voice = voiceFor(role);
         if (voice) u.voice = voice;
@@ -3571,7 +3575,7 @@ window.A7Audio = (() => {
     info.textContent="一般英文："+(v.original?.name||"系統預設")+"\n男老師："+(v.male?.name||"沿用一般語音")+"\n女老師："+(v.female?.name||"沿用一般語音");
   }
   try{syn?.addEventListener?.("voiceschanged",updateVoiceInfo);}catch{}
-  return {play,stop,voiceFor,voiceSet,updateVoiceInfo,get busy(){return !!active},get owner(){return active?.owner}};
+  return {play,stop,voiceFor,voiceSet,updateVoiceInfo,roomSay,get busy(){return !!active},get owner(){return active?.owner}};
 })();
 </script><script>"use strict";
 const spots = {
