@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers 靜態網站設定。npm run deploy 會先打包，再用 npx wrangler 發布 dist/。
+  // 只有靜態檔案，沒有伺服器程式、資料庫或付費功能。
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "hamster-kitchen",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./dist" }
+}

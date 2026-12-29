@@ -116,12 +116,12 @@ export class Pan extends Vessel {
       if (p.id === 'water' || p.id === 'milk' || p.id === 'cream') { this.wet += p.qty; continue; }
       const base = { A: p.done * 0.85, B: p.done * 0.85, ch: p.char };
       if (g.kind === 'egg') {
-        if (p.done > 0.4 || p.beaten) for (let i = 0; i < Math.min(16, 7 * p.qty); i++) out.push(this._body({ k: 'piece', p, r: 0.075, cut: 'curd', ...base }));
+        if (p.done > 0.4 || p.beaten) for (let i = 0; i < Math.min(16, 7 * p.qty); i++) out.push(this._body({ k: 'piece', p, r: 0.062, cut: 'curd', ...base }));
         else for (let i = 0; i < p.qty; i++) this._body({ k: 'egg', p, r: 0.17 });
         continue;
       }
       if (g.kind === 'powder') { continue; }
-      if (g.kind === 'rice') { for (let i = 0; i < Math.min(26, 13 * p.qty); i++) out.push(this._body({ k: 'piece', p, r: 0.055, cut: 'rice', ...base })); continue; }
+      if (g.kind === 'rice') { for (let i = 0; i < Math.min(34, 22 * p.qty); i++) out.push(this._body({ k: 'piece', p, r: 0.052, cut: 'rice', ...base })); continue; }
       if (g.kind === 'noodle') { for (let i = 0; i < Math.min(18, 9 * p.qty); i++) out.push(this._body({ k: 'piece', p, r: 0.08, cut: 'noodle' })); continue; }
       if (g.ground) { for (let i = 0; i < Math.min(20, 10 * p.qty); i++) out.push(this._body({ k: 'piece', p, r: 0.05, cut: 'dice', ...base })); continue; }
       if (g.grain) { for (let i = 0; i < Math.min(26, 13 * p.qty); i++) out.push(this._body({ k: 'piece', p, r: 0.035, cut: 'grain', ...base })); continue; }

@@ -15,7 +15,15 @@ export const fresh = () => ({
   hidden: [], sigs: [], album: [], friends: {}, owned: { set_wood: 2, plant_fern: 1, rug_round: 1, pic_hamster: 1 }, floors: ['oak'], walls: ['lilac'],
   layout: null, up: {}, ach: {}, stats: { served: 0, perfect: 0, five: 0, failed: 0, mystery: 0, creative: 0, improved: 0, days: 0, special: 0, garnish: 0, coins: 0, free: 0, learn: 0, chop: 0, crack: 0, party: 0 }, seen: {}, events: {}, plates: {}, theme: '',
 });
-const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) merge(a[k], b[k]); else if (b[k] !== undefined) a[k] = b[k]; } return a; };
+// 種類對不上的欄位（例如金幣變成文字）用預設值，不讓一個壞掉的欄位拖垮整份存檔
+const kind = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+const merge = (a, b) => {
+  for (const k in b) {
+    const x = a[k], y = b[k]; if (y === undefined || k === '__proto__') continue;
+    if (x !== undefined && x !== null) { if (kind(x) !== kind(y) || (typeof y === 'number' && !Number.isFinite(y))) continue; if (kind(x) === 'object') { merge(x, y); continue; } }
+    a[k] = y;
+  } return a;
+};
 export function parseSave(txt) { const o = JSON.parse(txt); if (!o || typeof o !== 'object' || !o.v || !o.recipes) throw new Error('not a save'); if (o.v > SCHEMA) throw new Error('newer'); return merge(fresh(), o); }
 export class Save extends Emitter {
   constructor() { super(); this.ok = true; this.d = fresh(); this.isNew = true; const t = get(KS); if (t) { try { this.d = parseSave(t); this.isNew = false; } catch { put(KB, t); const b = get(KB + '.good'); if (b) try { this.d = parseSave(b); this.isNew = false; } catch { /* 重新開始 */ } } } this.set = { music: 0.55, sfx: 0.8, q: 'auto', en: true, tips: true, slow: false, hand: 'right', haptic: true, ...safe(get(KT)) }; }

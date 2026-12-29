@@ -1,0 +1,9 @@
+// 用遊戲裡的主廚倉鼠拍出網站圖示：node tools/icons.mjs（先 npm run build，需要 Playwright）
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import path from 'node:path'; import fs from 'node:fs';
+let pw; for (const b of [import.meta.url, execSync('npm root -g').toString().trim() + '/x.js']) { try { pw = createRequire(b)('playwright'); break; } catch { /* 換下一個 */ } }
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage();
+await p.goto('file://' + root + '/dist/hamster-kitchen-standalone.html'); await p.waitForFunction('window.__HK && window.__HK.ready', null, { timeout: 90000 });
+const ham = await p.evaluate(() => { const G = window.__HK; G.loop = () => {}; const h = new G.chef.h.constructor(G.chef.def || G.chef.h.def); h.set('joy'); for (let i = 0; i < 9; i++) h.update(0.05); h.g.position.y = 0; return G.stage.thumb(h.g, { size: 1024, dir: [0.16, 0.12, 1], pad: 0.8, lit: 0.46 }).toDataURL(); });
+const q = await b.newPage(); fs.mkdirSync(path.join(root, 'public'), { recursive: true });
+for (const s of [512, 192, 180]) { await q.setViewportSize({ width: s, height: s }); await q.setContent(`<style>*{margin:0}body{width:${s}px;height:${s}px;overflow:hidden;background:radial-gradient(circle at 50% 38%,#fff6fb 0,#ecdcfb 46%,#c6a9ea 100%);position:relative}img{position:absolute;width:128%;left:-14%;top:4%;filter:drop-shadow(0 ${s * 0.02}px ${s * 0.03}px #6a4b8a55)}</style><img src="${ham}">`); await q.waitForTimeout(150); await q.screenshot({ path: path.join(root, `public/icon-${s}.png`) }); }
+await b.close(); console.log('圖示完成');

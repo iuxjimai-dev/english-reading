@@ -193,7 +193,7 @@ export const KIND_ZH = { perfect: '完美料理', good: '美味料理', ok: '普
 // 這道自由料理離哪個還沒發現的隱藏食譜很近？（給一點線索）
 export function nearHidden(dish, known) {
   const ids = new Set(dish.parts.map((p) => p.id)); let best = null;
-  for (const r of RECIPES) { if (known.has(r.id) || !r.hidden) continue; const need = [...Object.keys(r.need).filter((x) => x !== 'water'), ...(r.any || []).map((g) => g[0])]; const got = need.filter((x) => ids.has(x)).length / need.length; if (got >= 0.5 && got > (best?.got || 0)) best = { r, got }; }
+  for (const r of RECIPES) { if (known.has(r.id) || !r.hidden) continue; const need = [...Object.keys(r.need).filter((x) => x !== 'water'), ...(r.any || []).map((g) => g[0])]; const got = need.filter((x) => ids.has(x)).length / need.length; if (got >= 0.5 && Object.keys(r.need).some((x) => ids.has(x)) && got > (best?.got || 0)) best = { r, got }; }
   return best?.r || null;
 }
 export { RBY, FORM_ZH, cloneFood };

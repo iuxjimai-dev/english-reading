@@ -81,5 +81,7 @@
     step(0.5); await wait(400); await shot?.('sum'); const sum = S.sum; const r = { on: S.on, served: G.save.d.stats.served - T0, done, cooked, sum: { coins: sum.coins, hearts: sum.hearts, stars: sum.stars, names: sum.names }, day: G.save.d.day, lv: G.save.d.lv, log, mode: G.mode }; say('收工'); await wait(300); return r;
   }
   const back = async () => { step(0.3); const b = [...document.querySelectorAll('.result .b')].find((x) => x.textContent.includes('回廚房')); b?.click(); step(0.3); for (let i = 0; i < 6 && G.hud.busy; i++) { const m = [...document.querySelectorAll('.modal')].filter((x) => !x.classList.contains('bye')).pop(); const c = m?.querySelector('.b.soft') || m?.querySelector('.b.main') || m?.querySelector('.x'); c?.click(); step(0.2); await new Promise((r) => setTimeout(r, 280)); } };
-  window.BOT = { DO, day, follow, say, wait, cook, back, step, tap, drag, circle, act, use, go, sel, dial, sea, find, form, ev, scr, crack, get warn() { return warn; } };
+  // 直接用手指點架上的食材
+  const pickIng = (st, id) => { go(st); const it = G.stations[st].list.find((o) => o.id === id); if (!it) return false; const p = G.hud.project(it.g.getWorldPosition(it.g.position.clone()).add({ x: 0, y: 0.05, z: 0 })), n = K.tray.length, e = (t) => G.stage.r.domElement.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: p.y, bubbles: true, buttons: t === 'pointerup' ? 0 : 1 })); e('pointerdown'); e('pointerup'); step(0.6); return K.tray.length > n; };
+  window.BOT = { pickIng, DO, day, follow, say, wait, cook, back, step, tap, drag, circle, act, use, go, sel, dial, sea, find, form, ev, scr, crack, get warn() { return warn; } };
 })();

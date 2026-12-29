@@ -82,5 +82,6 @@ console.log('■ 失敗、改良、神祕、創意');
 { const p = new Pan(); p.knob = 0.45; p.addFat('oil'); run(p, 4); p.crackEgg(); until(p, () => p.bodies[0].A > 1); p.seasonAdd('salt', 6); const j = judge(plateUp([p.take()], P)); ok(j.S.sea < 0.5, '太鹹要扣分 ' + j.S.sea); }
 console.log('■ 步驟卡：煮成別的樣子也接得下去');
 { const k = new Kitchen(), g = new Guide(k, RBY.scramble), i = g.steps.findIndex((q) => q[0] === 'out'); g.done.fill(true, 0, i); g.check(); ok(g.step[0] === 'out', '停在盛起來這一步'); k.mark('out', 'omelette'); g.check(); ok(g.alt('scramble') === 'omelette' && g.step?.[0] === 'plate', '炒蛋變蛋皮也能往下走 ' + JSON.stringify(g.step)); k.log.in.plate['#omelette'] = 1; g.check(); ok(g.finished || g.step[0] !== 'plate', '蛋皮裝盤後算完成'); }
+{ const k = new Kitchen(); k.give(mkItem('mushroom', 1, { cut: 'slice', washed: true })); const g = new Guide(k, RBY.chawan), i = g.steps.findIndex((q) => q[0] === 'cut' && q[1][0] === 'mushroom'); ok(i > 0 && g.ok(i), '托盤有上次剩下、已經切好的香菇，不會要求再切一次'); }
 console.log('\n各步驟時間（秒）', JSON.stringify(times, (k, v) => (typeof v === 'number' ? +v.toFixed(1) : v)));
 console.log(`\n通過 ${pass}，失敗 ${fail}`); process.exit(fail ? 1 : 0);

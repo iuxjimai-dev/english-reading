@@ -45,8 +45,8 @@ export class Stage {
       void main(){ vec3 s=texture2D(t,vUv).rgb, l=texture2D(b,vUv).rgb;
         float m=smoothstep(.2,.56,abs(vUv.y-dc))*dof; m=max(m, smoothstep(.62,1.,length((vUv-.5)*vec2(1.25,1.)))*.55*dof);
         vec3 c=mix(s,l,clamp(m,0.,.92)); c+=max(l-.86,0.)*.38; c=mix(c,l,.05);
-        float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g),c,sat*1.07); c*=mix(vec3(1.),vec3(1.08,1.,.88),warm);
-        float v=length((vUv-.5)*vec2(1.06,1.)); c*=1.-.28*smoothstep(.42,.86,v); c=mix(c,c*c*(3.-2.*min(c,vec3(1.))),.22);
+        float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g),c,sat*.94); c*=mix(vec3(1.),vec3(1.08,1.,.88),warm);
+        float v=length((vUv-.5)*vec2(1.06,1.)); c*=1.-.2*smoothstep(.45,.9,v); c=mix(c,c*c*(3.-2.*min(c,vec3(1.))),.12);
         gl_FragColor=vec4(c*(1.-fade),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

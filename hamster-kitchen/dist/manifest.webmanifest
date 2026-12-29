@@ -1,0 +1,15 @@
+{
+  "name": "倉鼠幸福小廚房 Hamster Kitchen",
+  "short_name": "倉鼠小廚房",
+  "lang": "zh-Hant-TW",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#d9c6ee",
+  "theme_color": "#d9c6ee",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

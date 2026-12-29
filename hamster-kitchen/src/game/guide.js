@@ -10,7 +10,7 @@ const ST = { pan: 'stove', pot: 'stove', steamer: 'stove', oven: 'oven', bowl: '
 // 平底鍋裡煮出來的東西：火候不同會變成別的（炒蛋 → 蛋皮），步驟卡也要接得下去
 const KIN = new Set(['scramble', 'omelette', 'stirfry', 'seared', 'pancake', 'friedEgg', 'crepe', 'frenchToast', 'toast', 'patty', 'potsticker', 'brittle', 'caramel', 'sauce']);
 export class Guide {
-  constructor(k, r) { this.k = k; this.r = r; this.steps = r.steps; this.known = new Set(r.steps.filter((q) => q[0] === 'take').flatMap((q) => Object.keys(q[1]))); this.done = this.steps.map(() => false); this.base = {}; for (const f of k.tray) for (const p of f.parts) this.base[p.id] = (this.base[p.id] || 0) + p.qty; k.newLog(); this.where = this.steps.map((_, i) => this._where(i)); this.check(); }
+  constructor(k, r) { this.k = k; this.r = r; this.steps = r.steps; this.known = new Set(r.steps.filter((q) => q[0] === 'take').flatMap((q) => Object.keys(q[1]))); this.done = this.steps.map(() => false); this.base = {}; for (const f of k.tray) if (f.form === 'raw') for (const p of f.parts) this.base[p.id] = (this.base[p.id] || 0) + p.qty; k.newLog(); this.where = this.steps.map((_, i) => this._where(i)); this.check(); }
   // 這一步在哪個容器做
   _where(i) {
     const S = this.steps, own = ([t, a]) => (t === 'in' || t === 'water' || t === 'heat' || t === 'cook' || t === 'stir' ? a[0] : t === 'boil' ? a : t === 'bowl' || t === 'mix' || t === 'knead' || t === 'soak' ? 'bowl' : t === 'craft' ? 'table' : t === 'plate' ? 'plate' : t === 'bakeset' || t === 'bake' ? 'oven' : t === 'blend' ? 'blender' : t === 'chill' ? 'fridge' : ['flip', 'roll', 'glaze', 'fat', 'caramel'].includes(t) ? 'pan' : null);
@@ -34,7 +34,8 @@ export class Guide {
   ok(i) {
     const [t, a] = this.steps[i], k = this.k, L = k.log, H = this.have(i); if (H) return H.every((x) => x.h >= x.n - 0.01);
     switch (t) {
-      case 'cut': return !!L.cut[a[0]]; case 'heat': { const v = k[a[0]].knob; return v >= a[1] - 0.04 && v <= a[2] + 0.04; } case 'fat': return !!(L.fat.oil || L.fat.butter); case 'in': return !!(L.in[a[0]]['#' + a[1].form] || L.in[a[0]]['#' + this.alt(a[1].form)]);
+      case 'cut': return !!L.cut[a[0]] || k.tray.some((f) => f.form === 'raw' && f.parts.length === 1 && f.parts[0].id === a[0] && f.parts[0].cut !== 'whole'); // 托盤裡有上次剩下、已經切好的也算
+      case 'heat': { const v = k[a[0]].knob; return v >= a[1] - 0.04 && v <= a[2] + 0.04; } case 'fat': return !!(L.fat.oil || L.fat.butter); case 'in': return !!(L.in[a[0]]['#' + a[1].form] || L.in[a[0]]['#' + this.alt(a[1].form)]);
       case 'cook': { const d = this.doneOf(a[0], a[1]); return d != null && d >= a[2]; } case 'out': { let n = 0; for (let j = 0; j <= i; j++) if (this.steps[j][0] === 'out' && this.steps[j][1] === a) n++; return (L.out[a] || 0) >= n || (!!this.alt(a) && !k.pan.bodies.length && !k.pan.pool) || (a === 'soup' && !!(L.out.stew || (L.out.puree && !this.steps.some((q) => q[0] === 'blend')))) || (a === 'stew' && !!L.out.soup); }
       case 'water': return L.water[a[0]] >= a[1] - (a[0] === 'pot' ? 1 : 0) && L.water[a[0]] > 0; case 'mix': return (L.bowlForms[a[0]] || 0) >= (a[0] === 'dough' ? Math.min(a[1], 0.36) : a[1]) || !!L.out[a[0]]; case 'craft': return !!L.craft[a];
       case 'soak': return Math.max(k.bowl.q.soak || 0, L.soak) >= a; case 'flip': return L.flip >= a; case 'roll': return L.roll >= a; case 'glaze': return k.pan.glaze >= a; case 'knead': return Math.max(L.maxKnead, k.bowl.knead) >= a; case 'bakeset': return k.oven.set >= a[0] - 4 && k.oven.set <= a[1] + 4;
