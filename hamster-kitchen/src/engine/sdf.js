@@ -6,9 +6,11 @@ export const sCap = (x, y, z, a, b, r1, r2 = r1) => { const ba = [b[0] - a[0], b
 export const sMin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 export const sMax = (a, b, k) => -sMin(-a, -b, k);
 
-export function sdfMesh(f, lo, hi, step, colorFn) {
+export function sdfMesh(f, lo, hi, step, colorFn, skip = 0) {
   const n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / step) + 1), N = n[0] * n[1] * n[2], F = new Float32Array(N), id = (i, j, k) => i + n[0] * (j + n[1] * k);
-  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) F[id(i, j, k)] = f(lo[0] + i * step, lo[1] + j * step, lo[2] + k * step);
+  if (!skip) { for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) F[id(i, j, k)] = f(lo[0] + i * step, lo[1] + j * step, lo[2] + k * step); }
+  else { const B = 4, R = B * step * 0.5 * 1.7321 * skip; // 離表面很遠的方塊整塊跳過，細的格子才不會太慢
+    for (let k = 0; k < n[2]; k += B) for (let j = 0; j < n[1]; j += B) for (let i = 0; i < n[0]; i += B) { const m = (B - 1) / 2, c = f(lo[0] + (i + m) * step, lo[1] + (j + m) * step, lo[2] + (k + m) * step), far = Math.abs(c) > R; for (let w = k; w < Math.min(k + B, n[2]); w++) for (let v = j; v < Math.min(j + B, n[1]); v++) for (let u = i; u < Math.min(i + B, n[0]); u++) F[id(u, v, w)] = far ? c : f(lo[0] + u * step, lo[1] + v * step, lo[2] + w * step); } }
   const vi = new Int32Array(N).fill(-1), P = [], I = [];
   for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
     let c = 0, sx = 0, sy = 0, sz = 0; const g = [];

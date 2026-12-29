@@ -19,20 +19,21 @@ export const cookMat = (d = 1, c = 0, sauce = 0, wet = 0, col = '#5a2b12') => { 
 export function sauceColor(season = {}, parts = []) { const c = C('#c98a4a'); let w = 0; const add = (h, k) => { w += k; c.lerp(C(h), k / w); }; const T = { soy: '#5a2b12', ketchup: '#d9391f', honey: '#d98a22', miso: '#b9803f', caramel: '#8f4a14', chili: '#c9331c', mayo: '#fbeec6', sesame: '#b9782c', cocoa: '#5a3222' }; for (const k in season) if (T[k]) add(T[k], season[k]); for (const p of parts) { if (p.id === 'curry') add('#a8651c', 3 * p.qty); if (p.id === 'tomato' && p.done > 0.6) add('#d8462a', 0.6 * p.qty); } return w ? c : null; }
 export const sauceAmt = (season = {}) => clamp(((season.soy || 0) + (season.ketchup || 0) + (season.miso || 0) + (season.chili || 0) * 0.5 + (season.honey || 0) * 0.35) * 0.22, 0, 0.75);
 const cutOf = (p) => { const g = ING[p.id]; return g.kind === 'rice' ? 'rice' : g.kind === 'noodle' ? 'noodle' : g.grain ? 'grain' : g.kind === 'egg' && (p.beaten || p.m.includes('fry')) ? 'curd' : g.ground ? 'whole' : p.cut; };
-const countOf = (p) => { const c = cutOf(p); return Math.min(34, Math.max(1, Math.round({ rice: 20, noodle: 7, grain: 16, curd: 8, whole: ING[p.id].ground ? 10 : 1, half: 2, slice: 6, dice: 10 }[c] * p.qty))); };
+const MANY = { shrimp: 4, blueberry: 7, marshmallow: 4, mushroom: 2 };
+const countOf = (p) => { const c = cutOf(p); return Math.min(34, Math.max(1, Math.round({ rice: 20, noodle: 7, grain: 16, curd: 8, whole: ING[p.id].ground ? 10 : MANY[p.id] || 1, half: 2, slice: 6, dice: 10 }[c] * p.qty))); };
 const SKIP = new Set(['water', 'milk', 'cream', 'butter', 'flour', 'yeast', 'cocoa', 'curry', 'chocolate', 'tea', 'nori']);
 
 // 把材料堆成一座小山
 export function heapPieces(parts, { r = 0.24, h = 0.12, y = 0.03, seed = 7, season = {}, sauceC = null, amt = null, only = null, scale = 1, wet = 0 } = {}) {
   const G = new THREE.Group(), R = seeded(seed), col = sauceC || sauceColor(season, parts), a0 = amt ?? sauceAmt(season), list = parts.filter((p) => !SKIP.has(p.id) && ING[p.id].kind !== 'powder' && (!only || only(p)));
-  const total = sum(list, countOf); let rank = 0;
+  const total = sum(list, countOf), few = total < 7; let nth = 0;
   list.sort((a, b) => (ING[b.id].kind === 'rice' || ING[b.id].kind === 'noodle') - (ING[a.id].kind === 'rice' || ING[a.id].kind === 'noodle'));
   for (const p of list) {
     const n = countOf(p), P = new Pieces(pieceGeo(p.id, cutOf(p)), n), base = ['rice', 'noodle'].includes(ING[p.id].kind); if (col) P.m.material.userData.sauce.value.copy(col);
-    for (let i = 0; i < n; i++) { const a = R() * TAU, q = Math.sqrt((base ? (i + 0.5) / n : R())) * r * (total < 4 ? 0.45 : 1), top = h * (1 - (q / r) ** 2); const yy = y + (base ? top * (0.35 + 0.65 * R()) : top * (0.75 + 0.35 * R()) + 0.012); P.set(i, Math.cos(a) * q, yy, Math.sin(a) * q, (R() - 0.5) * 1.1, R() * TAU, (R() - 0.5) * 1.1, scale * (0.92 + R() * 0.16) * (base ? 1.12 : 1), Math.max(p.done, 0) * (0.93 + R() * 0.14), p.char * (0.7 + 0.6 * R()), a0 * (ING[p.id].kind === 'rice' ? 0.55 : 0.8), wet || a0 * 0.6); }
-    P.flush(n); G.add(P.m); rank++;
+    for (let i = 0; i < n; i++) { const a = few ? (nth++ / total) * TAU + 0.6 + (R() - 0.5) * 0.4 : R() * TAU, q = few ? (total < 2 ? 0 : r * (total < 4 ? 0.38 : 0.52)) : Math.sqrt((base ? (i + 0.5) / n : R())) * r, top = h * (1 - (q / r) ** 2); const yy = y + (few ? 0.03 : base ? top * (0.35 + 0.65 * R()) : top * (0.75 + 0.35 * R()) + 0.012); P.set(i, Math.cos(a) * q, yy, Math.sin(a) * q, (R() - 0.5) * 1.1, R() * TAU, (R() - 0.5) * 1.1, scale * (0.92 + R() * 0.16) * (base ? 1.12 : 1), Math.max(p.done, 0) * (0.93 + R() * 0.14), p.char * (0.7 + 0.6 * R()), a0 * (ING[p.id].kind === 'rice' ? 0.55 : 0.8), wet || a0 * 0.6); }
+    P.flush(n); G.add(P.m);
   }
-  void rank; return G;
+  return G;
 }
 // ── 荷包蛋的蛋白 ──
 export function eggWhiteGeo(seed = 1, R0 = 0.17) { const n = 40, m = 7, P = [], N = [], C1 = [], C2 = [], I = [], r = seeded(seed * 13), f = [r() * 6, r() * 6, r() * 6]; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = (i / n) * TAU, k = j / m, R = R0 * (1 + 0.09 * Math.sin(a * 3 + f[0]) + 0.06 * Math.sin(a * 5 + f[1]) + 0.03 * Math.sin(a * 9 + f[2])), q = R * k; P.push(Math.cos(a) * q, 0.004 + 0.02 * Math.pow(1 - k ** 3, 0.7) + 0.006 * Math.sin(a * 4 + k * 7 + f[1]) * k * (1 - k), Math.sin(a) * q); N.push(0, 1, 0); C1.push(1, 0.98, 0.92); const e = smooth(0.8, 1, k); C2.push(lerp(1, 0.9, e), lerp(0.985, 0.72, e), lerp(0.94, 0.42, e)); } const w = n + 1; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const q = j * w + i; I.push(q, q + 1, q + w, q + 1, q + w + 1, q + w); } const g = new THREE.BufferGeometry(); for (const [k, v] of [['position', P], ['normal', N], ['color', C1], ['color2', C2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }
@@ -70,7 +71,7 @@ export function layerModel(L, base = 'bread') {
 const withC2 = (g) => g;
 // ── 盤子 ──
 export const PLATES = {
-  white: { zh: '白瓷盤', c: '#fffdfa', rim: '#efe6f6' }, lilac: { zh: '薰衣草盤', c: '#dccaf1', rim: '#b99be0' }, flower: { zh: '小花盤', c: '#fff4f6', rim: '#f3a5bd', dots: 1 }, wood: { zh: '木頭盤', c: '#d9a870', rim: '#b98249', wood: 1 }, sky: { zh: '天空盤', c: '#d6ebfa', rim: '#8ebfe6' }, ham: { zh: '倉鼠盤', c: '#ffe9c9', rim: '#eeb975', ears: 1 },
+  white: { zh: '白瓷盤', c: '#fbf7f4', rim: '#dccdf0' }, lilac: { zh: '薰衣草盤', c: '#dccaf1', rim: '#b99be0' }, flower: { zh: '小花盤', c: '#fff4f6', rim: '#f3a5bd', dots: 1 }, wood: { zh: '木頭盤', c: '#d9a870', rim: '#b98249', wood: 1 }, sky: { zh: '天空盤', c: '#d6ebfa', rim: '#8ebfe6' }, ham: { zh: '倉鼠盤', c: '#ffe9c9', rim: '#eeb975', ears: 1 },
 };
 export function plateModel(style = 'white', deep = false) { const p = PLATES[style] || PLATES.white, m = p.wood ? 'wood' : 'gloss'; return kit((k) => { if (deep) k.lathe([[0, 0], [0.2, 0], [0.22, 0.014], [0.33, 0.085], [0.4, 0.1], [0.4, 0.112], [0.33, 0.1], [0.21, 0.032], [0, 0.026]], { fn: (x, y) => (Math.hypot(x) , y > 0.092 ? p.rim : p.c) }, [0, 0, 0], null, m, 40); else k.lathe([[0, 0], [0.22, 0], [0.235, 0.012], [0.33, 0.034], [0.42, 0.045], [0.425, 0.053], [0.415, 0.058], [0.33, 0.046], [0.26, 0.022], [0, 0.018]], { fn: (x, y, z) => (Math.hypot(x, z) > 0.375 ? p.rim : p.c) }, [0, 0, 0], null, m, 44); if (p.ears) for (const s of [-1, 1]) { k.cyl(0.11, 0.11, 0.02, p.rim, [s * 0.29, 0.03, -0.34], null, m, 0.008); k.cyl(0.066, 0.066, 0.012, '#ffc4c0', [s * 0.29, 0.043, -0.34], null, m, 0.004); } if (p.dots) for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; for (let j = 0; j < 5; j++) k.ball(0.0115, i % 2 ? '#f191b1' : '#b99be0', [Math.cos(a) * 0.4 + Math.cos(j * 1.256) * 0.013, 0.056, Math.sin(a) * 0.4 + Math.sin(j * 1.256) * 0.013], [1, 0.4, 1], null, 'gloss', 6); k.ball(0.009, '#ffe27a', [Math.cos(a) * 0.4, 0.06, Math.sin(a) * 0.4], [1, 0.5, 1], null, 'gloss', 6); } }); }
 export const DEEP = new Set(['soup', 'stew', 'salad']);

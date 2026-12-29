@@ -17,7 +17,7 @@ export const surfZ = (f, x, y, z0 = 0.6) => { let z = z0; for (let i = 0; i < 60
 const C = (h) => new THREE.Color(h);
 const mix = (a, b, t) => a.clone().lerp(b, clamp(t));
 export const FURS = {
-  golden: { a: '#e59f57', b: '#fff4e3', name: '金黃' }, cream: { a: '#f6dcae', b: '#fffaf0', name: '奶油' }, gray: { a: '#a5a0ab', b: '#fbf8f7', stripe: '#5d5763', name: '灰條紋' }, white: { a: '#fffdfa', b: '#ffffff', name: '雪白' }, cinnamon: { a: '#d08050', b: '#ffeedd', name: '肉桂' },
+  golden: { a: '#eab176', b: '#fff4e3', name: '金黃' }, cream: { a: '#f6dcae', b: '#fffaf0', name: '奶油' }, gray: { a: '#a5a0ab', b: '#fbf8f7', stripe: '#5d5763', name: '灰條紋' }, white: { a: '#fffdfa', b: '#ffffff', name: '雪白' }, cinnamon: { a: '#d08050', b: '#ffeedd', name: '肉桂' },
   choco: { a: '#80563f', b: '#efd8c0', name: '巧克力' }, panda: { a: '#4a434c', b: '#fffdf8', panda: 1, name: '熊貓' }, robo: { a: '#d9b07a', b: '#fffaf2', brow: 1, name: '沙漠' }, lilac: { a: '#c4b0dd', b: '#fbf6ff', name: '薰衣草' }, sable: { a: '#6d6470', b: '#d8cfd2', name: '煙燻' }, calico: { a: '#e8a05c', b: '#fffaf2', patch: '#7a5a4c', name: '三花' }, mint: { a: '#a9d8c4', b: '#f6fffa', name: '薄荷' }, pink: { a: '#f5b8c6', b: '#fff6f7', name: '櫻花' }, star: { a: '#5b6bb0', b: '#e6ecff', stripe: '#39437c', name: '星空' },
 };
 const wob = (x, y, z) => Math.sin(x * 23 + y * 9) * Math.sin(y * 19 + z * 13) * 0.02;
@@ -99,9 +99,9 @@ function face() {
 // ── 衣服：沿著身體表面長出來 ──
 const outfitCache = new Map();
 const off = (d) => (x, y, z) => body(x, y, z) - d;
-function shellG(region, t, col, step = 0.021) { const f = (x, y, z) => sMax(off(t)(x, y, z), region(x, y, z), 0.025); return sdfMesh(f, [-0.46, -0.02, -0.46], [0.46, 0.66, 0.46], step, col); }
+function shellG(region, t, col, step = 0.0135) { const o = off(t), f = (x, y, z) => sMax(o(x, y, z), region(x, y, z), 0.014); return sdfMesh(f, [-0.46, -0.02, -0.46], [0.46, 0.66, 0.46], step, col, 1.35); }
 const OUTFITS = {
-  apron: (c, c2) => { const front = (x, y, z) => Math.max(-(z + 0.03 - Math.max(0, Math.abs(x) - 0.2) * 0.2), y - (Math.abs(x) < 0.15 ? 0.5 : 0.33), 0.09 - y); return [shellG(front, 0.024, (x, y, z) => (Math.hypot(x, (y - 0.24) * 1.1) < 0.085 && z > 0 ? c2 : y < 0.135 ? c2 : c)), shellG((x, y, z) => Math.abs(y - 0.33) - 0.024, 0.018, () => c2)]; },
+  apron: (c, c2) => { const front = (x, y, z) => Math.max(-(z + 0.03 - Math.max(0, Math.abs(x) - 0.2) * 0.2), y - 0.33 - 0.115 * (1 - smooth(0.125, 0.185, Math.abs(x))), 0.09 - y); return [shellG(front, 0.024, (x, y) => (y < 0.135 ? c2 : c)), shellG((x, y, z) => Math.max(Math.hypot(x, (y - 0.235) * 1.12) - 0.088, y - 0.285, -z), 0.036, () => c2), shellG((x, y, z) => Math.abs(y - 0.33) - 0.024, 0.018, () => c2)]; },
   sweater: (c, c2) => [shellG((x, y, z) => Math.max(0.15 - y, y - 0.56), 0.022, (x, y, z) => (y > 0.5 || y < 0.19 ? c2 : Math.sin(y * 74) > 0.55 ? c2 : c))],
   vest: (c, c2) => [shellG((x, y, z) => Math.max(0.17 - y, y - 0.54, z > 0 ? 0.06 + (0.5 - y) * 0.13 - Math.abs(x) : -1), 0.024, (x, y, z) => (z > 0 && Math.abs(x) < 0.115 ? c2 : c))],
   dress: (c, c2) => [sdfMesh((x, y, z) => sMax(sMin(off(0.022)(x, y, z), sMax(Math.hypot(x, z) - (0.42 - (y - 0.09) * 0.42) - 0.018 * Math.sin(Math.atan2(z, x) * 11) * smooth(0.36, 0.1, y), Math.max(0.09 - y, y - 0.36), 0.02), 0.05), Math.max(0.09 - y, y - 0.53), 0.02), [-0.5, 0.02, -0.5], [0.5, 0.62, 0.5], 0.028, (x, y, z) => (y < 0.13 || y > 0.48 ? c2 : Math.sin(x * 34) * Math.sin(y * 34 + 1) * Math.sin(z * 34) > 0.52 ? c2 : c))],

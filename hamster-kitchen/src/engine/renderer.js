@@ -101,8 +101,9 @@ export class Stage {
     const d = new THREE.Vector3(...dir).normalize().multiplyScalar((sp * pad) / Math.sin((22 * Math.PI) / 360)); this.tCam.position.copy(c).add(d); this.tCam.lookAt(c.x, c.y + y, c.z); this.tCam.updateMatrixWorld();
     const r = this.r, pc = r.getClearColor(new THREE.Color()), pa = r.getClearAlpha(), sh = r.shadowMap.enabled; r.shadowMap.enabled = false; r.setClearColor(bg || 0x000000, bg ? 1 : 0); r.setRenderTarget(this.tRT); r.clear(); r.render(s, this.tCam);
     const buf = new Uint8Array(size * size * 4); r.readRenderTargetPixels(this.tRT, 0, 0, size, size, buf); r.setRenderTarget(null); r.setClearColor(pc, pa); r.shadowMap.enabled = sh; s.remove(obj);
+    const L = (this.lift ||= Uint8Array.from({ length: 256 }, (_, i) => 255 * (1 - (1 - i / 255) ** 1.35))); // 光打弱一點再把中間調拉亮，白盤子才看得出立體
     const cv = document.createElement('canvas'); cv.width = cv.height = size; const x = cv.getContext('2d'), im = x.createImageData(size, size);
-    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const a = ((size - 1 - j) * size + i) * 4, b = (j * size + i) * 4, al = buf[a + 3] || 0, k = al ? 255 / al : 0; im.data[b] = Math.min(255, buf[a] * k); im.data[b + 1] = Math.min(255, buf[a + 1] * k); im.data[b + 2] = Math.min(255, buf[a + 2] * k); im.data[b + 3] = al; }
+    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const a = ((size - 1 - j) * size + i) * 4, b = (j * size + i) * 4, al = buf[a + 3] || 0, k = al ? 255 / al : 0; im.data[b] = L[Math.min(255, buf[a] * k) | 0]; im.data[b + 1] = L[Math.min(255, buf[a + 1] * k) | 0]; im.data[b + 2] = L[Math.min(255, buf[a + 2] * k) | 0]; im.data[b + 3] = al; }
     x.putImageData(im, 0, 0); return cv;
   }
 }

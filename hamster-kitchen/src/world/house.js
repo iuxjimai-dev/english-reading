@@ -10,7 +10,7 @@ export const X0 = -10, X1 = 10.5, Z0 = -4, Z1 = 4, WALLH = 4.3, TOP = 0.78, SPLI
 export const PAL = { cream: '#fff6ea', lilac: '#cdb6ea', lilacD: '#a98bd0', pink: '#f7bccb', oak: '#dcae7d', oakD: '#bf8a59', white: '#fffdf9', steel: '#d5d8e2', mint: '#bfe3d0' };
 // 各站的位置：p＝檯面中心、r＝面向、stand＝倉鼠站的地方、cam＝鏡頭（相對位置）、look
 export const ANCHORS = {
-  fridge: { zh: '冰箱', p: [-8.9, 0, -2.95], stand: [-8.7, -1.9], face: Math.PI, cam: [0.62, 1.85, 3.85], look: [0.02, 1.24, 0], fov: 37 },
+  fridge: { zh: '冰箱', p: [-8.9, 0, -2.95], stand: [-8.7, -1.9], face: Math.PI, cam: [0.95, 1.62, 2.75], look: [0.12, 1.2, 0], fov: 50 },
   pantry: { zh: '儲藏櫃', p: [-9.45, 0, -0.35], stand: [-8.2, -0.3], face: -Math.PI / 2, cam: [2.95, 1.62, 0.12], look: [0, 1.2, 0], fov: 46 },
   sink: { zh: '水槽', p: [-7.15, TOP, -3.3], stand: [-7.15, -2.2], face: Math.PI, cam: [0, 1.95, 1.75], look: [0, 0.05, -0.02], fov: 34 },
   board: { zh: '砧板', p: [-5.55, TOP, -3.3], stand: [-5.55, -2.2], face: Math.PI, cam: [0, 1.75, 1.15], look: [0, 0.04, 0.02], fov: 34 },

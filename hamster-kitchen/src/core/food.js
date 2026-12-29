@@ -67,8 +67,8 @@ export function foodName(f) {
     const p = f.parts[0], c = CUT_NAME[p.cut];
     return (p.done > 0.6 ? '熟' : '') + ING[p.id].zh + (c ? `（${c}）` : '');
   }
-  const main = f.parts.filter((p) => !['water', 'flour', 'yeast'].includes(p.id)).sort((a, b) => b.qty - a.qty)[0];
+  const main = f.parts.filter((p) => !['water', 'flour', 'yeast', ...(f.parts.length > 1 ? ['butter'] : [])].includes(p.id)).sort((a, b) => b.qty - a.qty)[0];
   const n = FORM_ZH[f.form] || f.form;
-  if (['boiled', 'stirfry', 'seared', 'roast', 'steamed', 'puree', 'soup'].includes(f.form) && main) return { boiled: '水煮', stirfry: '炒', seared: '煎', roast: '烤', steamed: '蒸', puree: '', soup: '' }[f.form] + ING[main.id].zh + { puree: '泥', soup: '湯' }[f.form] || '';
+  if (['boiled', 'stirfry', 'seared', 'roast', 'steamed', 'puree', 'soup'].includes(f.form) && main) return ({ boiled: '水煮', stirfry: '炒', seared: '煎', roast: '烤', steamed: '蒸', puree: '', soup: '' }[f.form] + ING[main.id].zh + ({ puree: '泥', soup: '湯' }[f.form] || ''));
   return n;
 }

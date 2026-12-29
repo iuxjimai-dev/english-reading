@@ -128,7 +128,7 @@ export class Game extends Emitter {
     go(4, 6.5, () => this.tasteDone()); if (T.skip && T.ph < 5) { T.ph = 5; this.tasteDone(); }
   }
   tasteDone() { const T = this.taster; if (T.shown) return; T.shown = 1; const got = this.award(T.dish, T.res, T.img, { mode: this.act }); this.screens.result({ ...T, got, line: GUESTS[T.who].lines[T.res.stars >= 4 ? 'yum' : T.res.stars >= 3 ? 'ok' : 'sad'] }); }
-  endTaste() { const T = this.taster; if (!T) return; T.A.dispose(); this.stage.scene.remove(T.m, T.stool); disposeTree(T.m); this.house.prop.plate.visible = true; this.taster = null; this.k.newLog(); this.chef.place(-3.15, 1.7, 0); }
+  endTaste() { const T = this.taster; if (!T) return; T.A.dispose(); this.stage.scene.remove(T.m, T.stool); disposeTree(T.m); this.house.prop.plate.visible = true; this.taster = null; this.mode = 'home'; this.k.newLog(); this.chef.place(-3.15, 1.7, 0); }
   // ── 進度 ──
   stat(k, n = 1) { const s = this.save.d.stats; s[k] = (s[k] || 0) + n; this.save.touch(); }
   award(dish, res, img, { mode, price = 0 } = {}) {
