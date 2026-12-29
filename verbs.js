@@ -89,13 +89,8 @@
   var speaker = K.makeSpeaker(Snd, pickVoice);
   function say(t, rate) { return speaker.say(t, rate || CONFIG.WORD_RATE || 0.8); }
   function hush() { speaker.stop(); }
-  // 原形、過去式各念一次
-  function sayPair(v) {
-    var my = run;
-    return say(V.sayBase(v)).then(function () { return wait(350); }).then(function () {
-      if (run === my) return say(V.sayPast(v));
-    });
-  }
+  // 原形、過去式念成一句（一句才能一次停掉；之前分兩句念，快速翻卡時舊的過去式會排在新卡後面念）
+  function sayPair(v) { return say(V.sayBase(v) + ', ' + V.sayPast(v)); }
   function wakeTTS() {
     if (HAS_TTS) { try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* iPhone 要先喚醒語音 */ } }
   }

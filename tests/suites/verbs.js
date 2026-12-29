@@ -18,7 +18,7 @@ async function ctxOf(o = {}) {
   const br = process.env.CHROME_PATH ? await chromium.launch(launchOpt) : shared;
   const ctx = await br.newContext({ viewport: o.viewport || { width: 412, height: 800 }, hasTouch: !o.desktop, isMobile: !o.desktop });
   if (br !== shared) { const close = ctx.close.bind(ctx); ctx.close = async () => { await close(); await br.close(); }; }
-  await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
+  if (!o.fonts) await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
   await ctx.route(/\.mp3$/, r => r.fulfill({ status: 404, body: '' }));
   await ctx.route('https://docs.google.com/**', route => {
     const u = route.request().url(), h = { 'access-control-allow-origin': '*' };
@@ -142,7 +142,7 @@ async function fits(p) {
     await p.waitForTimeout(500);
     await p.click('#flip'); await p.waitForTimeout(1500);
     const said = await p.evaluate(() => window.__spoken.filter(t => t.trim()));
-    check(said.join('|') === 'bring|bring|brought', '翻卡：先念原形，翻過來念原形和過去式：' + said.join('|'));
+    check(said.join('|') === 'bring|bring, brought', '翻卡：先念原形，翻過來把原形和過去式念成一句：' + said.join('|'));
     check(await p.$eval('#flip .back mark', m => m.textContent) === 'ought', '變了的字母標出來');
     await p.click('#nextCard');
     await playLevel(p);
@@ -188,6 +188,35 @@ async function fits(p) {
     await ctx.close();
   }
   function V0(key) { const v = V.byKey(key); return V.sentence(v).full; }
+
+  console.log('快速翻卡：只念現在這一張，舊的不會排在後面念');
+  {
+    const ctx = await ctxOf(), p = await open(ctx, 'verbs.html?class=1');
+    await p.waitForSelector('.vb-group');
+    // 念一句要 600 毫秒才念完，模擬手機上真的要花時間念
+    await p.evaluate(() => {
+      let cur = null;
+      speechSynthesis.speak = u => { window.__spoken.push(u.text); cur = u; setTimeout(() => { if (cur === u) { cur = null; u.onend && u.onend(); } }, 600); };
+      speechSynthesis.cancel = () => { if (cur) { const u = cur; cur = null; window.__spoken.push('(停)'); u.onend && u.onend(); } };
+    });
+    await p.click('.vb-lv[data-g="same"][data-lv="1"]'); await p.click('#goCards');
+    for (let i = 0; i < 4; i++) { await p.click('#flip'); await p.waitForTimeout(150); await p.click('#nextCard'); await p.waitForTimeout(60); }
+    const it = await item(p), from = await p.evaluate(() => window.__spoken.length);
+    await p.waitForTimeout(2500);
+    const after = await p.evaluate(n => window.__spoken.slice(n).filter(t => t !== '(停)' && t.trim()), from);
+    const stale = after.filter(t => t !== it.b);
+    check(!stale.length, '連按 4 張之後，只念第 5 張的 ' + it.b + (stale.length ? '，多念了：' + stale.join('、') : ''));
+    await p.click('#flip'); await p.waitForTimeout(150); await p.click('#hear'); await p.waitForTimeout(150); await p.click('#hear');
+    const f2 = await p.evaluate(() => window.__spoken.length);
+    await p.waitForTimeout(1500);
+    const a2 = await p.evaluate(n => window.__spoken.slice(n).filter(t => t !== '(停)'), f2);
+    check(a2.length <= 1, '連按「再聽一次」：不會一直排隊念（之後只念 ' + a2.length + ' 次）');
+    await p.click('#quitBtn');
+    const f3 = await p.evaluate(() => window.__spoken.length);
+    await p.waitForTimeout(1000);
+    check(!(await p.evaluate(n => window.__spoken.slice(n).filter(t => t !== '(停)').length, f3)), '按「離開」：馬上停，不再念');
+    await ctx.close();
+  }
 
   console.log('打字、念法、錯題練習');
   {
@@ -285,6 +314,35 @@ async function fits(p) {
     }
     check(!bad.length, size.join('×') + '：沒有超出、按鈕夠大、答完看得到「下一題」' + (bad.length ? '\n      ' + bad.slice(0, 10).join('\n      ') : ''));
     check(!p.errs.length, size.join('×') + ' 沒有程式錯誤 ' + p.errs.join());
+    await ctx.close();
+  }
+
+  console.log('翻卡：塗黃色的地方不蓋到「過去式」（用網站真的字型 Andika，連不到時用手機內建字型）');
+  for (const size of [[320, 568], [360, 640], [412, 915], [1366, 768]]) {
+    const ctx = await ctxOf({ viewport: { width: size[0], height: size[1] }, desktop: size[0] >= 1000, fonts: true });
+    const p = await open(ctx, 'verbs.html?class=1');
+    await p.waitForSelector('.vb-group');
+    await p.evaluate(() => document.fonts && document.fonts.ready);
+    const font = await p.evaluate(() => document.fonts && document.fonts.check('700 40px Andika'));
+    const bad = [];
+    for (const g of V.GROUPS) {
+      await p.click(`.vb-lv[data-g="${g.id}"][data-lv="1"]`);
+      await p.click('#goCards');
+      for (let i = 0; i < V.groupWords(g.id).length; i++) {
+        await p.click('#flip');
+        const r = await p.evaluate(() => {
+          const lab = document.querySelector('#flip .back .vb-lab').getBoundingClientRect(), w = document.querySelector('#flip .back .vb-word'), m = w.querySelector('mark');
+          const card = document.getElementById('flip').getBoundingClientRect(), wr = w.getBoundingClientRect();
+          return { word: w.textContent, gap: m ? m.getBoundingClientRect().top - lab.bottom : 99, out: wr.right > card.right + 1 || wr.left < card.left - 1 };
+        });
+        if (r.gap < 0) bad.push(r.word + ' 蓋到 ' + Math.round(-r.gap) + 'px');
+        if (r.out) bad.push(r.word + ' 超出卡片');
+        await p.click('#nextCard');
+      }
+      await p.click('#quitBtn');
+    }
+    check(!bad.length, size.join('×') + (font ? '（Andika）' : '（內建字型）') + '：72 張卡，塗色都不蓋到「過去式」、字不超出卡片' + (bad.length ? '\n      ' + bad.slice(0, 10).join('\n      ') : ''));
+    if (size[0] === 412) { await p.click('.vb-lv[data-g="ought"][data-lv="1"]'); await p.click('#goCards'); await p.click('#flip'); await shot(p, 'flip-brought'); }
     await ctx.close();
   }
 
