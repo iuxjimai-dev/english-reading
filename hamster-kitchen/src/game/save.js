@@ -7,6 +7,8 @@ const K = 'hamsterKitchen.' + (prof ? `p.${prof}.` : ''), KS = K + 'save.v1', KB
 let mem = {}; // 瀏覽器不給存的時候（私密瀏覽）放這裡，至少這次玩得下去
 const get = (k) => { try { return localStorage.getItem(k) ?? mem[k] ?? null; } catch { return mem[k] ?? null; } };
 const put = (k, v) => { mem[k] = v; try { localStorage.setItem(k, v); return true; } catch { return false; } };
+// 這個瀏覽器給不給存？（無痕模式、關掉網站資料時不行）
+export const canStore = () => { try { localStorage.setItem(K + 't', '1'); localStorage.removeItem(K + 't'); return true; } catch { return false; } };
 export const SCHEMA = 1;
 export const fresh = () => ({
   v: SCHEMA, created: today(), last: today(), story: 0, shop: '倉鼠幸福小廚房', chef: { name: '小主廚', fur: 'golden', hat: 'chef', apron: '#c9b2e6' },
@@ -27,8 +29,8 @@ const merge = (a, b) => {
 export function parseSave(txt) { const o = JSON.parse(txt); if (!o || typeof o !== 'object' || !o.v || !o.recipes) throw new Error('not a save'); if (o.v > SCHEMA) throw new Error('newer'); return merge(fresh(), o); }
 export class Save extends Emitter {
   constructor() { super(); this.ok = true; this.d = fresh(); this.isNew = true; const t = get(KS); if (t) { try { this.d = parseSave(t); this.isNew = false; } catch { put(KB, t); const b = get(KB + '.good'); if (b) try { this.d = parseSave(b); this.isNew = false; } catch { /* 重新開始 */ } } } this.set = { music: 0.55, sfx: 0.8, q: 'auto', en: true, tips: true, slow: false, hand: 'right', haptic: true, ...safe(get(KT)) }; }
-  write() { this.d.last = today(); const t = JSON.stringify(this.d); this.ok = put(KS, t); if (!this.ok) { // 空間不夠：先拿掉舊照片再試一次
-      while (!this.ok && this.d.album.length > 6) { const i = this.d.album.findIndex((a) => !a.fav); this.d.album.splice(i < 0 ? 0 : i, 1); this.ok = put(KS, JSON.stringify(this.d)); } } this.dirty = 0; this.emit('saved', this.ok); return this.ok; }
+  write() { this.d.last = today(); const t = JSON.stringify(this.d); this.ok = put(KS, t); if (!this.ok && canStore()) { // 空間不夠：先拿掉舊照片再試一次
+      while (!this.ok && this.d.album.length > 6) { const i = this.d.album.findIndex((a) => !a.fav); this.d.album.splice(i < 0 ? 0 : i, 1); this.ok = put(KS, JSON.stringify(this.d)); } } this.dirty = 0; this.emit('saved', this.ok); if (!this.ok && !this.warned) { this.warned = 1; this.emit('nosave'); } return this.ok; }
   touch() { if (this.dirty) return; this.dirty = 1; clearTimeout(this.tm); this.tm = setTimeout(() => this.write(), 500); }
   writeSet() { put(KT, JSON.stringify(this.set)); }
   goodCopy() { put(KB + '.good', JSON.stringify({ ...this.d, album: [] })); }
