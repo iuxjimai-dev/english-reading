@@ -26,6 +26,8 @@
 .vb-pairs.big { justify-content: center; }
 .vb-pairs.big .vb-pair { padding: 4px 12px; font-size: 1.25rem; font-size: clamp(1.15rem, 4.6vw, 1.9rem); }
 .vb-pair mark, .vb-word mark, .g-result mark, .g-miss mark { background: #ffe27a; color: inherit; border-radius: 4px; padding: 0 1px; }
+/* 大字的塗色只塗在字母後面：Andika 這類字型的行高比字大，用 inline 的 mark 會塗到上面的「過去式」 */
+.vb-word mark { display: inline-block; line-height: 1; padding: 0 .03em .1em; vertical-align: baseline; border-radius: 6px; }
 .vb-lvs { display: grid; grid-template-columns: repeat(6, 1fr); grid-gap: 4px; gap: 4px; margin: 0 0 8px; }
 .vb-lv {
   min-height: 48px; padding: 2px; border-radius: 10px; border: 2px solid #c9d8d0; background: #fff; color: var(--board-dark);
@@ -57,6 +59,7 @@
   color: var(--ink); box-shadow: 0 6px 0 rgba(0, 0, 0, .2); display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
 }
 .vb-flip .face { display: flex; flex-direction: column; align-items: center; }
+.vb-flip .vb-lab { position: relative; z-index: 1; margin-bottom: 8px; margin-bottom: .6em; }
 .vb-flip .back { display: none; }
 .vb-flip.flipped { background: #fffbe6; animation: flipIn .32s ease-out; }
 .vb-flip.flipped .front { display: none; }
