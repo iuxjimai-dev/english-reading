@@ -1,0 +1,70 @@
+// 遊戲內容：客人、升級、成就、等級、節慶。要加新客人或新成就，改這裡就好。
+import { RECIPES, RBY } from '../core/recipes.js';
+// ── 客人 ──  like：喜歡的料理或食材、no：不愛的、act：特別的小動作
+export const GUESTS = {
+  peanut: { zh: '花生', en: 'Peanut', fur: 'golden', chub: 1.1, size: 1, acc: [['beret', '#e87a7a']], outfit: ['vest', '#8fb8e6', '#fff6ec'], like: ['friedEgg', 'pancake', 'bread', 'egg'], no: ['garlic'], act: 'puff', about: '住在隔壁的好鄰居，什麼都想塞進腮幫子。', lines: { hi: '早安！我聞到香味就跑來了！', yum: '嗯姆嗯姆……腮幫子好滿足！', ok: '好吃好吃，再來一口！', sad: '呃……我、我還是有吃完喔！' } },
+  mochi: { zh: '麻糬', en: 'Mochi', fur: 'white', chub: 1.35, size: 1.06, acc: [['bow', '#f7a8bd']], outfit: ['dress', '#f9c6d6', '#fffaf4'], like: ['pudding', 'strawberryMilk', 'strawberry', 'cupcake'], no: ['pepper', 'chili'], act: 'wiggle', about: '軟綿綿、慢吞吞，最喜歡甜甜的東西。', lines: { hi: '慢慢來就好～我不急喔～', yum: '好甜好軟，跟我一樣耶！', ok: '嗯～很溫柔的味道。', sad: '嗚……下次甜一點好嗎？' } },
+  sesame: { zh: '芝麻', en: 'Sesame', fur: 'gray', chub: 0.92, size: 0.94, acc: [['glasses', '#5a4a6a']], outfit: ['sweater', '#7fa8a0', '#fff'], like: ['miso', 'onigiri', 'sushi', 'nori', 'tofu'], no: ['cream'], act: 'read', about: '愛看書的小學者，連等餐都在看食譜。', lines: { hi: '根據我的研究，今天適合吃飯。', yum: '完美。我要寫進筆記第 47 頁！', ok: '資料顯示……很好吃。', sad: '這是一個……有趣的實驗結果。' } },
+  pudding: { zh: '布丁', en: 'Pudding', fur: 'cream', chub: 1.15, size: 0.86, acc: [['flower', '#ffd36a']], outfit: ['dress', '#ffe3a0', '#fff'], like: ['cookies', 'pancake', 'icecream', 'frenchToast'], no: ['onion', 'garlic'], act: 'hop', about: '精力旺盛的小妹妹，開心就會跳跳跳。', lines: { hi: '哇！哇！有好多好吃的！', yum: '好好吃！我可以跳三下！', ok: '嘻嘻，嘴巴好開心。', sad: '咦……舌頭覺得怪怪的。' } },
+  cocoa: { zh: '可可', en: 'Cocoa', fur: 'choco', chub: 1, size: 1.02, acc: [['phones', '#8fd0c0']], outfit: ['sweater', '#f2b06a', '#fff6ec'], like: ['hotCocoa', 'chocolate', 'burger', 'fries'], no: ['cabbage'], act: 'dance', about: '戴著耳機的音樂倉鼠，隨時都在打拍子。', lines: { hi: '嘿，今天的節奏是～咕嚕咕嚕！', yum: '這個味道有節奏感！', ok: '不錯喔，三拍子的好吃。', sad: '嗯……好像走音了。' } },
+  chestnut: { zh: '栗子', en: 'Chestnut', fur: 'robo', chub: 0.95, size: 0.9, acc: [['straw', '#f0d49a']], outfit: ['apron', '#a8cf8c', '#fff'], like: ['salad', 'cornSoup', 'pumpkinSoup', 'corn', 'pumpkin'], no: ['ketchup'], act: 'sniff', about: '在後院種菜的農夫，會送你新鮮蔬菜。', lines: { hi: '我剛從菜園過來，肚子好餓。', yum: '吃得出來，蔬菜很開心！', ok: '踏實的味道，很好。', sad: '唉呀，菜菜們辛苦了。' } },
+  yam: { zh: '地瓜', en: 'Yam', fur: 'golden', chub: 1.45, size: 1.14, acc: [['leaf', '#8fcf8a']], outfit: ['vest', '#c98a5a', '#fff3dc'], like: ['curryRice', 'friedRice', 'gratin', 'rice', 'potato'], no: ['lemon'], act: 'rub', about: '食量超大，溫柔的大塊頭。', lines: { hi: '我今天只吃……三碗飯就好。', yum: '嗝～太幸福了，肚子圓圓的！', ok: '好吃！還有嗎？', sad: '沒關係，我什麼都吃得下……' } },
+  tangyuan: { zh: '湯圓', en: 'Tangyuan', fur: 'white', chub: 1.25, size: 0.82, acc: [['crown', '#f2c14e']], outfit: ['dress', '#cdb6ea', '#fff'], like: ['strawberryCake', 'cupcake', 'parfait', 'pudding'], no: ['garlic', 'onion'], act: 'pose', about: '自稱公主的小倉鼠，喜歡漂亮的擺盤。', lines: { hi: '本公主大駕光臨～', yum: '本公主封你為御用主廚！', ok: '勉強……其實很好吃啦。', sad: '哼，本公主再給你一次機會。' }, pretty: 1 },
+  milktea: { zh: '奶茶', en: 'Milk Tea', fur: 'cream', chub: 1, size: 1, acc: [['glasses', '#a0785a']], outfit: ['sweater', '#d9b99a', '#fff'], like: ['boba', 'strawberryMilk', 'frenchToast', 'milk'], no: ['soy'], act: 'photo', about: '走到哪拍到哪，是鎮上的小記者。', lines: { hi: '等等，先讓我拍一張！', yum: '這張照片要放頭版！', ok: '光線好，味道也好。', sad: '這張……還是不要登好了。' } },
+  panda: { zh: '團子', en: 'Dumpling', fur: 'panda', chub: 1.3, size: 1.08, acc: [], outfit: ['vest', '#8fd0a0', '#fff'], neck: ['bandana', '#e87a7a'], like: ['dumplings', 'greens', 'bokchoy', 'scallion'], no: ['cheese'], act: 'sleep', about: '一天要睡十八小時，等餐也會睡著。', lines: { hi: '呼啊……我夢到你在煮飯。', yum: '比夢裡的還好吃……', ok: '嗯，醒來是值得的。', sad: '我可能還在做惡夢……' } },
+  berry: { zh: '莓莓', en: 'Berry', fur: 'lilac', chub: 0.98, size: 0.92, acc: [['bow', '#b18ae0']], outfit: ['dress', '#e8d6fa', '#fff'], like: ['strawberryMilk', 'blueberry', 'strawberry', 'applePie'], no: ['salmon'], act: 'sing', about: '薰衣草色的小歌手，吃到水果會哼歌。', lines: { hi: '啦啦啦～今天有水果嗎？', yum: '啦～啦～這是幸福的味道～', ok: '嗯哼哼～好聽……好吃！', sad: '啦……啦……破音了。' } },
+  ginger: { zh: '薑餅', en: 'Ginger', fur: 'patch', chub: 1.05, size: 0.98, acc: [['party', '#ffb84d']], outfit: ['sweater', '#e87a5a', '#fff'], like: ['cookies', 'applePie', 'cinnamon', 'bread'], no: ['nori'], act: 'dance', about: '每天都像在過生日的派對高手。', lines: { hi: '今天是「想吃好吃的」紀念日！', yum: '這值得開一場派對！', ok: '呀呼～好吃！', sad: '沒關係，派對還是要繼續！' } },
+  river: { zh: '小鮭', en: 'River', fur: 'robo', chub: 1, size: 1, acc: [], neck: ['scarf', '#6fa8d8'], outfit: ['sweater', '#5f86b8', '#fff'], like: ['salmon', 'sushi', 'onigiri', 'shrimp', 'lemon'], no: ['chocolate'], act: 'sniff', about: '在河邊釣魚的安靜倉鼠，圍巾從不離身。', lines: { hi: '……（點點頭）你好。', yum: '……！！（眼睛發亮）', ok: '嗯。好吃。', sad: '……河水會沖走一切。' } },
+  bean: { zh: '紅豆', en: 'Bean', fur: 'choco', chub: 1.2, size: 0.88, acc: [['flower', '#f7a8bd']], neck: ['bell', '#f2c14e'], outfit: null, like: ['tomatoEgg', 'eggDrop', 'tomatoPasta', 'pizza', 'tomato'], no: ['mushroom'], act: 'hop', about: '鈴鐺叮叮噹噹，最愛紅通通的番茄。', lines: { hi: '叮鈴！紅豆報到！', yum: '叮鈴叮鈴！好好吃！', ok: '叮～合格！', sad: '叮……（鈴鐺垂下來了）' } },
+  // 稀有客人
+  critic: { zh: '葛蕾小姐', en: 'Miss Grey', fur: 'gray', chub: 0.95, size: 1.05, rare: 1, acc: [['monocle', '#e8bd6a'], ['tophat', '#5a4c66']], outfit: ['suit', '#6a5c86', '#fff'], neck: ['bowtie', '#e87a7a'], like: ['chawan', 'strawberryCake', 'pizza', 'sushi'], no: ['mayo'], act: 'write', about: '到處寫美食專欄的評論家，嘴巴很刁、心很軟。', need: (s) => s.lv >= 3 && s.stats.five >= 3, lines: { hi: '我只是……剛好路過。給我你的拿手菜。', yum: '……五顆星。不，我想給六顆。', ok: '有潛力。我會再來的。', sad: '嗯。我建議你先喝杯水冷靜一下。' }, x: 3 },
+  ninja: { zh: '影丸', en: 'Kagemaru', fur: 'choco', chub: 0.9, size: 0.92, rare: 1, acc: [['ninja', '#4a4660']], outfit: ['suit', '#4a4660', '#8a84a8'], like: ['onigiri', 'miso', 'dumplings', 'sushi'], no: ['cream'], act: 'vanish', about: '沒有人看過他進門，但他已經坐好了。', need: (s) => s.recipes.miso?.stars >= 3 || s.recipes.onigiri?.stars >= 3, lines: { hi: '噓……我一直都在。', yum: '好吃到……忍術都解除了！', ok: '……（比了一個讚就消失）', sad: '此味……有毒？不，只是鹹。' }, x: 2 },
+  astro: { zh: '阿星', en: 'Star', fur: 'white', chub: 1.1, size: 1, rare: 1, acc: [['helmet', '#dfe9f5']], outfit: ['suit', '#f2f4fa', '#8fb8e6'], like: ['hotCocoa', 'pudding', 'friedRice', 'icecream'], no: ['garlic'], act: 'float', about: '從月亮放假回來的太空倉鼠，好久沒吃熱的東西。', need: (s) => s.stats.creative + s.stats.mystery >= 3, lines: { hi: '地球的重力……還有香味！', yum: '這個味道可以繞月球三圈！', ok: '比太空食物好吃一百倍。', sad: '呼叫總部，這裡有一點狀況。' }, x: 2 },
+  santa: { zh: '雪爺爺', en: 'Grandpa Snow', fur: 'white', chub: 1.45, size: 1.12, rare: 1, acc: [['santa', '#e05a5a']], outfit: ['suit', '#e05a5a', '#fff'], like: ['cookies', 'hotCocoa', 'cornSoup', 'milk'], no: ['chili'], act: 'gift', season: 'winter', about: '冬天才會出現，背包裡裝著小禮物。', need: (s) => s.day >= 3, lines: { hi: '呵呵呵～外面好冷，給我一點熱熱的。', yum: '呵呵呵！這是最棒的禮物！', ok: '呵呵，暖到腳趾頭了。', sad: '呵……呵，你有努力，爺爺知道。' }, x: 2 },
+  magic: { zh: '波可', en: 'Poco', fur: 'patch', chub: 1, size: 1, rare: 1, acc: [['tophat', '#7a5fb0']], outfit: ['vest', '#7a5fb0', '#f2c14e'], neck: ['bowtie', '#f2c14e'], like: ['parfait', 'omurice', 'brittle', 'bananaChoco'], no: [], act: 'magic', about: '會變魔術的旅行倉鼠，喜歡沒看過的料理。', need: (s) => s.hidden.length >= 1, lines: { hi: '看好囉～三、二、一，我餓了！', yum: '太神奇了！這才是真正的魔法！', ok: '嘿嘿，變不見了（吃光光）。', sad: '讓我把這個味道變不見……' }, x: 2, wild: 1 },
+  grandma: { zh: '奶奶', en: 'Grandma', fur: 'cream', chub: 1.2, size: 0.98, rare: 1, acc: [['glasses', '#c98a5a']], neck: ['scarf', '#f7a8bd'], outfit: ['apron', '#f9d6de', '#fff'], like: ['scramble', 'cornSoup', 'applePie', 'bread', 'egg'], no: [], act: 'smile', about: '這間小廚房原來的主人。看到你煮飯，比什麼都開心。', need: (s) => s.lv >= 2, lines: { hi: '我的小主廚，奶奶來看你了。', yum: '跟我以前做的一樣好吃……不，更好吃。', ok: '煮得很用心，奶奶吃得出來。', sad: '沒關係，奶奶第一次煮也燒焦了鍋子。' }, x: 2 },
+};
+export const REGULARS = Object.keys(GUESTS).filter((id) => !GUESTS[id].rare), RARES = Object.keys(GUESTS).filter((id) => GUESTS[id].rare);
+// 好感度每升一級的小禮物（家具或金幣）
+export const HEARTS = [0, 2, 5, 9, 14, 20];
+export const GIFTS = { peanut: 'jar_seed', mochi: 'cushion_pink', sesame: 'book_shelf', pudding: 'balloon', cocoa: 'player', chestnut: 'plant_sunflower', yam: 'sofa_mint', tangyuan: 'lamp_crystal', milktea: 'photo_wall', panda: 'bed_nap', berry: 'plant_lavender', ginger: 'banner_party', river: 'tank', bean: 'clock_bell', critic: 'trophy', ninja: 'lantern', astro: 'moon_lamp', santa: 'snow_globe', magic: 'fountain', grandma: 'pic_grandma' };
+// ── 等級 ──
+export const XP = [0, 60, 170, 340, 580, 900, 1300, 1800, 2400, 3100, 3900];
+export const TITLES = ['', '小小學徒', '見習廚師', '快樂廚師', '人氣廚師', '拿手主廚', '明星主廚', '金牌主廚', '傳說主廚', '幸福大師', '倉鼠之光'];
+export const lvOf = (xp) => { let l = 1; for (let i = 1; i < XP.length; i++) if (xp >= XP[i]) l = i + 1; return Math.min(l, XP.length); };
+export const seatsAt = (lv) => Math.min(6, 2 + Math.floor((lv + 1) / 2)), guestsAt = (lv) => Math.min(7, 2 + Math.ceil(lv * 0.8));
+// ── 設備升級 ──
+export const UPS = {
+  stove: { zh: '瞬熱爐臺', d: '鍋子熱得更快', max: 2, price: [160, 320], lv: 2 }, oven: { zh: '旋風烤箱', d: '預熱更快', max: 2, price: [180, 340], lv: 2 },
+  bowl: { zh: '輕飄飄打蛋器', d: '攪拌更省力', max: 2, price: [120, 240], lv: 1 }, blender: { zh: '強力果汁機', d: '打得更快', max: 2, price: [120, 240], lv: 1 },
+  pass: { zh: '保溫出餐檯', d: '出餐檯可以多放幾盤', max: 2, price: [150, 260], lv: 3 }, tip: { zh: '貼心小費罐', d: '客人會多給一點小費', max: 3, price: [140, 260, 420], lv: 3 }, plate: { zh: '漂亮餐具組', d: '擺盤更加分', max: 2, price: [160, 300], lv: 2 },
+};
+// ── 成就 ──  v：目前進度、n：目標
+const R = (s) => Object.values(s.recipes);
+export const ACHS = [
+  ['first', '第一道料理', '完成任何一道料理', (s) => s.plays, 1, 20], ['egg', '蛋蛋專家', '敲 20 顆蛋', (s) => s.stats.crack, 20, 40], ['chop', '小小刀工', '切 100 刀', (s) => s.stats.chop, 100, 50],
+  ['r5', '食譜新手', '學會 5 道食譜', (s) => R(s).length, 5, 40], ['r15', '食譜達人', '學會 15 道食譜', (s) => R(s).length, 15, 100], ['r30', '食譜大師', '學會 30 道食譜', (s) => R(s).length, 30, 250], ['rall', '奶奶的驕傲', '學會全部 40 道食譜', (s) => R(s).length, RECIPES.length, 600],
+  ['p1', '完美的一盤', '做出一道完美料理', (s) => s.stats.perfect, 1, 40], ['p10', '十全十美', '做出 10 道完美料理', (s) => s.stats.perfect, 10, 150], ['five5', '五星小館', '5 道食譜拿到 5 顆星', (s) => R(s).filter((r) => r.stars >= 5).length, 5, 120],
+  ['fail', '失敗也很可愛', '做出一道失敗料理（真的沒關係！）', (s) => s.stats.failed, 1, 30], ['myst', '宇宙級的味道', '做出一道神祕料理', (s) => s.stats.mystery, 1, 30], ['crea', '創意大爆發', '做出 5 道創意料理', (s) => s.stats.creative, 5, 80], ['impr', '加一點不一樣', '做出 3 道改良料理', (s) => s.stats.improved, 3, 60],
+  ['hid1', '祕密食譜', '發現 1 道隱藏食譜', (s) => s.hidden.length, 1, 60], ['hid6', '廚房探險家', '發現全部隱藏食譜', (s) => s.hidden.length, 6, 300], ['sig', '招牌誕生', '取一道招牌料理的名字', (s) => s.sigs.length, 1, 50],
+  ['day1', '開張大吉', '營業 1 天', (s) => s.stats.days, 1, 30], ['day7', '一週主廚', '營業 7 天', (s) => s.stats.days, 7, 100], ['srv30', '忙碌的小廚房', '招待 30 位客人', (s) => s.stats.served, 30, 120],
+  ['fr5', '好朋友', '和 5 位客人變成 2 顆心以上', (s) => Object.values(s.friends).filter((f) => f.h >= 2).length, 5, 80], ['frmax', '最好的朋友', '和一位客人達到 5 顆心', (s) => Object.values(s.friends).filter((f) => f.h >= 5).length, 1, 150], ['dex', '倉鼠圖鑑', '遇見 14 位客人', (s) => Object.keys(s.friends).length, 14, 120], ['rare', '貴客臨門', '招待 1 位稀有客人', (s) => RARES.filter((g) => s.friends[g]).length, 1, 80],
+  ['deco10', '溫暖的家', '收集 10 種家具', (s) => Object.keys(s.owned).length, 10, 80], ['album10', '回憶相簿', '存 10 張料理照片', (s) => s.album.length, 10, 60], ['spec5', '我聽你說', '滿足 5 次特殊要求', (s) => s.stats.special, 5, 80], ['party', '生日快樂', '辦一場生日派對', (s) => s.stats.party, 1, 100],
+].map(([id, zh, d, v, n, coin]) => ({ id, zh, d, v, n, coin }));
+// ── 特別的日子 ──
+export const EVENTS = {
+  party: { zh: '生日派對', d: '有客人今天過生日！端出甜點，他會超級開心。', when: (s) => s.day >= 4 && s.day % 5 === 0 }, critic: { zh: '美食家來訪', d: '聽說有位美食評論家今天會路過……', when: (s) => s.day >= 6 && s.day % 7 === 6 && GUESTS.critic.need(s) },
+  soup: { zh: '下雨暖湯日', d: '外面涼涼的，大家想喝熱熱的湯。', when: (s) => s.day % 6 === 3 && s.recipes.cornSoup, cat: 'soup' }, sweet: { zh: '甜點日', d: '今天每個人都想吃甜的！', when: (s) => s.day % 6 === 5, cat: 'dessert' }, egg: { zh: '蛋蛋節', d: '所有跟蛋有關的料理都特別受歡迎。', when: (s) => s.day % 9 === 2, ing: 'egg' },
+};
+export const SEASON_LOVE = { spring: { zh: '春日花宴', ids: ['strawberryMilk', 'strawberryCake', 'salad', 'cupcake'] }, summer: { zh: '清涼夏日', ids: ['parfait', 'pudding', 'strawberryMilk', 'salad'] }, autumn: { zh: '秋收小宴', ids: ['pumpkinSoup', 'applePie', 'fries', 'curryRice'] }, winter: { zh: '暖暖冬日', ids: ['cornSoup', 'hotCocoa', 'curryRice', 'cookies', 'gratin'] } };
+// ── 特殊要求 ──
+const G2 = (d) => (d.plating?.garnishes || []).length;
+export const REQS = [
+  { id: 'cute', zh: '想要可愛一點，多放一些裝飾', ok: (d) => G2(d) >= 2 }, { id: 'noScallion', zh: '不要蔥，謝謝', ok: (d) => !d.parts.some((p) => p.id === 'scallion'), when: (r) => r.opt?.includes('scallion') || r.need.scallion },
+  { id: 'sweet', zh: '可以甜一點嗎？', ok: (d) => (d.season.sugar || 0) + (d.season.honey || 0) + (d.season.caramel || 0) >= 1, when: (r) => ['dessert', 'drink'].includes(r.cat) }, { id: 'fruit', zh: '可以加一點水果嗎？', ok: (d) => d.parts.some((p) => ['strawberry', 'blueberry', 'banana', 'apple', 'lemon'].includes(p.id)) || (d.plating?.garnishes || []).some((g) => ['berry', 'blue', 'lemon'].includes(g.id)), when: (r) => r.cat === 'dessert' },
+  ...[['lilac', '薰衣草盤'], ['ham', '倉鼠盤'], ['sky', '天空盤'], ['flower', '小花盤'], ['wood', '木頭盤']].map(([id, zh]) => ({ id: 'plate_' + id, zh: `想用「${zh}」裝`, ok: (d) => d.plating?.plate === id })), { id: 'flag', zh: '拜託插一支小旗子！', ok: (d) => (d.plating?.garnishes || []).some((g) => g.id === 'flag'), when: (r) => r.cat !== 'drink' && r.cat !== 'soup' }, { id: 'neat', zh: '麻煩切整齊一點', ok: (d) => d.parts.filter((p) => p.cut !== 'whole').every((p) => p.even > 0.72), when: (r) => Object.values(r.need).some((n) => n.cut) },
+];
+export const recipeOpen = (s, r) => (r.hidden ? s.hidden.includes(r.id) : r.lv <= s.lv);
+export const openRecipes = (s) => RECIPES.filter((r) => recipeOpen(s, r));
+export const likes = (g, dish, res) => { const G = GUESTS[g]; let k = 0; if (G.like.includes(res.recipe)) k += 2; if (dish.parts.some((p) => G.like.includes(p.id))) k++; if (dish.parts.some((p) => G.no.includes(p.id)) || Object.keys(dish.season).some((x) => G.no.includes(x))) k--; if (G.like.some((x) => dish.season[x])) k += 0.5; return k; };
+export { RECIPES, RBY };
