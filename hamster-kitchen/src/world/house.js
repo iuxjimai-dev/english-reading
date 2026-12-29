@@ -10,12 +10,12 @@ export const X0 = -10, X1 = 10.5, Z0 = -4, Z1 = 4, WALLH = 4.3, TOP = 0.78, SPLI
 export const PAL = { cream: '#fff6ea', lilac: '#cdb6ea', lilacD: '#a98bd0', pink: '#f7bccb', oak: '#dcae7d', oakD: '#bf8a59', white: '#fffdf9', steel: '#d5d8e2', mint: '#bfe3d0' };
 // 各站的位置：p＝檯面中心、r＝面向、stand＝倉鼠站的地方、cam＝鏡頭（相對位置）、look
 export const ANCHORS = {
-  fridge: { zh: '冰箱', p: [-8.9, 0, -2.95], stand: [-8.7, -1.9], face: Math.PI, cam: [0.75, 1.95, 4.7], look: [0.12, 1.35, 0], fov: 33 },
-  pantry: { zh: '儲藏櫃', p: [-9.45, 0, -0.35], stand: [-8.2, -0.3], face: -Math.PI / 2, cam: [4.6, 1.9, 0.55], look: [0, 1.18, 0], fov: 33 },
+  fridge: { zh: '冰箱', p: [-8.9, 0, -2.95], stand: [-8.7, -1.9], face: Math.PI, cam: [0.62, 1.85, 3.85], look: [0.02, 1.24, 0], fov: 37 },
+  pantry: { zh: '儲藏櫃', p: [-9.45, 0, -0.35], stand: [-8.2, -0.3], face: -Math.PI / 2, cam: [2.95, 1.62, 0.12], look: [0, 1.2, 0], fov: 46 },
   sink: { zh: '水槽', p: [-7.15, TOP, -3.3], stand: [-7.15, -2.2], face: Math.PI, cam: [0, 1.95, 1.75], look: [0, 0.05, -0.02], fov: 34 },
   board: { zh: '砧板', p: [-5.55, TOP, -3.3], stand: [-5.55, -2.2], face: Math.PI, cam: [0, 1.75, 1.15], look: [0, 0.04, 0.02], fov: 34 },
   stove: { zh: '爐臺', p: [-3.5, TOP, -3.3], stand: [-3.5, -2.2], face: Math.PI, cam: [0, 1.95, 1.75], look: [0, 0.1, 0.0], fov: 36 },
-  oven: { zh: '烤箱', p: [-1.45, 0, -3.3], stand: [-1.45, -2.2], face: Math.PI, cam: [0.15, 1.35, 2.7], look: [0, 0.98, 0.3], fov: 34 },
+  oven: { zh: '烤箱', p: [-1.45, 0, -3.3], stand: [-1.45, -2.2], face: Math.PI, cam: [-0.22, 1.42, 2.62], look: [0, 0.98, 0.3], fov: 34 },
   bowl: { zh: '大碗', p: [-7.05, TOP, 0.55], stand: [-7.05, 1.7], face: Math.PI, cam: [0, 1.6, 1.5], look: [0, 0.12, 0], fov: 34 },
   table: { zh: '工作檯', p: [-5.55, TOP, 0.55], stand: [-5.55, 1.7], face: Math.PI, cam: [0, 1.95, 1.35], look: [0, 0.03, 0.04], fov: 34 },
   blender: { zh: '果汁機', p: [-4.3, TOP, 0.5], stand: [-4.3, 1.7], face: Math.PI, cam: [0, 1.15, 2.2], look: [0, 0.42, 0], fov: 32 },
@@ -171,7 +171,7 @@ export class House {
   openDoor(v) { this.doorT = v; }
   update(dt, h) {
     this.t += dt; const f = this.fridge, o = this.oven; this.sky.material.uniforms.t.value = this.t;
-    f.a = damp(f.a, f.ta, 6, dt); f.b = damp(f.b, f.tb, 6, dt); f.up.rotation.y = f.a * 1.9; f.low.rotation.y = f.b * 1.9; this.fridgeLight.intensity = Math.max(f.a, f.b) * 2.6; o.a = damp(o.a, o.ta, 6, dt); o.door.rotation.x = o.a * 1.45;
+    f.a = damp(f.a, f.ta, 6, dt); f.b = damp(f.b, f.tb, 6, dt); f.up.rotation.y = f.a * 2.25; f.low.rotation.y = f.b * 2.25; this.fridgeLight.intensity = Math.max(f.a, f.b) * 2.6; o.a = damp(o.a, o.ta, 6, dt); o.door.rotation.x = o.a * 1.45;
     this.doorA = damp(this.doorA, this.doorT, 5, dt); this.doorG.rotation.y = this.doorA * 1.75; this.bellT = Math.max(0, (this.bellT || 0) - dt); this.bell.rotation.z = Math.sin(this.t * 26) * 0.35 * this.bellT;
     void h;
   }

@@ -43,7 +43,8 @@ export class Station {
 }
 export const ease = (t) => 1 - (1 - t) ** 3, easeBack = (t) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
 // 手拿的工具（含倉鼠小手）
-export function handTool(fn, { fur = 'golden', at = [0, 0.3, 0.2], rot = [0, 0, 0], s = 0.72 } = {}) { const g = new THREE.Group(); g.add(kit(fn)); const h = paw(fur, s); h.position.set(...at); h.rotation.set(...rot); g.add(h); g.userData.paw = h; return g; }
+export const PAW = { fur: 'golden' };
+export function handTool(fn, { fur = 'golden', at = [0, 0.3, 0.2], rot = [0, 0, 0], s = 0.72 } = {}) { const g = new THREE.Group(); g.add(kit(fn)); const h = paw(PAW.fur, s); h.position.set(...at); h.rotation.set(-rot[0] * 0.35, Math.PI - rot[1], rot[2], 'YXZ'); void fur; g.add(h); g.userData.paw = h; return g; }
 export function bottle(id) {
   const S = SEA[id], g = kit((k) => {
     if (S.type === 'shake') { k.cyl(0.062, 0.07, 0.15, S.col === '#ffffff' || id === 'sugar' ? '#eaf4ff' : S.col, [0, -0.08, 0], null, 'gloss', 0.02, 20); k.cyl(0.05, 0.062, 0.055, { salt: '#cdb6ea', sugar: '#f7a8bd', pepper: '#5a4c44', herb: '#7fc07a', cinnamon: '#c98a5a', chili: '#d8371f' }[id] || '#cdb6ea', [0, 0.07, 0], null, 'metal', 0.015, 18); for (let i = 0; i < 5; i++) k.ball(0.006, '#5a4a55', [Math.cos(i * 1.256) * 0.025, 0.126, Math.sin(i * 1.256) * 0.025], [1, 0.4, 1], null, 'satin', 6); k.box(0.075, 0.075, 0.012, 0.006, '#fffdf6', [0, 0, 0.064], null, 'satin'); k.ball(0.02, S.col === '#ffffff' ? '#b9d6ee' : S.col, [0, 0, 0.072], [1, 1, 0.4], null, 'satin', 10); }

@@ -185,3 +185,6 @@ export function garnishModel(id) {
     sesame: () => { const R = seeded(2); for (let i = 0; i < 16; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 0.07; k.ball(0.0085, i % 3 ? '#fff3d6' : '#2a2422', [Math.cos(a) * r, 0.005, Math.sin(a) * r], [1.5, 0.6, 0.9], [0, R() * 6, 0], 'satin', 6); } }, mint: () => { for (const s of [-1, 0, 1]) k.ball(0.034, '#6cc27a', [s * 0.026, 0.026, 0.01 * (s ? 0 : 1)], [0.7, 0.25, 1.15], [0.35, s * 0.8, 0], 'satin', 10); },
   }[id] || (() => {}))());
 }
+
+// 麵團球：先縮小再放大，表面的紋路才會細緻
+export function doughM(c, n = 24) { const g = new THREE.Group(), geo = withFood(sphereGeo(n).clone(), c, c); geo.scale(0.12, 0.12, 0.12); const m = mesh(geo, cookMat(0)); m.scale.setScalar(1 / 0.12); g.add(m); return g; }

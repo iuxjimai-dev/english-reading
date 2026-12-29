@@ -32,17 +32,18 @@ export class SinkStation extends Station {
 }
 
 // ───────── 砧板 ─────────
-const SCALE = { pumpkin: 1.25, cabbage: 1.25, chocolate: 1.6, garlic: 2.3, scallion: 1.25, strawberry: 1.9, mushroom: 1.7, tomato: 1.6, onion: 1.6, apple: 1.6, lemon: 1.7, cheese: 1.55, tofu: 1.55, ham: 1.6 };
+const SCALE = { pumpkin: 1.25, cabbage: 1.25, chocolate: 1.6, garlic: 2.3, scallion: 1.25, strawberry: 1.9, mushroom: 1.7, tomato: 1.3, onion: 1.35, apple: 1.3, lemon: 1.7, cheese: 1.55, tofu: 1.55, ham: 1.6 };
 export class BoardStation extends Station {
   build() {
-    this.planeY = 0.12; this.f = null; this.grp = new THREE.Group(); this.grp.position.y = 0.056; this.g.add(this.grp); this.cuts = []; this.cross = []; this.rot = 0; this.spin = 0; this.kx = 0.35; this.ky = 0.42; this.kt = 0;
+    this.planeY = 0.12; this.f = null; this.grp = new THREE.Group(); this.grp.position.set(0, 0.056, 0.03); this.g.add(this.grp); this.cuts = []; this.cross = []; this.rot = 0; this.spin = 0; this.kx = 0.35; this.ky = 0.42; this.kt = 0;
+    this.wood = kit((k) => { k.box(1.02, 0.045, 0.7, 0.05, '#e2ae74', [0, 0.03, 0], null, 'wood'); k.box(0.96, 0.004, 0.64, 0.002, '#eabf8a', [0, 0.0535, 0], null, 'wood', 1); k.torus(0.035, 0.012, '#c98f55', [0.43, 0.054, -0.27], [Math.PI / 2, 0, 0], 'wood'); }); this.wood.visible = false; this.g.add(this.wood);
     this.knife = handTool((k) => { const s = new THREE.Shape(); s.moveTo(-0.03, 0); s.lineTo(0.42, 0); s.quadraticCurveTo(0.5, 0.02, 0.52, 0.12); s.lineTo(-0.03, 0.125); s.closePath(); k.extrude(s, 0.01, '#e6eaf2', [0, 0, 0], [0, Math.PI / 2, 0], 'metal', 0.003); k.box(0.05, 0.055, 0.24, 0.02, '#a98bd0', [0, 0.1, 0.14], null, 'gloss'); for (const z of [0.08, 0.15, 0.22]) k.ball(0.01, '#fff', [0.024, 0.1, z], 1, null, 'metal', 6); }, { at: [0, 0.13, 0.2], rot: [0.35, 0, 0], s: 0.95 }); this.knife.visible = false; this.g.add(this.knife);
     this.line = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.56), new THREE.MeshBasicMaterial({ color: '#a98bd0', transparent: true, opacity: 0.55, depthWrite: false })); this.line.rotation.x = -Math.PI / 2; this.line.position.y = 0.062; this.line.visible = false; this.g.add(this.line);
   }
   get id0() { return this.f?.parts[0].id; }
   get S() { return SCALE[this.id0] || 1.45; }
   get L() { return SL[this.id0].L * this.S; }
-  enter() { this.knife.visible = true; } exit() { super.exit(); this.finish(true); this.knife.visible = false; this.line.visible = false; }
+  enter() { this.knife.visible = this.wood.visible = true; this.G.house.prop.board.visible = false; } exit() { super.exit(); this.finish(true); this.knife.visible = this.wood.visible = false; this.line.visible = false; this.G.house.prop.board.visible = true; }
   accept(f) { return f.form === 'raw' && f.parts.length === 1 && ING[f.parts[0].id].cut && f.parts[0].cut === 'whole'; }
   drop(f) { const p = f.parts[0], I = ING[p.id]; if (!this.accept(f)) { this.G.ui.toast(f.form !== 'raw' ? '這個不用切喔' : p.cut !== 'whole' ? '已經切好了' : `${I.zh}不用切喔`); return false; } if (this.f) this.finish(true); this.f = f; this.cuts = []; this.cross = []; this.rot = 0; this.spin = 0; this.grp.rotation.y = 0; if (I.wash && !p.washed) this.G.ui.toast(`${I.zh}還沒洗，記得先洗乾淨喔`); this.render(); const a = this.grp.position.clone(); this.tween(0.4, (t) => { this.grp.position.set(a.x, 0.056 + Math.sin(t * Math.PI) * 0.3 + (1 - t) * 0.3, (1 - t) * 0.7); }, () => { this.G.audio.play('drop'); this.squash(this.grp, 0.15); }); this.G.refresh(); return true; }
   render() { while (this.grp.children.length) { const c = this.grp.children[0]; this.grp.remove(c); disposeTree(c); } if (!this.f) return; const id = this.id0, S = this.S, h = halfH(id) * S, ts = [0, ...this.cuts.slice().sort((a, b) => a - b), 1], n = ts.length - 1, gap = Math.min(0.03, 0.14 / n), Ls = this.L, d = this.f.parts[0].done, mat = cookMat(d, this.f.parts[0].char);

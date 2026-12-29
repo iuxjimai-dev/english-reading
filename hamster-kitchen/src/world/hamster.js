@@ -197,5 +197,5 @@ export class Hamster {
   }
 }
 // 料理時畫面上的小手（握著工具）
-export function paw(fur = 'golden', s = 1) { const F = FURS[fur]; return kit((k) => k.at([0, 0, 0], null, s, () => { k.ball(0.075, '#ffc7bf', [0, 0, 0], [1, 0.85, 1.05], null, 'satin'); for (const i of [-1, 0, 1]) k.ball(0.03, '#ffc7bf', [i * 0.042, -0.01, 0.062], [1, 0.9, 1.1], null, 'satin', 10); k.tube([[0, 0.03, -0.03], [0, 0.1, -0.12], [0, 0.2, -0.28]], 0.075, F.a, [0, 0, 0], null, 'fur', 10, 10); k.ball(0.078, F.a, [0, 0.03, -0.035], 1, null, 'fur'); k.torus(0.082, 0.03, '#c9b2e6', [0, 0.12, -0.15], [0.95, 0, 0], 'clay'); })); }
+export function paw(fur = 'golden', s = 1) { const F = FURS[fur] || FURS.golden; return kit((k) => k.at([0, 0, 0], null, s, () => { k.ball(0.075, '#ffc7bf', [0, 0, 0], [1, 0.85, 1.05], null, 'satin'); for (const i of [-1, 0, 1]) k.ball(0.03, '#ffc7bf', [i * 0.042, -0.01, 0.062], [1, 0.9, 1.1], null, 'satin', 10); k.tube([[0, 0.02, -0.03], [0, 0.05, -0.12], [0, 0.085, -0.22]], 0.066, F.a, [0, 0, 0], null, 'clay', 12, 14); k.ball(0.066, F.a, [0, 0.085, -0.22], 1, null, 'clay', 14); k.ball(0.07, F.a, [0, 0.022, -0.035], 1, null, 'clay'); k.torus(0.072, 0.024, '#fff6ec', [0, 0.058, -0.14], [0.35, 0, 0], 'clay'); })); }
 export { rboxGeo, heartShape };
