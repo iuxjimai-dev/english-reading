@@ -902,6 +902,9 @@
     // 文法練習
     var gr = document.getElementById('grammarLink');
     if (gr) gr.href = link('grammar.html' + fq);
+    // 不規則動詞過去式（不用試算表；帶冊課只是為了返回時回到原本的地方）
+    var vb = document.getElementById('verbLink');
+    if (vb) vb.href = link('verbs.html' + fq);
     // 課本複習：單字練習的「今日複習」（從整冊挑比較不熟的字）
     var rv = document.getElementById('reviewLink');
     if (rv) rv.href = link('vocab.html' + (fq ? fq + '&' : '?') + 'review=1');
@@ -1516,7 +1519,7 @@
   }
   window.addEventListener('load', function () {
     setTimeout(function () {
-      var go = function () { prefetch(['vocab.css', 'battle.css', 'quest-core.js', 'practice-fx.js', 'vocab.js', 'battle-art.js', 'battle-fx.js', 'battle.js', 'grammar.css', 'grammar-core.js', 'grammar.js']); };
+      var go = function () { prefetch(['vocab.css', 'battle.css', 'quest-core.js', 'practice-fx.js', 'vocab.js', 'battle-art.js', 'battle-fx.js', 'battle.js', 'grammar.css', 'grammar-core.js', 'grammar.js', 'verbs.css', 'verbs-core.js', 'verbs.js']); };
       if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go();
     }, 1500);
     var g = $('#gameBtn');

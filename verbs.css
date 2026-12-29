@@ -1,0 +1,107 @@
+/* ===== 不規則動詞過去式（verbs.html）：手機直式優先，教室大螢幕也好用 =====
+ * 標題列、選組卡片用 battle.css，練習畫面用 vocab.css，結果和說明框借用 grammar.css 的 g- 樣式。
+ * 舊瀏覽器：排列用 margin，不用 flex gap；clamp() 前面先寫固定值。 */
+
+/* ---------- 選組別 ---------- */
+.vb-intro { margin: 0 0 10px; color: var(--ink-soft); font-weight: 700; line-height: 1.55; }
+.vb-range { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 10px; }
+.vb-range label { margin-right: 8px; font-weight: 900; color: var(--board-dark); }
+.vb-range select {
+  flex: 1 1 200px; min-height: 48px; padding: 6px 10px; border-radius: 12px; border: 3px solid #b9cfc4; background: #fff;
+  color: var(--board-dark); font-size: 1.05rem; font-weight: 800; font-family: inherit;
+}
+.vb-count { margin-left: 8px; color: var(--ink-soft); font-weight: 700; }
+.vb-review {
+  display: block; width: 100%; min-height: 52px; margin: 0 0 12px; padding: 8px 12px; border-radius: 14px; border: 3px solid #e0a050;
+  background: #fff3c4; color: #6b4400; font-size: 1.1rem; font-weight: 900; font-family: inherit;
+}
+.vb-review .ic, .vb-go .ic { width: 1.2em; height: 1.2em; vertical-align: -.22em; }
+.vb-group { margin: 0 0 10px; padding: 12px; border-radius: 14px; border: 3px solid #d6e0da; background: #fff; }
+.vb-group.done { border-color: #9fd3ad; }
+.vb-ghead { display: flex; flex-wrap: wrap; align-items: center; }
+.vb-ghead h3 { flex: 1 1 auto; margin: 0 8px 4px 0; font-size: 1.15rem; font-weight: 900; color: var(--board-dark); }
+.vb-n { flex: none; margin: 0 8px 4px 0; color: var(--ink-soft); font-size: .92rem; font-weight: 700; }
+.vb-pairs { display: flex; flex-wrap: wrap; margin: 2px -3px 8px; }
+.vb-pair { margin: 3px; padding: 2px 10px; border-radius: 99px; background: #f1f5f2; color: var(--board-dark); font-family: var(--en); font-weight: 700; font-size: 1rem; }
+.vb-pairs.big { justify-content: center; }
+.vb-pairs.big .vb-pair { padding: 4px 12px; font-size: 1.25rem; font-size: clamp(1.15rem, 4.6vw, 1.9rem); }
+.vb-pair mark, .vb-word mark, .g-result mark, .g-miss mark { background: #ffe27a; color: inherit; border-radius: 4px; padding: 0 1px; }
+.vb-lvs { display: grid; grid-template-columns: repeat(6, 1fr); grid-gap: 4px; gap: 4px; margin: 0 0 8px; }
+.vb-lv {
+  min-height: 48px; padding: 2px; border-radius: 10px; border: 2px solid #c9d8d0; background: #fff; color: var(--board-dark);
+  font-family: inherit; line-height: 1.1;
+}
+.vb-lv b { display: block; font-size: 1.05rem; }
+.vb-lv small { display: block; font-size: .72rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vb-lv.done { background: var(--ok-bg); border-color: var(--ok); color: #13592a; }
+.vb-lv.now { background: #fffbe6; border-color: #d9b52f; border-width: 3px; }
+.vb-lv:disabled { background: #eef1f5; border-color: #d3dae2; color: #8b96a3; }
+.vb-go { display: block; width: 100%; }
+@media (min-width: 760px) {
+  .vb-groups { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; gap: 10px; }
+  .vb-group { margin: 0; }
+}
+
+/* ---------- 練習 ---------- */
+.vb-at { display: inline-block; margin: 2px 4px; padding: 1px 8px; border-radius: 99px; background: #e4ebe7; color: var(--ink-soft); font-size: .82rem; font-weight: 800; }
+.vb-lab { display: block; color: var(--board); font-size: .92rem; font-weight: 800; }
+.vb-mid { margin: 10px 0 0; }
+.vb-base { margin: 4px 0 6px; }
+.vb-base b { display: block; font-family: var(--en); font-weight: 700; color: var(--board-dark); font-size: 2.6rem; font-size: clamp(2rem, 9vw, 3.8rem); line-height: 1.15; }
+.vb-zh { display: block; margin: 2px 0; font-size: 1.2rem; font-weight: 800; }
+.vb-tipcard h3 { margin: 0 0 8px; font-size: 1.35rem; color: var(--board-dark); }
+.vb-tipcard .g-tip { margin-bottom: 8px; }
+
+.vb-flip {
+  position: relative; min-height: 240px; padding: 18px 14px 40px; border-radius: 18px; border: 4px solid #e2c94f; background: var(--paper);
+  color: var(--ink); box-shadow: 0 6px 0 rgba(0, 0, 0, .2); display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
+}
+.vb-flip .face { display: flex; flex-direction: column; align-items: center; }
+.vb-flip .back { display: none; }
+.vb-flip.flipped { background: #fffbe6; animation: flipIn .32s ease-out; }
+.vb-flip.flipped .front { display: none; }
+.vb-flip.flipped .back { display: flex; }
+.vb-word { font-family: var(--en); font-weight: 700; color: var(--board-dark); font-size: 3.2rem; font-size: clamp(2.4rem, 12vw, 4.8rem); line-height: 1.15; }
+.vb-from { margin-top: 6px; font-family: var(--en); font-size: 1.3rem; font-weight: 700; color: var(--ink-soft); }
+.vb-alt { margin-top: 4px; font-size: 1.05rem; font-weight: 700; color: #5c4600; }
+.vb-alt b { font-family: var(--en); }
+
+.vb-opts { display: grid; grid-template-columns: 1fr; grid-gap: 10px; gap: 10px; margin-top: 12px; }
+.vb-opts .opt { font-family: var(--en); font-size: 1.6rem; min-height: 60px; }
+@media (min-width: 600px) { .vb-opts { grid-template-columns: repeat(3, 1fr); } }
+
+.vb-type { margin: 12px auto 0; max-width: 420px; }
+.vb-type .vb-lab { margin-bottom: 4px; }
+.vb-input {
+  display: block; width: 100%; min-height: 60px; padding: 6px 12px; border-radius: 14px; border: 3px solid #b9cfc4; background: #fff;
+  color: var(--board-dark); font-family: var(--en); font-weight: 700; font-size: 2rem; text-align: center; box-sizing: border-box;
+}
+.vb-input:focus { outline: none; border-color: #d9b52f; box-shadow: 0 0 0 4px rgba(245, 226, 122, .6); }
+.vb-input.right { border-color: var(--ok); background: var(--ok-bg); color: #13592a; }
+.vb-input.miss { border-color: #aab6c4; border-style: dashed; background: #eef1f5; color: #4a5563; }
+.vb-check { width: 100%; margin: 10px 0 0; min-height: 56px; }
+.vb-listen { display: flex; align-items: center; justify-content: center; margin: 4px 0; }
+.vb-listen .say-btn { margin-right: 12px; }
+.vb-slow {
+  min-height: 48px; padding: 4px 14px; border-radius: 99px; border: 2px solid #b9cfc4; background: #fff; color: var(--board-dark);
+  font-size: 1rem; font-weight: 800; font-family: inherit;
+}
+.vb-slow .ic { width: 1.2em; height: 1.2em; vertical-align: -.22em; }
+.vb-hint { margin: 6px 0 0; font-size: 1.15rem; }
+.vb-sent { margin: 6px 0 0; font-family: var(--en); font-weight: 700; color: var(--board-dark); font-size: 1.4rem; font-size: clamp(1.25rem, 5.2vw, 2.4rem); line-height: 1.6; }
+.vb-paren { margin: 0 .25em; color: var(--ink-soft); font-size: .8em; }
+.vb-sz { display: block; margin: 4px 0 0; color: var(--ink-soft); font-size: 1rem; font-weight: 700; }
+.vb-extra { display: block; margin-top: 2px; }
+.vb-extra b { font-family: var(--en); }
+.vb-note { margin: 0 0 10px; font-weight: 700; color: var(--ink-soft); }
+.vb-end .stats.one { grid-template-columns: 1fr; }
+
+@media (max-height: 640px) and (max-width: 599px) {
+  .vb-flip { min-height: 190px; } .vb-base b { font-size: 2.2rem; } .vb-opts .opt { min-height: 52px; font-size: 1.4rem; }
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .vb-zh { font-size: 1.5rem; } .vb-opts .opt { min-height: 80px; font-size: 2.2rem; } .vb-input { font-size: 2.6rem; min-height: 76px; }
+  .vb-type { max-width: 560px; }
+}
+@media (max-width: 370px) { .vb-lv small { font-size: .64rem; } }
+@media (prefers-reduced-motion: reduce) { .vb-flip.flipped { animation: none; } }
