@@ -46,6 +46,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #corner .round{background:var(--paper);color:var(--board);box-shadow:0 3px 10px #0b2a2040;position:relative}
 #bookN{position:absolute;right:-5px;bottom:-5px;min-width:22px;height:20px;border-radius:10px;background:var(--red);color:#fff;font:700 12px/20px system-ui;padding:0 5px;text-align:center;font-variant-numeric:tabular-nums}
 .bump{animation:bump .5s}
+#acts button.cool{opacity:.78;position:relative;padding-right:40px}#acts .cd{position:absolute;right:10px;top:50%;width:22px;height:22px;margin-top:-11px}#acts .cd svg{width:22px;height:22px;transform:rotate(-90deg)}#acts .cd circle{fill:none;stroke:#2f8f6a;stroke-width:3;stroke-dasharray:50.3;stroke-dashoffset:var(--from,0);animation:cd var(--cd) linear forwards}
+@keyframes cd{to{stroke-dashoffset:50.3}}
 #dayN{position:absolute;right:-7px;bottom:-5px;min-width:26px;height:20px;border-radius:10px;background:var(--board);color:var(--yel);font:700 11.5px/20px system-ui;padding:0 5px;text-align:center;font-variant-numeric:tabular-nums}#dayN.all{background:var(--yel);color:var(--board)}
 #corner .round.news::after{content:"";position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:var(--red);border:2px solid var(--paper)}
 #corner .round svg path[d^="M12 3.6"]{fill:var(--yel)}
@@ -1737,13 +1739,23 @@ function allow(key, kind, delay) {
   if (r.times.length >= 6) {
     r.times = [];
     r.until = now + 10000;
-    notice(jokes[kind], true);
-    window.A8?.spam(kind);
+    // 2026-12-29：不罵人，改成老師把學生帶去做別的事（A8 沒接手時才用原本的搞笑提示）
+    if (!window.A8?.spam(kind)) notice(jokes[kind], true);
     return false;
   }
   if (now < r.next) return false;
   r.next = now + delay;
+  r.delay = delay;
   return true;
+}
+// 開關還要等多久才能再按（給右下角按鈕上的小圈圈用）
+function coolLeft(key) {
+  const r = locks.get(key);
+  if (!r) return null;
+  const now = performance.now();
+  if (now < r.until) return { left: r.until - now, total: 10000 };
+  if (now < r.next) return { left: r.next - now, total: r.delay || r.next - now };
+  return null;
 }
 function gate(a, b, c, d, msg) {
   bounds.push([a, b, c, d]);
@@ -4202,7 +4214,7 @@ operate = (id,actual=null) => {
   if(!["lightSwitch","fanSwitch","screen"].includes(id)||!deviceReach(id,actual))return;
   if (
     ["lightSwitch", "fanSwitch", "screen"].includes(id) &&
-    !allow(id, id, { lightSwitch: 1000, fanSwitch: 1500, screen: 2400 }[id])
+    !allow(id, id, { lightSwitch: 1200, fanSwitch: 1500, screen: 2400 }[id])
   )
     return;
   if (id === "lightSwitch") lit = !lit;
@@ -4222,7 +4234,7 @@ setInterval(() => {
 }, 1000);
 sync();
 equip = (dt) => {
-  const next = clamp(level + (lit ? 1 : -1) * dt * 3.3, 0, 1);
+  const next = clamp(level + (lit ? 1 : -1) * dt * 1.1, 0, 1); // 慢慢亮、慢慢暗（約 1 秒），狂按看起來不會一閃一閃
   if (level !== next) {
     level = next;
     tube.emissiveIntensity = level * 3;
@@ -7858,7 +7870,14 @@ const GEAR = [
       if(!(kind==="seat"&&!value)&&(ST[s.kind]||["door","curtain","window","tap","seat","lift"].includes(s.kind))&&s.kind!=="seat"){wrong(d[0]+" "+d[1]+"? Not this one.","這是「"+d[2]+"」，不是這個任務。");}
     }
     if(kind==="seat"&&!value)return;
-    caption(d[0]+" "+d[1]+".",d[2],!s||!A7Audio.busy);
+    caption(d[0]+" "+d[1]+".",d[2],false);if(!s||!A7Audio.busy||A7Audio.owner==="dev")devSay(d[0]+" "+d[1]+".");
+  }
+  // 開關的句子：正在念的那句念完才換。中間多按的不念，念完只補念最新的一句（狂按不會一直 I、I、I）
+  let devNext=null;
+  function devSay(t){
+    if(A7Audio.busy&&A7Audio.owner==="dev"){devNext=t;return;}
+    devNext=null;let said=t;
+    A7Audio.play(t,.92,{owner:"dev",complete:()=>{const n=devNext;devNext=null;if(n&&n!==said)setTimeout(()=>{if(!A7Audio.busy)devSay(n);},120);}});
   }
   function wrong(en,zh){
     if(now()-(cur.lastNo||0)<1200)return;cur.lastNo=now();cur.wrong++;cur.shake=true;sfx.no();
@@ -7871,6 +7890,7 @@ const GEAR = [
     // 手指點得不太準時，旁邊一點點就是目標也算點到
     if(s?.kind==="touch"&&u&&a?.id!==s.id)for(let i=0;i<8;i++){const b=hit(u+17*Math.cos(i*.785),v+17*Math.sin(i*.785));if(b?.id===s.id){a=b;break;}}
     if(!a){hideSlot();return;}
+    if(tryIt&&a.id===tryIt.id&&now()<tryIt.until){tryIt=null;sparkle(topOf(a));setTimeout(()=>caption("Great! You found the "+words[a.id][0]+".","找到了，很棒！",true),900);}
     if(a.layer==="hide"){if(s?.kind==="pick")takeProp(s);return;}
     if(s?.kind==="touch"){
       if(a.id===s.id||s.id==="fan"&&!s.clue&&a.id==="fan"){wordCard(a);finish(s);return;}
@@ -7906,12 +7926,12 @@ const GEAR = [
     const s=phase==="mission"&&active();
     for(const n of A7.people.values())if(A7.near(n.id,2.5)&&(round?.who===n.id)&&(phase==="seek"||phase==="report"||phase==="idle"))out.push({d:-3,k:"talk"+n.id,en:"Talk to me!",main:true,fn:()=>tapTeacher(n.id)});
     if(s?.kind==="pick"&&Math.hypot(m[0]-s.spot.at[0],m[1]-s.spot.at[2])<1.7)out.push({d:-2,k:"pick",en:"Pick "+(s.prop.plural?"them":"it")+" up",main:true,fn:()=>takeProp(s)});
-    for(const id of ["lightSwitch","fanSwitch","screen"]){const a=closest(id,same);if(a&&dist(a)<(id==="screen"?2.1:1.75))out.push({d:dist(a),k:id+ST[id][2](),en:(ST[id][2]()?"Turn off ":"Turn on ")+ST[id][0],fn:()=>operate(id,a)});}
-    for(const d of doors){const e=Math.hypot(4-m[0],d.k*4.15-m[1]);if(e<1.75)out.push({d:e,k:"door"+d.k+d.open,en:(d.open?"Close ":"Open ")+(d.k<0?"the front door":"the back door"),fn:()=>toggleDoor(d.item)});}
+    for(const id of ["lightSwitch","fanSwitch","screen"]){const a=closest(id,same);if(a&&dist(a)<(id==="screen"?2.1:1.75))out.push({d:dist(a),k:id+ST[id][2](),cool:id,en:(ST[id][2]()?"Turn off ":"Turn on ")+ST[id][0],fn:()=>operate(id,a)});}
+    for(const d of doors){const e=Math.hypot(4-m[0],d.k*4.15-m[1]);if(e<1.75)out.push({d:e,k:"door"+d.k+d.open,cool:d,en:(d.open?"Close ":"Open ")+(d.k<0?"the front door":"the back door"),fn:()=>toggleDoor(d.item)});}
     const b=windowBays.filter(A73.reach).sort((p,q)=>Math.hypot(p.x-m[0],p.mid-m[1])-Math.hypot(q.x-m[0],q.mid-m[1]))[0];
-    if(b&&Math.abs(m[0]-b.x)<1.25){out.push({d:1.2,k:"w"+b.name+b.open,en:(b.open?"Close":"Open")+" the window",fn:()=>A73.toggle(b,"window")},{d:1.21,k:"c"+b.name+b.curtainOpen,en:(b.curtainOpen?"Close":"Open")+" the curtains",fn:()=>A73.toggle(b,"curtain")});}
+    if(b&&Math.abs(m[0]-b.x)<1.25){out.push({d:1.2,k:"w"+b.name+b.open,cool:"a73:"+b.name+":window",en:(b.open?"Close":"Open")+" the window",fn:()=>A73.toggle(b,"window")},{d:1.21,k:"c"+b.name+b.curtainOpen,cool:"a73:"+b.name+":curtain",en:(b.curtainOpen?"Close":"Open")+" the curtains",fn:()=>A73.toggle(b,"curtain")});}
     if(m[0]>3.95){
-      const f=closest("faucet",a=>a.water&&a.at.y>.3);if(f&&dist(f)<1.35)out.push({d:dist(f),k:"tap"+f.water.on+streams.indexOf(f.water),en:f.water.on?"Turn off the faucet":"Turn on the faucet",fn:()=>toggleWater(f)});
+      const f=closest("faucet",a=>a.water&&a.at.y>.3);if(f&&dist(f)<1.35)out.push({d:dist(f),k:"tap"+f.water.on+streams.indexOf(f.water),cool:f.water,en:f.water.on?"Turn off the faucet":"Turn on the faucet",fn:()=>toggleWater(f)});
       const w=closest("fountain");if(w&&dist(w)<1.5)out.push({d:.4,k:"fill",en:"Hold to fill the bottle",hold:true});
     }
     const l=closest("liftButton");if(l&&dist(l)<1.9)out.push({d:dist(l),k:"lift",en:"Press the elevator button",fn:()=>ringLift(l)});
@@ -7922,8 +7942,10 @@ const GEAR = [
   // 小卡片要讓開右下角的按鈕
   function liftSlot(){const up=acts.childElementCount?Math.round(innerHeight-acts.getBoundingClientRect().top)+10:0;if(up!==actsUp){actsUp=up;hud.style.setProperty("--up",up+"px");}}
   function drawActs(){
-    const list=nearby(),sig=list.map(o=>o.k).join("|");if(sig===actSig)return;actSig=sig;acts.replaceChildren();
-    for(const o of list){const b=E("button",o.main?"main":"",o.en,acts);b.lang="en";if(o.hold)bindFill(b);else b.onclick=()=>{o.fn();actSig="?";};}
+    const list=nearby(),sig=list.map(o=>o.k+(o.cool&&coolLeft(o.cool)?"~":"")).join("|");if(sig===actSig)return;actSig=sig;acts.replaceChildren();
+    for(const o of list){const b=E("button",o.main?"main":"",o.en,acts);b.lang="en";if(o.hold)bindFill(b);else b.onclick=()=>{if(b.classList.contains("cool"))return;o.fn();actSig="?";};
+      // 剛按過：按鈕上一圈小小的進度，跑完才能再按
+      const c=o.cool&&coolLeft(o.cool);if(c&&c.left>60){b.classList.add("cool");const r=E("i","cd",null,b);r.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg>';r.style.setProperty("--cd",Math.round(c.left)+"ms");r.style.setProperty("--from",(50.3*(1-c.left/c.total)).toFixed(1));setTimeout(()=>{b.classList.remove("cool");r.remove();},c.left);}}
   }
   function tapTeacher(id){
     if(frozen()||dialog.open)return;
@@ -8007,9 +8029,20 @@ const GEAR = [
   }
   function callOut(id){const ln=who(id).call;A7.mood(id,3,5000,true);sfx.call();show("call",c=>{const im=E("img","",null,c);im.alt="";im.src=A7.face(id);const d=E("div","",null,c);E("b","",ln[0],d).lang="en";E("span","",ln[1],d);},5200);A7Audio.play(ln[0],1,{owner:"quest",role:id});}
   // 一直按同一個開關：設備休息，回到任務
+  // 一直按同一個開關：不罵人，老師說這個要休息一下，帶學生去做別的事（2026-12-29）
+  const REST={lightSwitch:["The lights need a rest.","電燈要休息一下。"],fanSwitch:["The fans need a rest.","電風扇要休息一下。"],screen:["The display needs a rest.","螢幕要休息一下。"],door:["The door needs a rest.","門要休息一下。"],tap:["The faucet needs a rest.","水龍頭要休息一下。"],curtain:["The curtains need a rest.","窗簾要休息一下。"],window:["The window needs a rest.","窗戶要休息一下。"],pump:["The drinking fountain needs a rest.","飲水機要休息一下。"]};
+  const TRY={lightSwitch:"window",fanSwitch:"bookshelf",screen:"bulletin",door:"trash",tap:"mop",curtain:"bookshelf",window:"trash",pump:"mirror"};
+  let tryIt=null;
   function spam(kind){
-    if(phase==="mission"){cur.shake=true;drawBoard();setTimeout(()=>{if(phase==="mission"&&!talkOn)A7Audio.play(text(cur),1,{owner:"quest",role:round.who});},1500);}
-    else if(phase==="idle")setTimeout(()=>{if(phase==="idle"&&!frozen())seek();},2600);
+    const r=REST[kind]||["Let's take a break.","我們休息一下。"],id=(phase==="hide"&&hunt?.who)||round?.who||"homeroom";
+    let en=r[0],zh=r[1],goal=null;
+    if(phase==="mission"){en+=" Let's finish the mission!";zh+="我們先把任務做完！";cur.shake=true;drawBoard();setTimeout(()=>{if(phase==="mission"&&!talkOn)A7Audio.play(text(cur),1,{owner:"quest",role:round.who});},3200);}
+    else if(phase==="hide"||phase==="catch"||phase==="pause"){en+=" Come and find me!";zh+="快來找我！";}
+    else{const t=TRY[kind],a=t&&closest(t);if(a){const w=words[t][0];en+=" Can you find the "+w+"?";zh+="你可以去找"+words[t][1]+"嗎？";goal={id:t,until:now()+20000};highlight(a);seeUntil=now()+14000;setGuide(topOf(a));}}
+    tryIt=goal;A7.mood(id,2,4000,true);sfx.call();
+    show("call",c=>{const im=E("img","",null,c);im.alt="";im.src=A7.face(id);const d=E("div","",null,c);E("b","",en,d).lang="en";E("span","",zh+"（休息 10 秒）",d);},6000);
+    A7Audio.play(en,1,{owner:"quest",role:id});
+    return true;
   }
   function runDenied(){if(now()-deny<5000||frozen())return;deny=now();caption("Finish your missions. Then you can run!","先完成三個任務，就可以跑跳。",false);}
 

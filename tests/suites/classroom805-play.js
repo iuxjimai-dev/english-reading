@@ -143,4 +143,28 @@ async function rooms(open) {
   check(await p.evaluate(() => __said.some(t => /Classroom eight oh five/.test(t)) && !__said.some(t => /805/.test(t))) && /Classroom 805/.test(await p.evaluate(() => document.querySelector('#talk').innerText)), '導師說歡迎時念 eight oh five，畫面上還是寫 805');
   await p.ctx.close();
 }
-run([hunt, daily, gear, rooms]);
+/* ---- 5. 亂按開關：燈慢慢變、按鈕上有等待的小圈圈、句子念完才換、狂按不加分、老師帶去做別的事 ---- */
+async function mash(open) {
+  const p = await open(390, 780, { store: { 'class805.book.v1': '{"intro":true}' } });
+  await p.click('.s-go'); await p.click('#talk button:has-text("look around")');
+  await p.evaluate(() => { rested(); stand4(items.find(a => a.id === 'lightSwitch').at); }); await p.waitForTimeout(400);
+  const n0 = await p.evaluate(() => __said.length), lit0 = await p.evaluate(() => lit);
+  await p.locator('#acts button', { hasText: 'the lights' }).click(); await p.waitForTimeout(250);
+  check(await p.locator('#acts button.cool .cd').count() === 1, '按了開關：按鈕上出現等待的小圈圈');
+  await p.locator('#acts button.cool').click({ force: true }); check(await p.evaluate(l => lit !== l, lit0), '圈圈跑完前再按，不會又切回去');
+  await p.waitForTimeout(1300); check(await p.locator('#acts button.cool').count() === 0, '圈圈跑完就可以再按');
+  const w0 = await p.evaluate(() => JSON.stringify([A8.debug.S.w, A8.debug.S.stars, A8.debug.S.dy]));
+  for (let i = 0; i < 8; i++) { await p.evaluate(() => operate('lightSwitch', items.find(a => a.id === 'lightSwitch'))); await p.waitForTimeout(160); }
+  await p.waitForTimeout(500);
+  const said = await p.evaluate(n => __said.slice(n), n0);
+  check(said.filter(t => /lights\.$/.test(t)).length <= 3 && said.every(t => /^(Turn (on|off) the lights\.|The lights need a rest\..*)$/.test(t)), '狂按時句子念完才換，中間的不念，不會一直 Turn、Turn ' + said.join(' | '));
+  check(/The lights need a rest\. Can you find the window\?/.test(await txt(p, '#slot')) && /休息 10 秒/.test(await txt(p, '#slot')) && await p.evaluate(() => !!A8.debug.guide), '按太多：老師說電燈要休息，請學生去找窗戶，還給箭頭');
+  check(await p.evaluate(w0 => JSON.stringify([A8.debug.S.w, A8.debug.S.stars, A8.debug.S.dy]) === w0 && Object.values(A8.debug.S.a).every(v => v === 1), w0), '狂按不會多拿圖鑑、星星或任務進度（開、關各只記一次「看過」）');
+  await p.evaluate(() => A8.tap(items.find(a => a.id === 'window'))); await p.waitForTimeout(1100);
+  check(/Great! You found the window/.test(await txt(p, '#slot')), '真的去點窗戶：老師說 Great! You found the window.');
+  // 燈大約 1 秒才全亮
+  const ramp = await p.evaluate(() => { rested(); locks.clear(); const was = lit; operate('lightSwitch', items.find(a => a.id === 'lightSwitch')); let k = 0; for (let i = 0; i < 40; i++) { equip(.05); } return was !== lit; });
+  check(ramp, '燈可以再切換');
+  await p.ctx.close();
+}
+run([hunt, daily, gear, rooms, mash]);
