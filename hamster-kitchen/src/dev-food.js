@@ -1,0 +1,5 @@
+import * as THREE from 'three'; import { Stage } from './engine/renderer.js'; import { kit } from './engine/kit.js'; import { wholeModel, WHOLE, SL, slab, pieceGeo } from './world/foodmodels.js'; import { MAT } from './engine/materials.js';
+const st = new Stage(document.getElementById('gl')); st.scene.background = new THREE.Color('#e9dcf6'); st.scene.add(kit((k) => k.box(12, 0.2, 12, 0.05, '#f3e3cf', [0, -0.1, 0])));
+Object.keys(WHOLE).forEach((id, i) => { const m = wholeModel(id); m.position.set((i % 9 - 4) * 0.5, 0, Math.floor(i / 9) * 0.5 - 1.6); m.rotation.y = -0.35; st.scene.add(m); });
+Object.keys(SL).forEach((id, i) => { for (const [j, c] of ['half', 'slice', 'dice'].entries()) { const m = new THREE.Mesh(pieceGeo(id, c), MAT.food); m.castShadow = true; m.position.set((i % 11 - 5) * 0.4 + j * 0.12 - 0.12, 0.09, Math.floor(i / 11) * 0.36 + 1.25); if (c === 'half') m.rotation.y = 0.6; else m.rotation.x = 0.9; st.scene.add(m); } });
+st.focus(new THREE.Vector3(0, 0, 0), 2.6); st.to([0, 5.4, 5.2], [0, 0, -0.05], { fov: 27, snap: true }); st.dof = 0; st.updateCam(0.01); st.render(); window.done = 1;

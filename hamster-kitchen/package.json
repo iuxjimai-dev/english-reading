@@ -1,0 +1,18 @@
+{
+  "name": "hamster-kitchen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hamster Kitchen｜倉鼠幸福小廚房 — 3D 料理、自由創作與餐廳經營遊戲",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test:core": "node tests/core.test.mjs",
+    "test": "node tests/core.test.mjs && node tests/e2e.mjs",
+    "deploy": "npm run build && npx wrangler deploy"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.179.1"
+  }
+}
