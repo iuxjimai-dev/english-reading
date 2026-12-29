@@ -65,6 +65,14 @@ export class WordBank {
     const bad = [...new Set([...near, ...more])].filter((c) => c !== s[i] && !known.has((s.slice(0, i) + c + s.slice(i + 1)).toLowerCase())).slice(0, n - 1);
     return { w, kind: 'letter', mask: [s.slice(0, i), s.slice(i + 1)], options: shuffle([{ letter: s[i], say: s, good: true }, ...bad.map((c) => ({ letter: c, say: c }))]) };
   }
+  // 單獨考單字：要再練的、快學會的、新的字輪流出，都學會了才複習
+  study(n, ids, save) {
+    const p = shuffle(this.pool(ids).filter((w) => w.ask)), lv = (w) => save.lv[w.id] || 0;
+    const bad = p.filter((w) => save.wrong[w.id]).slice(0, 4), rest = p.filter((w) => !bad.includes(w));
+    const mid = rest.filter((w) => lv(w) > 0 && lv(w) < LEARNED).sort((a, b) => lv(b) - lv(a)).slice(0, 4);
+    const others = rest.filter((w) => !mid.includes(w)).sort((a, b) => lv(a) - lv(b));
+    return shuffle([...bad, ...mid, ...others].slice(0, n));
+  }
   // 大約一半聽音選字、一半拼字；不能拼的（片語、認識字彙）一律選字
   questions(words) {
     const spell = new Set(shuffle(words.filter((w) => w.spell)).slice(0, Math.floor(words.length / 2)).map((w) => w.id));

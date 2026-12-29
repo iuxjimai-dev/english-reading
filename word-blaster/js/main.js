@@ -1,17 +1,18 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld, MAPS } from './world.js?v=10';
-import { Input } from './input.js?v=10';
-import { Game, WIN_ROUNDS as FULL } from './game.js?v=10';
-import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=10';
-import { WordBank, LEARNED } from './words.js?v=10';
-import { Save } from './save.js?v=10';
-import { Quiz } from './quiz.js?v=10';
-import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=10';
-import { wake, play as sfx, setSound, musicOn } from './sound.js?v=10';
-import { makeIcons } from './models.js?v=10';
-import { RULES } from './bubbles.js?v=10';
-import { Closet } from './closet.js?v=10';
-import { MiniMap } from './minimap.js?v=10';
+import { buildWorld, MAPS } from './world.js?v=11';
+import { Input } from './input.js?v=11';
+import { Game, WIN_ROUNDS as FULL } from './game.js?v=11';
+import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=11';
+import { WordBank, LEARNED } from './words.js?v=11';
+import { Save } from './save.js?v=11';
+import { Quiz } from './quiz.js?v=11';
+import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=11';
+import { wake, play as sfx, setSound, musicOn } from './sound.js?v=11';
+import { makeIcons } from './models.js?v=11';
+import { RULES } from './bubbles.js?v=11';
+import { Closet } from './closet.js?v=11';
+import * as lock from './lock.js?v=11';
+import { MiniMap } from './minimap.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -187,7 +188,7 @@ function pause() {
   $('btnGuns2').textContent = '換武器';
   $('btnFull').hidden = !document.documentElement.requestFullscreen;
 }
-function home() { running = false; musicOn(false); keepAwake(false); hush(); saved.write(); document.body.classList.remove('carding'); $('card').hidden = true; input.setActive(false); game.state = 'idle'; $('hud').hidden = $('end').hidden = $('pause').hidden = $('msg').hidden = true; $('menu').hidden = false; badge(); }
+function home() { running = false; musicOn(false); keepAwake(false); hush(); saved.write(); document.body.classList.remove('carding'); $('card').hidden = true; input.setActive(false); game.state = 'idle'; $('hud').hidden = $('end').hidden = $('pause').hidden = $('msg').hidden = true; $('menu').hidden = false; badge(); showLock(); }
 input.onPause = pause;
 input.onTap = (x, y) => game.tapAt(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
 // 第一次玩先看玩法，之後從主選單打開
@@ -196,9 +197,9 @@ $('btnHow').onclick = () => showHow();
 // 對戰時螢幕不要自動變暗
 let awake = null;
 const keepAwake = async (on) => { try { if (on && !awake) { awake = await navigator.wakeLock?.request('screen') || null; awake?.addEventListener('release', () => { awake = null; }); } else if (!on && awake) { const a = awake; awake = null; await a.release(); } } catch { awake = null; } };
-const begin = () => { unlockVoice(); game.wear = saved.wear; if (!settings.how) { showHow(begin); return; } setMap(pickMap()); game.start({ size: settings.boss ? 5 : settings.size, boss: !!settings.boss, diff: settings.diff, loadout: settings.loadout }); play(); };
+const begin = () => { if (!lock.isOpen()) { home(); return; } unlockVoice(); game.wear = saved.wear; if (!settings.how) { showHow(begin); return; } setMap(pickMap()); game.start({ size: settings.boss ? 5 : settings.size, boss: !!settings.boss, diff: settings.diff, loadout: settings.loadout }); play(); };
 $('btnStart').onclick = $('btnAgain').onclick = begin;
-$('btnPause').onclick = pause; $('btnResume').onclick = play; $('btnQuit').onclick = $('btnHome').onclick = home;
+$('btnPause').onclick = pause; $('btnResume').onclick = () => { if (!lock.isOpen()) home(); else play(); }; $('btnQuit').onclick = $('btnHome').onclick = home;
 // 選武器：從主選單或暫停畫面打開
 let gunsFrom;
 const openGuns = (from) => { gunsFrom = from; $(from).hidden = true; $('guns').hidden = false; $('guns').scrollTop = 0; showGuns(); };
@@ -292,6 +293,7 @@ function openUnlock(id) {
   $('uGo').textContent = !done ? '開始射擊練習' : short ? '選練習課次' : '開始單字測驗'; $('uGo').disabled = done && !bank.lessons.length;
 }
 $('uGo').onclick = () => {
+  if (!lock.isOpen()) { $('unlock').hidden = true; home(); return; }
   unlockVoice(); const w = WEAPONS[unlockId];
   if (!saved.practice.includes(unlockId)) { $('unlock').hidden = true; game.startPractice(unlockId); play(); } else if (!enough(w)) openLessons('unlock'); else takeTest();
 };
@@ -305,10 +307,51 @@ async function takeTest() {
   if (ok && !has(w.id)) { saved.unlocked.push(w.id); saved.write(); settings.loadout = [settings.loadout[0], w.id]; save(); showGuns(); }
   $('result').hidden = false; $('rTitle').textContent = ok ? `${w.name}解鎖了！` : '差一點，再試一次';
   $('rScore').textContent = `答對 ${res.right} / ${res.total}` + (ok ? '，已經幫你裝備' : `，要答對 ${passMark(w.words)} 個`);
-  $('rWords').replaceChildren(...res.wrong.map(wordRow)); $('rGo').textContent = ok ? '回主選單開戰' : '再考一次'; $('rBack').hidden = ok;
+  $('rWords').replaceChildren(...res.wrong.map(wordRow)); $('rGo').textContent = ok ? '回主選單開戰' : '再考一次'; $('rBack').hidden = ok; $('rBack').textContent = '返回'; $('rBack').onclick = () => { $('result').hidden = true; openUnlock(unlockId); };
   $('rGo').onclick = ok ? () => { $('result').hidden = true; $('menu').hidden = false; } : takeTest;
 }
-$('rBack').onclick = () => openUnlock(unlockId);
+// ---- 老師開放 ----
+let wasOpen = false;
+function showLock() {
+  const open = lock.isOpen(); $('menu').classList.toggle('locked', !open);
+  $('openLeft').hidden = !open; if (open) text($('openLeft'), `開放中，剩 ${Math.ceil(lock.left() / 60000)} 分鐘`);
+  if (wasOpen && !open) $('codeMsg').textContent = '這次開放時間結束了';
+  wasOpen = open;
+}
+setInterval(showLock, 1000);
+// 打到一半時間到可以打完；暫停超過 5 分鐘就不能再繼續
+let closedAt = 0;
+setInterval(() => { closedAt = lock.isOpen() ? 0 : closedAt || Date.now(); if (closedAt && Date.now() - closedAt > 300000 && !$('pause').hidden) home(); }, 5000);
+showLock(); lock.syncClock().then(lock.restore).then(showLock);
+$('codeForm').onsubmit = async (e) => {
+  e.preventDefault(); await lock.syncClock(); const ok = await lock.enter($('code').value);
+  $('codeMsg').textContent = ok ? '' : '開放碼不對，或是已經過期'; if (ok) { $('code').value = ''; $('code').blur(); } showLock();
+};
+const teacherView = (ok) => { $('pwForm').hidden = ok; $('issueBox').hidden = !ok; $('btnForget').hidden = !lock.remembered(); };
+$('btnTeacher').onclick = () => { $('menu').hidden = true; $('teacher').hidden = false; $('pw').value = ''; $('pwMsg').textContent = ''; $('issued').textContent = ''; teacherView(lock.remembered()); };
+$('pwForm').onsubmit = async (e) => {
+  e.preventDefault(); if (!await lock.isTeacher($('pw').value)) { $('pwMsg').textContent = '密碼不對'; return; }
+  lock.remember($('pwKeep').checked); $('pw').value = ''; teacherView(true);
+};
+$('durations').replaceChildren(...lock.DURATIONS.map((m) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${m} 分鐘`; b.onclick = async () => {
+  await lock.syncClock(); const r = await lock.issue(m), n = document.createElement('b'), t = document.createElement('span'); n.textContent = r.code; t.textContent = `開放到 ${r.end.getHours()}:${String(r.end.getMinutes()).padStart(2, '0')}，這台裝置也解鎖了`; $('issued').replaceChildren(n, t);
+}; return b; }));
+$('btnForget').onclick = () => { lock.remember(false); teacherView(false); };
+$('tBack').onclick = () => { $('teacher').hidden = true; $('menu').hidden = false; showLock(); };
+
+// ---- 單獨考單字 ----
+async function study() {
+  unlockVoice(); $('menu').hidden = $('result').hidden = true;
+  const res = await quiz.run(bank.questions(bank.study(10, lessonIds(), saved)), { title: '考單字', leave: true });
+  if (!res) { home(); return; }
+  const news = closet.fresh(); badge();
+  $('result').hidden = false; $('rTitle').textContent = `答對 ${res.right} / ${res.total}`;
+  $('rScore').textContent = news.length ? `拿到新造型：${news.map((i) => i.name).join('、')}` : `目前學會 ${saved.learned()} 個單字`;
+  $('rWords').replaceChildren(...res.wrong.map(wordRow));
+  $('rGo').textContent = '再考 10 題'; $('rGo').onclick = study;
+  $('rBack').hidden = false; $('rBack').textContent = '回主選單'; $('rBack').onclick = () => { $('result').hidden = true; home(); };
+}
+$('btnStudy').onclick = study;
 
 // ---- 進度與備份碼 ----
 function showProgress() {
@@ -343,11 +386,11 @@ $('cBack').onclick = () => { closet.hide(); $('closet').hidden = true; $('menu')
 $('ver').textContent = `版本 ${document.documentElement.dataset.version}`;
 // 單字沒載入就不能開打，否則整場都不會有單字
 async function loadWords() {
-  $('btnStart').disabled = $('btnLessons').disabled = true; $('btnStart').textContent = '單字載入中'; $('wordsMsg').hidden = true;
+  $('btnStart').disabled = $('btnLessons').disabled = $('btnStudy').disabled = true; $('btnStart').textContent = '單字載入中'; $('wordsMsg').hidden = true;
   for (let i = 0; i < 3; i++) {
-    try { await bank.load(); $('btnStart').disabled = $('btnLessons').disabled = false; $('btnStart').textContent = '開始'; $('btnStart').onclick = begin; fromLink(); labelLessons(); return; } catch (e) { console.warn(e); bank.lessons = []; await new Promise((r) => setTimeout(r, 800)); }
+    try { await bank.load(); $('btnStart').disabled = $('btnLessons').disabled = $('btnStudy').disabled = false; $('btnStart').textContent = '開始'; $('btnStart').onclick = begin; fromLink(); labelLessons(); return; } catch (e) { console.warn(e); bank.lessons = []; await new Promise((r) => setTimeout(r, 800)); }
   }
-  $('wordsMsg').textContent = '單字載入失敗，請確認網路後按「重新載入單字」。'; $('wordsMsg').hidden = false;
+  $('wordsMsg').textContent = '單字載入失敗，請確認網路後重新整理網頁。'; $('wordsMsg').hidden = false;
   $('btnStart').disabled = false; $('btnStart').textContent = '重新載入單字'; $('btnStart').onclick = loadWords;
 }
 

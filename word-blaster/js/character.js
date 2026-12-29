@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { box, merged, gunMesh } from './models.js?v=10';
-import { itemOf } from './looks.js?v=10';
+import { box, merged, gunMesh } from './models.js?v=11';
+import { itemOf } from './looks.js?v=11';
 
 // 大頭方塊學生。模型面向 -Z。
 const TEAM = [{ shirt: 0x3b8fe0, pants: 0x2b4470 }, { shirt: 0xef5a4c, pants: 0x4b3b52 }];

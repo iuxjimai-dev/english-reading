@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-version="10">
+<html lang="zh-Hant-TW" data-version="11">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="桌上大對戰">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -51,6 +51,13 @@
 <section id="menu" class="screen">
   <div class="panel wide">
     <div class="col"><h1>桌上大對戰</h1>
+    <div id="lockBox">
+      <p><b>老師還沒開放對戰</b><br>現在可以考單字，學會的字會累積，拿到的造型開放時就能戴上場。</p>
+      <button id="btnStudy" class="big">考單字（10 題）</button>
+      <form id="codeForm"><input id="code" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="開放碼" placeholder="輸入開放碼"><button class="plain">進入</button></form>
+      <p id="codeMsg" role="status"></p>
+    </div>
+    <p id="openLeft" hidden></p>
     <p class="sub" id="goal">先贏 3 回合的隊伍獲勝</p>
     <p id="fromLink" hidden></p>
     <h2>我的武器</h2>
@@ -71,6 +78,27 @@
     <p class="rule">對手有<b>單字護盾</b>，完全打不動。<b>答對單字</b>才會破盾，不答單字不可能贏！</p>
     <div class="two snd"><button id="btnHow" class="plain">怎麼玩</button><button class="plain" data-snd="fx"></button><button class="plain" data-snd="music"></button></div>
     <small id="ver"></small>
+    <button id="btnTeacher" type="button">老師開放</button>
+  </div>
+</section>
+
+<section id="teacher" class="screen" hidden>
+  <div class="panel">
+    <h1>老師開放</h1>
+    <form id="pwForm">
+      <p class="sub">輸入老師密碼</p>
+      <input id="pw" type="password" autocomplete="current-password" autocapitalize="off" aria-label="老師密碼">
+      <label class="row"><input type="checkbox" id="pwKeep"> 這台裝置記住（學生的裝置不要勾）</label>
+      <button class="big">確定</button>
+      <p id="pwMsg" role="status"></p>
+    </form>
+    <div id="issueBox" hidden>
+      <p class="sub">要開放多久？按下去就產生開放碼</p>
+      <div class="chips" id="durations"></div>
+      <p id="issued" role="status"></p>
+      <button id="btnForget" class="plain">這台裝置忘記老師密碼</button>
+    </div>
+    <button id="tBack" class="plain">返回</button>
   </div>
 </section>
 
@@ -203,6 +231,6 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
-<script type="module" src="js/main.js?v=10"></script>
+<script type="module" src="js/main.js?v=11"></script>
 </body>
 </html>
