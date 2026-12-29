@@ -73,7 +73,7 @@ export class Stage {
   updateCam(dt) {
     const k = this.camK; for (const a of ['x', 'y', 'z']) { this.pos[a] = damp(this.pos[a], this.tpos[a], k, dt); this.look[a] = damp(this.look[a], this.tlook[a], k, dt); }
     // 直向或很窄的畫面：把視角放寬，東西才不會被切掉
-    const asp = this.cam.aspect, wide = asp < 1.25 ? lerp(1, 1.75, clamp((1.25 - asp) / 0.7)) : 1; this.fov = damp(this.fov, Math.min(75, this.tfov * wide), k, dt); this.cam.fov = this.fov;
+    const vp = (this.vp ||= [0, 0, 0]); for (let i = 0; i < 3; i++) vp[i] = damp(vp[i], this.vpT?.[i] || 0, k, dt); const asp = this.cam.aspect, wide = asp < 1.25 ? lerp(1, 1.75, clamp((1.25 - asp) / 0.7)) : 1; this.fov = damp(this.fov, Math.min(75, this.tfov * wide), k, dt); const H = innerHeight, fit = 1 + (H / Math.max(80, H - vp[0] - vp[1]) - 1) * vp[2]; this.cam.fov = fit > 1.001 ? (Math.atan(Math.tan((this.fov * Math.PI) / 360) * fit) * 360) / Math.PI : this.fov; if (Math.abs(vp[0] - vp[1]) > 1 || this.cam.view?.enabled) this.cam.setViewOffset(innerWidth, H, 0, (vp[1] - vp[0]) / 2, innerWidth, H);
     this.cam.position.copy(this.pos); if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 2); this.cam.position.x += Math.sin(this.frame * 1.7) * this.shake * 0.03; this.cam.position.y += Math.cos(this.frame * 2.3) * this.shake * 0.02; }
     this.cam.lookAt(this.look); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
     const s = this.sun, c = this.focusC, R = this.focusR; s.target.position.copy(c); s.position.copy(c).add(this.sunOff.clone().multiplyScalar(Math.max(1, R / 9)));
@@ -94,10 +94,10 @@ export class Stage {
     if (this._a > 30 && this.dprK > 0.72) { this.dprK -= 0.12; this.resize(true); this._n = 0; } else if (this._a > 34 && this.qName !== 'low') { this.setQuality(this.qName === 'high' ? 'mid' : 'low'); this._n = 0; this._a = null; } 
   }
   // 小圖示：把模型拍成透明背景的圖片
-  thumb(obj, { size = 128, dir = [0.55, 0.62, 1], pad = 1.12, y = 0, bg = null } = {}) {
+  thumb(obj, { size = 128, dir = [0.55, 0.62, 1], pad = 1.12, y = 0, bg = null, lit = 1 } = {}) {
     if (!this.tRT || this.tRT.width !== size) { this.tRT?.dispose(); this.tRT = new THREE.WebGLRenderTarget(size, size, { samples: 4 }); this.tRT.texture.colorSpace = THREE.SRGBColorSpace; }
-    if (!this.tSc) { this.tSc = new THREE.Scene(); this.tSc.environment = this.scene.environment; this.tSc.environmentIntensity = 0.75; const k = new THREE.DirectionalLight('#fff2e2', 2.6); k.position.set(-3, 6, 5); this.tSc.add(k, new THREE.HemisphereLight('#f6efff', '#f0d6c0', 1.7)); this.tCam = new THREE.PerspectiveCamera(22, 1, 0.01, 100); }
-    const s = this.tSc; s.add(obj); obj.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(obj), c = bb.getCenter(new THREE.Vector3()), sp = bb.getBoundingSphere(new THREE.Sphere()).radius;
+    if (!this.tSc) { this.tSc = new THREE.Scene(); this.tSc.environment = this.scene.environment; this.tSc.environmentIntensity = 0.75; const k = new THREE.DirectionalLight('#fff2e2', 2.6); k.position.set(-3, 6, 5); const hm = new THREE.HemisphereLight('#f6efff', '#f0d6c0', 1.7); this.tL = [k, hm]; this.tSc.add(k, hm); this.tCam = new THREE.PerspectiveCamera(22, 1, 0.01, 100); }
+    const s = this.tSc; s.environmentIntensity = 0.75 * lit; this.tL[0].intensity = 2.6 * lit; this.tL[1].intensity = 1.7 * lit; s.add(obj); obj.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(obj), c = bb.getCenter(new THREE.Vector3()), sp = bb.getBoundingSphere(new THREE.Sphere()).radius;
     const d = new THREE.Vector3(...dir).normalize().multiplyScalar((sp * pad) / Math.sin((22 * Math.PI) / 360)); this.tCam.position.copy(c).add(d); this.tCam.lookAt(c.x, c.y + y, c.z); this.tCam.updateMatrixWorld();
     const r = this.r, pc = r.getClearColor(new THREE.Color()), pa = r.getClearAlpha(), sh = r.shadowMap.enabled; r.shadowMap.enabled = false; r.setClearColor(bg || 0x000000, bg ? 1 : 0); r.setRenderTarget(this.tRT); r.clear(); r.render(s, this.tCam);
     const buf = new Uint8Array(size * size * 4); r.readRenderTargetPixels(this.tRT, 0, 0, size, size, buf); r.setRenderTarget(null); r.setClearColor(pc, pa); r.shadowMap.enabled = sh; s.remove(obj);

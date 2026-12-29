@@ -165,7 +165,7 @@ export class House {
   applySky() {
     const S = SEASON[this.season || 'spring'], t = this.time, n = smooth(0.62, 0.95, t), e = smooth(0.4, 0.62, t) * (1 - n), st = this.st, u = this.sky.material.uniforms;
     u.a.value.set(S.sky[0]).lerp(C('#f5b7a6'), e * 0.55).lerp(C('#2c2f5e'), n); u.b.value.set(S.sky[1]).lerp(C('#ffd9a0'), e * 0.8).lerp(C('#7a6aa8'), n); u.n.value = n;
-    st.sun.color.set('#fff0dc').lerp(C('#ffc58a'), e).lerp(C('#9fa8e8'), n); st.sun.intensity = lerp(lerp(1.95, 1.75, e), 0.55, n); st.hemi.intensity = lerp(0.66, 0.4, n); st.hemi.color.set('#efe8ff').lerp(C('#a9a0dc'), n); st.fill.intensity = lerp(0.32, 0.18, n); st.lamp.intensity = lerp(3 * e, 34, n); st.lamp2.intensity = lerp(3 * e, 30, n); st.warm = e * 0.5 + n * 0.25; st.sunOff.set(lerp(-5.5, 6, clamp(t)), 11, 7.5); this.night = n;
+    st.sun.color.set('#fff0dc').lerp(C('#ffd8b0'), e).lerp(C('#9fa8e8'), n); st.sun.intensity = lerp(lerp(1.95, 1.75, e), 0.55, n); st.hemi.intensity = lerp(0.66, 0.4, n); st.hemi.color.set('#efe8ff').lerp(C('#a9a0dc'), n); st.fill.intensity = lerp(0.32, 0.18, n); st.lamp.intensity = lerp(3 * e, 34, n); st.lamp2.intensity = lerp(3 * e, 30, n); st.warm = e * 0.2 + n * 0.18; st.sunOff.set(lerp(-5.5, 6, clamp(t)), 11, 7.5); this.night = n;
     for (const b of this.beams) b.material.opacity = 0.22 * (1 - n) * (1 - e * 0.3); for (const p of this.panes) { p.material.opacity = lerp(0.14, 0.3, n); }
   }
   openDoor(v) { this.doorT = v; }

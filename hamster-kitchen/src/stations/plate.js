@@ -9,7 +9,7 @@ export class PlateStation extends Station {
   build() { this.planeY = 0.08; this.m = null; this.G0 = null; this.pl = this.k.plating; this.off = { x: 0, z: 0 }; this.gz = null; this.mat = kit((k) => { k.cyl(0.62, 0.62, 0.016, '#f3e7fb', [0, 0, 0], null, 'clay', 0.006, 48); k.torus(0.6, 0.012, '#cdb6ea', [0, 0.016, 0], [Math.PI / 2, 0, 0], 'clay', Math.PI * 2, 60); }); this.mat.visible = false; this.g.add(this.mat); }
   enter() { this.mat.visible = true; this.G.house.prop.plate.visible = false; if (this.m) this.m.visible = true; this.pl = this.k.plating; this.paint(); }
   exit() { super.exit(); this.mat.visible = false; this.gz = null; const on = this.pl.foods.length > 0; if (this.m) this.m.visible = on; this.G.house.prop.plate.visible = !on; }
-  view() { return { ...this.a, cam: [0, 1.4, 1.35], look: [0, 0.07, 0.02] }; }
+  view() { return { ...this.a, cam: [0, 1.5, 1.5], look: [0, 0.12, 0] }; }
   tabs() { return Object.keys(PLATES).map((id) => ({ id, zh: PLATES[id].zh, on: this.pl.style === id, swatch: PLATES[id].c, rim: PLATES[id].rim, fn: () => { this.pl.style = id; this.G.audio.play('plate'); this.paint(); this.G.refresh(); } })); }
   spec() { const p = this.pl, c = clamp(1.1 - Math.hypot(this.off.x, this.off.z) * 3.2), g = p.garnishes; const form = this._d?.form; return { plate: p.style, garnishes: g, garnish: g.length, center: c, match: g.some((x) => (MATCH[form] || []).includes(x.id)) ? 1 : 0, season: { ...p.season }, x: this.off.x, z: this.off.z, rot: this.rot || 0 }; }
   dish() { if (!this.pl.foods.length) return null; this._d = plateUp(this.pl.foods, {}); return plateUp(this.pl.foods, this.spec()); }

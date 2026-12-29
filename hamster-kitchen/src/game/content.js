@@ -43,7 +43,7 @@ export const UPS = {
 const R = (s) => Object.values(s.recipes);
 export const ACHS = [
   ['first', '第一道料理', '完成任何一道料理', (s) => s.plays, 1, 20], ['egg', '蛋蛋專家', '敲 20 顆蛋', (s) => s.stats.crack, 20, 40], ['chop', '小小刀工', '切 100 刀', (s) => s.stats.chop, 100, 50],
-  ['r5', '食譜新手', '學會 5 道食譜', (s) => R(s).length, 5, 40], ['r15', '食譜達人', '學會 15 道食譜', (s) => R(s).length, 15, 100], ['r30', '食譜大師', '學會 30 道食譜', (s) => R(s).length, 30, 250], ['rall', '奶奶的驕傲', '學會全部 40 道食譜', (s) => R(s).length, RECIPES.length, 600],
+  ['r5', '食譜新手', '學會 5 道食譜', (s) => R(s).length, 5, 40], ['r15', '食譜達人', '學會 15 道食譜', (s) => R(s).length, 15, 100], ['r30', '食譜大師', '學會 30 道食譜', (s) => R(s).length, 30, 250], ['rall', '奶奶的驕傲', `學會全部 ${RECIPES.length} 道食譜`, (s) => R(s).length, RECIPES.length, 600],
   ['p1', '完美的一盤', '做出一道完美料理', (s) => s.stats.perfect, 1, 40], ['p10', '十全十美', '做出 10 道完美料理', (s) => s.stats.perfect, 10, 150], ['five5', '五星小館', '5 道食譜拿到 5 顆星', (s) => R(s).filter((r) => r.stars >= 5).length, 5, 120],
   ['fail', '失敗也很可愛', '做出一道失敗料理（真的沒關係！）', (s) => s.stats.failed, 1, 30], ['myst', '宇宙級的味道', '做出一道神祕料理', (s) => s.stats.mystery, 1, 30], ['crea', '創意大爆發', '做出 5 道創意料理', (s) => s.stats.creative, 5, 80], ['impr', '加一點不一樣', '做出 3 道改良料理', (s) => s.stats.improved, 3, 60],
   ['hid1', '祕密食譜', '發現 1 道隱藏食譜', (s) => s.hidden.length, 1, 60], ['hid6', '廚房探險家', '發現全部隱藏食譜', (s) => s.hidden.length, 6, 300], ['sig', '招牌誕生', '取一道招牌料理的名字', (s) => s.sigs.length, 1, 50],

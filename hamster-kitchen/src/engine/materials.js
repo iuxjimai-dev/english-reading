@@ -37,7 +37,7 @@ function patch(m, kind, { rim = 0.22, noise = 6, bump = 0.35, grain = 0 } = {}) 
         diffuseColor.rgb=b; }`;
     else if (kind === 'wood') col = `
       { vec3 q=vOP*vec3(1.2,7.,7.); float w=hk_n(q*1.3+hk_n(vOP*2.)*2.); float r=sin((vOP.y*9.+vOP.z*11.+w*3.2)*2.2)*.5+.5;
-        diffuseColor.rgb*=mix(.86,1.06,r*.55+w*.45); }`;
+        diffuseColor.rgb*=mix(.88,1.06,r*.55+w*.45); float g=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(g),diffuseColor.rgb,.76)*1.07; }`;
     else col = `
       #ifdef HK_HQ
       { float n=hk_n(vOP*${noise.toFixed(1)}); diffuseColor.rgb*=.955+.09*n; }
