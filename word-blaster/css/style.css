@@ -110,7 +110,7 @@ body.is-touch #gun2{display:none}
 #qResult{margin-top:12px;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;background:#fdf3c4}#qResult.good{background:#d5f0d8}#qResult b{font-size:22px}
 .wlist{display:grid;gap:6px;margin-top:10px;max-height:34vh;overflow:auto;text-align:left}
 .wlist button{display:flex;align-items:center;gap:4px;width:100%;text-align:left;background:#efe8cd;border-radius:10px;padding:8px 10px}.wlist span{flex:1}.wlist b{margin-right:8px}
-#lList{display:grid;gap:8px;margin-top:10px;text-align:left}#lList h2{margin:6px 0 0}
+#lList{display:grid;gap:8px;margin-top:10px;text-align:left}#lList h2{margin:6px 0 0;display:flex;justify-content:space-between;align-items:center}#lList h2 .plain{margin:0;padding:5px 12px;font-size:13px}#lMustRow{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;margin-top:8px}#lMust{width:20px;height:20px}
 #lList label{display:flex;align-items:center;gap:10px;background:#efe8cd;border-radius:12px;padding:11px 14px;font-weight:700}#lList input{width:22px;height:22px;accent-color:var(--blue)}#lList small{margin-left:auto;font-weight:400}
 .fine{font-size:14px;line-height:1.6;text-align:left}
 #pCode{width:100%;margin-top:10px;border-radius:10px;border:2px solid #cfc49a;padding:8px;font:13px/1.4 monospace;-webkit-user-select:text;user-select:text;resize:vertical}

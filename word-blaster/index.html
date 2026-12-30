@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-version="14">
+<html lang="zh-Hant-TW" data-version="15">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="桌上大對戰">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -176,6 +176,7 @@
 <section id="lessons" class="screen" hidden>
   <div class="panel">
     <h1>練習課次</h1><p class="sub" id="lSum"></p>
+    <label id="lMustRow"><input type="checkbox" id="lMust"> 只考「必背」的字</label>
     <div id="lList"></div>
     <button id="lAll" class="plain">全部勾選</button><button id="lNone" class="plain">全部取消</button><button id="lLink" class="plain"></button>
     <input id="lUrl" readonly hidden aria-label="課次連結">
@@ -232,6 +233,7 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
-<script type="module" src="js/boot.js?v=14"></script>
+<script src="../config.js"></script>
+<script type="module" src="js/boot.js?v=15"></script>
 </body>
 </html>

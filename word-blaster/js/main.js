@@ -1,18 +1,18 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld, MAPS } from './world.js?v=14';
-import { Input } from './input.js?v=14';
-import { Game, WIN_ROUNDS as FULL } from './game.js?v=14';
-import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=14';
-import { WordBank, LEARNED } from './words.js?v=14';
-import { Save } from './save.js?v=14';
-import { Quiz } from './quiz.js?v=14';
-import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=14';
-import { wake, play as sfx, setSound, musicOn } from './sound.js?v=14';
-import { makeIcons } from './models.js?v=14';
-import { RULES } from './bubbles.js?v=14';
-import { Closet } from './closet.js?v=14';
-import * as lock from './lock.js?v=14';
-import { MiniMap } from './minimap.js?v=14';
+import { buildWorld, MAPS } from './world.js?v=15';
+import { Input } from './input.js?v=15';
+import { Game, WIN_ROUNDS as FULL } from './game.js?v=15';
+import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=15';
+import { WordBank, LEARNED } from './words.js?v=15';
+import { Save } from './save.js?v=15';
+import { Quiz } from './quiz.js?v=15';
+import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=15';
+import { wake, play as sfx, setSound, musicOn } from './sound.js?v=15';
+import { makeIcons } from './models.js?v=15';
+import { RULES } from './bubbles.js?v=15';
+import { Closet } from './closet.js?v=15';
+import * as lock from './lock.js?v=15';
+import { MiniMap } from './minimap.js?v=15';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -233,14 +233,20 @@ addEventListener('keydown', (e) => { if (e.code === 'KeyV' && !e.repeat && runni
 $('ask').onclick = () => { if (askWord) speak(askWord.say); };
 
 // ---- 課次 ----
-const lessonIds = () => { const all = bank.lessons.map((l) => l.id), on = saved.lessons?.filter((i) => all.includes(i)); return on?.length ? on : all; };
+// 還沒選過就用八上
+const lessonIds = () => { const all = bank.lessons.map((l) => l.id), on = saved.lessons?.filter((i) => all.includes(i)); if (on?.length) return on; const g8 = all.filter((i) => i.startsWith('g8a-')); return g8.length ? g8 : all; };
+const booksOf = (list) => [...new Set(list.map((l) => l.book))];
+const bookTitle = (b) => { const l = bank.lessons.find((x) => x.book === b); return l?.edition ? `${b}（${l.edition}）` : b; };
 function showLessons() {
-  const on = lessonIds(), books = [...new Set(bank.lessons.map((l) => l.book))];
-  $('lList').replaceChildren(...books.flatMap((b) => {
-    const h = document.createElement('h2'); h.textContent = b;
+  const on = lessonIds();
+  $('lMust').checked = !!settings.mustOnly;
+  $('lList').replaceChildren(...booksOf(bank.lessons).flatMap((b) => {
+    const h = document.createElement('h2'), t = document.createElement('button'); h.textContent = bookTitle(b); t.type = 'button'; t.className = 'plain'; t.textContent = '整冊';
+    t.onclick = () => { const mine = boxes().filter((c) => c.dataset.book === b), all = mine.every((c) => c.checked); mine.forEach((c) => { c.checked = !all; }); countLessons(); };
+    h.append(t);
     return [h, ...bank.lessons.filter((l) => l.book === b).map((l) => {
       const e = document.createElement('label'), c = document.createElement('input'), n = document.createElement('small');
-      c.type = 'checkbox'; c.value = l.id; c.checked = on.includes(l.id); c.onchange = countLessons; n.textContent = `學會 ${saved.learned(l.words.map((w) => w.id))} / ${l.words.length}`; e.append(c, l.lesson, n); return e;
+      c.type = 'checkbox'; c.value = l.id; c.dataset.book = b; c.checked = on.includes(l.id); c.onchange = countLessons; n.textContent = `學會 ${saved.learned(l.words.map((w) => w.id))} / ${l.words.length}`; e.append(c, l.lesson, n); return e;
     })];
   }));
   countLessons();
@@ -252,13 +258,14 @@ function countLessons() {
   $('lSum').textContent = ids.length ? `已選 ${ids.length} 課，共 ${n} 個單字` : '請至少勾選 1 課'; $('lOk').disabled = !ids.length; $('lOk').style.opacity = ids.length ? 1 : .4;
 }
 const labelLessons = () => {
-  const on = lessonIds(), all = bank.lessons.length;
-  $('btnLessons').textContent = !all ? '練習課次' : on.length === all ? '課次：全部' : `課次：${on.length} 課`;
+  const on = bank.lessons.filter((l) => lessonIds().includes(l.id)), books = booksOf(on), whole = books.length === 1 && on.length === bank.lessons.filter((l) => l.book === books[0]).length;
+  $('btnLessons').textContent = !on.length ? '練習課次' : books.length > 1 ? `課次：${on.length} 課` : whole ? `課次：${books[0]}` : `課次：${books[0]} ${on.length} 課`;
 };
 let lessonsFrom = 'menu';
 const openLessons = (from) => { lessonsFrom = from; $(from).hidden = true; $('lessons').hidden = false; showLessons(); };
 $('btnLessons').onclick = () => openLessons('menu');
 $('lAll').onclick = () => { boxes().forEach((c) => { c.checked = true; }); countLessons(); };
+$('lMust').onchange = () => { settings.mustOnly = bank.mustOnly = $('lMust').checked; save(); countLessons(); };
 $('lNone').onclick = () => { boxes().forEach((c) => { c.checked = false; }); countLessons(); };
 // 複製連結：別人打開就直接是這幾課，連結裡只有課次
 $('lLink').onclick = async () => {
@@ -268,8 +275,8 @@ $('lLink').onclick = async () => {
   $('lUrl').scrollIntoView({ block: 'center' });
 };
 function fromLink() {
-  const u = new URL(location.href), l = (u.searchParams.get('l') || '').split('.').filter((i) => bank.lessons.some((x) => x.id === i)); if (!u.searchParams.has('l')) return;
-  if (l.length) { saved.lessons = l; saved.write(); const n = bank.lessons.filter((x) => l.includes(x.id)); $('fromLink').textContent = `這次練習：${n[0].book}　${n.map((x) => x.lesson).join('、')}`; $('fromLink').hidden = false; }
+  const u = new URL(location.href), l = (u.searchParams.get('l') || '').split('.').map((i) => i.replace(/^b3-l(\d+)$/, 'g8a-L$1')).filter((i) => bank.lessons.some((x) => x.id === i)); if (!u.searchParams.has('l')) return;
+  if (l.length) { saved.lessons = l; saved.write(); const n = bank.lessons.filter((x) => l.includes(x.id)); $('fromLink').textContent = `這次練習：${booksOf(n).map((b) => `${b}　${n.filter((x) => x.book === b).map((x) => x.lesson).join('、')}`).join('；')}`; $('fromLink').hidden = false; }
   u.searchParams.delete('l'); history.replaceState(null, '', u);
 }
 $('lOk').onclick = () => { saved.lessons = boxes().filter((c) => c.checked).map((c) => c.value); saved.write(); $('fromLink').hidden = true; labelLessons(); $('lessons').hidden = true; if (lessonsFrom === 'unlock') openUnlock(unlockId); else $('menu').hidden = false; };
@@ -364,7 +371,9 @@ $('btnStudy').onclick = study;
 // ---- 進度與備份碼 ----
 function showProgress() {
   const bad = Object.keys(saved.wrong).map((i) => bank.byId.get(i)).filter(Boolean), n = WEAPON_LIST.filter((w) => has(w.id)).length;
-  $('pLessons').replaceChildren(...bank.lessons.map((l) => { const k = saved.learned(l.words.map((w) => w.id)), e = document.createElement('div'); e.innerHTML = `<span>${l.lesson}</span><i><u style="width:${k / l.words.length * 100}%"></u></i><small>${k} / ${l.words.length}</small>`; return e; }));
+  // 只列出有選或學過的冊別
+  const chosen = lessonIds(), show = booksOf(bank.lessons.filter((l) => chosen.includes(l.id) || saved.learned(l.words.map((w) => w.id))));
+  $('pLessons').replaceChildren(...bank.lessons.filter((l) => show.includes(l.book)).map((l) => { const k = saved.learned(l.words.map((w) => w.id)), e = document.createElement('div'); e.innerHTML = `<span></span><i><u style="width:${k / l.words.length * 100}%"></u></i><small>${k} / ${l.words.length}</small>`; e.firstChild.textContent = `${l.book} ${l.lesson.replace('Lesson ', 'L')}`; return e; }));
   $('pSum').textContent = `學會 ${saved.learned()} 個單字，武器 ${n} / ${WEAPON_LIST.length} 把` + (saved.total ? `，答題 ${saved.total} 題，答對 ${Math.round(saved.right / saved.total * 100)}%` : '');
   $('pWrongT').textContent = bad.length ? `要再練的字（${bad.length} 個，答對 2 次就會移出）` : '目前沒有要再練的字'; $('pWrong').replaceChildren(...bad.map(wordRow));
 }
@@ -377,13 +386,13 @@ $('pExport').onclick = async () => {
 $('pImport').onclick = () => { $('pBox').hidden = false; $('pApply').hidden = false; $('pApply').textContent = '檢查備份碼'; $('pCode').readOnly = false; $('pCode').value = ''; $('pMsg').textContent = '請貼上備份碼。'; pending = null; $('pCode').focus(); };
 let pending = null;
 $('pCode').oninput = () => { pending = null; $('pApply').textContent = '檢查備份碼'; };
-$('pApply').onclick = () => {
+$('pApply').onclick = async () => {
   if (!pending) {
     pending = Save.parseCode($('pCode').value);
     if (!pending) { $('pMsg').textContent = '這個備份碼不完整或有錯，請確認有整段複製。目前的進度沒有改變。'; return; }
     $('pMsg').textContent = `備份裡有 ${pending.unlocked.filter((i) => WEAPONS[i]).length} 把武器、${Object.keys(pending.wrong).length} 個要再練的字。還原後會取代這台裝置目前的進度。`; $('pApply').textContent = '確定取代'; return;
   }
-  saved.set(pending); pending = null; game.wear = saved.wear; badge(); showBoss(); const ok = saved.write(); fixLoadout(); showGuns(); labelLessons(); showProgress(); $('pBox').hidden = true;
+  saved.set(pending); await bank.migrate(saved); pending = null; game.wear = saved.wear; badge(); showBoss(); const ok = saved.write(); fixLoadout(); showGuns(); labelLessons(); showProgress(); $('pBox').hidden = true;
   $('pMsg').textContent = ok ? '還原完成。' : '這個瀏覽器沒辦法存檔，關掉後進度會不見。';
 };
 // ---- 造型衣櫃 ----
@@ -396,7 +405,7 @@ $('ver').textContent = `版本 ${document.documentElement.dataset.version}`;
 async function loadWords() {
   $('btnStart').disabled = $('btnLessons').disabled = $('btnStudy').disabled = true; $('btnStart').textContent = '單字載入中'; $('wordsMsg').hidden = true;
   for (let i = 0; i < 3; i++) {
-    try { await bank.load(); $('btnStart').disabled = $('btnLessons').disabled = $('btnStudy').disabled = false; $('btnStart').textContent = '開始'; $('btnStart').onclick = begin; fromLink(); labelLessons(); return; } catch (e) { console.warn(e); bank.lessons = []; await new Promise((r) => setTimeout(r, 800)); }
+    try { bank.mustOnly = !!settings.mustOnly; await bank.load(); await bank.migrate(saved); $('btnStart').disabled = $('btnLessons').disabled = $('btnStudy').disabled = false; $('btnStart').textContent = '開始'; $('btnStart').onclick = begin; fromLink(); labelLessons(); return; } catch (e) { console.warn(e); bank.lessons = []; await new Promise((r) => setTimeout(r, 800)); }
   }
   $('wordsMsg').textContent = '單字載入失敗，請確認網路後重新整理網頁。'; $('wordsMsg').hidden = false;
   $('btnStart').disabled = false; $('btnStart').textContent = '重新載入單字'; $('btnStart').onclick = loadWords;

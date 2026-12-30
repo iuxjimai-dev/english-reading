@@ -1,5 +1,5 @@
-// 單字資料：讀檔、整理成出題用的樣子、挑字。不會新增或改寫單字表的內容。
-const DIR = new URL('../data/words/', import.meta.url);
+// 單字資料：整理成出題用的樣子、挑字。不會新增或改寫單字表的內容。
+import { lessonsFromCloud, bundled, slug } from './cloud-words.js?v=14';
 export const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // 「feel / felt」只考第一個；「catch / caught a cold」是 catch a cold；括號裡的另一種說法不考
@@ -14,7 +14,7 @@ const SAME = ['son sun', 'flower flour', 'two too to', 'four for', 'eight ate', 
 const sound = (s) => { const w = s.toLowerCase(); const g = SAME.find((x) => x.includes(w)); return g ? g[0] : w; };
 
 // 中文有相同意思的字不能同時當選項
-const senses = (w) => w.zh.replace(/[a-z]+\./g, '').split(/[；;]/).map((x) => x.replace(/（.*?）/g, '').trim()).filter(Boolean);
+const senses = (w) => w.zh.replace(/[a-z]+\.\/?/g, '').split(/[；;]/).map((x) => x.replace(/（.*?）/g, '').trim()).filter(Boolean);
 
 // 容易搞混的子音
 const NEAR = { b: 'dpv', c: 'ksg', d: 'btp', f: 'vpt', g: 'jkc', h: 'nkf', j: 'gyd', k: 'cgt', l: 'rnt', m: 'nwb', n: 'mrl', p: 'bdt', q: 'gkp', r: 'lnw', s: 'czx', t: 'dlk', v: 'fbw', w: 'vrm', x: 'szk', y: 'ije', z: 'sxc' };
@@ -23,18 +23,24 @@ export const LEARNED = 3;   // 熟練度到 3 算學會
 export class WordBank {
   constructor() { this.lessons = []; this.byId = new Map(); }
   async load() {
-    const get = async (f) => { const r = await fetch(new URL(f, DIR), { cache: 'no-cache' }); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
-    const index = await get('index.json');
-    this.lessons = await Promise.all(index.map(async (l) => {
-      const words = (await get(l.file)).words.map((w) => {
-        const say = mainForm(w.en);
-        return { ...w, say, ask: w.audio !== false, phrase: /\s/.test(say), spell: w.type === '應用' && /^[A-Za-z]{2,}$/.test(say) };
-      });
-      return { id: l.file.replace(/\.json$/, ''), book: l.book, lesson: l.lesson, words };
-    }));
-    for (const l of this.lessons) for (const w of l.words) this.byId.set(w.id, w);
+    this.lessons = (await lessonsFromCloud()).map((l) => ({ ...l, words: l.words.map((w) => { const say = mainForm(w.en); return { ...w, book: l.book, say, ask: w.audio !== false, phrase: /\s/.test(say), spell: w.type === '應用' && /^[A-Za-z]{2,}$/.test(say) }; }) }));
+    this.byId = new Map(); for (const l of this.lessons) for (const w of l.words) this.byId.set(w.id, w);
   }
-  pool(ids) { return this.lessons.filter((l) => ids.includes(l.id)).flatMap((l) => l.words); }
+  // 舊版（第 3 冊）的學習紀錄照英文單字接到八上
+  async migrate(save) {
+    const old = /^b3-l\d/;
+    if (![...Object.keys(save.lv), ...Object.keys(save.seen), ...Object.keys(save.wrong), ...save.met, ...(save.lessons || [])].some((k) => old.test(k))) return false;
+    const map = new Map();
+    for (const l of await bundled()) for (const w of l.words) {
+      const same = this.byId.has(w.id) ? w.id : this.lessons.filter((x) => x.book === '八上').flatMap((x) => x.words).find((x) => slug(x.say) === slug(mainForm(w.en)))?.id;
+      if (same) map.set(w.old, same);
+    }
+    const to = (k) => (old.test(k) ? map.get(k) : k), keys = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [to(k), v]).filter(([k]) => k));
+    save.lv = keys(save.lv); save.seen = keys(save.seen); save.wrong = keys(save.wrong); save.met = save.met.map(to).filter(Boolean);
+    if (save.lessons) save.lessons = save.lessons.map((k) => k.replace(/^b3-l(\d+)$/, 'g8a-L$1'));
+    save.write(); return true;
+  }
+  pool(ids) { return this.lessons.filter((l) => ids.includes(l.id)).flatMap((l) => l.words).filter((w) => !this.mustOnly || w.must); }
   // 測驗用：錯過的字優先，再來是對戰中出現過的字、練得最少的字
   pick(n, ids, save) {
     const p = shuffle(this.pool(ids).filter((w) => w.ask));
@@ -81,7 +87,7 @@ export class WordBank {
   options(w, n = 4) {
     const used = new Set([sound(w.say)]), out = [w], mine = senses(w);
     const all = shuffle([...this.byId.values()]);
-    const score = (o) => (o.phrase === w.phrase ? 4 : 0) + (o.say[0].toLowerCase() === w.say[0].toLowerCase() ? 1.5 : 0) - Math.abs(o.say.length - w.say.length) * 0.4 + Math.random() * 2;
+    const score = (o) => (o.phrase === w.phrase ? 4 : 0) + (o.book === w.book ? 3 : 0) + (o.say[0].toLowerCase() === w.say[0].toLowerCase() ? 1.5 : 0) - Math.abs(o.say.length - w.say.length) * 0.4 + Math.random() * 2;
     for (const [o] of all.map((o) => [o, score(o)]).sort((a, b) => b[1] - a[1])) {
       if (out.length === n) break;
       if (used.has(sound(o.say)) || senses(o).some((x) => mine.includes(x))) continue;
