@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-version="13">
+<html lang="zh-Hant-TW" data-version="14">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="桌上大對戰">
-<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -108,12 +108,12 @@
     <h1>怎麼玩</h1>
     <ol id="howSteps">
       <li><svg viewBox="-6 0 126 80"><path d="M10 48q0-32 22-32t22 32v18H10z" fill="#ef5a4c"/><circle cx="32" cy="40" r="35" fill="#4fb4ff55" stroke="#3b8fe0" stroke-width="4"/><circle cx="104" cy="40" r="7" fill="#ffc933"/><path d="M92 40H76m6-6-6 6 6 6" fill="none" stroke="#24352e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>紅隊有護盾</b><span>直接打，完全沒有用</span></li>
-      <li><svg viewBox="0 0 120 80"><circle cx="30" cy="40" r="26" fill="#f4fcff" stroke="#3b8fe0" stroke-width="4"/><circle cx="90" cy="40" r="26" fill="#fff3b8" stroke="#ef8a1d" stroke-width="5"/><text x="30" y="46" text-anchor="middle" font-size="17" font-weight="800" fill="#24352e">leg</text><text x="90" y="46" text-anchor="middle" font-size="17" font-weight="800" fill="#24352e">arm</text></svg><b>打正確的英文泡泡</b><span class="t">聽發音、看中文，用手指點泡泡</span><span class="k">聽發音、看中文，準心對準再射擊</span></li>
+      <li><svg viewBox="0 0 120 80"><circle cx="30" cy="40" r="26" fill="#f4fcff" stroke="#3b8fe0" stroke-width="4"/><circle cx="90" cy="40" r="26" fill="#fff3b8" stroke="#ef8a1d" stroke-width="5"/><text x="30" y="46" text-anchor="middle" font-size="17" font-weight="800" fill="#24352e">leg</text><text x="90" y="46" text-anchor="middle" font-size="17" font-weight="800" fill="#24352e">arm</text></svg><b>選正確的英文泡泡</b><span class="t">聽發音、看中文，用手指點泡泡</span><span class="k">聽發音、看中文，準心對準再射擊</span></li>
       <li><svg viewBox="0 0 120 80"><g transform="rotate(80 44 46)"><path d="M22 46q0-32 22-32t22 32v18H22z" fill="#ef5a4c"/></g><path d="M92 14l6 14 15 2-11 10 3 15-13-7-13 7 3-15-11-10 15-2z" fill="#ffc933" stroke="#d99a00" stroke-width="2"/></svg><b>護盾破了，快攻擊</b><span>對手滑倒，8 秒內沒有護盾，你的子彈也會補滿</span></li>
     </ol>
     <p class="rule bad">答錯：<b>我方全隊滑倒、扣能量！</b>　答對 3 個：放<b>大招</b></p>
     <div class="how" id="howKey"><b>WASD</b> 移動　<b>滑鼠</b> 轉視角　<b>左鍵</b> 射擊<br><b>空白鍵</b> 跳，空中再按一次二段跳　<b>R</b> 補充<br><b>Q</b> 或滾輪換武器　<b>右鍵</b> 開瞄準鏡　<b>V</b> 重聽單字　<b>Esc</b> 暫停</div>
-    <div class="how" id="howTouch">左手拖曳移動，右手拖曳轉視角<br>按住「射擊」時手指滑動也能轉視角，「跳」連按兩下二段跳<br>手機橫著拿比較好玩</div>
+    <div class="how" id="howTouch">左手拖曳移動，右手拖曳轉視角<br>按住「射擊」時手指滑動也能轉視角，「跳」連按兩下二段跳<br>單字泡泡要<b>用手指點</b>，射擊打到不算<br>手機橫著拿比較好玩</div>
     <button id="howGo" class="big"></button>
   </div>
 </section>
@@ -232,6 +232,6 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
-<script type="module" src="js/boot.js?v=13"></script>
+<script type="module" src="js/boot.js?v=14"></script>
 </body>
 </html>

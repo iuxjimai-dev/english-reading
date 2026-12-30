@@ -22,4 +22,4 @@ function frame() {
   addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit); window.visualViewport?.addEventListener('scroll', fit);
 }
 
-if (window.top === window.self && big && chosen() === 'tall') frame(); else import('./main.js?v=13');
+if (window.top === window.self && big && chosen() === 'tall') frame(); else import('./main.js?v=14');

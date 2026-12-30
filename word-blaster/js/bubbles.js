@@ -42,7 +42,7 @@ export class Bubbles {
     this.n = options.length;
     this.list.forEach((b, i) => { b.w = options[i] || null; b.text = b.w ? b.w.letter || b.w.say : ''; b.sp.visible = !!b.w; if (b.w) this.paint(b, false); });
   }
-  // 準心要在泡泡上停一下才算作答，避免一直按著射擊時誤打到
+  // 觸控裝置只能用手指點泡泡（射擊打到不算）；電腦沒辦法點，準心要在泡泡上停一下才算作答，避免一直按著射擊時誤打到
   get ready() { return this.on && this.t > 0.5 && this.aimT > 0.15 ? this.aim : null; }
   hide() { this.on = false; this.aim = null; for (const b of this.list) b.sp.visible = false; }
   // 泡泡跟著玩家走；玩家轉開太多時會慢慢飄回眼前
@@ -61,6 +61,7 @@ export class Bubbles {
       b.pos.set(p.pos.x - Math.sin(a) * DIST, p.pos.y + (camera.aspect > 1 ? 3.15 : 2.75) + Math.sin(this.t * 2 + i * 2) * 0.1, p.pos.z - Math.cos(a) * DIST);
       b.sp.scale.setScalar(R * 2 * Math.min(1, 0.2 + this.t * 5));
       // 準心對到哪一顆就選哪一顆，每顆的判定一樣大，不會偏袒正確答案
+      if (this.tapOnly) return;
       const v = b.pos.clone().sub(camera.position), ang = v.angleTo(dir), lim = Math.atan(R * 1.12 / v.length());
       if (lim - ang > best) { best = lim - ang; aim = b; }
     });

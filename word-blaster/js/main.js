@@ -1,18 +1,18 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld, MAPS } from './world.js?v=13';
-import { Input } from './input.js?v=13';
-import { Game, WIN_ROUNDS as FULL } from './game.js?v=13';
-import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=13';
-import { WordBank, LEARNED } from './words.js?v=13';
-import { Save } from './save.js?v=13';
-import { Quiz } from './quiz.js?v=13';
-import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=13';
-import { wake, play as sfx, setSound, musicOn } from './sound.js?v=13';
-import { makeIcons } from './models.js?v=13';
-import { RULES } from './bubbles.js?v=13';
-import { Closet } from './closet.js?v=13';
-import * as lock from './lock.js?v=13';
-import { MiniMap } from './minimap.js?v=13';
+import { buildWorld, MAPS } from './world.js?v=14';
+import { Input } from './input.js?v=14';
+import { Game, WIN_ROUNDS as FULL } from './game.js?v=14';
+import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=14';
+import { WordBank, LEARNED } from './words.js?v=14';
+import { Save } from './save.js?v=14';
+import { Quiz } from './quiz.js?v=14';
+import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=14';
+import { wake, play as sfx, setSound, musicOn } from './sound.js?v=14';
+import { makeIcons } from './models.js?v=14';
+import { RULES } from './bubbles.js?v=14';
+import { Closet } from './closet.js?v=14';
+import * as lock from './lock.js?v=14';
+import { MiniMap } from './minimap.js?v=14';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -48,7 +48,8 @@ let ratio = Math.min(devicePixelRatio || 1, lowPower ? 1.6 : 2);
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
-  camera.aspect = w / h; camera.fov = w > h ? 62 : window.frameElement?.id === 'wbFrame' ? 84 : 78;   // 直立框左右看得少，視角拉廣 if (game) game.baseFov = camera.fov; camera.updateProjectionMatrix();
+  camera.aspect = w / h; camera.fov = w > h ? 62 : window.frameElement?.id === 'wbFrame' ? 84 : 78;   // 直立框左右看得少，視角拉廣
+  if (game) game.baseFov = camera.fov; camera.updateProjectionMatrix();
 }
 const icons = makeIcons(renderer, WEAPON_LIST);
 addEventListener('resize', resize); resize();
@@ -446,6 +447,7 @@ function loop(now) {
   const dt = Math.min(raw, 0.1);
   if (running && dt > 0) {
     const i = input.read(); i.touch = input.touch;
+    game.bubbles.tapOnly = input.touch;
     game.frame(dt, i);
     // 太慢就自動簡化畫面：先關影子，再降低解析度
     if (raw < 0.25) { slow += raw; if (++frames === 60) { if (slow / 60 > 1 / 42) simplify(); slow = frames = 0; } }
