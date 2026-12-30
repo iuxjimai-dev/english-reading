@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { box, merged } from './models.js?v=12';
-import { shieldMat } from './character.js?v=12';
-import { HALF_X, HALF_Z } from './world.js?v=12';
+import { box, merged } from './models.js?v=13';
+import { shieldMat } from './character.js?v=13';
+import { HALF_X, HALF_Z } from './world.js?v=13';
 
 // 魔王關：考卷大魔王。一開始 0 分，打到 100 分就獲勝。
 export const BOSS = {

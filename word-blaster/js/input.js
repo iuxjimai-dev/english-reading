@@ -1,5 +1,4 @@
 // 觸控（每根手指各自追蹤）、鍵盤、滑鼠，統一成同一組輸入。
-import { view, local } from './view.js?v=12';
 const $ = (id) => document.getElementById(id);
 
 export class Input {
@@ -49,15 +48,15 @@ export class Input {
     let ox = 0, oy = 0;
     const move = $('zoneMove');
     const setStick = (e) => {
-      const [lx, ly] = local(e); let x = lx - ox, y = ly - oy; const l = Math.hypot(x, y);
+      let x = e.clientX - ox, y = e.clientY - oy; const l = Math.hypot(x, y);
       if (l > R) { x *= R / l; y *= R / l; }
       knob.style.transform = `translate(${x}px,${y}px)`;
       const m = Math.min(1, l / R), k = m < 0.14 ? 0 : 1;   // 中央留一點不動作區
       this.sx = x / R * k; this.sy = y / R * k;
     };
     down(move, (e) => {
-      const [lx, ly] = local(e); if (this.onTap(lx, ly) || this.stickPtr !== null) return;
-      this.stickPtr = e.pointerId; ox = lx; oy = ly;
+      if (this.onTap(e.clientX, e.clientY) || this.stickPtr !== null) return;
+      this.stickPtr = e.pointerId; ox = e.clientX; oy = e.clientY;
       stick.style.left = ox + 'px'; stick.style.top = oy + 'px'; stick.classList.add('on'); setStick(e);
     });
     move.addEventListener('pointermove', (e) => { if (e.pointerId === this.stickPtr) setStick(e); });
@@ -70,11 +69,11 @@ export class Input {
       down(el, (e) => { this.look.set(e.pointerId, [e.clientX, e.clientY]); onDown?.(e); });
       el.addEventListener('pointermove', (e) => {
         const p = this.look.get(e.pointerId); if (!p) return;
-        this.dx += (e.clientX - p[0]) / view.s * 0.0058; this.dy += (e.clientY - p[1]) / view.s * 0.0046; p[0] = e.clientX; p[1] = e.clientY;
+        this.dx += (e.clientX - p[0]) * 0.0058; this.dy += (e.clientY - p[1]) * 0.0046; p[0] = e.clientX; p[1] = e.clientY;
       });
       up(el, (e) => { this.look.delete(e.pointerId); onUp?.(e); });
     };
-    lookable($('zoneLook'), (e) => this.onTap(...local(e)));
+    lookable($('zoneLook'), (e) => this.onTap(e.clientX, e.clientY));
     const fire = $('tFire');
     lookable(fire, (e) => { this.firePtrs.add(e.pointerId); fire.classList.add('on'); },
       (e) => { this.firePtrs.delete(e.pointerId); if (!this.firePtrs.size) fire.classList.remove('on'); });

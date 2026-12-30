@@ -1,19 +1,18 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld, MAPS } from './world.js?v=12';
-import { Input } from './input.js?v=12';
-import { Game, WIN_ROUNDS as FULL } from './game.js?v=12';
-import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=12';
-import { WordBank, LEARNED } from './words.js?v=12';
-import { Save } from './save.js?v=12';
-import { Quiz } from './quiz.js?v=12';
-import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=12';
-import { wake, play as sfx, setSound, musicOn } from './sound.js?v=12';
-import { makeIcons } from './models.js?v=12';
-import { RULES } from './bubbles.js?v=12';
-import { Closet } from './closet.js?v=12';
-import { view, applyView, bigScreen, SIZES } from './view.js?v=12';
-import * as lock from './lock.js?v=12';
-import { MiniMap } from './minimap.js?v=12';
+import { buildWorld, MAPS } from './world.js?v=13';
+import { Input } from './input.js?v=13';
+import { Game, WIN_ROUNDS as FULL } from './game.js?v=13';
+import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=13';
+import { WordBank, LEARNED } from './words.js?v=13';
+import { Save } from './save.js?v=13';
+import { Quiz } from './quiz.js?v=13';
+import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=13';
+import { wake, play as sfx, setSound, musicOn } from './sound.js?v=13';
+import { makeIcons } from './models.js?v=13';
+import { RULES } from './bubbles.js?v=13';
+import { Closet } from './closet.js?v=13';
+import * as lock from './lock.js?v=13';
+import { MiniMap } from './minimap.js?v=13';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -48,14 +47,18 @@ let game;
 let ratio = Math.min(devicePixelRatio || 1, lowPower ? 1.6 : 2);
 function resize() {
   const w = innerWidth, h = innerHeight;
-  applyView(settings.screen); renderer.setPixelRatio(ratio * view.s); renderer.setSize(w, h, false);
-  camera.aspect = w / h; camera.fov = w > h ? 62 : 78; if (game) game.baseFov = camera.fov; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.fov = w > h ? 62 : window.frameElement?.id === 'wbFrame' ? 84 : 78;   // 直立框左右看得少，視角拉廣 if (game) game.baseFov = camera.fov; camera.updateProjectionMatrix();
 }
 const icons = makeIcons(renderer, WEAPON_LIST);
 addEventListener('resize', resize); resize();
-// 畫面大小（只有大螢幕看得到按鈕），每台裝置自己記住
-const syncScreen = () => document.querySelectorAll('[data-screen]').forEach((b) => { b.hidden = !bigScreen(); b.textContent = `畫面大小：${(SIZES[settings.screen] || SIZES.full)[0]}`; });
-document.querySelectorAll('[data-screen]').forEach((b) => { b.onclick = () => { const k = Object.keys(SIZES); settings.screen = k[(k.indexOf(settings.screen || 'full') + 1) % k.length]; save(); resize(); syncScreen(); }; }); syncScreen();
+// 大螢幕可選橫式或直立，換的時候整頁重開（直立畫面由 boot.js 負責）
+const inFrame = window.frameElement?.id === 'wbFrame';
+document.querySelectorAll('[data-screen]').forEach((b) => {
+  b.hidden = Math.min(screen.width, screen.height) < 480 || (window.top !== window.self && !inFrame);
+  b.textContent = `畫面：${settings.screen === 'tall' ? '直立' : '橫式'}（按一下切換）`;
+  b.onclick = () => { settings.screen = settings.screen === 'tall' ? 'full' : 'tall'; save(); window.top.location.reload(); };
+});
 
 const pickMap = () => { const k = Object.keys(MAPS); return MAPS[settings.map] ? settings.map : settings.map === 'random' ? k[Math.floor(Math.random() * k.length)] : 'desk'; };
 let world = buildWorld(scene, !lowPower, pickMap()); mood();
