@@ -1,18 +1,19 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld, MAPS } from './world.js?v=15';
-import { Input } from './input.js?v=15';
-import { Game, WIN_ROUNDS as FULL } from './game.js?v=15';
-import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=15';
-import { WordBank, LEARNED } from './words.js?v=15';
-import { Save } from './save.js?v=15';
-import { Quiz } from './quiz.js?v=15';
-import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=15';
-import { wake, play as sfx, setSound, musicOn } from './sound.js?v=15';
-import { makeIcons } from './models.js?v=15';
-import { RULES } from './bubbles.js?v=15';
-import { Closet } from './closet.js?v=15';
-import * as lock from './lock.js?v=15';
-import { MiniMap } from './minimap.js?v=15';
+import { buildWorld, MAPS } from './world.js?v=16';
+import { Input } from './input.js?v=16';
+import { Game, WIN_ROUNDS as FULL } from './game.js?v=16';
+import { WEAPONS, WEAPON_LIST, passMark } from './weapons.js?v=16';
+import { WordBank, LEARNED } from './words.js?v=16';
+import { Save } from './save.js?v=16';
+import { Quiz } from './quiz.js?v=16';
+import { speak, unlock as unlockVoice, hush, canSpeak } from './speech.js?v=16';
+import { wake, play as sfx, setSound, musicOn } from './sound.js?v=16';
+import { makeIcons } from './models.js?v=16';
+import { RULES } from './bubbles.js?v=16';
+import { Closet } from './closet.js?v=16';
+import * as lock from './lock.js?v=16';
+import * as pt from './play-time.js?v=15';
+import { MiniMap } from './minimap.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -196,7 +197,7 @@ function pause() {
   $('btnGuns2').textContent = '換武器';
   $('btnFull').hidden = !document.documentElement.requestFullscreen;
 }
-function home() { running = false; musicOn(false); keepAwake(false); hush(); saved.write(); document.body.classList.remove('carding'); $('card').hidden = true; input.setActive(false); game.state = 'idle'; $('hud').hidden = $('end').hidden = $('pause').hidden = $('msg').hidden = true; $('menu').hidden = false; badge(); showLock(); }
+function home() { flushTime(); running = false; musicOn(false); keepAwake(false); hush(); saved.write(); document.body.classList.remove('carding'); $('card').hidden = true; input.setActive(false); game.state = 'idle'; $('hud').hidden = $('end').hidden = $('pause').hidden = $('msg').hidden = true; $('menu').hidden = false; badge(); showLock(); }
 input.onPause = pause;
 input.onTap = (x, y) => game.tapAt(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
 // 第一次玩先看玩法，之後從主選單打開
@@ -205,9 +206,9 @@ $('btnHow').onclick = () => showHow();
 // 對戰時螢幕不要自動變暗
 let awake = null;
 const keepAwake = async (on) => { try { if (on && !awake) { awake = await navigator.wakeLock?.request('screen') || null; awake?.addEventListener('release', () => { awake = null; }); } else if (!on && awake) { const a = awake; awake = null; await a.release(); } } catch { awake = null; } };
-const begin = () => { if (!lock.isOpen()) { home(); return; } unlockVoice(); game.wear = saved.wear; if (!settings.how) { showHow(begin); return; } setMap(pickMap()); game.start({ size: settings.boss ? 5 : settings.size, boss: !!settings.boss, diff: settings.diff, loadout: settings.loadout }); play(); };
+const begin = () => { if (!canPlay()) { home(); return; } news = ''; onTime = !lock.isOpen(); unlockVoice(); game.wear = saved.wear; if (!settings.how) { showHow(begin); return; } setMap(pickMap()); game.start({ size: settings.boss ? 5 : settings.size, boss: !!settings.boss, diff: settings.diff, loadout: settings.loadout }); play(); };
 $('btnStart').onclick = $('btnAgain').onclick = begin;
-$('btnPause').onclick = pause; $('btnResume').onclick = () => { if (!lock.isOpen()) home(); else play(); }; $('btnQuit').onclick = $('btnHome').onclick = home;
+$('btnPause').onclick = pause; $('btnResume').onclick = () => { if (cannotResume()) home(); else play(); }; $('btnQuit').onclick = $('btnHome').onclick = home;
 // 選武器：從主選單或暫停畫面打開
 let gunsFrom;
 const openGuns = (from) => { gunsFrom = from; $(from).hidden = true; $('guns').hidden = false; $('guns').scrollTop = 0; showGuns(); };
@@ -308,8 +309,8 @@ function openUnlock(id) {
   $('uGo').textContent = !done ? '開始射擊練習' : short ? '選練習課次' : '開始單字測驗'; $('uGo').disabled = done && !bank.lessons.length;
 }
 $('uGo').onclick = () => {
-  if (!lock.isOpen()) { $('unlock').hidden = true; home(); return; }
-  unlockVoice(); const w = WEAPONS[unlockId];
+  if (!canPlay()) { $('unlock').hidden = true; home(); return; }
+  unlockVoice(); onTime = !lock.isOpen(); const w = WEAPONS[unlockId];
   if (!saved.practice.includes(unlockId)) { $('unlock').hidden = true; game.startPractice(unlockId); play(); } else if (!enough(w)) openLessons('unlock'); else takeTest();
 };
 $('uBack').onclick = () => { $('unlock').hidden = true; openGuns('menu'); };
@@ -325,18 +326,48 @@ async function takeTest() {
   $('rWords').replaceChildren(...res.wrong.map(wordRow)); $('rGo').textContent = ok ? '回主選單開戰' : '再考一次'; $('rBack').hidden = ok; $('rBack').textContent = '返回'; $('rBack').onclick = () => { $('result').hidden = true; openUnlock(unlockId); };
   $('rGo').onclick = ok ? () => { $('result').hidden = true; $('menu').hidden = false; } : takeTest;
 }
-// ---- 老師開放 ----
-let wasOpen = false;
+// ---- 老師開放與遊戲時間 ----
+// 能開打：老師開放中，或是有換到的時間而且現在不是上課
+const canPlay = () => lock.isOpen() || pt.state(lock.now()).play;
+const mins = (s) => Math.ceil(s / 60);
+function timeText(s) {
+  if (lock.isOpen()) return `老師開放中，剩 ${mins(lock.left() / 1000)} 分鐘`;
+  if (s.play) return `可以玩！還有 ${mins(s.ready)} 分鐘${s.school ? `，${pt.clock(s.bell)} 上課會自動停` : ''}`;
+  if (s.today <= 0) return `今天的 ${pt.DAY_MIN} 分鐘用完了，明天再來`;
+  if (!s.saved) return '還沒有遊戲時間';
+  if (!s.ok) return `存了 ${mins(s.saved)} 分鐘，下課才能玩（${pt.clock(Math.max(s.next, s.from))}）`;
+  return `存了 ${mins(s.saved)} 分鐘，${pt.clock(s.from)} 起可以玩`;
+}
+let wasOpen = false, news = '';
 function showLock() {
-  const open = lock.isOpen(); $('menu').classList.toggle('locked', !open);
-  $('openLeft').hidden = !open; if (open) text($('openLeft'), `開放中，剩 ${Math.ceil(lock.left() / 60000)} 分鐘`);
-  if (wasOpen && !open) $('codeMsg').textContent = '這次開放時間結束了';
+  const t = lock.now(), got = bank.lessons.length ? pt.claimPractice(t) : 0;
+  if (got) news = `今天的英語練習做完了，加 ${got} 分鐘`;
+  const s = pt.state(t), open = lock.isOpen() || s.play; $('menu').classList.toggle('locked', !open);
+  text($('openLeft'), timeText(s)); $('earnNews').hidden = !news; text($('earnNews'), news);
+  if (wasOpen && !open) $('codeMsg').textContent = '時間到了';
   wasOpen = open;
 }
 setInterval(showLock, 1000);
-// 打到一半時間到可以打完；暫停超過 5 分鐘就不能再繼續
-let closedAt = 0;
-setInterval(() => { closedAt = lock.isOpen() ? 0 : closedAt || Date.now(); if (closedAt && Date.now() - closedAt > 300000 && !$('pause').hidden) home(); }, 5000);
+// 暫停後繼續：上課了不行；用換來的時間開的場可以打完
+const cannotResume = () => (onTime ? !pt.state(lock.now()).ok && !lock.isOpen() : !canPlay());
+// 復活題、暫停中也算在場上
+const inMatch = () => !['idle', 'over'].includes(game.state);
+// 用換來的時間玩：上課鐘響就停（時間保留）；時間用完可以把這一場打完。老師開放碼到期也一樣可以打完
+let onTime = false, warned = 0, closedAt = 0;
+setInterval(() => {
+  const t = lock.now(), s = pt.state(t);
+  if (inMatch() && !lock.isOpen() && onTime) {
+    if (!s.ok) { home(); if (quiz.q) quiz.finish(null); news = '上課了！剩下的時間幫你留著'; showLock(); return; }
+    const left = s.school ? Math.min(s.ready || 60, (s.bell - t) / 1000) : s.ready || 60;
+    if (running && left > 0 && left < 60 && t - warned > 90000) { warned = t; say(s.school && (s.bell - t) / 1000 < 60 ? '快上課了，剩不到 1 分鐘' : '遊戲時間剩不到 1 分鐘', 'warn', 3000); }
+  }
+  closedAt = canPlay() ? 0 : closedAt || Date.now(); if (closedAt && Date.now() - closedAt > 300000 && !$('pause').hidden) home();
+}, 1000);
+// 只有真的在打的時間才扣
+let owed = 0;
+const useTime = (seconds) => { if (!onTime || lock.isOpen()) return; owed += seconds; if (owed >= 1) flushTime(); };
+const flushTime = () => { if (owed > 0) pt.spend(owed, lock.now()); owed = 0; };
+addEventListener('pagehide', flushTime);
 showLock(); lock.syncClock().then(lock.restore).then(showLock);
 $('codeForm').onsubmit = async (e) => {
   e.preventDefault(); await lock.syncClock(); const ok = await lock.enter($('code').value);
@@ -357,11 +388,18 @@ $('tBack').onclick = () => { $('teacher').hidden = true; $('menu').hidden = fals
 // ---- 單獨考單字 ----
 async function study() {
   unlockVoice(); $('menu').hidden = $('result').hidden = true;
-  const res = await quiz.run(bank.questions(bank.study(10, lessonIds(), saved)), { title: '考單字', leave: true });
+  // 換時間只算「還沒學會、今天還沒算過」的字
+  const done = pt.counted(lock.now()), counts = (w) => (saved.lv[w.id] || 0) < 3 && !done.has(w.id);
+  const words = bank.study(10, lessonIds(), saved, counts), worth = words.filter(counts);
+  const res = await quiz.run(bank.questions(words), { title: '考單字', leave: true });
   if (!res) { home(); return; }
-  const news = closet.fresh(); badge();
+  const fresh = closet.fresh(); badge();
+  // 過關換時間
+  const hit = worth.filter((w) => !res.wrong.includes(w)), passed = hit.length >= pt.PASS, t = lock.now(), got = passed ? pt.earn(pt.QUIZ_MIN, t) : 0, s = pt.state(t);
+  if (got) pt.markCounted(hit.map((w) => w.id), t);
+  const time = got ? `換到 ${got} 分鐘！${s.play ? '' : s.from ? `${pt.clock(s.from)} 起可以玩` : ''}` : passed ? `時間已經存滿 ${pt.DAY_MIN} 分鐘` : worth.length < pt.PASS ? '選的課裡能算的字不到 8 個了，到「課次」多選幾課' : `這次算數的字答對 ${hit.length} 個，要 ${pt.PASS} 個才能換時間`;
   $('result').hidden = false; $('rTitle').textContent = `答對 ${res.right} / ${res.total}`;
-  $('rScore').textContent = news.length ? `拿到新造型：${news.map((i) => i.name).join('、')}` : `目前學會 ${saved.learned()} 個單字`;
+  $('rScore').textContent = `${time}　${fresh.length ? `拿到新造型：${fresh.map((i) => i.name).join('、')}` : `目前學會 ${saved.learned()} 個單字`}`;
   $('rWords').replaceChildren(...res.wrong.map(wordRow));
   $('rGo').textContent = '再考 10 題'; $('rGo').onclick = study;
   $('rBack').hidden = false; $('rBack').textContent = '回主選單'; $('rBack').onclick = () => { $('result').hidden = true; home(); };
@@ -457,7 +495,7 @@ function loop(now) {
   if (running && dt > 0) {
     const i = input.read(); i.touch = input.touch;
     game.bubbles.tapOnly = input.touch;
-    game.frame(dt, i);
+    game.frame(dt, i); useTime(Math.min(raw, 1));
     // 太慢就自動簡化畫面：先關影子，再降低解析度
     if (raw < 0.25) { slow += raw; if (++frames === 60) { if (slow / 60 > 1 / 42) simplify(); slow = frames = 0; } }
   } else if (over) game.outro(dt);

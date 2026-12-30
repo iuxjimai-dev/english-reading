@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-version="15">
+<html lang="zh-Hant-TW" data-version="16">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="桌上大對戰">
-<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=16">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -52,12 +52,13 @@
   <div class="panel wide">
     <div class="col"><h1>桌上大對戰</h1>
     <div id="lockBox">
-      <p><b>老師還沒開放對戰</b><br>現在可以考單字，學會的字會累積，拿到的造型開放時就能戴上場。</p>
-      <button id="btnStudy" class="big">考單字（10 題）</button>
-      <form id="codeForm"><input id="code" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="開放碼" placeholder="輸入開放碼"><button class="plain">進入</button></form>
+      <p id="openLeft" role="status"></p>
+      <p id="earnNews" role="status" hidden></p>
+      <button id="btnStudy" class="big">考單字換時間（10 題）</button>
+      <p class="how">答對 8 個<b>還沒學會的字</b>換 5 分鐘（同一個字一天只算一次）。做完<a href="../index.html" target="_top">朗讀網站</a>的今日練習再加 10 分鐘。一天最多玩 30 分鐘；上學日 7 點到 5 點只有下課能玩。</p>
+      <form id="codeForm"><input id="code" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="開放碼" placeholder="老師的開放碼"><button class="plain">進入</button></form>
       <p id="codeMsg" role="status"></p>
     </div>
-    <p id="openLeft" hidden></p>
     <p class="sub" id="goal">先贏 3 回合的隊伍獲勝</p>
     <p id="fromLink" hidden></p>
     <h2>我的武器</h2>
@@ -234,6 +235,6 @@
 })();
 </script>
 <script src="../config.js"></script>
-<script type="module" src="js/boot.js?v=15"></script>
+<script type="module" src="js/boot.js?v=16"></script>
 </body>
 </html>

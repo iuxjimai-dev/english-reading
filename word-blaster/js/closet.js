@@ -1,8 +1,8 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { Character } from './character.js?v=15';
-import { merged, snapper } from './models.js?v=15';
-import { WEAPONS } from './weapons.js?v=15';
-import { ITEMS, needText, owned } from './looks.js?v=15';
+import { Character } from './character.js?v=16';
+import { merged, snapper } from './models.js?v=16';
+import { WEAPONS } from './weapons.js?v=16';
+import { ITEMS, needText, owned } from './looks.js?v=16';
 
 // 造型衣櫃：左邊是會轉的角色，右邊選髮型、帽子、背後的造型
 const $ = (id) => document.getElementById(id);

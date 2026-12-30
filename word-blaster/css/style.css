@@ -184,14 +184,14 @@ body.is-touch #hud{z-index:4}
 @media (max-height:430px){.mapt{display:none}#maps{margin-top:6px}#maps button{padding:6px 2px;font-size:14px}}@media (orientation:portrait) and (max-width:600px){.mapt{display:none}#maps{margin-top:8px}}
 #hud.asking #feed{top:auto;bottom:calc(132px + var(--sb))}@media (orientation:portrait) and (max-width:600px){#hud.asking #feed{bottom:auto;top:58%}}@media (max-height:430px){#hud.asking #feed{bottom:calc(112px + var(--sb))}}
 #lUrl{width:100%;margin-top:8px;border-radius:10px;border:2px solid #cfc49a;padding:8px;font:13px monospace;-webkit-user-select:text;user-select:text}#fromLink{font-weight:700;font-size:14px;background:#fdf3c4;border-radius:9px;padding:4px 8px;margin-top:6px}
-#lockBox{display:none;background:#fdf3c4;border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.55}
-#lockBox b{font-size:17px}#lockBox .big{margin-top:8px}#codeForm{display:flex;gap:8px;margin-top:10px}#codeForm .plain{margin:0}
+#lockBox{background:#fdf3c4;border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.55}
+#lockBox .how b{font-weight:800}#lockBox .big{margin-top:8px}#codeForm{display:flex;gap:8px;margin-top:10px}#codeForm .plain{margin:0}
 #code,#pw{flex:1;min-width:0;width:100%;border:2px solid #cfc49a;border-radius:10px;padding:8px 10px;font-size:18px;text-align:center;-webkit-user-select:text;user-select:text}
 #codeMsg{font-weight:700;min-height:1.2em}
-#menu.locked #lockBox{display:block}
+#menu:not(.locked) :is(#codeForm,#codeMsg,#lockBox .how){display:none}#menu:not(.locked) #lockBox .big{font-size:15px;padding:8px}
 #menu.locked :is(#goal,#btnGuns,#size,#btnBoss,#diff,#maps,.mapt,#btnStart,#btnHow,h2,.rule:not(.bad)){display:none}
 #menu.locked .panel{display:block;width:min(440px,100%)}
-#openLeft{font-size:13px;font-weight:700;color:#1d6b35;margin-top:4px}
+#openLeft{font-size:16px;font-weight:800}#menu:not(.locked) #openLeft{color:#1d6b35}#earnNews{color:#1d6b35;font-weight:800}#lockBox .how{margin-top:8px}
 #btnTeacher{grid-column:1/-1;background:none;font-size:12px;opacity:.55;text-decoration:underline;padding:8px;margin-top:2px}
 #issued b{display:block;font-size:52px;font-weight:900;letter-spacing:.14em;margin-top:10px}#issued span{font-size:14px}
 #pwMsg{font-weight:700;margin-top:8px}

@@ -72,12 +72,16 @@ export class WordBank {
     return { w, kind: 'letter', mask: [s.slice(0, i), s.slice(i + 1)], options: shuffle([{ letter: s[i], say: s, good: true }, ...bad.map((c) => ({ letter: c, say: c }))]) };
   }
   // 單獨考單字：要再練的、快學會的、新的字輪流出，都學會了才複習
-  study(n, ids, save) {
-    const p = shuffle(this.pool(ids).filter((w) => w.ask)), lv = (w) => save.lv[w.id] || 0;
-    const bad = p.filter((w) => save.wrong[w.id]).slice(0, 4), rest = p.filter((w) => !bad.includes(w));
-    const mid = rest.filter((w) => lv(w) > 0 && lv(w) < LEARNED).sort((a, b) => lv(b) - lv(a)).slice(0, 4);
-    const others = rest.filter((w) => !mid.includes(w)).sort((a, b) => lv(a) - lv(b));
-    return shuffle([...bad, ...mid, ...others].slice(0, n));
+  study(n, ids, save, first = () => true) {
+    const all = this.pool(ids).filter((w) => w.ask), lv = (w) => save.lv[w.id] || 0;
+    const take = (list, n) => {
+      const p = shuffle(list), bad = p.filter((w) => save.wrong[w.id]).slice(0, 4), rest = p.filter((w) => !bad.includes(w));
+      const mid = rest.filter((w) => lv(w) > 0 && lv(w) < LEARNED).sort((a, b) => lv(b) - lv(a)).slice(0, 4);
+      const others = rest.filter((w) => !mid.includes(w)).sort((a, b) => lv(a) - lv(b));
+      return [...bad, ...mid, ...others].slice(0, n);
+    };
+    const a = take(all.filter(first), n);
+    return shuffle([...a, ...take(all.filter((w) => !first(w)), n - a.length)]);
   }
   // 大約一半聽音選字、一半拼字；不能拼的（片語、認識字彙）一律選字
   questions(words) {
