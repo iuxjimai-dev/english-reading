@@ -6,10 +6,15 @@ import { paw } from '../world/hamster.js';
 import { SEA } from '../core/ingredients.js';
 import { clamp, damp, lerp, rnd, smooth } from '../core/util.js';
 const TAU = Math.PI * 2, _r = new THREE.Raycaster(), _n = new THREE.Vector2(), _pl = new THREE.Plane(), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+export const ring = (r, y = 0, x = 0, z = 0, n = 12) => Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * TAU) * r, y, z + Math.sin((i / n) * TAU) * r]), pad = (w, z0, z1, y = 0, n = 5) => { const L = []; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) L.push([(i / (n - 1) - 0.5) * w, y, z0 + ((z1 - z0) * j) / 3]); return L; };
 export class Station {
   constructor(G, id) { this.G = G; this.id = id; this.a = ANCHORS[id]; this.k = G.k; this.g = new THREE.Group(); this.g.position.set(...this.a.p); if (id === 'pantry') this.g.rotation.y = Math.PI / 2; G.stage.scene.add(this.g); this.tw = []; this.tool = null; this.sea = null; this.t = 0; this.build(); this.g.updateMatrixWorld(true); }
   build() {} enter() {} exit() { this.pickSea(null); this.down = null; } actions() { return []; } status() { return ''; } dial() { return null; } accept() { return false; } drop() { return false; }
   onDown() {} onMove() {} onUp() {} tick() {}
+  // 手要碰的地方（這一站的座標）：鏡頭會確保它們不被面板擋住
+  work() { return ring(0.3); }
+  // 第二根手指放下來：這個手勢不算數，改成移動視角
+  letGo(e) { const d = this.down; if (!d) return; this.down = null; d.dist = 999; d.cancel = 1; d.x = e.x; d.y = e.y; this.flick = this.stTap = 0; if (this.sea) { this.sea.on = false; return; } if (!this.crack) this.onUp(e, this.p, d, false); }
   get active() { return this.G.station === this; }
   view() { return this.a; } // 鏡頭；可以依狀態換
   // 螢幕座標 → 這一站的平面座標（y＝離檯面多高）

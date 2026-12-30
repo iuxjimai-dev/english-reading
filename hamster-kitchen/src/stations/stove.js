@@ -1,5 +1,5 @@
 // 爐臺：平底鍋（推炒、翻面、蛋液凝固）、湯鍋（滾水、攪拌、蛋花）、蒸籠
-import { Station, THREE, clamp, damp, lerp, rnd, smooth, kit, handTool, pourAnim, disposeTree, TAU } from './base.js';
+import { Station, ring, THREE, clamp, damp, lerp, rnd, smooth, kit, handTool, pourAnim, disposeTree, TAU } from './base.js';
 import { EggCrack, swipeSpeed } from './mix.js';
 import { ING } from '../core/ingredients.js';
 import { foodName, mkItem, FORM_ZH } from '../core/food.js';
@@ -73,6 +73,7 @@ export class StoveStation extends Station {
   // seasoning 用的座標要以鍋子為中心
   _seaMove(e, dy) { const s = this.sea, p = this.local(e, s.T.y + 0.1); const cx = PX[this.sel]; const px = p.x - cx, l = Math.hypot(px, p.z), k = l > s.T.r ? s.T.r / l : 1; const keep = this.local; this.local = () => ({ x: px * k, z: p.z * k }); super._seaMove(e, dy); this.local = keep; s.x += cx; }
   // ── 手勢 ──
+  work() { const x = PX[this.sel]; return this.sel === 'pan' ? [...ring(0.38, 0.07, x), ...ring(0.2, 0.05, x, 0, 6), [x, 0.05, 0]] : this.sel === 'pot' ? [...ring(0.33, 0.4, x), ...ring(0.15, 0.3, x, 0, 6), [x, 0.05, 0.3]] : [...ring(0.36, 0.34, x), ...ring(0.16, 0.3, x, 0, 6), [x, 0.05, 0.33]]; }
   onDown(e, p) {
     if (this.crack) return; const q = this.local2(p); this.lp = q; this.moved = 0; this.pick = null; this.t0 = performance.now(); this.path = [[e.x, e.y, this.t0]];
     if (this.jug) { const r = Math.hypot(q.x, q.z), k = r > 0.26 ? 0.26 / r : 1; if (r > 0.6) return; if (this.pan.batter && this.pan.batter.left < 0.2) { this.G.ui.toast('麵糊倒完了'); this.dropJug(); this.G.refresh(); return; } const b = this.pan.pourBatter(this.jug.f, 0.05, q.x * k, q.z * k); b.fresh = 1; b.amt = 0.05; this.jug.body = b; if (!this.jug.logged) { this.jug.logged = 1; this.k.markIn('pan', this.jug.f); } this._land(); return; }

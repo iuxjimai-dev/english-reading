@@ -47,7 +47,7 @@ function patch(m, kind, { rim = 0.22, noise = 6, bump = 0.35, grain = 0 } = {}) 
       #ifdef HK_HQ
       { float hN=hk_n(vOP*${(noise * 5).toFixed(1)}); vec3 dp1=dFdx(vViewPosition), dp2=dFdy(vViewPosition); float h1=dFdx(hN), h2=dFdy(hN);
         vec3 r1=cross(dp2,normal), r2=cross(normal,dp1); float det=dot(dp1,r1); vec3 g=sign(det)*(h1*r1+h2*r2);
-        normal=normalize(abs(det)*normal+g*${(bump * 0.02).toFixed(4)}); }
+        normal=normalize(max(abs(det),1e-9)*normal+g*${(bump * 0.02).toFixed(4)}); }
       #endif`);
     if (isFood) f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor=mix(roughnessFactor,.18,clamp(vCook.w+vCook.z*.6,0.,1.)); roughnessFactor=mix(roughnessFactor,.95,smoothstep(.3,1.,vCook.y));`);

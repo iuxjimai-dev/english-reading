@@ -1,5 +1,5 @@
 // 水槽：搓一搓，把泥巴洗掉。砧板：手指往下劃，劃在哪裡就切在哪裡。
-import { Station, THREE, clamp, damp, lerp, rnd, smooth, kit, handTool, disposeTree, TAU } from './base.js';
+import { Station, pad, THREE, clamp, damp, lerp, rnd, smooth, kit, handTool, disposeTree, TAU } from './base.js';
 import { ING } from '../core/ingredients.js';
 import { foodName, mkItem } from '../core/food.js';
 import { SL, slab, halfH, wholeModel, pieceGeo } from '../world/foodmodels.js';
@@ -18,6 +18,7 @@ export class SinkStation extends Station {
     const id = f.parts[0].id, m = wholeModel(id), g = new THREE.Group(); g.add(m); const bb = new THREE.Box3().setFromObject(m), s = bb.getSize(new THREE.Vector3()), k = 0.36 / Math.max(s.x, s.z, 0.24); m.scale.setScalar(k); const top = s.y * k, spots = [], R = Math.max(s.x, s.z) * k * 0.4, rc = new THREE.Raycaster(), mud = []; m.updateMatrixWorld(true);
     for (let i = 0; i < 40 && spots.length < 9; i++) { const a = rnd(0, TAU), q = Math.sqrt(Math.random()) * R; rc.set(new THREE.Vector3(Math.cos(a) * q, 2, Math.sin(a) * q), new THREE.Vector3(0, -1, 0)); const h = rc.intersectObject(m, true)[0]; if (!h) continue; const c = kit((kk) => { for (let j = 0; j < 4; j++) kk.ball(rnd(0.018, 0.034), j % 2 ? '#7a563c' : '#8f6748', [rnd(-0.03, 0.03), 0, rnd(-0.03, 0.03)], [1.2, 0.35, 1.2], null, 'clay', 8); }, { shadow: false }); c.position.copy(h.point); if (h.face) c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), h.face.normal.clone().normalize()); g.add(c); spots.push({ m: c, hp: 1, p: h.point.clone() }); } void mud; void top;
     const slot = [0, 1, 2, 3].find((i) => !this.items.some((o) => o.slot === i)), n = this.items.length; void n; const pos = [[-0.02, 0.06], [-0.3, 0.02], [0.27, 0.02], [0.02, -0.16]][slot]; g.rotation.y = rnd(-0.5, 0.5); const it = { f, g, m, spots, slot, x: pos[0], z: pos[1], tot: spots.length || 1, wob: 0, done: 0 }; this.items.push(it); this.toss(g, [pos[0], -0.36, pos[1]], { done: () => { this.G.audio.play('splash'); it.in = 1; } }); this.on = true; this.G.refresh(); return true; }
+  work() { return pad(0.9, -0.24, 0.26, -0.12); }
   onDown(e, p) { this.paw.visible = true; this._rub(p, 0); }
   onMove(e, p, dx, dz) { this._rub(p, Math.hypot(dx, dz)); }
   onUp() { this.paw.visible = false; }
@@ -50,6 +51,7 @@ export class BoardStation extends Station {
     if (!this.cross.length) { this.segs = []; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(slab(id, ts[i], ts[i + 1]), mat); m.castShadow = m.receiveShadow = true; m.scale.setScalar(S); m.position.set(((ts[i] + ts[i + 1]) / 2 - 0.5) * Ls + (i - (n - 1) / 2) * gap, h, 0); const thin = ts[i + 1] - ts[i] < 0.12 && i > 0 && i < n - 1; if (thin) m.rotation.z = 0.12 * ((i % 3) - 1); this.grp.add(m); this.segs.push(m); } return; }
     const us = [-1, ...this.cross.slice().sort((a, b) => a - b), 1], g = pieceGeo(id, 'dice'), P = new Pieces(g, n * (us.length - 1) * 3, mat), base = 0.072; let c = 0; const cg = Math.min(0.03, 0.12 / us.length); for (let i = 0; i < n; i++) for (let j = 0; j < us.length - 1; j++) { const w = ((ts[i + 1] - ts[i]) * Ls), z0 = us[j] * h, z1 = us[j + 1] * h, zc = (z0 + z1) / 2, tc = (ts[i] + ts[i + 1]) / 2, sh = SL[id].box ? 1 : Math.sqrt(Math.max(0.18, 1 - (zc / h) ** 2)), prof = SL[id].box ? 1 : clamp(SL[id].r(clamp(tc, 0.05, 0.95)) / halfH(id), 0.35, 1), hh = Math.max(0.03, h * 2 * sh * prof * 0.92); const sx = Math.max(0.02, w * 0.94) / base, sz = Math.max(0.02, (z1 - z0) * prof * 0.94) / base; P.set(c++, (tc - 0.5) * Ls + (i - (n - 1) / 2) * gap, hh / 2, zc * prof + (j - (us.length - 2) / 2) * cg, 0, 0, 0, [sx, hh / (base * 0.9), sz], d, this.f.parts[0].char, 0, 0.2); } P.flush(c); this.grp.add(P.m);
   }
+  work() { return pad(0.84, -0.2, 0.24, 0.08); }
   onDown(e, p) { this.kx = p.x; this.line.visible = !!this.f; this.did = 0; this.y0 = e.y; }
   onMove(e, p, dx, dz, d) { if (!this.did) this.kx = d.dist < 26 ? p.x : this.kx; if (!this.did && e.y - this.y0 > 30) { this.did = 1; this.chop(this.kx); } if (this.did && e.y < this.yb - 30) { this.did = 0; this.y0 = e.y; } this.yb = this.did ? Math.max(this.yb || 0, e.y) : e.y; if (!this.did && e.y < this.y0) { this.y0 = e.y; this.kx = p.x; } }
   onUp(e, p, d, tap) { if (tap && !this.did) { this.kx = p.x; this.chop(p.x); } this.line.visible = false; this.yb = 0; }

@@ -31,6 +31,16 @@ dist/         打包結果，直接拿去放上網路
 
 **改了畫面上的文字**：如果出現沒收進字型的字（會變成系統字型），重跑 `node tools/font-subset.mjs Huninn.ttf`。
 
+## 面板不能擋住要碰的東西
+
+鏡頭會自己避開面板，手機、平板、直拿、橫拿都是同一套做法：
+
+1. 每個料理檯的 `work()` 回傳「手一定要碰得到的點」（冰箱是每一樣食材，爐臺是鍋子的範圍……）。
+2. `hud.arrange()` 排好面板，回傳每一塊面板的位置。放不下時依序變精簡：`dial-s`（細的火力鈕）→ `tight` → `tiny`；按鈕太多會排成兩排（`two`、`three`）。
+3. `src/ui/fit.js` 找出「所有的點都不會被面板蓋住」的最大縮放和位置，`renderer.js` 照著移動鏡頭。
+
+新增料理檯、把東西放到新的位置、加新面板時：記得改 `work()` 或 `arrange()`，再跑 `node tests/e2e.mjs 點得到`。這組測試會在 12 種螢幕大小檢查每一站都點得到、按鈕沒有疊在一起。
+
 ## 存檔
 
 - key：`hamsterKitchen.save.v1`（進度）、`hamsterKitchen.settings.v1`（設定）、`hamsterKitchen.backup.v1` 和 `.good`（壞掉時的備份、每天打烊的備份）。

@@ -39,10 +39,10 @@ export class Stage {
   _post() {
     const quad = new THREE.PlaneGeometry(2, 2), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), mesh = new THREE.Mesh(quad); mesh.frustumCulled = false; sc.add(mesh);
     const vs = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
-    const blur = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, vertexShader: vs, fragmentShader: `varying vec2 vUv; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c=min(texture2D(t,vUv).rgb,vec3(4.))*.227; for(int i=1;i<5;i++){ float w=i==1?.1945:i==2?.1216:i==3?.054:.0162; float o=float(i)*1.35; c+=min(texture2D(t,vUv+d*o).rgb,vec3(4.))*w; c+=min(texture2D(t,vUv-d*o).rgb,vec3(4.))*w; } gl_FragColor=vec4(c,1.); }` });
+    const blur = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, vertexShader: vs, fragmentShader: `varying vec2 vUv; uniform sampler2D t; uniform vec2 d; vec3 px(vec2 u){ vec3 c=texture2D(t,u).rgb; return abs(c.r)+abs(c.g)+abs(c.b)<1e4?clamp(c,0.,4.):vec3(.8); } void main(){ vec3 c=px(vUv)*.227; for(int i=1;i<5;i++){ float w=i==1?.1945:i==2?.1216:i==3?.054:.0162; float o=float(i)*1.35; c+=px(vUv+d*o)*w; c+=px(vUv-d*o)*w; } gl_FragColor=vec4(c,1.); }` });
     const comp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, b: { value: null }, dof: { value: 1 }, dc: { value: 0.5 }, asp: { value: 1.5 }, sat: { value: 1 }, warm: { value: 0 }, fade: { value: 0 } }, vertexShader: vs, fragmentShader: `
       varying vec2 vUv; uniform sampler2D t,b; uniform float dof,dc,asp,sat,warm,fade;
-      void main(){ vec3 s=texture2D(t,vUv).rgb, l=texture2D(b,vUv).rgb;
+      void main(){ vec3 s=texture2D(t,vUv).rgb, l=texture2D(b,vUv).rgb; if(!(abs(s.r)+abs(s.g)+abs(s.b)<1e4)) s=l; s=max(s,0.); // 邊緣偶爾會算出負的或壞掉的顏色，不要讓發光把它放大
         float m=smoothstep(.2,.56,abs(vUv.y-dc))*dof; m=max(m, smoothstep(.62,1.,length((vUv-.5)*vec2(1.25,1.)))*.55*dof);
         vec3 c=mix(s,l,clamp(m,0.,.92)); c+=max(l-.86,0.)*.38; c=mix(c,l,.05);
         float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g),c,sat*.94); c*=mix(vec3(1.),vec3(1.08,1.,.88),warm);
@@ -69,11 +69,13 @@ export class Stage {
   }
   // 鏡頭：給位置和看的地方，會慢慢滑過去
   to(pos, look, { fov = 32, k = 4.5, snap = false } = {}) { this.tpos.set(...pos); this.tlook.set(...look); this.tfov = fov; this.camK = k; if (snap) { this.pos.copy(this.tpos); this.look.copy(this.tlook); this.fov = fov; } }
+  // 用「停好以後」的鏡頭，算出 3D 的點會在畫面哪裡（離中心幾像素）
+  plan(list) { const c = (this.pc ||= new THREE.PerspectiveCamera()), v = new THREE.Vector3(); c.fov = this.tfov; c.aspect = innerWidth / innerHeight; c.near = 0.05; c.position.copy(this.tpos); c.lookAt(this.tlook); c.updateProjectionMatrix(); c.updateMatrixWorld(); return list.map((p) => { v.copy(p).project(c); return { x: (v.x * innerWidth) / 2, y: (-v.y * innerHeight) / 2 }; }); }
   focus(c, r) { this.focusC.copy(c); this.focusR = r; }
   updateCam(dt) {
     const k = this.camK; for (const a of ['x', 'y', 'z']) { this.pos[a] = damp(this.pos[a], this.tpos[a], k, dt); this.look[a] = damp(this.look[a], this.tlook[a], k, dt); }
     // 直向或很窄的畫面：把視角放寬，東西才不會被切掉
-    const vp = (this.vp ||= [0, 0, 0]); for (let i = 0; i < 3; i++) vp[i] = damp(vp[i], this.vpT?.[i] || 0, k, dt); const asp = this.cam.aspect, wide = asp < 1.25 ? lerp(1, 1.75, clamp((1.25 - asp) / 0.7)) : 1; this.fov = damp(this.fov, Math.min(75, this.tfov * wide), k, dt); const H = innerHeight, fit = 1 + (H / Math.max(80, H - vp[0] - vp[1]) - 1) * vp[2]; this.cam.fov = fit > 1.001 ? (Math.atan(Math.tan((this.fov * Math.PI) / 360) * fit) * 360) / Math.PI : this.fov; if (Math.abs(vp[0] - vp[1]) > 1 || this.cam.view?.enabled) this.cam.setViewOffset(innerWidth, H, 0, (vp[1] - vp[0]) / 2, innerWidth, H);
+    const vp = (this.vp ||= [0, 0, 0]); for (let i = 0; i < 3; i++) vp[i] = damp(vp[i], this.vpT?.[i] || 0, k, dt); const F = (this.fitC ||= [1, 0, 0, 0]), T = this.fitT, P = this.peek; F[3] = damp(F[3], T ? 1 : 0, k, dt); if (T && this.fitS) { this.fitS = 0; if (F[3] < 0.05) { F[0] = T.s; F[1] = T.x; F[2] = T.y; } } F[0] = damp(F[0], T ? T.s * (P?.k || 1) : 1, k, dt); F[1] = damp(F[1], T ? T.x + (P?.x || 0) : 0, k * 1.4, dt); F[2] = damp(F[2], T ? T.y + (P?.y || 0) : 0, k * 1.4, dt); const asp = this.cam.aspect, wide = asp < 1.25 ? lerp(1, 1.75, clamp((1.25 - asp) / 0.7) * (1 - F[3])) : 1; this.fov = damp(this.fov, Math.min(75, this.tfov * wide), k, dt); const H = innerHeight, fit = 1 + (H / Math.max(80, H - vp[0] - vp[1]) - 1) * vp[2]; this.cam.fov = (Math.atan((Math.tan((this.fov * Math.PI) / 360) * fit) / F[0]) * 360) / Math.PI; this.cam.setViewOffset(innerWidth, H, -F[1], (vp[1] - vp[0]) / 2 - F[2], innerWidth, H);
     this.cam.position.copy(this.pos); if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 2); this.cam.position.x += Math.sin(this.frame * 1.7) * this.shake * 0.03; this.cam.position.y += Math.cos(this.frame * 2.3) * this.shake * 0.02; }
     this.cam.lookAt(this.look); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
     const s = this.sun, c = this.focusC, R = this.focusR; s.target.position.copy(c); s.position.copy(c).add(this.sunOff.clone().multiplyScalar(Math.max(1, R / 9)));
