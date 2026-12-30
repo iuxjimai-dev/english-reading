@@ -1,11 +1,11 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { segBox, HALF_X, HALF_Z } from './world.js?v=11';
-import { Character } from './character.js?v=11';
-import { Bot, wrap } from './bot.js?v=11';
-import { WEAPONS, WEAPON_LIST } from './weapons.js?v=11';
-import { shotLook } from './models.js?v=11';
-import { Bubbles, RULES } from './bubbles.js?v=11';
-import { BOSS, BossBrain, BossChar, CROSS, Hazards } from './boss.js?v=11';
+import { segBox, HALF_X, HALF_Z } from './world.js?v=12';
+import { Character } from './character.js?v=12';
+import { Bot, wrap } from './bot.js?v=12';
+import { WEAPONS, WEAPON_LIST } from './weapons.js?v=12';
+import { shotLook } from './models.js?v=12';
+import { Bubbles, RULES } from './bubbles.js?v=12';
+import { BOSS, BossBrain, BossChar, CROSS, Hazards } from './boss.js?v=12';
 
 const R = 0.38, H = 1.75, SPEED = 6.2, GRAV = 22, JUMP = 8.3, JUMP2 = 7.8, STEP = 0.45;
 export const WIN_ROUNDS = 3, ROUND_SECONDS = 100;

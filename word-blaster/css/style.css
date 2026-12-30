@@ -196,3 +196,6 @@ body.is-touch #hud{z-index:4}
 #issued b{display:block;font-size:52px;font-weight:900;letter-spacing:.14em;margin-top:10px}#issued span{font-size:14px}
 #pwMsg{font-weight:700;margin-top:8px}
 @media (max-height:430px){#lockBox{font-size:13px;padding:6px 10px}#lockBox .big{margin-top:6px;padding:8px}#codeForm{margin-top:6px}#issued b{font-size:38px}}
+body{transform-origin:0 0}
+html.boxed{background:#1d2a25}html.boxed body{box-shadow:0 0 0 3px #fffdf3,0 10px 40px #000a}
+.screenbtn{grid-column:1/-1;justify-self:center}
