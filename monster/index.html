@@ -107,8 +107,14 @@ const WORDS = [
 const GAME = {
   QUESTIONS: 10,     // 一局幾題
   DECK: 7,           // 一局練幾個不同的字（先挑不熟的、還沒練過的；剩下的題目換題型再考一次）
-  LIVES: 3,          // 主角幾條命
-  HINTS: 2,          // 提示魔法每局幾次
+  // 職業：lives 幾顆心、hints 提示魔法幾次、seconds 每題幾秒（0＝不計時）、note 開始畫面的說明（{秒} 會換成秒數）
+  //   healAll：答錯後只要把字拼完就補一顆心（看過、拼錯過都算）；combo：連續答對時的特效比較華麗
+  JOBS: [
+    { id: "knight", name: "騎士", lives: 5, hints: 3, seconds: 0, note: "盾牌厚、護甲硬，站得最久。不計時，可以慢慢想。" },
+    { id: "priest", name: "祭司", lives: 3, hints: 2, seconds: 0, healAll: true, note: "會治療魔法：答錯後把字拼完，就補回一顆心。不計時。" },
+    { id: "assassin", name: "刺客", lives: 2, hints: 1, seconds: 12, combo: true, note: "出手快：每題限時 {秒} 秒，連續答對會放出華麗的連擊！" }
+  ],
+  LISTEN_EXTRA: 3,   // 有限時的職業，「聽發音」的題目多給幾秒
   MONSTER_HP: 30,    // 每隻怪物的血量
   DAMAGE: 10,        // 答對一題打掉多少血（30 血 ÷ 10 = 答對 3 題打倒一隻）
   POWER_DAMAGE: 20,  // 上一個字「不偷看、一次拼對」時，這一擊打掉多少血
@@ -155,6 +161,8 @@ const GAME = {
   .ground2d { position: absolute; left: 0; right: 0; bottom: 0; height: 26%;
     background: linear-gradient(#4f7a3a, #3e6230); border-top: 4px solid #6c9a4c; }
   .star { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: .7; }
+  [data-job="priest"] .cape { fill: #f2ead2; } [data-job="priest"] .blade { stroke: #ffc94a; }
+  [data-job="assassin"] .cape { fill: #3a2178; } [data-job="assassin"] .blade { stroke: #a66bff; }
   .moon { position: absolute; left: 46%; top: 16%; width: 54px; height: 54px; border-radius: 50%;
           background: #fff4c2; box-shadow: 0 0 30px #fff4c2aa; }
 
@@ -228,6 +236,7 @@ const GAME = {
 
   /* ---------- 題目區 ---------- */
   #board {
+    position: relative;
     flex: 1 1 auto; background: var(--panel); border-top: 6px solid #8a6a3a;
     box-shadow: inset 0 6px 0 #d8b56a;
     padding: clamp(12px, 2vw, 28px); display: flex; flex-direction: column; align-items: center;
@@ -268,6 +277,14 @@ const GAME = {
   .word.ask { color: #b9ac8a; letter-spacing: 6px; }
   .iconbtn.wide { font-size: clamp(22px, 3vw, 38px); min-height: 72px; padding: 12px 28px; }
   .bar .power { display: none; margin-top: 4px; color: #ffe27a; font-weight: 800; font-size: clamp(13px, 1.5vw, 20px); text-shadow: 0 0 10px #ff9a2a, 0 2px 0 #000; }
+  /* 限時（刺客）：題目區最上面的計時條 */
+  #timer { display: none; position: absolute; left: 0; right: 0; top: 0; height: 22px; background: #e6dcc0; overflow: hidden; }
+  .timed #timer { display: block; }
+  .timed #board { padding-top: 32px; }
+  #timer i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #8f7be8; }
+  #timer b { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-size: 15px; line-height: 22px; color: #2b2b3a; }
+  #timer.soon i { background: #ff9d4d; }
+  .pop.combo { color: #e9d8ff; -webkit-text-stroke: 2px #5a2fc0; text-shadow: 0 0 16px #a77bff; font-size: clamp(26px, 3.6vw, 52px); }
   .powered .bar .power { display: block; animation: glowtxt .8s ease-in-out infinite alternate; }
   @keyframes glowtxt { from { opacity: .7; } to { opacity: 1; } }
   .pop.crit { color: #ffe27a; font-size: clamp(38px, 6vw, 80px); }
@@ -353,6 +370,11 @@ const GAME = {
     border: none; border-radius: 18px; background: var(--accent); color: #fff; font-size: clamp(24px, 3vw, 40px); font-weight: 800;
     padding: 12px 32px; min-height: 64px; box-shadow: 0 5px 0 #c4621f; margin-top: 6px;
   }
+  /* 主要按鈕固定在卡片最下面：內容比較長、螢幕比較小時也一定看得到 */
+  .stickbar { position: -webkit-sticky; position: sticky; bottom: 0; z-index: 3; margin: 0 -8px; padding: 4px 8px 8px; background: var(--panel); }
+  .stickbar::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 14px; pointer-events: none; background: linear-gradient(rgba(255,250,240,0), var(--panel)); }
+  .start-card .stickbar { background: #0c0e1c; }
+  .start-card .stickbar::before { background: linear-gradient(rgba(12,14,28,0), #0c0e1c); }
   .bigbtn:disabled { background: #c9c9d2; box-shadow: 0 5px 0 #a5a5b0; cursor: default; }
   .bigbtn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #c4621f; }
   .center { text-align: center; }
@@ -362,6 +384,7 @@ const GAME = {
   .wronglist { font-size: clamp(18px, 2.2vw, 28px); text-align: left; margin: 10px auto; max-width: 600px; }
   .wronglist div { padding: 6px 12px; border-bottom: 1px dashed #d9cba6; }
   .wronglist b { font-family: "Segoe UI", Arial, sans-serif; }
+  .card.has-stick { padding-bottom: 0; }
   .start-card { background: rgba(12,14,28,.88); color: #fff; border: 2px solid rgba(255,190,120,.45); box-shadow: 0 0 50px rgba(255,90,30,.35); }
   .start-card .title { color: #ffcf8a; text-shadow: 0 0 24px rgba(255,100,30,.8), 0 3px 0 #6a1a08; letter-spacing: 4px; }
   .start-card .intro { color: #e8e8f4; }
@@ -375,6 +398,17 @@ const GAME = {
   .chip.on { background: #ff8a3d; border-color: #ffcf8a; }
   .chip small { font-weight: 400; font-size: .7em; margin-left: 6px; opacity: .85; }
   .pick .sum { color: #fff; margin-top: 6px; }
+  /* 選職業 */
+  .jobs { display: flex; margin: 0 -4px; }
+  .job { flex: 1 1 0; min-width: 0; margin: 0 4px; padding: 8px 4px; min-height: 72px; font: inherit; font-weight: 700; color: #fff; text-align: center;
+    background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.3); border-radius: 16px; cursor: pointer; }
+  .pick .plabel:first-child { margin-top: 0; }
+  .job svg { width: 34px; height: 34px; margin: 0 auto 2px; }
+  .job b { display: block; font-size: 1.05em; }
+  .job small { display: block; font-weight: 400; font-size: .72em; line-height: 1.35; opacity: .9; }
+  .job small span { white-space: nowrap; }
+  .job.on { background: #ff8a3d; border-color: #ffcf8a; }
+  .jobnote { color: #ffe2b8; margin-top: 6px; font-size: .9em; line-height: 1.45; }
   .tag { display: inline-block; background: #fff0dc; color: #b2541a; border: 1px solid #f0c890; border-radius: 8px;
     padding: 0 8px; margin-right: 6px; font-size: .85em; font-weight: 700; }
   .row mark { background: #ffe58a; color: inherit; border-radius: 4px; padding: 0 2px; }
@@ -402,8 +436,9 @@ const GAME = {
     .cardbtns { flex-wrap: nowrap; } .cardbtns > span { white-space: nowrap; } .cardbtns .bigbtn { flex: 0 0 auto; margin-left: 8px; }
     .cardbtns .iconbtn { font-size: 16px; padding: 8px 10px; } .cardbtns .iconbtn svg { margin-right: 5px; } .cardbtns .linkbtn { padding: 6px 9px; }
     .title { font-size: 34px; } .result-num { font-size: 21px; }
-    .topbar { font-size: 15px; padding: 8px 10px 0; } .qcount { padding: 4px 10px; white-space: nowrap; }
-    .chip { padding: 5px 14px; }
+    .topbar { font-size: 13px; padding: 8px 10px 0; } .qcount { padding: 4px 8px; white-space: nowrap; }
+    .lives svg { width: 21px; height: 21px; margin-right: 2px; }
+    .chip { padding: 5px 14px; } .jobnote { min-height: 2.9em; }
     #scene { flex: 1 1 0%; height: auto; min-height: 170px; max-height: none; }
     #board { flex: 0 0 auto; min-height: 372px; }   /* 題目區要多少拿多少，戰場用剩下的高度 */
     .fighter { width: 38%; }
@@ -435,11 +470,12 @@ const GAME = {
     .iconbtn { min-height: 44px; font-size: 16px; padding: 6px 12px; }
     .wordline { margin-bottom: 8px; } .tools { margin-top: 10px; }
     .topbar { font-size: 13px; padding: 6px 8px 0; } .qcount { padding: 3px 8px; white-space: nowrap; }
+    .topbar { flex-wrap: wrap; justify-content: flex-end; } .lives { order: 2; width: 100%; } .lives svg { width: 22px; height: 22px; margin-right: 2px; }
     .bar { width: 44%; }
-    .title { font-size: 28px; } .result-num { font-size: 22px; }
+    .title { font-size: 24px; margin: 0 0 2px; } .job { min-height: 52px; padding: 4px; } .job svg { display: inline-block; width: 22px; height: 22px; vertical-align: -5px; margin: 0 4px 0 0; } .job b { display: inline; }
+    .stickbar .bigbtn { margin-top: 0; } .result-num { font-size: 22px; }
     .card { padding: 12px 16px; } .card h2 { font-size: 19px; } .card .cardword { margin: 0 0 6px; } .card .cardword .word { font-size: 30px; } .card .cardword .zh { font-size: 20px; }
     .bigbtn { min-height: 48px; font-size: 19px; } .cardbtns { margin-top: 8px; }
-    #startBtn { position: sticky; bottom: 0; }
     .spell { padding: 8px 10px; margin-top: 4px; } .row { padding: 6px 10px; margin-bottom: 6px; font-size: 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -466,12 +502,13 @@ const GAME = {
     </div>
   </div>
   <div class="bars">
-    <div class="bar"><div class="power" id="power">劍氣集滿！下一擊加倍</div><div class="name">勇者</div><div class="hpbar"><div class="hpfill" id="heroHp"></div></div></div>
+    <div class="bar"><div class="power" id="power">劍氣集滿！下一擊加倍</div><div class="name" id="heroName">騎士</div><div class="hpbar"><div class="hpfill" id="heroHp"></div></div></div>
     <div class="bar r"><div class="name" id="monName">怪物</div><div class="hpbar"><div class="hpfill" id="monHp"></div></div></div>
   </div>
 </section>
 
 <main id="board">
+  <div id="timer" role="timer" aria-label="剩下的時間"><i></i><b></b></div>
   <p class="qtype" id="qtype"></p>
   <div class="wordline">
     <span class="word" id="word">word</span>
@@ -486,12 +523,12 @@ const GAME = {
 
 <!-- 開始畫面 -->
 <div class="overlay" id="startView">
-  <div class="card center start-card">
+  <div class="card center start-card has-stick">
     <h1 class="title">答單字打怪</h1>
+    <div class="pick" id="pick"><div id="setupBody"></div><div class="status" id="pickStatus">正在讀取單字……</div><div id="pickBody"></div></div>
     <ul class="rules" id="rules"></ul>
-    <div class="pick" id="pick"><div class="status" id="pickStatus">正在讀取單字……</div><div id="pickBody"></div></div>
-    <button class="bigbtn" id="startBtn" type="button">開始冒險</button><br>
     <a class="homelink" data-home href="../">回首頁</a>
+    <div class="stickbar"><button class="bigbtn" id="startBtn" type="button">開始冒險</button></div>
   </div>
 </div>
 
@@ -536,6 +573,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     sword: '<svg viewBox="0 0 24 24"><path d="M20 2 9 12.2l2.8 2.8L22 4V2z" fill="#cfeaff" stroke="#fff" stroke-width="1"/><path d="M6 11l7 7-1.6 1.6-3-3-4 4-2-2 4-4-2-2z" fill="#ffc94a"/></svg>',
     eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>',
     bolt: '<svg viewBox="0 0 24 24"><path d="M13 1 4 14h6l-2 9 11-14h-7z" fill="#ffcf3d" stroke="#a85a00" stroke-width="1"/></svg>',
+    shield: '<svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 8.8 8 11 4.6-2.2 8-6 8-11V5z" fill="#c9d4e6" stroke="#fff" stroke-width="1.2"/><path d="M12 5v14M7 10h10" stroke="#a8141e" stroke-width="2.4"/></svg>',
+    staff: '<svg viewBox="0 0 24 24"><path d="M11 9h2v13h-2z" fill="#c98a3d"/><circle cx="12" cy="6" r="4.6" fill="#fff2b8" stroke="#fff" stroke-width="1.2"/><path d="M12 3.4v5.2M9.4 6h5.2" stroke="#e0567a" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    dagger: '<svg viewBox="0 0 24 24"><path d="M20 3 10 11l3 3 8-10z" fill="#d9ccff" stroke="#fff" stroke-width="1"/><path d="m8 10 6 6-1.6 1.4-2.1-2.1-4.6 4.9-2-2 4.9-4.6L6.6 11.4z" fill="#7a55e0"/></svg>',
     heart: '<svg viewBox="0 0 24 24"><path fill="#ff4d6d" stroke="#fff" stroke-width="1.5" d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4 6.8 4c2.2 0 3.6 1.3 5.2 3 1.6-1.7 3-3 5.2-3C21 4 23.2 8.2 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>'
   };
 
@@ -1110,6 +1150,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const sa = new T.Mesh(new T.TorusGeometry(1.15, 0.07, 6, 48, Math.PI * 1.15), slashMat); slash.add(sa);
     const sb = new T.Mesh(new T.TorusGeometry(0.95, 0.035, 6, 48, Math.PI * 1.05), slashMat); sb.rotation.z = 0.1; slash.add(sb);
     slash.visible = false;
+    // 連擊用的劍氣（刺客）：每一道各自的顏色
+    const COMBO_COL = [0xb98cff, 0x7de4ff, 0xff8ad8, 0xffe27a];
+    const arcs = COMBO_COL.map((c) => {
+      const g = slash.clone(), m = slashMat.clone(); m.color.set(c);
+      g.children.forEach((x) => { x.material = m; }); g.userData.mat = m; g.visible = false; scene.add(g); return g;
+    });
+    function comboArcs(c, n) {
+      for (let i = 0; i < n; i++) setTimeout(() => {
+        const g = arcs[i], turn = [0.7, 2.4, -2.2, 1.5][i];
+        g.position.copy(c); g.position.z += 0.9 + i * 0.05; g.visible = true;
+        Snd.play("slash");
+        emit(c, 45, COMBO_COL[i], 8, { grav: 2.5, life: 0.9 });
+        tw(0.34, (k) => { g.scale.setScalar(0.7 + k * (0.9 + i * 0.15)); g.rotation.z = turn - k * 0.9; g.userData.mat.opacity = 1 - k; }, EASE.out).then(() => { g.visible = false; });
+      }, 60 + i * 75);
+    }
     const fire = new T.Group(); scene.add(fire); fire.visible = false;
     const fireCoreMat = new T.MeshBasicMaterial({ color: 0xfff2c0 });
     const fireShellMat = new T.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false });
@@ -1119,6 +1174,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const fireLight = new T.PointLight(0xff5a14, 40, 7, 2); fire.add(fireLight);
 
     /* ---- 換怪物顏色 ---- */
+    // 職業的顏色（披風、頭盔羽毛、劍光）
+    const JOB_LOOK = { knight: [H.cloth.color.getHex(), 0x4ab8ff, 0x9fe0ff], priest: [0xf2ead2, 0xffd98a, 0xfff0c4], assassin: [0x3a2178, 0xa66bff, 0xd9c2ff] };
+    let look = JOB_LOOK.knight;
     let variant = VARIANTS[0];
     function setVariant(i) {
       variant = VARIANTS[i % VARIANTS.length];
@@ -1193,8 +1251,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       hero.swordLight.intensity = 5 + pw * 25 + Math.sin(t * 5) * 0.8;
       hero.bladeGlowMesh.material.opacity = 0.3 + pw * 0.5;
       hero.bladeGlowMesh.scale.set(1 + hs.charge * 0.15, 1, 1 + hs.charge * 0.15);
-      H.bladeGlow.color.setHex(hs.charge > 0.5 ? 0xffc23a : 0x4ab8ff);
-      hero.tipGlow.material.color.setHex(hs.charge > 0.5 ? 0xffd66a : 0x9fe0ff);
+      H.bladeGlow.color.setHex(hs.charge > 0.5 ? 0xffc23a : look[1]);
+      hero.tipGlow.material.color.setHex(hs.charge > 0.5 ? 0xffd66a : look[2]);
       hero.tipGlow.scale.setScalar(0.6 + pw * 1.2);
       if (hs.charge > 0.5 && Math.random() < 0.25) { hero.sword.updateMatrixWorld(); emit(v3.set(0, rand(0.3, 1.6), 0).applyMatrix4(hero.sword.matrixWorld), 1, 0xffe27a, 0.6, { grav: -1.2, life: 0.7 }); }
       const cp = hero.cape.geometry.attributes.position, cb = hero.capeBase;
@@ -1288,6 +1346,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       calm(on) { calm = on; slowN = slowT = 0; },
       charge(on) { const a = hs.charge, b = on ? 1 : 0; if (on) { hero.root.updateMatrixWorld(true); emit(heroChest(), 60, 0xffe27a, 3, { spread: 0.5, grav: -2, life: 1.1 }); } return tw(0.4, (k) => { hs.charge = a + (b - a) * k; }); },
       quality: () => quality,
+      job(id) { look = JOB_LOOK[id] || JOB_LOOK.knight; H.cloth.color.setHex(look[0]); hero.swordLight.color.setHex(look[1]); },
       prepare(i) { setVariant(i); mon.root.visible = false; ms.grow = 0; },
       async spawn(i, animated) {
         setVariant(i);
@@ -1303,10 +1362,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         await tw(1.0, (k) => { ms.rise = -3.2 * (1 - k); shake = Math.max(shake, 0.35); }, EASE.out);
         await roar(i ? 0.3 : 0.7);
       },
-      async heroAttack(onHit, crit) {
+      // combo：連續答對幾題（只有刺客會帶），2 題以上多幾道劍氣，最多 4 道
+      async heroAttack(onHit, crit, combo) {
+        const extra = REDUCE ? 0 : Math.max(0, Math.min(COMBO_COL.length, (combo || 0) - 1));
         Snd.play("slash");
         await tw(0.2, (k) => { hs.swing = -k; hs.dash = 0.12 * k; hs.power = k; }, EASE.out);
-        await tw(0.22, (k) => { hs.dash = 0.12 + 0.88 * k; }, EASE.in);
+        await tw(0.22, (k) => {
+          hs.dash = 0.12 + 0.88 * k;
+          if (extra) { hero.root.updateMatrixWorld(true); emit(heroChest(), 3 + extra, COMBO_COL[0], 0.9, { spread: 0.25, grav: -0.6, life: 0.7 }); }
+        }, EASE.in);
         await tw(0.1, (k) => { hs.swing = -1 + 2 * k; }, EASE.lin);
         // 命中
         mon.root.updateMatrixWorld(true);
@@ -1316,6 +1380,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         tw(0.32, (k) => { slash.scale.setScalar(0.6 + k * 0.8); slash.rotation.z = -0.9 - k * 0.6; slashMat.opacity = 1 - k; }, EASE.out).then(() => { slash.visible = false; });
         emit(c, 70, 0xfff0c0, 7, { dir: [0.6, 0.3, 0.4], grav: 6, life: 0.8 });
         emit(c, 50, variant.vein, 5, { grav: 2, life: 1.0 });
+        if (extra) comboArcs(c.clone(), extra);
         if (crit) {
           emit(c, 160, 0xffe27a, 10, { grav: 3, life: 1.1 });
           Snd.play("crit");
@@ -1402,7 +1467,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const HERO_SVG = `
   <svg viewBox="0 0 200 200">
     <ellipse cx="100" cy="190" rx="55" ry="8" fill="#0003"/>
-    <path d="M62 120 L40 175 L95 160 Z" fill="#a8141e"/>
+    <path class="cape" d="M62 120 L40 175 L95 160 Z" fill="#a8141e"/>
     <rect x="70" y="110" width="60" height="58" rx="16" fill="#8a97ad"/>
     <rect x="70" y="140" width="60" height="9" fill="#e6ae3e"/>
     <rect x="76" y="165" width="18" height="22" rx="6" fill="#2c3442"/>
@@ -1410,7 +1475,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     <circle cx="100" cy="80" r="40" fill="#c9d4e6"/>
     <rect x="96" y="76" width="44" height="8" rx="3" fill="#8fe8ff"/>
     <g transform="rotate(-35 150 125)">
-      <rect x="146" y="40" width="10" height="88" rx="3" fill="#e8f6ff" stroke="#2a9dff" stroke-width="2"/>
+      <rect x="146" y="40" width="10" height="88" rx="3" class="blade" fill="#e8f6ff" stroke="#2a9dff" stroke-width="2"/>
       <rect x="136" y="124" width="30" height="8" rx="3" fill="#e6ae3e"/>
       <rect x="147" y="131" width="8" height="16" rx="3" fill="#4a2e1c"/>
     </g>
@@ -1601,6 +1666,29 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     D.sel = lessons;
     renderPick();
   }
+  /* ---------- 選職業（每位學習者各自記住上次的選擇；課堂模式不讀也不寫） ---------- */
+  function canPref() { return !!window.Learner && !Learner.classMode && !Learner.needAsk(); }
+  function jobById(id) { return GAME.JOBS.find((j) => j.id === id) || GAME.JOBS[0]; }
+  let job = jobById(canPref() ? Learner.pref("monster", "job") : "");
+  const JOB_ICON = { knight: "shield", priest: "staff", assassin: "dagger" };
+  const jobNote = (j) => j.note.replace("{秒}", j.seconds);
+  function renderSetup() {
+    $("setupBody").innerHTML = `<div class="plabel" id="jobLabel">職業</div><div class="jobs" role="group" aria-labelledby="jobLabel">` + GAME.JOBS.map((j) =>
+      `<button type="button" class="job${j === job ? " on" : ""}" data-job="${j.id}" aria-pressed="${j === job}">${ICON[JOB_ICON[j.id]] || ICON.sword}<b>${esc(j.name)}</b><small><span>${j.lives} 顆心</span> <span>${j.hints} 次提示</span></small></button>`).join("") +
+      `</div><div class="jobnote" id="jobNote">${esc(jobNote(job))}</div>`;
+    showJob();
+  }
+  function showJob() { $("heroName").textContent = job.name; document.body.dataset.job = job.id; if (G3) G3.job(job.id); }
+  $("setupBody").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.job) {
+      job = jobById(b.dataset.job);
+      if (canPref()) Learner.setPref("monster", "job", job.id);
+      renderSetup();
+      const again = $("setupBody").querySelector(`[data-job="${job.id}"]`); if (again) again.focus({ preventScroll: true });
+    }
+  });
   function currentPool() {
     if (!D.fromSheet || !D.book) return BUILTIN;
     return D.book.words.filter((w) => D.sel.indexOf(w.lesson) >= 0);
@@ -1704,11 +1792,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     S = {
       deck, review: !!onlyWords, total: Math.min(GAME.QUESTIONS, onlyWords ? Math.max(3, deck.length * 2) : pool.length < 4 ? pool.length : GAME.QUESTIONS),
       run: typeof QuestCore === "undefined" ? simpleRun(deck) : QuestCore.createRun(deck, { stars: (w) => starInfo(w).s || 0, canListen: HAS_TTS, spellable: () => false }),
-      cur: null, idx: 0, lives: GAME.LIVES, hints: GAME.HINTS, power: false, revived: false,
+      job, cur: null, idx: 0, lives: job.lives, hints: job.hints, power: false, revived: false, combo: 0,
       monIdx: 0, monHp: GAME.MONSTER_HP, kills: 0,
       correct: 0, seen: {}, answered: false, opts: [], busy: false
     };
-    drawLives(); drawPower();
+    drawLives(); drawPower(); showJob(); stopTimer();
+    document.body.classList.toggle("timed", !!job.seconds);
     if (G3) G3.resetHero();
     let p = Promise.resolve();
     if (firstLoad) {
@@ -1724,8 +1813,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   // 先把這一局的字都遇過一次，剩下的題目再換題型重考
   function nextWord() { S.cur = S.run.next(S.deck.some((w) => !S.seen[wkey(w)]) ? 0.1 : 0.7); }
   function drawPower() { document.body.classList.toggle("powered", !!S.power); }
-  // 每個字這一局的狀況；星星一局最多加一顆（第一次就選對），選錯減一顆
-  function track(w, ok) {
+  // 每個字這一局的狀況；星星一局最多加一顆（第一次就選對），選錯減一顆；時間到不加也不減（三個職業規則相同）
+  function track(w, ok, late) {
     const k = wkey(w), r = S.seen[k] || (S.seen[k] = { w, ok: 0, miss: 0, up: 0, down: 0 }), save = canSave() && w.raw;
     if (ok) {
       r.ok++;
@@ -1733,16 +1822,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (save) { WordKit.Stars.add(D.id, D.book.name, w.raw, !r.miss && !r.up ? 1 : 0); if (!r.miss) r.up = 1; }
     } else {
       r.miss++; recent[k] = 0;
-      if (save && !r.down) { WordKit.Stars.add(D.id, D.book.name, w.raw, -1); r.down = 1; }
+      if (save && late) WordKit.Stars.add(D.id, D.book.name, w.raw, 0);   // 只記「練過了」
+      else if (save && !r.down) { WordKit.Stars.add(D.id, D.book.name, w.raw, -1); r.down = 1; }
     }
   }
 
   function drawLives() {
     let h = "";
-    for (let i = 0; i < GAME.LIVES; i++) h += ICON.heart.replace("<svg", `<svg class="${i < S.lives ? "" : "lost"}"`);
+    for (let i = 0; i < S.job.lives; i++) h += ICON.heart.replace("<svg", `<svg class="${i < S.lives ? "" : "lost"}"`);
     $("lives").innerHTML = h;
     const fill = $("heroHp");
-    fill.style.width = (S.lives / GAME.LIVES * 100) + "%";
+    fill.style.width = (S.lives / S.job.lives * 100) + "%";
     fill.classList.toggle("low", S.lives <= 1);
   }
 
@@ -1788,7 +1878,39 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     $("options").innerHTML = S.opts.map((o, i) =>
       `<button class="opt" type="button" data-i="${i}"><span class="key">${i + 1}</span>${esc(o.t)}</button>`).join("");
     drawHint();
+    setTimer();
   }
+
+  /* 限時（刺客）：切到別的 App、畫面停住時不算時間；時間到算答錯 */
+  const clock = { on: 0, left: 0, total: 0, last: 0 };
+  function stopTimer() { clock.on++; }
+  function drawTimer() {
+    $("timer").firstElementChild.style.width = Math.max(0, clock.left / clock.total * 100) + "%";
+    $("timer").lastElementChild.textContent = Math.max(0, Math.ceil(clock.left)) + " 秒";
+    $("timer").classList.toggle("soon", clock.left <= 4);
+  }
+  function setTimer() {
+    stopTimer();
+    if (!S.job.seconds) return;
+    clock.total = clock.left = S.job.seconds + (S.cur.type === "listen" ? GAME.LISTEN_EXTRA : 0);
+    drawTimer();
+  }
+  function startTimer() {
+    if (!S.job.seconds || S.answered) return;
+    const my = ++clock.on;
+    clock.last = performance.now();
+    const tick = (now) => {
+      if (my !== clock.on) return;
+      const dt = (now - clock.last) / 1000; clock.last = now;
+      if (!document.hidden) clock.left -= Math.max(0, Math.min(0.3, dt));
+      drawTimer();
+      if (clock.left <= 0) { answer(-1); return; }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  // 怪物就位後：念題目、開始計時
+  function beginQuestion() { document.body.classList.add("in-battle"); sayQuestion(); startTimer(); }   // in-battle：遊戲中不跳出「老師更新了教材」
 
   // 看中文選英文時，還沒回答不能念（會念出答案）
   function sayQuestion() { if (S && S.cur && (S.cur.type !== "zh2en" || S.answered)) return speak(S.cur.w.word); }
@@ -1815,28 +1937,29 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     drawHint();
   }
 
-  async function answer(i) {
+  async function answer(i) {   // i＝第幾個選項；-1＝時間到
     if (S.answered || S.busy) return;
-    const btns = $("options").querySelectorAll(".opt");
-    if (!btns[i] || btns[i].disabled) return;
-    S.answered = true;
+    const btns = $("options").querySelectorAll(".opt"), late = i < 0;
+    if (!late && (!btns[i] || btns[i].disabled)) return;
+    S.answered = true; stopTimer();
     drawHint();
     btns.forEach((b) => (b.disabled = true));
-    const ok = S.opts[i].ok;
+    const ok = !late && S.opts[i].ok;
     const rightIdx = S.opts.findIndex((o) => o.ok), w = S.cur.w;
     btns[rightIdx].classList.add("right");
     S.run.answer(ok);
-    track(w, ok);
+    track(w, ok, late);
+    S.combo = ok ? S.combo + 1 : 0;
     if (S.cur.type === "listen") { $("word").textContent = w.word; $("word").hidden = false; $("pos").textContent = w.pos; }
     if (ok) {
       S.correct++;
       await heroAttack();
     } else {
-      btns[i].classList.add("miss");
+      if (!late) btns[i].classList.add("miss");
       await monsterAttack();
     }
     await wait(300);
-    showCard(ok);
+    showCard(ok, late);
   }
 
   /* ---------- 攻擊（3D 或 2D） ---------- */
@@ -1857,17 +1980,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   function popAt(p, text, me) { fx(esc(text), "pop" + (me ? " me" : ""), p.x, p.y - 30, 1100); }
 
+  // 連擊（刺客）：第 2 題起，連續答對越多題越華麗
+  function comboPop() {
+    const n = S.job.combo ? S.combo : 0;
+    if (n < 2) return;
+    const sc = $("scene");
+    fx("連擊 " + n + "！", "pop combo", sc.clientWidth / 2, Math.max(78, sc.clientHeight * 0.36), 1100);
+  }
   async function heroAttack() {
-    const crit = S.power, dmg = crit ? GAME.POWER_DAMAGE : GAME.DAMAGE;
+    const combo = S.job.combo ? S.combo : 0, crit = S.power, dmg = crit ? GAME.POWER_DAMAGE : GAME.DAMAGE;
     const hit = () => {
       S.monHp -= dmg;
       drawMonHp();
       const at = G3 ? G3.monsterScreen() : centerOf($("monster"));
       fx(esc((crit ? "加倍 " : "") + "-" + dmg), "pop" + (crit ? " crit" : ""), at.x, at.y - 30, 1100);
+      comboPop();
       if (crit) { S.power = false; drawPower(); if (G3) G3.charge(false); }
     };
     if (G3) {
-      await G3.heroAttack(hit, crit);
+      await G3.heroAttack(hit, crit, combo);
     } else {
       replay($("heroBox"), "lunge-r");
       await wait(220);
@@ -1875,6 +2006,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       fx('<svg viewBox="0 0 100 100"><path d="M10 85 Q50 50 92 8" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M22 92 Q58 58 95 26" stroke="#9fe0ff" stroke-width="6" fill="none" stroke-linecap="round"/></svg>', "slash", c.x, c.y, 450);
       replay($("monster"), "hurt"); replay($("scene"), "shake");
       Snd.play("slash"); Snd.play("hit");
+      for (let k = 0; k < Math.min(4, combo - 1); k++) setTimeout(() => {
+        const s = fx(`<svg viewBox="0 0 100 100"><path d="M10 85 Q50 50 92 8" stroke="${["#b98cff", "#7de4ff", "#ff8ad8", "#ffe27a"][k]}" stroke-width="9" fill="none" stroke-linecap="round"/></svg>`, "slash", c.x + (k % 2 ? 22 : -22), c.y + (k > 1 ? 18 : -18), 450);
+        if (k % 2) s.firstElementChild.style.transform = "scaleX(-1)";
+        Snd.play("slash");
+      }, 80 + k * 80);
       hit();
       await wait(500);
     }
@@ -1919,15 +2055,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   /* ---------- 學習卡 ---------- */
   // 拼字可以按字母（手機預設，不用叫出鍵盤）或打字；開始拼之後單字會先蓋起來，隨時可以再看一次。
   // 不偷看、一次拼對：選對的題目 → 下一擊加倍；選錯的題目 → 救回一顆心。
+  // 祭司（healAll）：選錯的題目只要把字拼完就補一顆心。心用完再站起來，每局都只有一次。
   let typeMode = window.matchMedia("(pointer: fine)").matches;
-  function showCard(ok) {
+  function showCard(ok, late) {
     const w = S.cur.w, first = S.seen[wkey(w)].ok + S.seen[wkey(w)].miss === 1;
     const end = () => S.lives <= 0 || S.idx >= S.total - 1;
     const goalOn = ok ? !end() : S.lives > 0 || !S.revived;
-    const goal = !goalOn ? "" : ok ? `${ICON.bolt} 不偷看、一次拼對：下一擊加倍！` : `${ICON.heart} 不偷看、一次拼對：${S.lives <= 0 ? "勇者重新站起來！" : "救回一顆心！"}`;
+    const heal = !ok && !!S.job.healAll;   // 看過、拼錯過也補
+    const goal = !goalOn ? "" : ok ? `${ICON.bolt} 不偷看、一次拼對：下一擊加倍！` : heal ? `${ICON.heart} 治療魔法：把字拼完，${S.lives <= 0 ? "就能重新站起來！" : "就補回一顆心！"}` : `${ICON.heart} 不偷看、一次拼對：${S.lives <= 0 ? "勇者重新站起來！" : "救回一顆心！"}`;
     const more = first || !ok;   // 第二次遇到又答對的字，學習卡精簡一點
     $("cardBody").innerHTML = `
-      <h2 class="${ok ? "ok" : "soft"}">${ok ? "答對了！勇者一劍命中！" : "沒關係，這次記起來就好！"}</h2>
+      <h2 class="${ok ? "ok" : "soft"}">${ok ? "答對了！勇者一劍命中！" : (late ? "時間到！" : "") + "沒關係，這次記起來就好！"}</h2>
       <div class="cardword">
         <span class="word hide-me">${esc(w.word)}</span>
         <span class="pos">${esc(w.pos)}</span>
@@ -1963,6 +2101,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const nextLabel = () => { $("nextBtn").textContent = end() ? "看結果" : "下一題"; };
     nextLabel();
     const targets = spellTargets(w.word), st = { peek: 0, miss: 0, done: false };
+    const lostGoal = () => { if ($("goal") && !heal) $("goal").hidden = true; };
     const mask = (on) => $("cardBody").querySelectorAll(".hide-me").forEach((e) => e.classList.toggle("masked", on));
     const msg = (t, good) => { $("spellMsg").textContent = t; $("spellMsg").classList.toggle("good", !!good); };
     // 第二步：把單字蓋起來，試著自己拼（提示、例句先收起來，畫面比較單純）
@@ -1983,11 +2122,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       Snd.play("spelled");
       const perfect = !st.peek && !st.miss;
       let text = perfect ? "一次就拼對了！" : "拼對了！";
-      if (perfect && goalOn) {
+      if ((perfect || heal) && goalOn) {
         if (ok) { S.power = true; drawPower(); text += "劍氣集滿，下一擊加倍！"; if (G3) G3.charge(true); }
         else {
           if (S.lives <= 0) { S.revived = true; if (G3) G3.resetHero(); }
-          S.lives++; drawLives(); text += "救回一顆心！";
+          S.lives = Math.min(S.job.lives, S.lives + 1); drawLives(); text += heal ? "補回一顆心！" : "救回一顆心！";
           if (G3) G3.magic();
         }
         setTimeout(() => Snd.play("charge"), 180);
@@ -1999,8 +2138,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       speak(w.word);
     };
     $("peekBtn").addEventListener("click", () => {
-      st.peek++;
-      if ($("goal")) $("goal").hidden = true;
+      st.peek++; lostGoal();
       mask(false); clearTimeout(st.t);
       st.t = setTimeout(() => { if (!st.done) mask(true); }, 2200);
     });
@@ -2014,7 +2152,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         input.addEventListener("input", () => {
           const v = normSpell(input.value), hit = targets.find((t) => t.startsWith(v));
           if (targets.indexOf(v) >= 0) { input.classList.add("good"); input.disabled = true; return finish(); }
-          if (v && !hit) { if (!bad) { st.miss++; if ($("goal")) $("goal").hidden = true; } bad = true; msg("有一個字母不太對，改一下，或按「再看一次」"); }
+          if (v && !hit) { if (!bad) { st.miss++; lostGoal(); } bad = true; msg("有一個字母不太對，改一下，或按「再看一次」"); }
           else { bad = false; msg(v ? `還差 ${Math.max(0, (hit || target).length - v.length)} 個字母` : ""); }
         });
         input.focus();
@@ -2038,8 +2176,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           Snd.play("tap");
           if (at >= need.length) finish(); else msg("");
         } else {
-          st.miss++;
-          if ($("goal")) $("goal").hidden = true;
+          st.miss++; lostGoal();
           replay(b, "no"); Snd.play("nope");
           msg("不是這個字母，再想一下，或按「再看一次」");
         }
@@ -2072,13 +2209,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (S.needNewMonster) {
       S.needNewMonster = false;
       S.monIdx++;
-      startSpawn().then(sayQuestion);
+      startSpawn().then(beginQuestion);
     } else {
-      sayQuestion();
+      beginQuestion();
     }
   }
 
   function endGame(survived) {
+    document.body.classList.remove("in-battle");
     const seen = S.deck.map((w) => S.seen[wkey(w)]).filter(Boolean), missed = seen.filter((r) => r.miss).map((r) => r.w);
     let title, msg;
     if (!survived) {
@@ -2114,7 +2252,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     $("endView").hidden = false;
     $("endBody").scrollTop = 0;
     if (G3) G3.calm(true);
-    const again = (words) => { $("endView").hidden = true; if (G3) G3.calm(false); newGame(false, words).then(sayQuestion); };
+    const again = (words) => { $("endView").hidden = true; if (G3) G3.calm(false); newGame(false, words).then(beginQuestion); };
     $("endBody").querySelector(".donelist").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) speak(seen[Number(b.dataset.i)].w.word); });
     if ($("missBtn")) $("missBtn").addEventListener("click", () => again(missed));
     $("againBtn").addEventListener("click", () => again());
@@ -2132,7 +2270,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   $("sayBtn").addEventListener("click", sayQuestion);
   $("rules").innerHTML = `<li>${ICON.sword}<span>選對了，勇者揮劍打魔龍；選錯了，少一顆心</span></li>
     <li>${ICON.bolt}<span>每題之後把單字拼一次：不偷看、一次拼對，<b>下一擊加倍</b>，或<b>救回一顆心</b></span></li>
-    <li>${ICON.heart}<span>不計時，慢慢想沒關係</span></li>`;
+    <li>${ICON.heart}<span>先選一個職業，隨時可以換</span></li>`;
   $("hintBtn").addEventListener("click", useHint);
   $("muteBtn").innerHTML = ICON.speaker;
   $("muteBtn").addEventListener("click", () => { $("muteBtn").innerHTML = Snd.toggle() ? ICON.muted : ICON.speaker; });
@@ -2150,9 +2288,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     $("startView").hidden = true;
     Snd.unlock();
     if ("speechSynthesis" in window) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }
-    if (S.restart) { newGame(false).then(sayQuestion); return; }
+    if (S.restart) { newGame(false).then(beginQuestion); return; }
     newGame(true);
-    startSpawn().then(sayQuestion);
+    startSpawn().then(beginQuestion);
   });
 
   if (!G3) {
@@ -2168,6 +2306,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   newGame(true);
   renderPick();
+  renderSetup();
   loadSheet();
   window.MonsterGame = { _s: () => S, _d: () => D, _g3: () => G3 };   // 給測試用
 })();
