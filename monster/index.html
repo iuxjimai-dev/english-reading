@@ -1887,13 +1887,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   // 先把這一局的字都遇過一次，剩下的題目再換題型重考
   function nextWord() { S.cur = S.run.next(S.deck.some((w) => !S.seen[wkey(w)]) ? 0.1 : 0.7); }
   function drawPower() { document.body.classList.toggle("powered", !!S.power); }
-  // 每個字這一局的狀況；星星一局最多加一顆（第一次就選對），選錯減一顆；時間到不加也不減（三個職業規則相同）
-  function track(w, ok, late) {
-    const k = wkey(w), r = S.seen[k] || (S.seen[k] = { w, ok: 0, miss: 0, up: 0, down: 0 }), save = canSave() && w.raw;
+  // 每個字這一局的狀況；星星一局最多加一顆（第一次就選對），選錯減一顆；時間到不加也不減；
+  // 用提示魔法才選對的不加也不減（三個職業規則相同）
+  function track(w, ok, late, hinted) {
+    const k = wkey(w), r = S.seen[k] || (S.seen[k] = { w, ok: 0, miss: 0, hint: 0, up: 0, down: 0 }), save = canSave() && w.raw;
     if (ok) {
       r.ok++;
-      if (!r.miss && r.ok === 1) recent[k] = (recent[k] || 0) + 1;
-      if (save) { WordKit.Stars.add(D.id, D.book.name, w.raw, !r.miss && !r.up ? 1 : 0); if (!r.miss) r.up = 1; }
+      if (hinted) {
+        r.hint++; recent[k] = 0;                                         // 還不熟：下一局可以再出現
+        if (save) WordKit.Stars.add(D.id, D.book.name, w.raw, 0);        // 只記「練過了」
+        return;
+      }
+      if (!r.miss && !r.hint && r.ok === 1) recent[k] = (recent[k] || 0) + 1;
+      if (save) { WordKit.Stars.add(D.id, D.book.name, w.raw, !r.miss && !r.hint && !r.up ? 1 : 0); if (!r.miss && !r.hint) r.up = 1; }
     } else {
       r.miss++; recent[k] = 0;
       if (save && late) WordKit.Stars.add(D.id, D.book.name, w.raw, 0);   // 只記「練過了」
@@ -2022,7 +2028,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const rightIdx = S.opts.findIndex((o) => o.ok), w = S.cur.w;
     btns[rightIdx].classList.add("right");
     S.run.answer(ok);
-    track(w, ok, late);
+    track(w, ok, late, S.usedHintThisQ === S.idx);
     S.combo = ok ? S.combo + 1 : 0;
     if (S.cur.type === "listen") { $("word").textContent = w.word; $("word").hidden = false; $("pos").textContent = w.pos; }
     if (ok) {
