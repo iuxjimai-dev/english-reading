@@ -375,6 +375,12 @@ const GAME = {
   .cover { font-weight: 700; color: #3b2a8a; font-size: clamp(16px, 1.9vw, 24px); margin: 6px 0; }
   .cardbtns { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 14px; }
   .cardbtns .iconbtn { margin-top: 6px; }
+  .cardbtns.stickbar { text-align: left; }
+  /* 選對時的「來拼字」：想拼的人再按，主要按鈕是「下一題」 */
+  .spellmore { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 auto; order: 1; min-height: 52px; margin: 6px 12px 0; padding: 6px 14px; font: inherit; font-weight: 700; font-size: clamp(16px, 1.9vw, 24px);
+    color: #8a4a10; background: #fff3c4; border: 2px solid #f0c890; border-radius: 16px; cursor: pointer; touch-action: manipulation; }
+  .spellmore svg { flex: 0 0 auto; width: 1.2em; height: 1.2em; margin-right: 6px; }
+  .canskip #skipBtn { order: 2; }
   .cardbtns .linkbtn { margin-left: 6px; }
   .bigbtn {
     border: none; border-radius: 18px; background: var(--accent); color: #fff; font-size: clamp(24px, 3vw, 40px); font-weight: 800;
@@ -450,6 +456,7 @@ const GAME = {
     .bigbtn { min-height: 56px; font-size: 20px; padding: 10px 18px; }
     .cardbtns { flex-wrap: nowrap; } .cardbtns > span { white-space: nowrap; } .cardbtns .bigbtn { flex: 0 0 auto; margin-left: 8px; }
     .cardbtns .iconbtn { font-size: 16px; padding: 8px 10px; } .cardbtns .iconbtn svg { margin-right: 5px; } .cardbtns .linkbtn { padding: 6px 9px; }
+    .cardbtns.canskip { flex-wrap: wrap; } .canskip .spellmore { order: 0; flex: 1 0 100%; margin: 4px 0; min-height: 46px; } .canskip #skipBtn { flex: 1 1 auto; margin-left: 12px; }
     .title { font-size: 34px; } .result-num { font-size: 21px; }
     .topbar { font-size: 13px; padding: 8px 10px 0; } .qcount { padding: 4px 8px; white-space: nowrap; }
     .lives svg { width: 21px; height: 21px; margin-right: 2px; }
@@ -491,6 +498,11 @@ const GAME = {
     .stickbar .bigbtn { margin-top: 0; } .result-num { font-size: 22px; }
     .card { padding: 12px 16px; } .card h2 { font-size: 19px; } .card .cardword { margin: 0 0 6px; } .card .cardword .word { font-size: 30px; } .card .cardword .zh { font-size: 20px; }
     .bigbtn { min-height: 48px; font-size: 19px; } .cardbtns { margin-top: 8px; }
+    /* 拼字：字母、提示文字都要在按鈕上面看得到 */
+    .card.spelling { padding-top: 6px; } .spelling .cardword { margin: 0; } .spelling .cardword .word { font-size: 26px; line-height: 1.25; }
+    .spell { position: relative; } #peekBtn { position: absolute; right: 10px; top: 8px; } .goal, .spellhead label { margin: 0 110px 2px 0; font-size: 16px; }
+    .slots { min-height: 38px; margin: 0 0 2px; } .slot { height: 38px; font: 700 26px/34px "Segoe UI", Arial, sans-serif; } .tile { height: 46px; margin: 3px; }
+    .spell input { font-size: 26px; padding: 4px 12px; } .spellmsg { margin-top: 2px; font-size: 15px; } .spelling .stickbar { margin-top: 4px; padding: 0 8px 6px; } .spelling .stickbar::before { display: none; }
     .spell { padding: 8px 10px; margin-top: 4px; } .row { padding: 6px 10px; margin-bottom: 6px; font-size: 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -559,7 +571,7 @@ const GAME = {
 
 <!-- 學習卡 -->
 <div class="overlay" id="cardView" hidden>
-  <div class="card" id="cardBody"></div>
+  <div class="card has-stick" id="cardBody"></div>
 </div>
 
 <!-- 結束畫面 -->
@@ -2115,6 +2127,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
 
   /* ---------- 學習卡 ---------- */
+  // 選錯的題目：看完學習卡，要把字拼完一次才能繼續（可以按「再看一次」）。選對的題目：可以直接按「下一題」，想拼也可以拼。
   // 拼字可以按字母（手機預設，不用叫出鍵盤）或打字；開始拼之後單字會先蓋起來，隨時可以再看一次。
   // 不偷看、一次拼對：選對的題目 → 下一擊加倍；選錯的題目 → 救回一顆心。
   // 祭司（healAll）：選錯的題目只要把字拼完就補一顆心。心用完再站起來，每局都只有一次。
@@ -2140,10 +2153,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       ${more && w.ex ? `<div class="row"><span class="label c">例句</span>
         <span class="text"><span class="en">${w.ex.html}</span>${w.ex.zh ? `<br><span class="zhsub">${esc(w.ex.zh)}</span>` : ""}${w.raw ? `<span class="note">課文裡的句子</span>` : ""}</span>
         <button class="iconbtn small" type="button" data-say="ex">${ICON.speaker}<span>聽</span></button></div>` : ""}
-      <div class="cardbtns read-btns">
+      ${ok ? `<div class="cardbtns read-btns stickbar canskip">
+        <button class="spellmore" type="button" id="goSpell">${goal ? ICON.bolt : ""}<span>${goal ? "來拼字（一次拼對，下一擊加倍）" : "想再拼一次"}</span></button>
+        <button class="iconbtn small" type="button" id="threeBtn">${ICON.repeat}<span>念三遍</span></button>
+        <button class="bigbtn" type="button" id="skipBtn"></button>
+      </div>` : `<div class="cardbtns read-btns stickbar">
         <button class="iconbtn small" type="button" id="threeBtn">${ICON.repeat}<span>念三遍</span></button>
         <button class="bigbtn" type="button" id="goSpell">記好了，來拼字</button>
-      </div>
+      </div>`}
       <div class="spell" id="spellBox" hidden>
         ${goal ? `<p class="goal" id="goal">${goal}</p>` : ""}
         <div class="spellhead"><label for="spellInput">把「${esc(w.zh)}」的英文拼出來</label>
@@ -2151,16 +2168,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         <div id="spellArea"></div>
         <div class="spellmsg" id="spellMsg"></div>
       </div>
-      <div class="cardbtns" id="spellBtns" hidden>
+      <div class="cardbtns stickbar" id="spellBtns" hidden>
         <span><button class="iconbtn small" type="button" id="hearBtn">${ICON.speaker}<span>聽發音</span></button>
         <button class="linkbtn" type="button" id="modeBtn"></button></span>
-        <button class="bigbtn" type="button" id="nextBtn" disabled></button>
+        <button class="bigbtn" type="button" id="nextBtn"${ok ? "" : " disabled"}></button>
       </div>`;
     $("cardBody").classList.remove("spelling");
     $("cardView").hidden = false;
     $("cardBody").scrollTop = 0;
     if (G3) G3.calm(true);
-    const nextLabel = () => { $("nextBtn").textContent = end() ? "看結果" : "下一題"; };
+    const nextLabel = () => { const t = end() ? "看結果" : "下一題"; $("nextBtn").textContent = t; if (ok) $("skipBtn").textContent = t; };
     nextLabel();
     const targets = spellTargets(w.word), st = { peek: 0, miss: 0, done: false };
     const lostGoal = () => { if ($("goal") && !heal) $("goal").hidden = true; };
@@ -2197,6 +2214,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       nextLabel();
       msg(text, true);
       $("nextBtn").disabled = false;
+      if (typeMode) $("nextBtn").focus();   // 電腦：拼完按 Enter 就到下一題
       speak(w.word);
     };
     $("peekBtn").addEventListener("click", () => {
@@ -2246,10 +2264,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     };
     $("goSpell").addEventListener("click", begin);
     $("hearBtn").addEventListener("click", () => speak(w.word));
-    if (typeMode) setTimeout(() => $("goSpell") && $("goSpell").focus(), 50);
+    if (ok) $("skipBtn").addEventListener("click", nextQuestion);
+    // 電腦：答對按 Enter 到下一題，答錯按 Enter 開始拼
+    if (typeMode) setTimeout(() => { const b = $(ok ? "skipBtn" : "goSpell"); if (b && $("spellBox").hidden) b.focus(); }, 50);
     $("modeBtn").addEventListener("click", () => { typeMode = !typeMode; drawArea(); });
     $("cardBody").onkeydown = (e) => {
-      if (e.key === "Enter" && !$("nextBtn").disabled) { e.preventDefault(); nextQuestion(); }
+      if (e.key === "Enter" && st.done) { e.preventDefault(); nextQuestion(); }
     };
     $("cardBody").querySelectorAll("[data-say]").forEach((b) =>
       b.addEventListener("click", () => speak(b.dataset.say === "col" ? w.col.en.replace(/\+.*$/, "") : w.ex.en)));
@@ -2329,9 +2349,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   /* ---------- 事件 ---------- */
   $("sayBtn").innerHTML = `${ICON.speaker}<span>聽發音</span>`;
   $("sayBtn").addEventListener("click", sayQuestion);
-  $("rules").innerHTML = `<li>${ICON.sword}<span>選對了，勇者揮劍打魔龍；選錯了，少一顆心</span></li>
-    <li>${ICON.bolt}<span>每題之後把單字拼一次：不偷看、一次拼對，<b>下一擊加倍</b>，或<b>救回一顆心</b></span></li>
-    <li>${ICON.heart}<span>先選一個職業，隨時可以換</span></li>`;
+  $("rules").innerHTML = `<li>${ICON.sword}<span>選對了，勇者揮劍打魔龍，可以直接到下一題</span></li>
+    <li>${ICON.heart}<span>選錯了，少一顆心。看完學習卡、把字拼完就能繼續；不偷看、一次拼對會<b>救回一顆心</b></span></li>
+    <li>${ICON.bolt}<span>選對的字也可以拼：不偷看、一次拼對，<b>下一擊加倍</b></span></li>`;
   $("hintBtn").addEventListener("click", useHint);
   $("muteBtn").innerHTML = ICON.speaker;
   $("muteBtn").addEventListener("click", () => { $("muteBtn").innerHTML = Snd.toggle() ? ICON.muted : ICON.speaker; });
