@@ -1762,6 +1762,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }).join("") + `</div>`;
     const n = currentPool().length;
     $("pickSum").textContent = `${D.book.label}・${D.sel.map(lessonName).join("、") || "還沒選課次"}：共 ${n} 個單字`;
+    if (HAS_KIT && WordKit.CLASS_MODE) h += `<div class="plabel" id="classNote">課堂模式：全班一起玩，不記錄個人的星星和職業</div>`;
     if (window.Learner && !Learner.classMode && Learner.ids().length > 1) h += `<div class="plabel">現在是「${esc(Learner.name())}」在練習（換人請回首頁）</div>`;
     body.innerHTML = h;
     drawHome();
@@ -1781,7 +1782,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (sh) q.push("sheet=" + encodeURIComponent(sh));
     if (D.fromSheet && D.book) q.push("tab=" + encodeURIComponent(D.book.name), "lesson=" + encodeURIComponent(D.sel[0] || ""));
     q.push("home=1");
-    document.querySelectorAll("[data-home]").forEach((a) => { a.href = "../index.html?" + q.join("&"); });
+    const home = "../index.html?" + q.join("&");
+    document.querySelectorAll("[data-home]").forEach((a) => { a.href = HAS_KIT && WordKit.link ? WordKit.link(home) : home; });   // 網址開的課堂模式要帶回首頁
   }
   // 中文選項：內建單字用陣列裡寫好的；試算表的單字從同一冊挑「不會太像」的中文
   function optionsFor(w, type) {
@@ -2393,7 +2395,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   newGame(true);
   renderPick();
   loadSheet();
-  window.MonsterGame = { _s: () => S, _d: () => D, _g3: () => G3 };   // 給測試用
+  window.MonsterGame = { _s: () => S, _d: () => D, _g3: () => G3, _clock: () => clock };   // 給測試用
 })();
 </script>
 </body>

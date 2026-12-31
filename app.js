@@ -910,9 +910,9 @@
     // 單字小考：只帶試算表（它自己的 class 參數是班級，不能加課堂模式的 class=1）
     var z = document.getElementById('quizLink');
     if (z) z.href = 'quiz.html' + (rawSheet && state.sheetId ? '?sheet=' + encodeURIComponent(state.sheetId) : '');
-    // 答單字打怪：帶試算表、冊別、課次（打怪本身看得懂 tab、lesson；直接打開打怪時照它原本的預設）
+    // 答單字打怪：帶試算表、冊別、課次和課堂模式（打怪本身看得懂 tab、lesson；直接打開打怪時照它原本的預設）
     var mo = document.getElementById('monsterLink');
-    if (mo) mo.href = 'monster/' + qs;
+    if (mo) mo.href = link('monster/' + qs);
     // 教師專區：帶著目前的試算表、冊別、課次（產生連結時預先選好）
     var tl = document.getElementById('teacherLink');
     if (tl) tl.href = 'teacher-zone.html' + qs;
