@@ -46,6 +46,20 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #corner .round{background:var(--paper);color:var(--board);box-shadow:0 3px 10px #0b2a2040;position:relative}
 #bookN{position:absolute;right:-5px;bottom:-5px;min-width:22px;height:20px;border-radius:10px;background:var(--red);color:#fff;font:700 12px/20px system-ui;padding:0 5px;text-align:center;font-variant-numeric:tabular-nums}
 .bump{animation:bump .5s}
+#acts button.cool{opacity:.78;position:relative;padding-right:40px}#acts .cd{position:absolute;right:10px;top:50%;width:22px;height:22px;margin-top:-11px}#acts .cd svg{width:22px;height:22px;transform:rotate(-90deg)}#acts .cd circle{fill:none;stroke:#2f8f6a;stroke-width:3;stroke-dasharray:50.3;stroke-dashoffset:var(--from,0);animation:cd var(--cd) linear forwards}
+@keyframes cd{to{stroke-dashoffset:50.3}}
+#dayN{position:absolute;right:-7px;bottom:-5px;min-width:26px;height:20px;border-radius:10px;background:var(--board);color:var(--yel);font:700 11.5px/20px system-ui;padding:0 5px;text-align:center;font-variant-numeric:tabular-nums}#dayN.all{background:var(--yel);color:var(--board)}
+#corner .round.news::after{content:"";position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:var(--red);border:2px solid var(--paper)}
+#corner .round svg path[d^="M12 3.6"]{fill:var(--yel)}
+.chip.star{text-align:center;background:#fff8d8;border:2px solid var(--yel)}.chip.star>b{font-size:17px}.chip.star.act{pointer-events:auto}.chip.star .pill{margin-top:6px;min-height:40px}
+.b-line.b-old{font-size:15.5px;line-height:1.35;opacity:.72}.b-next{color:var(--yel)}
+.t-today{background:#f3f6ea;border-radius:12px;padding:7px 11px;margin:8px 0 2px;font-size:14px}.t-today b{display:block;font-size:13px;color:var(--soft);margin-bottom:2px}.t-today div{font-weight:700;padding-left:18px;position:relative}.t-today div::before{content:"";position:absolute;left:2px;top:6px;width:9px;height:9px;border:2px solid var(--board);border-radius:2px}.t-today .done{opacity:.55;text-decoration:line-through}
+.t-hunt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:#fff8e2;border-radius:12px;padding:8px 12px;margin-top:8px}.t-hunt b{font-size:30px;color:var(--board)}.t-hunt span{font-weight:700}.t-hunt small{flex-basis:100%;color:var(--soft);font-size:12.5px}
+.d-list{display:grid;gap:8px}.d-row{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:9px 12px;min-height:62px}.d-row b{display:block;font-size:16.5px;line-height:1.25}.d-row small{color:var(--soft);font-size:12.5px}.d-txt{flex:1}
+.d-mark{width:30px;height:30px;border:2.5px solid var(--board);border-radius:8px;display:grid;place-items:center;flex:none}.d-row.done{background:#fff8e2;border-color:#eeae1f}.d-row.done .d-mark{background:var(--board);color:var(--yel)}.d-row.done .d-mark svg{stroke-width:3.4;width:20px;height:20px}.d-n{font-weight:800;color:var(--board);font-variant-numeric:tabular-nums;white-space:nowrap}
+.d-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}.d-stats div{background:var(--board);color:var(--chalk);border-radius:14px;padding:8px;text-align:center}.d-stats b{display:block;font-size:26px;color:var(--yel);font-variant-numeric:tabular-nums}.d-stats small{font-size:12.5px}.page-note.small{font-size:12.5px}
+.g-me{display:flex;align-items:center;gap:12px;background:#f3f6ea;border-radius:14px;padding:6px 12px;margin-bottom:4px}.g-me img{width:66px;height:88px;object-fit:contain;flex:none}.g-me b{display:block}.g-me small{color:var(--soft);font-size:12.5px}
+.g-slot{font-size:14px;color:var(--soft);margin:10px 0 5px}.grid.gear{grid-template-columns:repeat(auto-fill,minmax(122px,1fr))}.grid.gear .cell.on{outline:3px solid var(--board)}
 #slot{position:absolute;left:50%;bottom:max(calc(178px + var(--sab)),var(--up,0px));transform:translateX(-50%);width:max-content;max-width:min(92vw,430px);pointer-events:none}
 .chip{background:var(--paper);border-radius:14px;padding:9px 14px;box-shadow:0 4px 16px #0b2a2050;animation:rise .2s;pointer-events:auto}
 .chip.cap,.chip.tip{text-align:center;pointer-events:none}
@@ -1725,13 +1739,23 @@ function allow(key, kind, delay) {
   if (r.times.length >= 6) {
     r.times = [];
     r.until = now + 10000;
-    notice(jokes[kind], true);
-    window.A8?.spam(kind);
+    // 2026-12-29：不罵人，改成老師把學生帶去做別的事（A8 沒接手時才用原本的搞笑提示）
+    if (!window.A8?.spam(kind)) notice(jokes[kind], true);
     return false;
   }
   if (now < r.next) return false;
   r.next = now + delay;
+  r.delay = delay;
   return true;
+}
+// 開關還要等多久才能再按（給右下角按鈕上的小圈圈用）
+function coolLeft(key) {
+  const r = locks.get(key);
+  if (!r) return null;
+  const now = performance.now();
+  if (now < r.until) return { left: r.until - now, total: 10000 };
+  if (now < r.next) return { left: r.next - now, total: r.delay || r.next - now };
+  return null;
 }
 function gate(a, b, c, d, msg) {
   bounds.push([a, b, c, d]);
@@ -3353,7 +3377,8 @@ function createPupil(female) {
     }
   }
   fuse(root);
-  return { root, pose };
+  // head、upper、shirt 給角色裝備用（帽子掛在頭上、領帶掛在上半身、衣服換顏色）
+  return { root, pose, head, upper, shirt, female };
 }
 const pupils = [createPupil(false), createPupil(true)];
 let heading = 0,
@@ -3518,6 +3543,10 @@ window.A7Audio = (() => {
     if(role==="male"||role&&role in rates)return v.male||v.original;
     return v.original;
   }
+  // 教室號碼照台灣學校的念法：805 念 eight oh five，810 念 eight ten（語音原本會念 eight hundred five）。畫面上還是寫 805
+  const ONES=["oh","one","two","three","four","five","six","seven","eight","nine"],TEENS=["ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"],TENS=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  const roomNum=n=>{const h=ONES[+n[0]],t=+n[1],o=+n[2];return h+" "+(t===0?(o===0?"hundred":"oh "+ONES[o]):t===1?TEENS[o]:TENS[t]+(o?"-"+ONES[o]:""));};
+  function roomSay(text){return String(text).replace(/\b(Class(?:room)?|class(?:room)?|Room|room)(\s+)([1-9]\d\d)\b/g,(m,w,sp,n)=>w+sp+roomNum(n)).replace(/(^|[^\d.:,$])\b([789](?:0[1-9]|1[0-2]))\b(?![.:,]?\d)/g,(m,b,n)=>b+roomNum(n));}
   function play(text, rate = 1, {owner = "game", status, complete, role} = {}) {
     if (active && active.text === text && active.owner === owner) return true;
     const cut = !!active;
@@ -3532,7 +3561,7 @@ window.A7Audio = (() => {
     const go = () => {
       if (active !== token) return;
       try {
-        const u = new SpeechSynthesisUtterance(text);
+        const u = new SpeechSynthesisUtterance(roomSay(text));
         token.u = u;
         const voice = voiceFor(role);
         if (voice) u.voice = voice;
@@ -3558,7 +3587,7 @@ window.A7Audio = (() => {
     info.textContent="一般英文："+(v.original?.name||"系統預設")+"\n男老師："+(v.male?.name||"沿用一般語音")+"\n女老師："+(v.female?.name||"沿用一般語音");
   }
   try{syn?.addEventListener?.("voiceschanged",updateVoiceInfo);}catch{}
-  return {play,stop,voiceFor,voiceSet,updateVoiceInfo,get busy(){return !!active},get owner(){return active?.owner}};
+  return {play,stop,voiceFor,voiceSet,updateVoiceInfo,roomSay,get busy(){return !!active},get owner(){return active?.owner}};
 })();
 </script><script>"use strict";
 const spots = {
@@ -4185,7 +4214,7 @@ operate = (id,actual=null) => {
   if(!["lightSwitch","fanSwitch","screen"].includes(id)||!deviceReach(id,actual))return;
   if (
     ["lightSwitch", "fanSwitch", "screen"].includes(id) &&
-    !allow(id, id, { lightSwitch: 1000, fanSwitch: 1500, screen: 2400 }[id])
+    !allow(id, id, { lightSwitch: 1200, fanSwitch: 1500, screen: 2400 }[id])
   )
     return;
   if (id === "lightSwitch") lit = !lit;
@@ -4205,7 +4234,7 @@ setInterval(() => {
 }, 1000);
 sync();
 equip = (dt) => {
-  const next = clamp(level + (lit ? 1 : -1) * dt * 3.3, 0, 1);
+  const next = clamp(level + (lit ? 1 : -1) * dt * 1.1, 0, 1); // 慢慢亮、慢慢暗（約 1 秒），狂按看起來不會一閃一閃
   if (level !== next) {
     level = next;
     tube.emissiveIntensity = level * 3;
@@ -4929,6 +4958,7 @@ function gNameBox(parent) {
 }
 // 成績卡：先比 main（答對題數或得分），同分再比秒數（少的贏）
 function gScoreCard(key, main, mainText, ms, extra) {
+  window.A8?.played?.(); // 每天的黑板任務：玩過一次小遊戲或方位題
   const card = pqEl("div", "g-score");
   pqEl("div", "g-who", gameInfo.name || "（沒有填名字）", card);
   const line = pqEl("div", "", null, card);
@@ -6861,6 +6891,83 @@ const LINES = {
   discipline: { t: "The discipline chief", hi: [["Hey! You have a lot of energy. Let's use it!", "欸！你精神很好嘛，來，用在任務上！"], ["Relax! You're not in trouble. I have three missions.", "放輕鬆！你沒有做錯事，我只是有三個任務。"]], stamp: ["Hey, nice work! You're really good!", "唉唷，有料喔！真的不錯！"], call: ["Hey! Over here! It's mission time!", "欸！這邊啦！任務時間！"], found: ["Oh no, you got me! Nice running!", "糟糕，被你抓到了！跑得好！"] },
 };
 const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
+// 捉迷藏：老師真的躲起來的地方（2026-12 改版）。學生先聽描述線索，再聽「在哪一區」，最後才聽到「我在…」
+// at 老師躲的位置 [x, z]；hair 露出來的頭髮 [x, 高度, z]；shoes 露出來的鞋子 [x, z, 轉向]；lv 第幾回合開始會躲（1 最簡單）
+// seat：躲在最後一排中間那張課桌下面（位置跟著課桌算）；door：躲在門後面（先把門打開）
+const HIDE_SEEK = {
+  lectern: { lv: 1, at: [-1.83, -3.95], hair: [-1.83, 1.24, -3.9], shoes: [-1.33, -3.88, 1.57], word: "teacher",
+    prep: ["behind", "在…後面"], obj: ["the lectern", "講桌"],
+    c1: [["I'm near something", "我在某個東西附近"], ["big and wooden.", "大大的、木頭做的"], ["The teacher stands there", "老師站在那裡"], ["in class", "上課的時候"]],
+    c2: [["It's at the front", "它在前面"], ["of the classroom", "教室的"]] },
+  tdesk: { lv: 1, at: [3.22, 3.0], hair: [3.22, 0.42, 2.95], shoes: [3.22, 3.28, 0], word: "office",
+    prep: ["under", "在…下面"], obj: ["the teacher's desk", "導師辦公桌"],
+    c1: [["I'm near something", "我在某個東西附近"], ["your homeroom teacher", "你們的導師"], ["works at", "在那裡工作"]],
+    c2: [["It's at the back", "它在後面"], ["of the classroom", "教室的"], ["near the back door", "後門附近"]] },
+  bookshelf: { lv: 1, at: [-3.5, -3.0], hair: [-3.48, 0.78, -3.05], shoes: [-3.42, -2.88, 0], word: "bookshelf",
+    prep: ["next to", "在…旁邊"], obj: ["the bookshelf", "書架"],
+    c1: [["I'm near something", "我在某個東西附近"], ["with a lot of books", "有很多書"]],
+    c2: [["It's near the windows", "它在窗戶附近"], ["at the front", "在前面"]] },
+  backDoor: { lv: 2, door: 1, at: [3.4, 4.6], shoes: [3.49, 4.4, 2.62], word: "door",
+    prep: ["behind", "在…後面"], obj: ["the back door", "後門"],
+    c1: [["I'm near something", "我在某個東西附近"], ["you open", "你會打開它"], ["to come into the classroom", "才能進教室"]],
+    c2: [["It's at the back", "它在後面"], ["of the classroom", "教室的"]] },
+  frontDoor: { lv: 2, door: -1, at: [3.45, -4.5], shoes: [3.53, -4.35, 0.66], word: "door",
+    prep: ["behind", "在…後面"], obj: ["the front door", "前門"],
+    c1: [["I'm near something", "我在某個東西附近"], ["you open", "你會打開它"], ["to come into the classroom", "才能進教室"]],
+    c2: [["It's at the front", "它在前面"], ["of the classroom", "教室的"]] },
+  lastRow: { lv: 2, seat: true, at: [0, -0.02], hair: [0.02, 0.48, -0.05], shoes: [0.02, -0.34, 0], word: "desk",
+    prep: ["under", "在…下面"], obj: ["a desk", "一張課桌"], zhAt: "最後一排的課桌", more: [["in the last row", "在最後一排"]],
+    c1: [["I'm near something", "我在某個東西附近"], ["you write on", "你在上面寫字"], ["in class", "上課的時候"]],
+    c2: [["It's at the back", "它在後面"], ["of the classroom.", "教室的"], ["There are many of them", "有很多個"]] },
+  hallTable: { lv: 3, at: [5.55, 11.05], hair: [5.55, 0.42, 11.05], shoes: [5.2, 11.02, 1.57], word: "table",
+    prep: ["under", "在…下面"], obj: ["the table", "桌子"],
+    c1: [["I'm near something", "我在某個東西附近"], ["with four legs.", "有四隻腳"], ["It's not a chair", "它不是椅子"]],
+    c2: [["It's in the hallway", "它在走廊上"], ["far from our classroom", "離我們教室很遠"]] },
+  officeSink: { lv: 3, at: [5.62, 6.62], hair: [5.62, 0.36, 6.62], shoes: [5.24, 6.62, 1.57], word: "sink",
+    prep: ["under", "在…下面"], obj: ["the sink", "洗手台"],
+    c1: [["I'm near something", "我在某個東西附近"], ["you wash your hands at", "你在那裡洗手"]],
+    c2: [["It's in the hallway", "它在走廊上"], ["in front of the teachers' office", "導師辦公室前面"]] },
+  frontSink: { lv: 3, at: [5.62, -4.05], hair: [5.62, 0.36, -4.05], shoes: [5.24, -4.05, 1.57], word: "sink",
+    prep: ["under", "在…下面"], obj: ["the sink", "洗手台"],
+    c1: [["I'm near something", "我在某個東西附近"], ["you wash your hands at", "你在那裡洗手"]],
+    c2: [["It's in the hallway", "它在走廊上"], ["near the front door", "前門附近"]] },
+};
+// 捉迷藏用來出錯誤選項的介系詞
+const HIDE_PREPS = [["behind", "在…後面"], ["under", "在…下面"], ["next to", "在…旁邊"], ["in front of", "在…前面"], ["on", "在…上面"]];
+
+// 每天黑板上的三個任務：每天從 word（單字）、mission（任務）、play（玩）各抽一個
+// ev 是什麼事情算一次，need 要幾次；fresh：圖鑑裡還要有這麼多沒發現的字才會抽到
+const DAILY_TASKS = {
+  newWords: { g: "word", ev: "new", need: 2, fresh: 2, en: "Find two new words.", zh: "找到兩個新單字（圖鑑出現 NEW）" },
+  useWords: { g: "word", ev: "use", need: 1, en: "Use one word well.", zh: "讓一個單字變成「會用」（不看中文完成任務）" },
+  examples: { g: "word", ev: "ex", need: 3, en: "Listen to three example sentences.", zh: "在圖鑑裡聽三個例句" },
+  stamp: { g: "mission", ev: "stamp", need: 1, en: "Get a stamp from a teacher.", zh: "幫一位老師做完三個任務，拿到章" },
+  solo: { g: "mission", ev: "solo", need: 2, en: "Do two missions without help.", zh: "不看中文、不用箭頭，完成兩個任務" },
+  catch: { g: "play", ev: "catch", need: 1, en: "Catch a teacher in hide and seek.", zh: "捉迷藏抓到老師一次" },
+  fast: { g: "play", ev: "fast", need: 1, en: "Find a teacher after the first clue.", zh: "捉迷藏只聽第一個線索就找到老師" },
+  game: { g: "play", ev: "game", need: 1, en: "Play a mini game or Where is it?", zh: "玩一次小遊戲或方位題（選單裡）" },
+};
+const DAILY_PRAISE = [["All three tasks are done! You're a star!", "今天三個任務都完成了！你好棒！"], ["Three out of three! See you tomorrow!", "三個都完成了！明天見！"], ["Wow! You did everything today!", "哇！今天的任務全部完成了！"]];
+
+// 角色的裝備：用圖鑑（words 個單字、page 集滿一頁）、老師章（stamp）、星星（stars）、連續天數（streak）解鎖
+// slot：head 頭上、top 衣服、face 臉上、neck 脖子、back 背上。同一個位置一次只能穿一樣
+const GEAR = [
+  { id: "capRed", slot: "head", en: "a red cap", zh: "紅色棒球帽", get: { words: 5 }, color: 0xd9433a },
+  { id: "shirtGreen", slot: "top", en: "a green T-shirt", zh: "綠色 T 恤", get: { words: 10 }, color: 0x62bf6a },
+  { id: "jacket", slot: "top", en: "a school jacket", zh: "運動外套", get: { words: 20 }, color: 0x2f4a7c },
+  { id: "phones", slot: "head", en: "headphones", zh: "耳機", get: { words: 30 } },
+  { id: "shirtPurple", slot: "top", en: "a purple T-shirt", zh: "紫色 T 恤", get: { words: 45 }, color: 0x9a7ce2 },
+  { id: "crown", slot: "head", en: "a gold crown", zh: "金色皇冠", get: { page: 1 } },
+  { id: "glasses", slot: "face", en: "glasses", zh: "眼鏡", get: { stamp: "homeroom" } },
+  { id: "tie", slot: "neck", en: "a tie", zh: "領帶", get: { stamp: "principal" } },
+  { id: "bowtie", slot: "neck", en: "a bow tie", zh: "領結", get: { stamp: "academic" } },
+  { id: "scarf", slot: "neck", en: "a scarf", zh: "圍巾", get: { stamp: "studentaffairs" } },
+  { id: "whistle", slot: "neck", en: "a whistle", zh: "哨子", get: { stamp: "discipline" } },
+  { id: "capBlue", slot: "head", en: "a blue cap", zh: "藍色棒球帽", get: { stars: 3 }, color: 0x3f7fd6 },
+  { id: "shirtRed", slot: "top", en: "a red T-shirt", zh: "紅色 T 恤", get: { stars: 10 }, color: 0xe2584a },
+  { id: "sunglasses", slot: "face", en: "sunglasses", zh: "太陽眼鏡", get: { streak: 3 } },
+  { id: "cape", slot: "back", en: "a red cape", zh: "紅色披風", get: { streak: 7 } },
+];
 // 第一次進教室的三個任務（固定）
 // 1 開燈  2 找黑板  3 跳三下
 </script>
@@ -7239,13 +7346,21 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     try{id=sessionStorage.getItem("enReadingPractice.learner.tab");if(!id)id=JSON.parse(localStorage.getItem("enReadingPractice.learners.v1")||"{}").last;}catch{}
     return "class805.book.v1"+(!shared&&/^l[a-z0-9]{4,30}$/.test(id||"")?"."+id:"");})();
   const box=()=>shared?sessionStorage:localStorage;
-  const S={v:1,w:{},a:{},st:{},lv:1,pt:0,rounds:0,intro:false,snd:true,turn:true,kid:0};
+  const S={v:1,w:{},a:{},st:{},lv:1,pt:0,rounds:0,intro:false,snd:true,turn:true,kid:0,stars:0,sk:{n:0,last:"",best:0},dy:null,hs:0,gear:{},gu:[]};
   try{const o=JSON.parse(box().getItem(KEY)||"null");
     if(o&&typeof o==="object"){
       for(const k of ["w","a","st"])if(o[k]&&typeof o[k]==="object")for(const [i,v] of Object.entries(o[k]))if(Number.isFinite(v))S[k][i]=v;
       for(const k of ["lv","pt","rounds","kid"])if(Number.isFinite(o[k]))S[k]=o[k];
       for(const k of ["intro","snd","turn"])if(typeof o[k]==="boolean")S[k]=o[k];
       S.lv=clamp(Math.round(S.lv),1,5);S.kid=S.kid===1?1:0;
+      // 每天的任務、星星、連續天數、捉迷藏最高分、裝備（2026-12 加的，舊紀錄沒有也沒關係）
+      const day=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v);
+      if(Number.isFinite(o.stars))S.stars=Math.max(0,Math.floor(o.stars));
+      if(Number.isFinite(o.hs))S.hs=clamp(Math.floor(o.hs),0,9);
+      if(o.sk&&typeof o.sk==="object"&&day(o.sk.last)&&Number.isFinite(o.sk.n))S.sk={n:Math.max(0,Math.floor(o.sk.n)),last:o.sk.last,best:Math.max(Math.floor(o.sk.n),Number.isFinite(o.sk.best)?Math.floor(o.sk.best):0)};
+      if(o.dy&&typeof o.dy==="object"&&day(o.dy.d)&&Array.isArray(o.dy.t)&&o.dy.t.length&&o.dy.t.every(k=>DAILY_TASKS[k])){S.dy={d:o.dy.d,t:o.dy.t.slice(0,3),p:{},ok:[]};for(const k of S.dy.t){const v=o.dy.p&&o.dy.p[k];if(Number.isFinite(v))S.dy.p[k]=v;if(Array.isArray(o.dy.ok)&&o.dy.ok.includes(k))S.dy.ok.push(k);}}
+      if(o.gear&&typeof o.gear==="object")for(const [k,v] of Object.entries(o.gear)){const g=GEAR.find(g=>g.id===v);if(g&&g.slot===k)S.gear[k]=v;}
+      if(Array.isArray(o.gu))S.gu=o.gu.filter(v=>GEAR.some(g=>g.id===v));
     }}catch{}
   const save=()=>{try{box().setItem(KEY,JSON.stringify(S));}catch{}};
   choice=S.kid;
@@ -7254,7 +7369,7 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
   let ac=null;
   function wake(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();}catch{}}
   function tone(f,at,len,type="sine",vol=.12,to=0){if(!ac||!S.snd)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.03);}
-  const sfx={pop:()=>tone(620,0,.09,"sine",.1,900),get:()=>{tone(784,0,.12);tone(1175,.08,.2);},done:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.085,.28,"triangle",.13)),no:()=>tone(250,0,.16,"sine",.09,190),stamp:()=>{tone(150,0,.13,"triangle",.3,60);tone(1047,.16,.3);tone(1319,.25,.4);},poof:()=>tone(420,0,.22,"sine",.1,1250),call:()=>{tone(660,0,.12);tone(880,.13,.16);}};
+  const sfx={pop:()=>tone(620,0,.09,"sine",.1,900),get:()=>{tone(784,0,.12);tone(1175,.08,.2);},done:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.085,.28,"triangle",.13)),no:()=>tone(250,0,.16,"sine",.09,190),stamp:()=>{tone(150,0,.13,"triangle",.3,60);tone(1047,.16,.3);tone(1319,.25,.4);},poof:()=>tone(420,0,.22,"sine",.1,1250),giggle:()=>[0,.11,.22].forEach((t,i)=>tone(980+i*70,t,.08,"triangle",.08,1300+i*90)),call:()=>{tone(660,0,.12);tone(880,.13,.16);}};
 
   /* ---------- 畫面元件 ---------- */
   const hud=$("#hud"),board=$("#board"),slot=$("#slot"),acts=$("#acts"),talkBox=$("#talk"),bookBox=$("#book"),edge=$("#edge"),startBox=$("#start"),gloss=$("#gloss"),runChip=$("#runChip");
@@ -7334,6 +7449,7 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
   function grow(kind,id,stage){
     if(kind==="w"?!inBook(id):!BOOK_ACTIONS[id])return false;
     const m=S[kind],old=m[id]||0;if(stage<=old)return false;m[id]=stage;save();count();
+    if(kind==="w"){if(!old){daily("new");soonGear();}if(stage>=3&&old<3)daily("use");}
     if(!old&&!calm){bookBtn.classList.remove("bump");void bookBtn.offsetWidth;bookBtn.classList.add("bump");}
     return true;
   }
@@ -7358,13 +7474,13 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
       for(const id of area.ids){const st=S.w[id]||0,b=E("button","cell s"+st,null,g);E("b","",st?words[id][0]:"???",b).lang="en";E("small","",st?words[id][1]:"還沒發現",b);if(st)dots(st,b);else b.disabled=true;
         b.onclick=()=>{for(const o of g.children)o.classList.toggle("sel",o===b);detail.hidden=false;detail.replaceChildren();
           const h=E("div","w-top",null,detail);E("b","w-en",words[id][0],h).lang="en";btn("mini",ic("say"),"聽單字",()=>say(words[id][0]),h);E("span","w-zh",words[id][1],h);
-          const x2=E("div","w-ex",null,detail);E("span","",words[id][2],x2).lang="en";btn("mini ghost",ic("say"),"聽例句",()=>say(words[id][2]),x2);
+          const x2=E("div","w-ex",null,detail);E("span","",words[id][2],x2).lang="en";btn("mini ghost",ic("say"),"聽例句",()=>{say(words[id][2]);daily("ex");},x2);
           const f=E("div","detail-row",null,detail);E("span","",STAGE[st]+(st===1?"：在任務裡找到它，就會變成「認得」":st===2?"：不看中文、不用箭頭再完成一次，就會變成「會用」":"！"),f);
           if(tab<3)btn("pill",ic("pin")+"<span>Show me · 帶我去看</span>","",()=>{closeBook();showMe(id);},f);
           say(words[id][0]);detail.scrollIntoView({block:"nearest"});};}
     }else if(tab===BOOK_AREAS.length){
       E("p","page-note","完成任務或自己動手做，動作就會收進來。",page);const g=E("div","grid acts",null,page);
-      for(const [id,[en,zh,ex2]] of Object.entries(BOOK_ACTIONS)){const st=S.a[id]||0,b=E("button","cell s"+st,null,g);E("b","",st?en:"???",b).lang="en";E("small","",st?zh:"還沒做過",b);if(st){E("small","ex",ex2,b).lang="en";dots(st,b);}else b.disabled=true;b.onclick=()=>say(ex2);}
+      for(const [id,[en,zh,ex2]] of Object.entries(BOOK_ACTIONS)){const st=S.a[id]||0,b=E("button","cell s"+st,null,g);E("b","",st?en:"???",b).lang="en";E("small","",st?zh:"還沒做過",b);if(st){E("small","ex",ex2,b).lang="en";dots(st,b);}else b.disabled=true;b.onclick=()=>{say(ex2);if(st)daily("ex");};}
     }else{
       E("p","page-note","完成三個任務、回報之後，老師會幫你蓋章。",page);const g=E("div","stamps",null,page);
       for(const p of TEACHER_PROFILES){const n=S.st[p.id]||0,d=E("div","st-row"+(n?"":" none"),null,g);const im=E("img","",null,d);im.alt="";im.src=A7.face(p.id);const t=E("div","",null,d);E("b","",p.title,t);E("small","",p.en,t);const k=E("div","st-marks",null,d);for(let i=0;i<Math.min(n,5);i++)k.append(seal(i));if(n>5)E("span","","×"+n,k);if(!n)E("small","","還沒有章",k);}
@@ -7516,13 +7632,16 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
       E("span","b-who","All done! · 三個都完成了",top);line([["Run back","跑回去"],["to me!","我這裡"]],mid);if(round.zh)E("div","b-zh","跑回去找"+profile(id).title+"。",mid);
       btn("round",ic("say"),"再聽一次",()=>say("Run back to me!"),side);helpBtn();
     }else if(phase==="hide"){
-      E("span","b-who","捉迷藏 "+(hunt.n+1)+" / 3",top);E("b","b-time",Math.ceil(hunt.left)+"s",top);
-      line([["Where am I?","我在哪裡？"],["I'm","我在"],...hunt.place.en],mid);if(hunt.zh)E("div","b-zh","我在"+hunt.place.zh+"。",mid);
-      btn("round",ic("say"),"再聽一次",()=>say("I'm "+plain(hunt.place.en)+"."),side);helpBtn();
+      const sp=hunt.spot;E("span","b-who",(hunt.n+1)+"/3 · "+hunt.score+" 分",top);E("b","b-time",Math.ceil(hunt.left)+"s",top);
+      for(let i=1;i<=hunt.stage;i++){const d=line(clueOf(sp,i),mid);if(i<hunt.stage)d.classList.add("b-old");}
+      if(hunt.zh)E("div","b-zh","我在"+(sp.zhAt||sp.obj[1])+sp.prep[1].replace("在…","")+"。",mid);
+      else if(hunt.stage<3)E("div","b-note",(hunt.n===0&&hunt.stage===1?"老師躲起來了，遠遠看不到，走近才看得到鞋子或頭髮。":"")+"下一個線索 "+Math.max(0,Math.ceil(clueAt(hunt.stage+1)-hunt.t))+" 秒（按「?」馬上聽）",mid).classList.add("b-next");
+      btn("round",ic("say"),"再聽一次",()=>say(plain(clueOf(sp,hunt.stage))+"."),side);helpBtn();
     }
   }
   // 幫忙：先給箭頭，再按一次給整句中文
   function help(){
+    if(phase==="hide"&&hunt.stage<3){nextClue();return;}
     const h=phase==="mission"?cur:phase==="hide"?hunt:round;if(!h)return;h.help=(h.help||0)+1;h.helped=true;
     if(phase==="mission"&&cur.listen&&!cur.shown){cur.shown=true;cur.help=0;drawBoard();return;}
     if(h.help>=2||phase==="mission"&&!active()?.at())h.zh=true;
@@ -7532,7 +7651,7 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     if(seeUntil>now()||G.on||pq.on)return;
     const h=phase==="mission"?cur:phase==="hide"?hunt:phase==="seek"||phase==="report"?round:null;
     if(!h?.help){setGuide(null);return;}
-    if(phase==="mission"){const s=active();setGuide(s?()=>s.at():null);}else setGuide(()=>headOf(h.who));
+    if(phase==="mission"){const s=active();setGuide(s?()=>s.at():null);}else if(phase==="hide"){const q=hunt.pl.at;setGuide(new T.Vector3(q[0],hunt.pl.hair?hunt.pl.hair[1]+.25:.5,q[1]));}else setGuide(()=>headOf(h.who));
   }
 
   /* ---------- 和老師說話 ---------- */
@@ -7553,12 +7672,12 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     wake();sfx.done();startBox.hidden=true;document.body.classList.remove("start-on");S.kid=choice;save();
     const n=A7.put("homeroom",[1.05,-1.55]);const p=A7.pos("homeroom");faceTo(p,true);A7.mood("homeroom",2,3200,true);
     round={who:"homeroom",place:null,i:0,n:3,done:[],list:S.intro?null:[{steps:[step.dev("lightSwitch",!lit)],type:"act"},{steps:[step.find("blackboard")],type:"word"},{steps:[step.jump(3)],type:"fun"}]};
-    phase="talk";
-    talk({id:"homeroom",line:S.intro?["Welcome back to Classroom 805! Ready for three missions?","歡迎回到 805！準備好做三個任務了嗎？"]:["Welcome to Classroom 805! Listen to me and do it.","歡迎來到 805 教室！聽我說，然後照著做。"],
+    phase="talk";const D=dailyNow();
+    talk({id:"homeroom",build:c=>{const n=E("div","t-today",null,c);E("b","","Today's tasks · 黑板上今天的任務",n);for(const k of D.t){const r=E("div",D.ok.includes(k)?"done":"",null,n);E("span","",DAILY_TASKS[k].en,r).lang="en";}},line:S.intro?["Welcome back to Classroom 805! Ready for three missions?","歡迎回到 805！準備好做三個任務了嗎？"]:["Welcome to Classroom 805! Listen to me and do it.","歡迎來到 805 教室！聽我說，然後照著做。"],
       choices:[{en:"OK! Let's go!",zh:"好，開始",main:true,fn:()=>{endTalk();startRound();}},...(S.intro?[{en:"I want to look around.",zh:"我想先自己逛逛",fn:()=>{endTalk();rest();}}]:[])]});
   }
   // 轉向老師：稍微偏一點，老師站在主角旁邊，不會被自己的頭擋住
-  function faceTo(p,snap){const m=A7.player(),t=Math.atan2(m[0]-p[0],m[1]-p[1])+(third?.2:0);if(snap){yaw=t;pitch=.1;}else turnTo={from:yaw,d:Math.atan2(Math.sin(t-yaw),Math.cos(t-yaw)),p:pitch,a:0};dirty=true;}
+  function faceTo(p,snap){if(!p)return;const m=A7.player(),t=Math.atan2(m[0]-p[0],m[1]-p[1])+(third?.2:0);if(snap){yaw=t;pitch=.1;}else turnTo={from:yaw,d:Math.atan2(Math.sin(t-yaw),Math.cos(t-yaw)),p:pitch,a:0};dirty=true;}
   let turnTo=null;
   function startRound(){
     if(!round.list){const area=areaNow();round.list=null;round.area=area;round.kinds=mix(["act","word","fun"]);}
@@ -7584,7 +7703,7 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     cur.wrong=0;cur.note=null;
     const n=active();if(n){sfx.get();cur.help=0;cur.zh=false;prepare(n);aim();drawBoard();return;}
     for(const a of cur.steps)award(a,cur.helped);
-    level(!cur.helped);round.done.push(...cur.steps);phase="done";setGuide(null);sfx.done();drawBoard();A7.mood(round.who,2,2500);
+    level(!cur.helped);if(!cur.helped)daily("solo");round.done.push(...cur.steps);phase="done";setGuide(null);sfx.done();drawBoard();A7.mood(round.who,2,2500);
     if(layers.hide&&!G.on){layers.hide.visible=false;dirty=true;}
     A7Audio.play(rnd(PRAISE)+" You "+cur.steps.map(a=>a.you||a.past).join(" and ")+"!",1,{owner:"quest",role:round.who});
     cur.wait=cur.steps[0].kind==="follow"?3.4:2.7;
@@ -7610,7 +7729,7 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     }});return c;
   }
   function stamp(en,zh){
-    const id=round.who,first=!S.intro;S.st[id]=(S.st[id]||0)+1;S.rounds++;S.intro=true;save();const ln=who(id).stamp;
+    const id=round.who,first=!S.intro;S.st[id]=(S.st[id]||0)+1;S.rounds++;S.intro=true;save();const ln=who(id).stamp;daily("stamp");soonGear();
     A7.mood(id,2,6000);
     talk({id,cls:"stamp",line:ln,build:c=>{const p=E("div","t-note",null,c);for(const s of round.done){const r=E("div","",null,p);E("b","","I "+s.past+".",r).lang="en";E("small","",s.pastZh,r);}const k=seal(0);k.classList.add("in");p.append(k);
         const y=E("div","t-say",null,c);E("span","","大聲念一次：",y);E("b","","I "+en+".",y).lang="en";btn("mini",ic("say"),"聽一次",()=>A7Audio.play("I "+en+".",.85,{owner:"quest"}),y);},
@@ -7636,23 +7755,106 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     talk({id:round.who,line:rnd(who(round.who).hi),choices:[{en:"OK! Let's go!",zh:"好，開始",main:true,fn:()=>{endTalk();startRound();}},{en:"Maybe later.",zh:"等一下再做",fn:()=>{endTalk();rest();}}]});
   }
   function rest(){phase="idle";cur=null;idleT=0;setGuide(null);if(layers.hide&&!G.on)layers.hide.visible=false;drawBoard();}
-  // 捉迷藏：老師躲起來，用英文說自己在哪裡。這段時間可以一直跑
-  function startHunt(){hunt={who:round.who,n:0,left:100,k:round.k};A7.remove(round.who);hop();}
-  function hop(){
-    const o=choosePlace(hunt.k,17);hunt.k=o.k;hunt.place=o.p;hunt.help=0;hunt.helped=hunt.zh=false;hunt.t=0;phase="hide";
-    const p=A7.pos(hunt.who);if(p)sparkle(new T.Vector3(p[0],1.1,p[1]));A7.remove(hunt.who);A7.put(hunt.who,o.p.p);sfx.poof();setGuide(null);drawBoard();
-    A7Audio.play("Where am I? I'm "+plain(o.p.en)+".",1,{owner:"quest",role:hunt.who});
+  // 捉迷藏（2026-12 改版）：老師真的躲起來，遠遠看不到，走近才露出鞋子或頭髮。
+  // 線索分三段：先描述旁邊的東西 → 再說在哪一區 → 最後才說「我在…」。越早找到分數越高。
+  // 走到老師旁邊要選對句子（You're behind the lectern!）才算抓到；選錯老師就溜去別的地方。
+  // 第幾秒出現下一段線索：第一回合比較快
+  const clueAt=n=>n<=1?0:(hunt&&hunt.n===0?[0,0,15,30]:[0,0,20,40])[n];
+  const SPOTS=Object.entries(HIDE_SEEK).map(([k,s])=>({k,...s}));
+  function spotPlace(s){
+    let dx=0,dz=0;
+    if(s.seat){const back=Math.max(...seats.map(q=>q.z)),q=seats.filter(q=>Math.abs(q.z-back)<.35).sort((a,b)=>Math.abs(a.x)-Math.abs(b.x))[0];dx=q.x;dz=q.z;}
+    return {at:[s.at[0]+dx,s.at[1]+dz],hair:s.hair&&[s.hair[0]+dx,s.hair[1],s.hair[2]+dz],shoes:s.shoes&&[s.shoes[0]+dx,s.shoes[1]+dz,s.shoes[2]]};
+  }
+  const spotObj=s=>[s.obj,...(s.more||[])];
+  const spotSay=s=>[["I'm","我在"],s.prep,...spotObj(s)];
+  const clueOf=(s,n)=>n===1?s.c1:n===2?s.c2:spotSay(s);
+  // 露出來的鞋子和頭髮（同一組，換地方時搬過去）
+  const tell=new T.Group();
+  {const hair=new T.Mesh(new T.SphereGeometry(.15,18,9,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:0x33282a,roughness:.85}));hair.scale.y=.8;hair.name="hair";
+    const feet=new T.Group();feet.name="feet";const sole=new T.MeshStandardMaterial({color:0xf3efe4,roughness:.8});
+    for(const s of [-1,1]){const g=new T.Group(),a=new T.Mesh(new T.BoxGeometry(.1,.075,.23),new T.MeshStandardMaterial({color:0x2d2a33,roughness:.7})),b=new T.Mesh(new T.BoxGeometry(.108,.026,.24),sole);a.position.y=.055;b.position.y=.013;a.name="shoe";g.add(a,b);g.position.x=s*.075;feet.add(g);}
+    const body=new T.Mesh(new T.SphereGeometry(.5,18,12),new T.MeshStandardMaterial({color:0xf6eeee,roughness:.8}));body.name="body";body.scale.set(.36,.38,.28);
+    tell.add(hair,body,feet);tell.visible=false;scene.add(tell);}
+  function setTell(){
+    const pl=hunt.pl,hair=tell.getObjectByName("hair"),feet=tell.getObjectByName("feet"),shoe=TEACHER_PROFILES.find(p=>p.id===hunt.who)?.shoe;
+    const body=tell.getObjectByName("body"),pf=TEACHER_PROFILES.find(p=>p.id===hunt.who);
+    hair.visible=body.visible=!!pl.hair;if(pl.hair){hair.position.set(...pl.hair);body.position.set(pl.hair[0],Math.max(.19,pl.hair[1]-.2),pl.hair[2]);body.material.color.set(pf?.shirt??0xf6eeee);}
+    feet.visible=!!pl.shoes;if(pl.shoes){feet.position.set(pl.shoes[0],0,pl.shoes[1]);feet.rotation.y=pl.shoes[2];feet.traverse(o=>{if(o.name==="shoe")o.material.color.set(shoe??0x2d2a33);});}
+    tell.userData.base=pl.hair?pl.hair[1]:0;
+  }
+  const sameSide=(a,b)=>(a[0]<3.95)===(b[0]<3.95);
+  function openQuiet(d){
+    if(d.open&&!d.raf)return;d.open=true;if(d.raf)cancelAnimationFrame(d.raf);let last=now();
+    const go=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;const a=Math.min(d.max,d.angle+dt*1.9);setDoor(d,a);dirty=true;d.raf=a>=d.max?0:requestAnimationFrame(go);};
+    d.raf=requestAnimationFrame(go);
+  }
+  function startHunt(){
+    hunt={who:round.who,n:0,score:0,used:[],k:round.k,miss:0};A7.remove(round.who);
+    caption("I'll hide. Listen to my clues and find me!","我要躲起來了。聽我的英文線索，找到我！",false);hide();
+  }
+  // 躲到下一個地方。slip：被猜錯，溜到別的地方（這一回合最高分少 1）
+  function hide(slip){
+    const me=A7.player(),lvl=hunt.n+1,old=hunt.spot;
+    const ok=s=>{const q=spotPlace(s).at;if(Math.hypot(q[0]-me[0],q[1]-me[1])<3.4)return false;if(s.door){const d=doors.find(a=>a.k===s.door);if(inDoorSwing(d,x,z)||A7.doorOccupied(d))return false;}return true;};
+    const pool=SPOTS.filter(s=>s!==old&&!hunt.used.includes(s.k)&&ok(s));
+    const pick=[pool.filter(s=>s.lv===lvl),pool.filter(s=>s.lv<=lvl),pool,SPOTS.filter(s=>s!==old&&ok(s)),SPOTS.filter(s=>s!==old)].find(a=>a.length);
+    const s=rnd(pick);
+    if(old&&!slip&&!hunt.used.includes(old.k))hunt.used.push(old.k);
+    if(old){const p=A7.pos(hunt.who)||[old.at[0],old.at[1]];sparkle(new T.Vector3(p[0],1,p[1]));}
+    A7.remove(hunt.who);
+    Object.assign(hunt,{spot:s,pl:spotPlace(s),stage:1,t:0,t3:null,left:100,help:0,helped:false,zh:false,heard:false,cap:slip?Math.max(1,hunt.cap-1):3});
+    if(s.door)openQuiet(doors.find(a=>a.k===s.door));
+    setTell();phase="hide";setGuide(null);sfx.poof();drawBoard();
+    A7Audio.play((slip?"Too slow! I'm in a new place. ":"Where am I? ")+plain(s.c1)+".",1,{owner:"quest",role:hunt.who});
+  }
+  // 下一段線索（時間到，或按「?」）
+  function nextClue(){
+    if(hunt.stage>=3)return;hunt.stage++;hunt.zh=false;if(hunt.stage===3)hunt.t3=hunt.t;sfx.pop();drawBoard();
+    A7Audio.play(hunt.stage===2?"Here's another clue. "+plain(hunt.spot.c2)+".":plain(spotSay(hunt.spot))+".",1,{owner:"quest",role:hunt.who});
+  }
+  // 走到躲的地方旁邊：選出老師在哪裡
+  function catchAsk(){
+    const s=hunt.spot,id=hunt.who;phase="catch";board.hidden=true;setGuide(null);const p=hunt.pl.at;faceTo(p);sfx.call();
+    const right="You're "+s.prep[0]+" "+plain(spotObj(s))+"!",rightZh="你在"+(s.zhAt||s.obj[1])+(s.prep[1].replace("在…",""))+"！";
+    const others=SPOTS.filter(o=>o.obj[0]!==s.obj[0]);
+    const prep2=rnd(HIDE_PREPS.filter(q=>q[0]!==s.prep[0])),obj2=rnd(others.filter(o=>o.prep[0]===s.prep[0]))||rnd(others);
+    const opts=mix([[right,rightZh,true],["You're "+prep2[0]+" "+plain(spotObj(s))+"!","你在"+(s.zhAt||s.obj[1])+prep2[1].replace("在…","")+"！",false],["You're "+s.prep[0]+" "+obj2.obj[0]+"!","你在"+obj2.obj[1]+s.prep[1].replace("在…","")+"！",false]]);
+    talk({id,cls:"ask",line:["Hee hee! You're close. Where am I?","嘻嘻！你很近了。我在哪裡？"],build:c=>{
+      const g=E("div","t-opts",null,c);
+      for(const [en,zh,ok] of opts){const b=E("button","",null,g);E("span","",en,b).lang="en";if(hunt.miss>0)E("small","",zh,b);
+        b.onclick=()=>{if(g.dataset.lock)return;g.dataset.lock=1;b.classList.add(ok?"ok":"bad");A7Audio.play(en,.92,{owner:"quest"});
+          if(ok){sfx.get();setTimeout(()=>{endTalk();caught();},1300);}else{sfx.no();hunt.miss++;setTimeout(()=>{endTalk();caption("Oops! I'm not there. Bye-bye!","猜錯了，我不在那裡。掰掰！",false);hide(true);},1100);}};}
+    }});
   }
   function caught(){
-    grow("w",hunt.place.word,hunt.helped?2:3);sfx.done();sparkle(headOf(hunt.who));A7.mood(hunt.who,2,2500,true);hunt.n++;
-    if(hunt.n<3){phase="pause";board.hidden=true;caption("You found me! "+["","One more! Ready?","Last one! Ready?"][hunt.n],"被你找到了！"+["","再一次，準備好了嗎？","最後一次，準備好了嗎？"][hunt.n]);hunt.wait=2.6;return;}
-    endHunt(who(hunt.who).found);
+    const s=hunt.spot,id=hunt.who,pts=hunt.helped?1:Math.max(1,Math.min(hunt.cap,4-hunt.stage));
+    hunt.score+=pts;grow("w",s.word,hunt.helped?2:3);daily("catch");if(hunt.stage===1&&!hunt.helped)daily("fast");
+    reveal(true);
+    const said="You found me! I was "+s.prep[0]+" "+plain(spotObj(s))+".";
+    hunt.n++;
+    if(hunt.n<3){phase="pause";board.hidden=true;caption(said+" +"+pts,"被你找到了！+"+pts+" 分",false);A7Audio.play(said,1,{owner:"quest",role:id});hunt.wait=3.2;return;}
+    endHunt();
   }
-  function endHunt(ln){
-    const id=hunt.who;round={who:id,k:hunt.k,done:[]};hunt=null;phase="talk";board.hidden=true;runUntil=0;
-    if(!A7.near(id,3.2)){const m=A7.player();A7.put(id,[m[0]-Math.sin(yaw)*1.3,m[1]-Math.cos(yaw)*1.3]);}
+  // 老師從躲的地方出來
+  function reveal(happy){
+    tell.visible=false;const p=hunt.pl.at;A7.put(hunt.who,p);const q=A7.pos(hunt.who);if(q)sparkle(new T.Vector3(q[0],1.1,q[1]));
+    A7.mood(hunt.who,happy?2:3,2800,true);sfx.done();setGuide(null);
+  }
+  // 這一回合時間到：老師自己出來，告訴你他在哪裡
+  function timeUp(){
+    const s=hunt.spot;reveal(false);const said="Here I am! I was "+s.prep[0]+" "+plain(spotObj(s))+".";hunt.n++;
+    if(hunt.n<3){phase="pause";board.hidden=true;caption(said,"我在這裡！剛剛躲在"+(s.zhAt||s.obj[1])+s.prep[1].replace("在…","")+"。",false);A7Audio.play(said,1,{owner:"quest",role:hunt.who});hunt.wait=3.4;return;}
+    endHunt();
+  }
+  function endHunt(){
+    const id=hunt.who,score=hunt.score,best=score>S.hs;if(best){S.hs=score;save();}
+    round={who:id,k:hunt.k,done:[]};hunt=null;tell.visible=false;phase="talk";board.hidden=true;runUntil=0;
+    if(!A7.pos(id)||!A7.near(id,3.2)){A7.remove(id);const m=A7.player();A7.put(id,[m[0]-Math.sin(yaw)*1.3,m[1]-Math.cos(yaw)*1.3]);}
     faceTo(A7.pos(id));
-    talk({id,line:ln,choices:[{en:"Next teacher",zh:"找下一位老師",main:true,fn:()=>{endTalk();seek();}},{en:"Look around",zh:"自己逛逛",fn:()=>{endTalk();rest();}}]});
+    const ln=who(id).found;
+    talk({id,line:[ln[0]+" You got "+score+" points.",ln[1]+"你得到 "+score+" 分。"],build:c=>{const n=E("div","t-hunt",null,c);E("b","",score+" / 9",n);E("span","",best?"新的最高分！":"最高分 "+S.hs+" / 9",n);E("small","","越早找到分數越高：第一個線索 3 分、第二個 2 分、第三個 1 分。",n);},
+      choices:[{en:"Next teacher",zh:"找下一位老師",main:true,fn:()=>{endTalk();seek();}},{en:"Look around",zh:"自己逛逛",fn:()=>{endTalk();rest();}}]});
   }
 
   /* ---------- 學生做了什麼 ---------- */
@@ -7668,7 +7870,14 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
       if(!(kind==="seat"&&!value)&&(ST[s.kind]||["door","curtain","window","tap","seat","lift"].includes(s.kind))&&s.kind!=="seat"){wrong(d[0]+" "+d[1]+"? Not this one.","這是「"+d[2]+"」，不是這個任務。");}
     }
     if(kind==="seat"&&!value)return;
-    caption(d[0]+" "+d[1]+".",d[2],!s||!A7Audio.busy);
+    caption(d[0]+" "+d[1]+".",d[2],false);if(!s||!A7Audio.busy||A7Audio.owner==="dev")devSay(d[0]+" "+d[1]+".");
+  }
+  // 開關的句子：正在念的那句念完才換。中間多按的不念，念完只補念最新的一句（狂按不會一直 I、I、I）
+  let devNext=null;
+  function devSay(t){
+    if(A7Audio.busy&&A7Audio.owner==="dev"){devNext=t;return;}
+    devNext=null;let said=t;
+    A7Audio.play(t,.92,{owner:"dev",complete:()=>{const n=devNext;devNext=null;if(n&&n!==said)setTimeout(()=>{if(!A7Audio.busy)devSay(n);},120);}});
   }
   function wrong(en,zh){
     if(now()-(cur.lastNo||0)<1200)return;cur.lastNo=now();cur.wrong++;cur.shake=true;sfx.no();
@@ -7681,6 +7890,7 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     // 手指點得不太準時，旁邊一點點就是目標也算點到
     if(s?.kind==="touch"&&u&&a?.id!==s.id)for(let i=0;i<8;i++){const b=hit(u+17*Math.cos(i*.785),v+17*Math.sin(i*.785));if(b?.id===s.id){a=b;break;}}
     if(!a){hideSlot();return;}
+    if(tryIt&&a.id===tryIt.id&&now()<tryIt.until){tryIt=null;sparkle(topOf(a));setTimeout(()=>caption("Great! You found the "+words[a.id][0]+".","找到了，很棒！",true),900);}
     if(a.layer==="hide"){if(s?.kind==="pick")takeProp(s);return;}
     if(s?.kind==="touch"){
       if(a.id===s.id||s.id==="fan"&&!s.clue&&a.id==="fan"){wordCard(a);finish(s);return;}
@@ -7716,12 +7926,12 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     const s=phase==="mission"&&active();
     for(const n of A7.people.values())if(A7.near(n.id,2.5)&&(round?.who===n.id)&&(phase==="seek"||phase==="report"||phase==="idle"))out.push({d:-3,k:"talk"+n.id,en:"Talk to me!",main:true,fn:()=>tapTeacher(n.id)});
     if(s?.kind==="pick"&&Math.hypot(m[0]-s.spot.at[0],m[1]-s.spot.at[2])<1.7)out.push({d:-2,k:"pick",en:"Pick "+(s.prop.plural?"them":"it")+" up",main:true,fn:()=>takeProp(s)});
-    for(const id of ["lightSwitch","fanSwitch","screen"]){const a=closest(id,same);if(a&&dist(a)<(id==="screen"?2.1:1.75))out.push({d:dist(a),k:id+ST[id][2](),en:(ST[id][2]()?"Turn off ":"Turn on ")+ST[id][0],fn:()=>operate(id,a)});}
-    for(const d of doors){const e=Math.hypot(4-m[0],d.k*4.15-m[1]);if(e<1.75)out.push({d:e,k:"door"+d.k+d.open,en:(d.open?"Close ":"Open ")+(d.k<0?"the front door":"the back door"),fn:()=>toggleDoor(d.item)});}
+    for(const id of ["lightSwitch","fanSwitch","screen"]){const a=closest(id,same);if(a&&dist(a)<(id==="screen"?2.1:1.75))out.push({d:dist(a),k:id+ST[id][2](),cool:id,en:(ST[id][2]()?"Turn off ":"Turn on ")+ST[id][0],fn:()=>operate(id,a)});}
+    for(const d of doors){const e=Math.hypot(4-m[0],d.k*4.15-m[1]);if(e<1.75)out.push({d:e,k:"door"+d.k+d.open,cool:d,en:(d.open?"Close ":"Open ")+(d.k<0?"the front door":"the back door"),fn:()=>toggleDoor(d.item)});}
     const b=windowBays.filter(A73.reach).sort((p,q)=>Math.hypot(p.x-m[0],p.mid-m[1])-Math.hypot(q.x-m[0],q.mid-m[1]))[0];
-    if(b&&Math.abs(m[0]-b.x)<1.25){out.push({d:1.2,k:"w"+b.name+b.open,en:(b.open?"Close":"Open")+" the window",fn:()=>A73.toggle(b,"window")},{d:1.21,k:"c"+b.name+b.curtainOpen,en:(b.curtainOpen?"Close":"Open")+" the curtains",fn:()=>A73.toggle(b,"curtain")});}
+    if(b&&Math.abs(m[0]-b.x)<1.25){out.push({d:1.2,k:"w"+b.name+b.open,cool:"a73:"+b.name+":window",en:(b.open?"Close":"Open")+" the window",fn:()=>A73.toggle(b,"window")},{d:1.21,k:"c"+b.name+b.curtainOpen,cool:"a73:"+b.name+":curtain",en:(b.curtainOpen?"Close":"Open")+" the curtains",fn:()=>A73.toggle(b,"curtain")});}
     if(m[0]>3.95){
-      const f=closest("faucet",a=>a.water&&a.at.y>.3);if(f&&dist(f)<1.35)out.push({d:dist(f),k:"tap"+f.water.on+streams.indexOf(f.water),en:f.water.on?"Turn off the faucet":"Turn on the faucet",fn:()=>toggleWater(f)});
+      const f=closest("faucet",a=>a.water&&a.at.y>.3);if(f&&dist(f)<1.35)out.push({d:dist(f),k:"tap"+f.water.on+streams.indexOf(f.water),cool:f.water,en:f.water.on?"Turn off the faucet":"Turn on the faucet",fn:()=>toggleWater(f)});
       const w=closest("fountain");if(w&&dist(w)<1.5)out.push({d:.4,k:"fill",en:"Hold to fill the bottle",hold:true});
     }
     const l=closest("liftButton");if(l&&dist(l)<1.9)out.push({d:dist(l),k:"lift",en:"Press the elevator button",fn:()=>ringLift(l)});
@@ -7732,8 +7942,10 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
   // 小卡片要讓開右下角的按鈕
   function liftSlot(){const up=acts.childElementCount?Math.round(innerHeight-acts.getBoundingClientRect().top)+10:0;if(up!==actsUp){actsUp=up;hud.style.setProperty("--up",up+"px");}}
   function drawActs(){
-    const list=nearby(),sig=list.map(o=>o.k).join("|");if(sig===actSig)return;actSig=sig;acts.replaceChildren();
-    for(const o of list){const b=E("button",o.main?"main":"",o.en,acts);b.lang="en";if(o.hold)bindFill(b);else b.onclick=()=>{o.fn();actSig="?";};}
+    const list=nearby(),sig=list.map(o=>o.k+(o.cool&&coolLeft(o.cool)?"~":"")).join("|");if(sig===actSig)return;actSig=sig;acts.replaceChildren();
+    for(const o of list){const b=E("button",o.main?"main":"",o.en,acts);b.lang="en";if(o.hold)bindFill(b);else b.onclick=()=>{if(b.classList.contains("cool"))return;o.fn();actSig="?";};
+      // 剛按過：按鈕上一圈小小的進度，跑完才能再按
+      const c=o.cool&&coolLeft(o.cool);if(c&&c.left>60){b.classList.add("cool");const r=E("i","cd",null,b);r.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg>';r.style.setProperty("--cd",Math.round(c.left)+"ms");r.style.setProperty("--from",(50.3*(1-c.left/c.total)).toFixed(1));setTimeout(()=>{b.classList.remove("cool");r.remove();},c.left);}}
   }
   function tapTeacher(id){
     if(frozen()||dialog.open)return;
@@ -7755,6 +7967,10 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     // 老師頭上的「!」
     const w=(phase==="seek"||phase==="report"||phase==="idle")&&round?.who,p=!away&&w&&A7.pos(w);
     if(p){bang.visible=true;bang.position.set(p[0],1.86+.045*Math.sin(t*.005),p[1]);bang.rotation.y=t*.0022;dirty=true;}else if(bang.visible){bang.visible=false;dirty=true;}
+    // 躲起來的老師：走近（3.8 公尺內、在同一邊）才看得到鞋子或頭髮，越近動得越明顯
+    {const me=A7.player(),q=hunt&&hunt.pl&&hunt.pl.at,d=q?Math.hypot(me[0]-q[0],me[1]-q[1]):99,on=!away&&!!q&&(phase==="hide"||phase==="catch")&&d<3.8&&sameSide(me,q);
+      if(on!==tell.visible){tell.visible=on;dirty=true;}
+      if(on){const h=tell.getObjectByName("hair");if(h.visible)h.position.y=tell.userData.base+(d<2.6?.03+.025*Math.sin(t*.009):.012*Math.sin(t*.004));tell.getObjectByName("feet").position.y=d<2.6?Math.max(0,.02*Math.sin(t*.012)):0;dirty=true;}}
     if(away||document.hidden||dialog.open)return;
     if(t-tick0>150){tick0=t;drawActs();liftSlot();
       const left=runUntil-now(),run=left>0&&phase!=="hide"&&phase!=="report";runChip.hidden=!run;if(run)runChip.textContent="Run time · 可以跑跳 "+Math.ceil(left/1000)+"s";}
@@ -7770,7 +7986,7 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
   const slow=h=>{const v=h&&(typeof h==="function"?h():h);return v?Math.hypot(v.x-x,v.z-z)/1.7:0;};
   function flowTick(t,dt){
     if(phase==="done"){cur.wait-=dt;if(cur.wait<=0)afterMission();return;}
-    if(phase==="pause"){hunt.wait-=dt;if(hunt.wait<=0)hop();return;}
+    if(phase==="pause"){hunt.wait-=dt;if(hunt.wait<=0)hide();return;}
     if(phase==="mission"){
       const s=active();if(!s)return;
       if(s.t0===undefined){s.t0=0;s.pad=slow(()=>s.at());}
@@ -7800,20 +8016,181 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     }
     if(phase==="hide"){
       hunt.left-=dt;hunt.t+=dt;const e=board.querySelector(".b-time"),n=Math.max(0,Math.ceil(hunt.left))+"s";if(e&&e.textContent!==n)e.textContent=n;
-      if(A7.near(hunt.who,1.75)){caught();return;}
-      if(hunt.left<=0){endHunt(["Time's up! Good try. Let's do more missions.","時間到！跑得不錯，我們再來做任務吧。"]);return;}
-      if(!hunt.help&&hunt.t>16){hunt.help=1;hunt.helped=true;aim();drawBoard();}
+      const me=A7.player(),q=hunt.pl.at,d=Math.hypot(me[0]-q[0],me[1]-q[1]);
+      if(d<1.55&&sameSide(me,q)){catchAsk();return;}
+      if(!hunt.heard&&d<2.7&&sameSide(me,q)){hunt.heard=true;sfx.giggle();}
+      if(hunt.left<=0){timeUp();return;}
+      if(hunt.stage<3&&hunt.t>=clueAt(hunt.stage+1)){nextClue();return;}
+      if(!hunt.help&&hunt.stage===3&&hunt.t>(hunt.t3??clueAt(3))+20){hunt.help=1;hunt.helped=true;aim();drawBoard();}
+      const nx=board.querySelector(".b-next");if(nx&&hunt.stage<3){const t2=nx.textContent.replace(/\d+ 秒/,Math.max(0,Math.ceil(clueAt(hunt.stage+1)-hunt.t))+" 秒");if(t2!==nx.textContent)nx.textContent=t2;}
       return;
     }
     if(phase==="idle"){idleT+=dt;if(idleT>75){const id=round?.who;seek();callOut(round.who);}}
   }
   function callOut(id){const ln=who(id).call;A7.mood(id,3,5000,true);sfx.call();show("call",c=>{const im=E("img","",null,c);im.alt="";im.src=A7.face(id);const d=E("div","",null,c);E("b","",ln[0],d).lang="en";E("span","",ln[1],d);},5200);A7Audio.play(ln[0],1,{owner:"quest",role:id});}
   // 一直按同一個開關：設備休息，回到任務
+  // 一直按同一個開關：不罵人，老師說這個要休息一下，帶學生去做別的事（2026-12-29）
+  const REST={lightSwitch:["The lights need a rest.","電燈要休息一下。"],fanSwitch:["The fans need a rest.","電風扇要休息一下。"],screen:["The display needs a rest.","螢幕要休息一下。"],door:["The door needs a rest.","門要休息一下。"],tap:["The faucet needs a rest.","水龍頭要休息一下。"],curtain:["The curtains need a rest.","窗簾要休息一下。"],window:["The window needs a rest.","窗戶要休息一下。"],pump:["The drinking fountain needs a rest.","飲水機要休息一下。"]};
+  const TRY={lightSwitch:"window",fanSwitch:"bookshelf",screen:"bulletin",door:"trash",tap:"mop",curtain:"bookshelf",window:"trash",pump:"mirror"};
+  let tryIt=null;
   function spam(kind){
-    if(phase==="mission"){cur.shake=true;drawBoard();setTimeout(()=>{if(phase==="mission"&&!talkOn)A7Audio.play(text(cur),1,{owner:"quest",role:round.who});},1500);}
-    else if(phase==="idle")setTimeout(()=>{if(phase==="idle"&&!frozen())seek();},2600);
+    const r=REST[kind]||["Let's take a break.","我們休息一下。"],id=(phase==="hide"&&hunt?.who)||round?.who||"homeroom";
+    let en=r[0],zh=r[1],goal=null;
+    if(phase==="mission"){en+=" Let's finish the mission!";zh+="我們先把任務做完！";cur.shake=true;drawBoard();setTimeout(()=>{if(phase==="mission"&&!talkOn)A7Audio.play(text(cur),1,{owner:"quest",role:round.who});},3200);}
+    else if(phase==="hide"||phase==="catch"||phase==="pause"){en+=" Come and find me!";zh+="快來找我！";}
+    else{const t=TRY[kind],a=t&&closest(t);if(a){const w=words[t][0];en+=" Can you find the "+w+"?";zh+="你可以去找"+words[t][1]+"嗎？";goal={id:t,until:now()+20000};highlight(a);seeUntil=now()+14000;setGuide(topOf(a));}}
+    tryIt=goal;A7.mood(id,2,4000,true);sfx.call();
+    show("call",c=>{const im=E("img","",null,c);im.alt="";im.src=A7.face(id);const d=E("div","",null,c);E("b","",en,d).lang="en";E("span","",zh+"（休息 10 秒）",d);},6000);
+    A7Audio.play(en,1,{owner:"quest",role:id});
+    return true;
   }
   function runDenied(){if(now()-deny<5000||frozen())return;deny=now();caption("Finish your missions. Then you can run!","先完成三個任務，就可以跑跳。",false);}
+
+  /* ---------- 每天的黑板任務、星星、連續天數 ----------
+     每天從題庫抽三個（單字、任務、玩各一個），寫在真的黑板上，也在右上角的星星按鈕裡。
+     做完一個得一顆星星；三個都做完，老師稱讚一句，連續天數 +1。只存在這台裝置。 */
+  const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const today=()=>window.__805_TODAY||ymd(new Date());
+  const dayGap=(a,b)=>Math.round((Date.parse(b+"T12:00:00Z")-Date.parse(a+"T12:00:00Z"))/864e5);
+  const wordsHave=()=>BOOK_AREAS.reduce((n,a)=>n+a.ids.filter(i=>S.w[i]).length,0),wordsAll=BOOK_AREAS.reduce((n,a)=>n+a.ids.length,0);
+  function seeded(str){let h=2166136261;for(const c of str)h=Math.imul(h^c.charCodeAt(0),16777619);return ()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return (h>>>0)/4294967296;};}
+  function dailyNow(){
+    const d=today();if(S.dy&&S.dy.d===d)return S.dy;
+    const r=seeded(d+"|"+KEY),pick=[];
+    for(const g of ["word","mission","play"]){const list=Object.keys(DAILY_TASKS).filter(k=>DAILY_TASKS[k].g===g&&(!DAILY_TASKS[k].fresh||wordsAll-wordsHave()>=DAILY_TASKS[k].fresh));if(list.length)pick.push(list[Math.floor(r()*list.length)]);}
+    S.dy={d,t:pick,p:{},ok:[]};save();return S.dy;
+  }
+  const streakNow=()=>S.sk.last&&dayGap(S.sk.last,today())<=1?S.sk.n:0;
+  function daily(ev,n=1){
+    const D=dailyNow();let hit=null;
+    for(const k of D.t){const t=DAILY_TASKS[k];if(t.ev!==ev||D.ok.includes(k))continue;D.p[k]=Math.min(t.need,(D.p[k]||0)+n);if(D.p[k]>=t.need){D.ok.push(k);S.stars++;hit=k;}}
+    save();drawChalk();dayBadge();
+    if(!hit)return;
+    const all=D.ok.length>=D.t.length;
+    if(all&&S.sk.last!==D.d){S.sk.n=S.sk.last&&dayGap(S.sk.last,D.d)===1?S.sk.n+1:1;S.sk.last=D.d;S.sk.best=Math.max(S.sk.best||0,S.sk.n);save();drawChalk();}
+    setTimeout(()=>{
+      if(all){const ln=DAILY_PRAISE[(D.d.charCodeAt(9)||0)%DAILY_PRAISE.length],id="homeroom";sfx.stamp();
+        show("call",c=>{const im=E("img","",null,c);im.alt="";im.src=A7.face(id);const d=E("div","",null,c);E("b","",ln[0],d).lang="en";E("span","",ln[1]+"（連續 "+S.sk.n+" 天）",d);},6000);A7Audio.play(ln[0],1,{owner:"daily",role:id});}
+      else{sfx.get();show("star",c=>{E("b","","+1 ★  "+DAILY_TASKS[hit].en,c).lang="en";E("span","","今天的任務完成 "+D.ok.length+" / "+D.t.length,c);},3800);}
+      if(!calm){dayBtn.classList.remove("bump");void dayBtn.offsetWidth;dayBtn.classList.add("bump");}
+      setTimeout(gearCheck,all?6200:3900);
+    },all?900:1500);
+  }
+  // 右上角星星按鈕上的小字：今天完成幾個
+  function dayBadge(){const D=dailyNow(),b=$("#dayN");b.textContent=D.ok.length+"/"+D.t.length;b.classList.toggle("all",D.ok.length>=D.t.length);dayBtn.classList.toggle("news",GEAR.some(g=>gearHas(g)&&!S.gu.includes(g.id)));}
+  // 黑板左邊（講桌上方）用粉筆寫今天的任務
+  const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const chalkTex=texture(640,360,()=>{}),chalk=new T.Mesh(new T.PlaneGeometry(1.5,.84),new T.MeshBasicMaterial({map:chalkTex,transparent:true,depthWrite:false}));
+  chalk.position.set(-1.66,1.88,-4.884);chalk.renderOrder=2;scene.add(chalk);
+  function drawChalk(){
+    const g=chalkTex.image.getContext("2d"),D=dailyNow(),dt=new Date(D.d+"T12:00:00");g.clearRect(0,0,640,360);
+    g.fillStyle="#fff4b0";g.font='bold 34px "Comic Sans MS","Chalkboard SE","Segoe Print",ui-rounded,sans-serif';g.textBaseline="top";
+    g.fillText("Today is "+DAYS[dt.getDay()]+", "+MONTHS[dt.getMonth()]+" "+dt.getDate()+".",18,10);
+    g.font='bold 27px "Comic Sans MS","Chalkboard SE","Segoe Print",ui-rounded,sans-serif';
+    D.t.forEach((k,i)=>{const t=DAILY_TASKS[k],y=74+i*80,done=D.ok.includes(k);g.strokeStyle="#fbf8ea";g.lineWidth=3;g.strokeRect(20,y+2,28,28);
+      if(done){g.strokeStyle="#ffd95a";g.lineWidth=5;g.beginPath();g.moveTo(24,y+15);g.lineTo(33,y+26);g.lineTo(52,y-4);g.stroke();}
+      g.fillStyle=done?"#c9d8cf":"#fbf8ea";const words=t.en.split(" ");let line="",yy=y;
+      for(const w of words){if(g.measureText(line+w).width>470&&line){g.fillText(line,62,yy);line="";yy+=31;}line+=w+" ";}
+      g.fillText(line,62,yy);if(t.need>1&&!done){g.fillStyle="#ffd95a";g.fillText((D.p[k]||0)+"/"+t.need,560,y);}
+      if(done){g.strokeStyle="#c9d8cf";g.lineWidth=2;g.beginPath();g.moveTo(62,y+16);g.lineTo(62+Math.min(470,g.measureText(t.en).width),y+16);g.stroke();}});
+    g.fillStyle="#ffd95a";g.font='bold 26px "Comic Sans MS","Chalkboard SE",ui-rounded,sans-serif';
+    g.fillText("Stars: "+S.stars+(streakNow()?"    "+streakNow()+" day"+(streakNow()>1?"s":"")+" in a row":""),20,318);
+    chalkTex.needsUpdate=true;dirty=true;
+  }
+
+  /* ---------- 角色的裝備 ----------
+     圖鑑、老師章、星星、連續天數可以換裝備。點一下就穿上，會念 I'm wearing a red cap. */
+  const SLOTS=[["head","頭上"],["top","衣服"],["face","臉上"],["neck","脖子"],["back","背上"]];
+  function gearHas(g){const q=g.get;
+    if(q.words)return wordsHave()>=q.words;
+    if(q.page)return BOOK_AREAS.some(a=>a.ids.every(i=>S.w[i]));
+    if(q.stamp)return (S.st[q.stamp]||0)>0;
+    if(q.stars)return S.stars>=q.stars;
+    if(q.streak)return (S.sk.best||0)>=q.streak;
+    return true;}
+  function gearHint(g){const q=g.get;
+    if(q.words)return "圖鑑收集 "+q.words+" 個單字（現在 "+wordsHave()+" 個）";
+    if(q.page)return "圖鑑集滿一整頁";
+    if(q.stamp)return "拿到"+(profile(q.stamp)?.title||"老師")+"的章";
+    if(q.stars)return "收集 "+q.stars+" 顆星星（現在 "+S.stars+" 顆）";
+    if(q.streak)return "連續 "+q.streak+" 天做完今天的任務";
+    return "";}
+  const gearSay=g=>"I'm wearing "+g.en+".";
+  // 新解鎖的裝備：跳一張小卡片，點了就穿上
+  let gearT=0;const soonGear=()=>{clearTimeout(gearT);gearT=setTimeout(gearCheck,4200);};
+  function gearCheck(){
+    const fresh=GEAR.filter(g=>gearHas(g)&&!S.gu.includes(g.id));dayBadge();if(!fresh.length)return;
+    if(talkOn||phase==="catch"||phase==="start"||!bookBox.hidden||G.on||pq.on){soonGear();return;}
+    const g=fresh[0];S.gu.push(g.id);save();dayBadge();sfx.get();if(fresh.length>1)gearT=setTimeout(gearCheck,7200);
+    const c=show("star",c=>{E("b","","New! "+up1(g.en),c).lang="en";E("span","","解鎖新裝備："+g.zh+"　",c);const b=E("button","pill",null,c);E("span","","Wear it · 穿上",b);b.onclick=()=>{wear(g,true);hideSlot();};},6500);
+    c.classList.add("act");
+  }
+  function wear(g,on){
+    if(on)S.gear[g.slot]=g.id;else if(S.gear[g.slot]===g.id)delete S.gear[g.slot];
+    save();dressUp();sfx.pop();if(on){caption(gearSay(g),"我"+(g.slot==="top"||g.slot==="back"?"穿著":"戴著")+g.zh+"。",false);A7Audio.play(gearSay(g),.92,{owner:"card"});}
+  }
+  const gm=new Map(),gmat=c=>{if(!gm.has(c))gm.set(c,new T.MeshStandardMaterial({color:c,roughness:.6,side:T.DoubleSide}));return gm.get(c);};
+  function gPart(parent,geo,c,x,y,z,sx=1,sy=1,sz=1){const m=new T.Mesh(geo,gmat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.userData.gear=true;parent.add(m);return m;}
+  const GEO={sph:new T.SphereGeometry(.5,20,12),dome:new T.SphereGeometry(.5,22,10,0,Math.PI*2,0,Math.PI/2),cyl:new T.CylinderGeometry(.5,.5,1,24),box:new T.BoxGeometry(1,1,1),cone:new T.ConeGeometry(.5,1,14),ring:new T.TorusGeometry(.062,.012,8,24),
+    band:new T.TorusGeometry(.32,.022,8,26,Math.PI),neck:new T.TorusGeometry(.14,.038,8,24),cord:new T.TorusGeometry(.14,.006,6,24),crown:new T.CylinderGeometry(.25,.23,.13,18,1,true)};
+  const BUILD={
+    capRed:(h,g)=>cap(h,g.color),capBlue:(h,g)=>cap(h,g.color),
+    crown:h=>{gPart(h,GEO.crown,0xf1c232,0,.36,0);for(let i=0;i<6;i++){const a=i*Math.PI/3;gPart(h,GEO.cone,0xf1c232,.22*Math.sin(a),.46,.22*Math.cos(a),.07,.1,.07);}gPart(h,GEO.sph,0xd9433a,0,.36,-.24,.05,.05,.03);},
+    phones:h=>{const b=gPart(h,GEO.band,0x2c2f3a,0,.04,.02);gPart(h,GEO.cyl,0xd9433a,-.31,0,.02,.18,.07,.18).rotation.z=Math.PI/2;gPart(h,GEO.cyl,0xd9433a,.31,0,.02,.18,.07,.18).rotation.z=Math.PI/2;b.rotation.set(0,0,0);},
+    glasses:h=>specs(h,false),sunglasses:h=>specs(h,true),
+    tie:u=>{gPart(u,GEO.box,0xc0392b,0,.355,-.132,.05,.045,.03);const b=gPart(u,GEO.box,0xc0392b,0,.24,-.13,.065,.2,.015);b.rotation.z=.02;gPart(u,GEO.cone,0xc0392b,0,.13,-.13,.065,.04,.015).rotation.z=Math.PI;},
+    bowtie:u=>{gPart(u,GEO.cone,0x2f4a7c,-.04,.36,-.135,.07,.075,.04).rotation.z=-Math.PI/2;gPart(u,GEO.cone,0x2f4a7c,.04,.36,-.135,.07,.075,.04).rotation.z=Math.PI/2;gPart(u,GEO.sph,0x2f4a7c,0,.36,-.14,.035,.035,.03);},
+    scarf:u=>{gPart(u,GEO.neck,0xe0563b,0,.39,0,1.05,1.05,1).rotation.x=Math.PI/2;gPart(u,GEO.box,0xe0563b,.07,.27,-.135,.07,.2,.03);gPart(u,GEO.box,0xfff4d6,.07,.2,-.137,.072,.025,.032);},
+    whistle:u=>{const c=gPart(u,GEO.cord,0x3f7fd6,0,.3,-.03,1,1.35,1);c.rotation.x=Math.PI/2.6;const w=gPart(u,GEO.cyl,0xc8ccd2,0,.2,-.14,.045,.08,.045);w.rotation.z=Math.PI/2;},
+    cape:u=>{const geo=new T.PlaneGeometry(.46,.56,1,4),p=geo.attributes.position;for(let i=0;i<p.count;i++){const yy=p.getY(i),k=.62+(.28-yy)/.56*.5;p.setX(i,p.getX(i)*k);p.setZ(i,.05*Math.sin((.28-yy)*5));}geo.computeVertexNormals();const m=gPart(u,geo,0xd23a35,0,.13,.25);m.rotation.x=-.12;},
+    jacket:u=>{gPart(u,GEO.box,0xf3efe4,0,.21,-.127,.022,.36,.01);gPart(u,GEO.box,0xf3efe4,0,.39,-.1,.16,.03,.06);},
+  };
+  function cap(h,c){gPart(h,GEO.dome,c,0,.12,.01,.66,.52,.64);gPart(h,GEO.cyl,c,0,.14,-.23,.5,.025,.42);gPart(h,GEO.sph,0xffffff,0,.38,.01,.05,.03,.05);}
+  function specs(h,dark){const f=dark?0x1d1f27:0x3a3240;for(const s of [-1,1]){gPart(h,GEO.ring,f,s*.097,-.04,-.285);if(dark)gPart(h,GEO.cyl,0x23262f,s*.097,-.04,-.287,.12,.01,.12).rotation.x=Math.PI/2;}gPart(h,GEO.box,f,0,-.035,-.29,.07,.012,.012);for(const s of [-1,1])gPart(h,GEO.box,f,s*.165,-.03,-.19,.012,.012,.2);}
+  // 衣服換顏色：合併過的模型用頂點顏色，把原本的衣服顏色換掉
+  function paint(p,hex){
+    const from=new T.Color(p.shirt),to=new T.Color(hex==null?p.shirt:hex);
+    p.root.traverse(o=>{if(!o.isMesh||o.userData.gear)return;const c=o.geometry.attributes.color;
+      if(c){if(!o.userData.c0)o.userData.c0=c.array.slice();const b=o.userData.c0;let hit=false;
+        for(let i=0;i<c.count;i++)if(Math.abs(b[i*3]-from.r)<.003&&Math.abs(b[i*3+1]-from.g)<.003&&Math.abs(b[i*3+2]-from.b)<.003){c.array[i*3]=to.r;c.array[i*3+1]=to.g;c.array[i*3+2]=to.b;hit=true;}
+        if(hit)c.needsUpdate=true;}
+      else if(o.material?.color){if(o.userData.m0===undefined)o.userData.m0=o.material.color.getHex();if(o.userData.m0===p.shirt)o.material.color.set(hex==null?p.shirt:hex);}});
+  }
+  function dressUp(){
+    for(const p of pupils){
+      for(const g of p.gearOn||[])g.parent?.remove(g);p.gearOn=[];
+      const top=GEAR.find(g=>g.id===S.gear.top);paint(p,top?top.color:null);
+      for(const [slot] of SLOTS){const g=GEAR.find(q=>q.id===S.gear[slot]);if(!g||!BUILD[g.id])continue;
+        const host=slot==="head"||slot==="face"?p.head:p.upper,grp=new T.Group();grp.userData.gear=true;BUILD[g.id](grp,g);host.add(grp);p.gearOn.push(grp);}
+    }
+    dirty=true;
+  }
+
+  /* ---------- 星星按鈕裡的畫面：今天的任務、我的裝扮 ---------- */
+  function openDaily(tab=0){
+    A7Audio.stop();bookBox.hidden=false;document.body.classList.add("sheet-on");keys={};stopJoy();bookBox.replaceChildren();
+    const D=dailyNow(),s=E("div","sheet day",null,bookBox),top=E("div","sheet-top",null,s);E("h2","",tab?"My Look":"Today",top);E("span","sheet-sub",tab?"我的裝扮":"今天的任務 "+D.ok.length+" / "+D.t.length,top);
+    btn("round x",ic("close"),"關閉",closeBook,top);
+    const tabs=E("div","tabs",null,s);[["Today","今天的任務"],["My look","我的裝扮"]].forEach(([en,zh],i)=>{const b=E("button",i===tab?"on":"",null,tabs);E("span","",en,b);E("small","",zh,b);b.onclick=()=>openDaily(i);});
+    const page=E("div","page",null,s),say=t=>A7Audio.play(t,.9,{owner:"book"});
+    if(!tab){
+      E("p","page-note","黑板上也寫著今天的任務。做完一個得一顆星星，三個都做完老師會稱讚你。",page);
+      const list=E("div","d-list",null,page);
+      for(const k of D.t){const t=DAILY_TASKS[k],done=D.ok.includes(k),r=E("button","d-row"+(done?" done":""),null,list);
+        const m=E("span","d-mark",null,r);m.innerHTML=done?ic("ok"):"";const w=E("span","d-txt",null,r);E("b","",t.en,w).lang="en";E("small","",t.zh,w);
+        E("span","d-n",done?"★":(D.p[k]||0)+" / "+t.need,r);r.onclick=()=>say(t.en);}
+      const st=E("div","d-stats",null,page);
+      for(const [n,l] of [[S.stars,"顆星星"],[streakNow(),"天連續完成"],[S.sk.best||0,"天最長紀錄"]]){const c=E("div","",null,st);E("b","",String(n),c);E("small","",l,c);}
+      E("p","page-note small","紀錄只存在這台裝置的瀏覽器裡，不用登入。",page);
+    }else{
+      const me=E("div","g-me",null,page),im=E("img","",null,me);im.alt="";im.src=A7.kid(choice);const tip=E("div","",null,me);E("b","","Tap to wear. Tap again to take it off.",tip).lang="en";E("small","","點一下穿上，再點一次脫下來。收集單字、老師章和星星，可以解鎖更多。",tip);
+      for(const [slot,zh] of SLOTS){const items=GEAR.filter(g=>g.slot===slot);if(!items.length)continue;E("h3","g-slot",zh,page);const grid=E("div","grid gear",null,page);
+        for(const g of items){const has=gearHas(g),on=S.gear[slot]===g.id,b=E("button","cell"+(has?on?" s3 on":" s2":" s0"),null,grid);
+          E("b","",has?up1(g.en):"???",b).lang="en";E("small","",has?g.zh+(on?(g.slot==="top"||g.slot==="back"?"・穿著":"・戴著"):""):gearHint(g),b);b.disabled=!has;
+          b.onclick=()=>{if(!S.gu.includes(g.id))S.gu.push(g.id);wear(g,!on);openDaily(1);page.scrollTop=0;};}}
+    }
+  }
+  const dayBtn=btn("round",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z"/></svg><b id="dayN"></b>',"今天的任務和裝扮",()=>openDaily(),$("#corner"));
 
   /* ---------- 開始畫面 ---------- */
   function startScreen(){
@@ -7825,7 +8202,7 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     const h=have();if(h)E("p","s-rec","圖鑑已收 "+h+" / "+total,c);
   }
 
-  window.A8={tick,action,spam,runDenied,tapTeacher,tap:tapThing,
+  window.A8={tick,action,spam,runDenied,tapTeacher,tap:tapThing,played:()=>daily("game"),
     canRun:()=>!frozen()&&(phase==="report"||phase==="hide"||phase==="pause"||now()<runUntil||phase==="mission"&&(!!active()?.run||active()?.kind==="jump")),
     jumped(){const s=phase==="mission"&&active();if(s?.kind==="jump"){s.n++;if(s.n>=s.need)finish(s);else{sfx.pop();drawBoard();}}},
     learned(type,id){if(type==="correct"&&id)grow("w",id,2);else if(type==="card"&&id)grow("w",id,1);},
@@ -7845,9 +8222,10 @@ const PRAISE = ["Great!", "Nice job!", "Well done!", "Perfect!", "You got it!"];
     if(e.code==="KeyE"&&!e.repeat&&!frozen())acts.firstElementChild?.click();
   });
   for(const [label,role,sample] of [["一般英文","","This is a blackboard."],["男老師","male","Hey! Come here, please."],["女老師","female","Great job! Keep it up!"]]){const b=E("button","","▶ "+label,$("#voices"));b.onclick=()=>{A7Audio.updateVoiceInfo();A7Audio.play(sample,.92,{owner:"voice-test",role});};}
-  A7Audio.updateVoiceInfo();count();startScreen();
+  A7Audio.updateVoiceInfo();count();dailyNow();drawChalk();dayBadge();dressUp();startScreen();
   if(TEST){window.things805=things;window.spots805=spotsOf;}
   if(TEST)window.A8.debug={S,step,PLACES,CLUES,FIND_POOL,get phase(){return phase},get cur(){return cur},get round(){return round},get hunt(){return hunt},get guide(){return guide},get held(){return held},
+    daily,dailyNow,drawChalk,openDaily,gearHas,gearCheck,wear,dressUp,SPOTS,spotPlace,hide,catchAsk,nextClue,tell,clueAt,setTell,openQuiet,
     begin,seek,rest,startHunt,finish,active,text,zhOf,mission,candidates,nearby,closest,topOf,report,stamp,endTalk,wordCard,save,KEY,total,have,callOut,
     give(steps,o={}){endTalk();if(!round)round={who:"homeroom",i:0,n:3,done:[]};if(!A7.pos(round.who))A7.put(round.who,[1.05,-1.55]);round.list=[{steps,type:"act",...o},{steps:[step.jump(2)]},{steps:[step.jump(2)]}];round.i=0;round.n=3;round.done=[];nextMission();},
     skip(sec){for(let i=0;i<sec*5;i++)flowTick(now(),.2);}};

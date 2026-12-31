@@ -39,11 +39,15 @@ async function firstVisit(open) {
   // 捉迷藏
   await p.click('#talk .main'); check(await phase(p) === 'hide' && await p.evaluate(() => A72.canBoost()), '捉迷藏開始，可以跑');
   for (let i = 0; i < 3; i++) {
-    const place = await p.evaluate(() => A8.debug.hunt.place.zh);
-    await p.evaluate(() => { stand4(A7.pos(A8.debug.hunt.who)); A8.debug.skip(.2); }); await p.waitForTimeout(60);
-    check(await phase(p) === (i < 2 ? 'pause' : 'talk'), '找到躲在「' + place + '」的老師');
-    if (i < 2) await p.evaluate(() => A8.debug.skip(3));
+    const place = await p.evaluate(() => A8.debug.hunt.spot.obj[1]);
+    check(await p.evaluate(() => !A7.pos(A8.debug.hunt.who) && A8.debug.hunt.spot.lv <= A8.debug.hunt.n + 1), '第 ' + (i + 1) + ' 回合：老師真的躲起來，看不到人');
+    await p.evaluate(() => { stand4(A8.debug.hunt.pl.at, 1.2); A8.debug.skip(.2); }); await p.waitForTimeout(60);
+    check(await phase(p) === 'catch' && /Where am I/.test(await txt(p, '#talk')), '走到躲的地方旁邊，要選出老師在哪裡');
+    await p.evaluate(() => { const s = A8.debug.hunt.spot; [...document.querySelectorAll('.t-opts button')].find(b => b.textContent.includes("You're " + s.prep[0] + ' ' + s.obj[0])).click(); }); await p.waitForTimeout(1500);
+    check(await phase(p) === (i < 2 ? 'pause' : 'talk') && await p.evaluate(() => !!A7.pos(A8.debug.hunt ? A8.debug.hunt.who : A8.debug.round.who)), '選對句子，找到躲在「' + place + '」的老師');
+    if (i < 2) await p.evaluate(() => A8.debug.skip(4));
   }
+  check(/You got 9 points/.test(await txt(p, '#talk')) && await p.evaluate(() => A8.debug.S.hs === 9), '三次都靠第一個線索找到：9 分，記成最高分');
   await p.evaluate(() => { x = 0; z = 2; A8.debug.round.k = 'windows'; }); await p.click('#talk .main'); const s = await p.evaluate(() => [A8.debug.phase, A8.debug.round.who, A8.debug.round.k]);
   check(s[0] === 'seek' && s[1] !== 'homeroom' && s[2] === 'front', '下一位是別的老師，第一次固定在前門外面');
   check(/is outside the front door/.test(await txt(p, '#board')), '用英文說老師在哪裡');
@@ -97,7 +101,7 @@ async function rules(open) {
   // 換地方、俯瞰、舊遊戲
   await p.evaluate(() => { const D = A8.debug; D.give([D.step.find('door')]); });
   await p.click('#corner button:nth-child(2)'); check(await p.locator('dialog').isVisible(), '選單打得開'); await p.shot('805-menu');
-  await p.click('#topview'); await p.waitForTimeout(100); check(await p.locator('#backRoom').isVisible() && !await p.locator('#board').isVisible(), '俯瞰時任務先收起來，有「回到教室」'); await p.click('#backRoom'); await p.waitForTimeout(120); check(await p.locator('#board').isVisible(), '回到教室，任務還在');
+  await p.click('#topview'); await p.waitForFunction(() => document.body.classList.contains('away'), null, { timeout: 3000 }).catch(() => {}); check(await p.locator('#backRoom').isVisible() && !await p.locator('#board').isVisible(), '俯瞰時任務先收起來，有「回到教室」'); await p.click('#backRoom'); await p.waitForTimeout(120); check(await p.locator('#board').isVisible(), '回到教室，任務還在');
   for (const [name, sel] of [['方位題', 'Where is it?'], ['小遊戲', 'Mini games']]) { await p.click('#corner button:nth-child(2)'); await p.locator('#learn button', { hasText: sel }).click(); await p.waitForTimeout(150); const on = await p.locator('#posQuiz').isVisible(); const away = !await p.locator('#board').isVisible(); await p.locator('#posQuiz .pq-top button').last().click(); await p.waitForTimeout(150); check(on && away && !await p.locator('#posQuiz').isVisible() && await p.locator('#board').isVisible() && await p.evaluate(() => mode === 0), name + '打得開、關得掉，任務接著做'); }
   await p.click('#corner button:nth-child(2)'); await p.locator('#learn button', { hasText: 'Word labels' }).click(); await p.waitForTimeout(500); check(await p.locator('#labels button').count() > 0, '單字標籤打得開'); await p.click('#corner button:nth-child(2)'); await p.locator('#learn button', { hasText: 'Word labels' }).click(); await p.waitForTimeout(200); check(await p.locator('#labels button').count() === 0, '再點一次就關掉');
   await p.evaluate(() => { document.querySelector('#place').value = '飲水機旁'; document.querySelector('#place').onchange(); }); check(await p.evaluate(() => !third && z > 16), '「直接到」可以換地方'); await p.evaluate(() => { dz = -1; move(.05); dz = 0; }); check(await p.evaluate(() => third), '換地方以後一走路就回到第三人稱');
