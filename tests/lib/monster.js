@@ -19,6 +19,7 @@ async function open(o) {
   await ctx.route('https://docs.google.com/**', r => {
     const h = { 'access-control-allow-origin': '*' }, u = r.request().url();
     if (o.offline) return r.abort();
+    if (o.hang) return;   // 一直沒有回應
     if (u.includes('/htmlview')) return r.fulfill({ status: 200, contentType: 'text/html', headers: h, body: '<html><head><title>測試 - Google 雲端硬碟</title></head><body><script>items.push({name: "八上", pageUrl: "x", gid: "1"});items.push({name: "八上單字", pageUrl: "x", gid: "2"});</script></body></html>' });
     return r.fulfill({ status: 200, contentType: 'text/csv', headers: h, body: csv(u.includes('gid=2') ? words : SENT) });
   });
