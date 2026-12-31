@@ -28,7 +28,7 @@
      mnemonic    諧音記憶口訣
      collocation 常見搭配詞：en 英文、zh 中文
      example     例句：en 英文、zh 中文
-   一局會從這裡挑 7 個字來練，出 10 題（會了的字會換題型再考一次）。
+   一局會從這裡挑幾個字來練（10 題練 7 個字）（會了的字會換題型再考一次）。
    ===================================================================== */
 const WORDS = [
   {
@@ -105,8 +105,9 @@ const WORDS = [
 
 /* 遊戲設定（可以自己改數字） */
 const GAME = {
-  QUESTIONS: 10,     // 一局幾題
-  DECK: 7,           // 一局練幾個不同的字（先挑不熟的、還沒練過的；剩下的題目換題型再考一次）
+  // 開始畫面可以選的題數：q 幾題、deck 練幾個不同的字（先挑不熟的、還沒練過的；剩下的題目換題型再考一次）
+  ROUNDS: [{ q: 6, deck: 5 }, { q: 10, deck: 7 }, { q: 15, deck: 10 }],
+  DEFAULT_ROUND: 10, // 預設幾題
   // 職業：lives 幾顆心、hints 提示魔法幾次、seconds 每題幾秒（0＝不計時）、note 開始畫面的說明（{秒} 會換成秒數）
   //   healAll：答錯後只要把字拼完就補一顆心（看過、拼錯過都算）；combo：連續答對時的特效比較華麗
   JOBS: [
@@ -396,8 +397,12 @@ const GAME = {
   .chip { font: inherit; font-weight: 700; color: #fff; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.3);
     border-radius: 999px; padding: 6px 16px; margin: 0 8px 8px 0; min-height: 44px; cursor: pointer; }
   .chip.on { background: #ff8a3d; border-color: #ffcf8a; }
+  .rounds { flex-wrap: nowrap; margin: 0 -4px; }
+  .rounds .chip { flex: 1 1 0; margin: 0 4px 6px; padding: 5px 4px; border-radius: 16px; }
+  .rounds .chip small { display: block; margin: 0; }
   .chip small { font-weight: 400; font-size: .7em; margin-left: 6px; opacity: .85; }
-  .pick .sum { color: #fff; margin-top: 6px; }
+  .stickbar .sum { color: #ffe2b8; font-size: clamp(14px, 1.7vw, 22px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stickbar .sum:empty { display: none; }
   /* 選職業 */
   .jobs { display: flex; margin: 0 -4px; }
   .job { flex: 1 1 0; min-width: 0; margin: 0 4px; padding: 8px 4px; min-height: 72px; font: inherit; font-weight: 700; color: #fff; text-align: center;
@@ -528,7 +533,7 @@ const GAME = {
     <div class="pick" id="pick"><div id="setupBody"></div><div class="status" id="pickStatus">正在讀取單字……</div><div id="pickBody"></div></div>
     <ul class="rules" id="rules"></ul>
     <a class="homelink" data-home href="../">回首頁</a>
-    <div class="stickbar"><button class="bigbtn" id="startBtn" type="button">開始冒險</button></div>
+    <div class="stickbar"><div class="sum" id="pickSum"></div><button class="bigbtn" id="startBtn" type="button">開始冒險</button></div>
   </div>
 </div>
 
@@ -1669,15 +1674,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   /* ---------- 選職業（每位學習者各自記住上次的選擇；課堂模式不讀也不寫） ---------- */
   function canPref() { return !!window.Learner && !Learner.classMode && !Learner.needAsk(); }
   function jobById(id) { return GAME.JOBS.find((j) => j.id === id) || GAME.JOBS[0]; }
+  let round = GAME.ROUNDS.find((x) => x.q === GAME.DEFAULT_ROUND) || GAME.ROUNDS[0];   // 這次打開網頁選的題數（不另外記住）
   let job = jobById(canPref() ? Learner.pref("monster", "job") : "");
   const JOB_ICON = { knight: "shield", priest: "staff", assassin: "dagger" };
   const jobNote = (j) => j.note.replace("{秒}", j.seconds);
   function renderSetup() {
     $("setupBody").innerHTML = `<div class="plabel" id="jobLabel">職業</div><div class="jobs" role="group" aria-labelledby="jobLabel">` + GAME.JOBS.map((j) =>
       `<button type="button" class="job${j === job ? " on" : ""}" data-job="${j.id}" aria-pressed="${j === job}">${ICON[JOB_ICON[j.id]] || ICON.sword}<b>${esc(j.name)}</b><small><span>${j.lives} 顆心</span> <span>${j.hints} 次提示</span></small></button>`).join("") +
-      `</div><div class="jobnote" id="jobNote">${esc(jobNote(job))}</div>`;
+      `</div><div class="jobnote" id="jobNote">${esc(jobNote(job))}</div>` +
+      `<div class="plabel" id="roundLabel">這局打幾題</div><div class="chips rounds" role="group" aria-labelledby="roundLabel">` + GAME.ROUNDS.map((x) =>
+      `<button type="button" class="chip${x === round ? " on" : ""}" data-round="${x.q}" aria-pressed="${x === round}">${x.q} 題<small>練 ${deckSize(x)} 個字</small></button>`).join("") + `</div>`;
     showJob();
   }
+  // 選的課單字不夠時，就用現有的字數
+  function deckSize(x) { const n = D.loading ? 0 : currentPool().length; return n ? Math.min(x.deck, n) : x.deck; }
   function showJob() { $("heroName").textContent = job.name; document.body.dataset.job = job.id; if (G3) G3.job(job.id); }
   $("setupBody").addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -1687,6 +1697,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (canPref()) Learner.setPref("monster", "job", job.id);
       renderSetup();
       const again = $("setupBody").querySelector(`[data-job="${job.id}"]`); if (again) again.focus({ preventScroll: true });
+    } else if (b.dataset.round) {
+      round = GAME.ROUNDS.find((x) => String(x.q) === b.dataset.round) || round;
+      renderSetup();
+      const again = $("setupBody").querySelector(`[data-round="${round.q}"]`); if (again) again.focus({ preventScroll: true });
     }
   });
   function currentPool() {
@@ -1695,6 +1709,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   function lessonName(l) { const m = /^L(\d+)$/i.exec(l); return m ? "第 " + m[1] + " 課" : l; }
   function renderPick() {
+    renderSetup();
+    $("pickSum").textContent = "";
     const st = $("pickStatus"), body = $("pickBody");
     $("startBtn").disabled = D.loading || !currentPool().length;
     if (D.loading) { st.textContent = "正在讀取單字……"; body.innerHTML = ""; return; }
@@ -1715,8 +1731,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return `<button type="button" class="chip${D.sel.indexOf(l) >= 0 ? " on" : ""}" data-lesson="${esc(l)}">${esc(l)}${has ? "<small>有提示</small>" : ""}</button>`;
     }).join("") + `</div>`;
     const n = currentPool().length;
-    h += `<div class="sum">${esc(D.book.label)}・${D.sel.map(lessonName).map(esc).join("、") || "還沒選課次"}：共 ${n} 個單字` +
-      (n > GAME.DECK ? `，每局挑 ${GAME.DECK} 個來練` : "") + `</div>`;
+    $("pickSum").textContent = `${D.book.label}・${D.sel.map(lessonName).join("、") || "還沒選課次"}：共 ${n} 個單字`;
     if (window.Learner && !Learner.classMode && Learner.ids().length > 1) h += `<div class="plabel">現在是「${esc(Learner.name())}」在練習（換人請回首頁）</div>`;
     body.innerHTML = h;
     drawHome();
@@ -1780,7 +1795,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     };
   }
   function makeDeck(pool) {
-    const n = Math.min(GAME.DECK, pool.length);
+    const n = Math.min(round.deck, pool.length);
     if (typeof QuestCore === "undefined") return shuffle(pool).slice(0, n);
     pool.forEach((w) => { w.en = w.word; w.must = !!(w.raw && w.raw.must); });
     return QuestCore.pickDeck(pool, n, { info: starInfo, recent: (w) => recent[wkey(w)] || 0 });
@@ -1790,7 +1805,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const pool = currentPool();
     const deck = onlyWords || makeDeck(pool);
     S = {
-      deck, review: !!onlyWords, total: Math.min(GAME.QUESTIONS, onlyWords ? Math.max(3, deck.length * 2) : pool.length < 4 ? pool.length : GAME.QUESTIONS),
+      deck, review: !!onlyWords, total: Math.min(round.q, onlyWords ? Math.max(3, deck.length * 2) : pool.length < 4 ? pool.length : round.q),
       run: typeof QuestCore === "undefined" ? simpleRun(deck) : QuestCore.createRun(deck, { stars: (w) => starInfo(w).s || 0, canListen: HAS_TTS, spellable: () => false }),
       job, cur: null, idx: 0, lives: job.lives, hints: job.hints, power: false, revived: false, combo: 0,
       monIdx: 0, monHp: GAME.MONSTER_HP, kills: 0,
@@ -2306,7 +2321,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   newGame(true);
   renderPick();
-  renderSetup();
   loadSheet();
   window.MonsterGame = { _s: () => S, _d: () => D, _g3: () => G3 };   // 給測試用
 })();
