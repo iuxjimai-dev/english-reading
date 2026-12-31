@@ -234,7 +234,7 @@
 ## 首頁（`index.html` 的 `#hub`，階段 2a 改版）
 
 - 由上到下：`#books`（冊別，在 `#hub` 外面）→ `#hub`：`#lessonRow`／`#lessonSel`（課次選單，`renderLessonSel`）→ `#dailyCard`（今日英語練習，`renderDailyCard`）→ 自由練習 `.free-grid` 2×2（`#vocabLink` 單字學習、`#readLink` 課文朗讀＝錨點 `#readStart`、`#reviewLink` 課本複習＝`vocab.html?…&review=1`、`#gameBtn` 遊戲挑戰 → 展開 `#gamePanel` 裡的 `#battleLink`、`#monsterLink`）→ `#examSpot`（九年級時 `placeExam` 把 `#examLink` 搬到這裡）→ `<details id="moreBox">` 延伸學習（`#examLink`、`#classroomLink`）。頁尾 `#teacherLink` → `teacher-zone.html`（非預設試算表帶 `sheet`）。原本的 `#quizLink` 搬到教師專區。
-- `updateBattleLink` 每個入口各自檢查存不存在（`if (a)`），少了任何一個非必要入口都不會壞。`#monsterLink` 帶 `sheet`、`tab`、`lesson`，和其他入口一樣用 `WordKit.link`（課堂模式會帶 `class=1`）。
+- `updateBattleLink` 每個入口各自檢查存不存在（`if (a)`），少了任何一個非必要入口都不會壞。`#monsterLink` 帶 `sheet`、`tab`、`lesson`，和其他入口一樣用 `WordKit.link`（課堂模式會帶 `class=1`）；教材還沒讀完時，`init` 先用網址的範圍設好一次。
 - 先抓好下一頁：首頁閒下來時 `prefetch` 單字練習、對戰的程式，打開「遊戲挑戰」才抓 `monster/`（檔案大）；`navigator.connection.saveData` 或 2g 時不抓。新增或改名單字練習、對戰的檔案時，記得改 `app.js` 最下面的清單。
 - 首頁圖示用 `<i data-ic>`（`init` 呼叫 `Icons.fill()`）；新寫的首頁元素不用表情符號（朗讀卡片裡原本的不在此限）。舊瀏覽器：新 CSS 不用 flex gap（用 margin），grid 有 `grid-gap`。
 - 版面要求：360×640 第一個畫面看得到冊別、課次、今日卡片和它的主按鈕（`tests/suites/daily.js` 檢查）。

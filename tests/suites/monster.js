@@ -98,10 +98,12 @@ section('刺客', async check => {
   const s = await st(p); await p.evaluate(() => { MonsterGame._clock().left = 0.2; }); await card(p); const e = await st(p);
   check(e.lives === 1 && e.correct === 0 && (await p.textContent('#cardBody h2')).includes('時間到'), '時間到算答錯：少一顆心'); check((await stars(p))[s.w].s === 2, '時間到不加星也不扣星'); check(!(await p.$('#skipBtn')), '時間到也要拼完才能繼續');
   const c = await left(); await p.waitForTimeout(300); check(await left() === c, '看學習卡、拼字時不計時'); await spell(p); check((await st(p)).lives === 2, '不偷看、一次拼對：救回一顆心'); await next(p);
-  const pops = () => p.evaluate(() => [...document.querySelectorAll('.pop.combo')].map(x => x.textContent).join()), seen = []; let listen = 0;
-  for (let i = 0; i < 3; i++) { await ready(p); const q = await st(p); if (q.type === 'listen') { listen = 1; check(await total() === 15, '聽力題 15 秒'); } await pick(p, true); await p.waitForFunction(n => n < 2 || document.querySelector('.pop.combo'), i + 1, { timeout: 5000 }).catch(() => {}); seen.push(await pops()); await card(p); await next(p); }
+  const pops = () => p.evaluate(() => [...document.querySelectorAll('.pop.combo')].map(x => x.textContent).join()), seen = [];
+  for (let i = 0; i < 3; i++) { await ready(p); const q = await st(p); await pick(p, true); await p.waitForFunction(n => n < 2 || document.querySelector('.pop.combo'), i + 1, { timeout: 5000 }).catch(() => {}); seen.push(await pops()); await card(p); await next(p); }
   check(seen[0] === '' && seen[1].includes('連擊 2') && seen[2].includes('連擊 3'), '連續答對：' + seen.filter(Boolean).join('、'));
-  if (!listen) { await ready(p); await p.evaluate(() => { const S = MonsterGame._s(); S.cur.type = 'listen'; }); for (let i = 0; i < 5 && !listen; i++) { const q = await answer(p, true); if (q.type === 'listen') listen = 1; await next(p); if (await p.isVisible('#endView')) break; await ready(p); if ((await st(p)).type === 'listen') { listen = 1; check(await total() === 15, '聽力題 15 秒'); } } }
+  // 下一題一定出聽力題，看秒數
+  await ready(p); await p.evaluate(() => { const r = MonsterGame._s().run, f = r.next; r.next = function (x) { const c = f.call(r, x); c.type = 'listen'; return c; }; });
+  await answer(p, true); await next(p); await ready(p); const lq = await st(p); check(lq.type === 'listen' && await total() === 15, '聽力題 15 秒'); await p.evaluate(() => { delete MonsterGame._s().run.next; });
   check(!errs.length, '沒有程式錯誤 ' + errs.join(' / ')); await ctx.close();
   const k = await open(); await begin(k.p); for (let i = 0; i < 3; i++) { await ready(k.p); await pick(k.p, true); await k.p.waitForTimeout(400); if (await k.p.$('.pop.combo')) check(false, '騎士不該有連擊特效'); await card(k.p); await next(k.p); } check(true, '騎士沒有連擊特效'); await k.ctx.close();
 });
@@ -125,6 +127,8 @@ section('課堂模式', async check => {
     await begin(p, { job: 'assassin', round: 6 }); check((await p.evaluate(() => MonsterGame._s().job.id)) === 'assassin', name + '：這一次還是可以選職業');
     for (let i = 0; i < 6; i++) { await answer(p, i !== 1); if (i === 1) await spell(p); await next(p); } await p.waitForSelector('#endView:not([hidden])');
     check(+(await p.textContent('#firstNum b')) >= 4, name + '：打完一局，結算照常顯示'); check(await store(p) === before && !errs.length, name + '：個人的星星、職業和其他紀錄一個字都沒變 ' + errs.join()); await ctx.close(); }
+  // 教材還沒讀完就按（試算表一直沒回應）：入口已經帶著網址的範圍和課堂模式
+  { const { ctx, p } = await open({ raw: true, hang: true, url: B + 'index.html?sheet=' + SID + '&tab=八上&lesson=L6&class=1' }); await p.click('#gameBtn'); const href = await p.getAttribute('#monsterLink', 'href'); check(/class=1/.test(href) && /lesson=L6/.test(href) && href.includes(SID), '教材還沒讀完就按打怪：也帶著課堂模式和課次'); await ctx.close(); }
   const { ctx, p } = await open({ raw: true, url: B + 'index.html?sheet=' + SID + '&tab=八上&lesson=L6&home=1&class=1' }); await p.waitForFunction(() => (document.getElementById('monsterLink').getAttribute('href') || '').includes('lesson='), null, { timeout: 20000 });
   const href = await p.getAttribute('#monsterLink', 'href'); check(/[?&]class=1/.test(href), '首頁（class=1）的打怪入口帶著課堂模式：' + href.replace(SID, '…')); await p.goto(new URL(href, p.url()).href); await loaded(p); check(await p.isVisible('#classNote'), '從首頁進打怪就是課堂模式');
   await p.goto(B + 'index.html?sheet=' + SID + '&tab=八上&lesson=L6&home=1'); await p.waitForFunction(() => (document.getElementById('monsterLink').getAttribute('href') || '').includes('lesson='), null, { timeout: 20000 }); check(!(await p.getAttribute('#monsterLink', 'href')).includes('class='), '個人模式的入口不變'); await ctx.close();

@@ -1483,6 +1483,14 @@
     bindUI();
     checkEnvironment();
     updateTitle('');
+    // 教材還沒讀完就按「答單字打怪」：先帶上網址裡的試算表、冊別、課次和課堂模式（讀完後 updateBattleLink 會更新）
+    var mo = document.getElementById('monsterLink');
+    if (mo && window.WordKit) {
+      var mq = [];
+      if (rawSheet && sheetId) mq.push('sheet=' + encodeURIComponent(sheetId));
+      ['tab', 'lesson'].forEach(function (k) { if (params.get(k)) mq.push(k + '=' + encodeURIComponent(params.get(k))); });
+      mo.href = WordKit.link('monster/' + (mq.length ? '?' + mq.join('&') : ''));
+    }
     if (rawSheet && !sheetId) {
       showFatal('🔗 網址裡的試算表不對', SheetLoader.errorMessage('badid'));
       return;
