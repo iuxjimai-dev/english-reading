@@ -1,7 +1,7 @@
 # 專案背景（給 Claude 看的）
 
 國中英文課文朗讀練習網站。學生用手機開啟，聽示範、點單字聽發音、用語音辨識檢查朗讀、錄音自己聽。
-另有給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」）、「單字對戰」遊戲（`battle.html`，見下方「單字對戰」），以及打魔王前先學單字的「單字練習」（`vocab.html`，見下方「單字練習」）、給導師早自修考單字的「單字小考小幫手」（`quiz.html`，見下方「單字小考小幫手」）、學生每天背會考單字的「會考單字本」（`exam.html`，見下方「會考單字本」）。課堂模式（教室大螢幕用）可以用按鈕切換或網址 `?class=1`（見下方「課堂模式」）。
+另有不規則動詞過去式（`verbs.html`，見下方「不規則動詞過去式」）、給低成就學生的「分段跟讀」和「句子重組」兩種練習模式（見下方「練習模式」）、「單字對戰」遊戲（`battle.html`，見下方「單字對戰」），以及打魔王前先學單字的「單字練習」（`vocab.html`，見下方「單字練習」）、給導師早自修考單字的「單字小考小幫手」（`quiz.html`，見下方「單字小考小幫手」）、學生每天背會考單字的「會考單字本」（`exam.html`，見下方「會考單字本」）。課堂模式（教室大螢幕用）可以用按鈕切換或網址 `?class=1`（見下方「課堂模式」）。
 使用者是國中英文老師，不是工程師。
 
 - 網站：https://iuxjimai-dev.github.io/english-reading/
@@ -200,6 +200,16 @@
 - 改文法點名稱、課次、題號＝換了紀錄的 key，學生的進度會重新算。
 - `window.GrammarPractice`（`_run()`、`_state`、`_store()`）給測試用。
 
+## 不規則動詞過去式（`verbs.html`、`verbs.js`、`verbs-core.js`、`verbs.css`，2026-12-29）
+
+- 資料寫死在 `verbs-core.js`（`VERBS` 72 個：八上後附錄 3 的 be 動詞、助動詞、66 個一般動詞；`at`＝冊次課次，101＝七上 L1、305＝八上 L5、0＝國小），**不讀試算表**。只用附錄裡的字和字義。例句 `s`／`sz` 是自己寫的（不是課本原文）。`sp`／`sb` 是念的字（read 的過去式念 red、lead 念 leed）；`d` 是選擇題的錯誤選項（沒寫就 `distractors` 自動產生：規則加 ed、ought／aught 對調、原形、長得一樣的組用 +s）；`alt` 也算對（learnt）。
+- 分組 `GROUPS`（13 組，照變化規律，不照字母），每組一句 `tip`。改分組或加字後跑 `tests/suites/verbs-core.js`（每組 4～7 個字、錯誤選項不是答案、補字母的位置）。
+- 六關 `LEVELS`：1 翻卡（`renderIntro` 先看規律，`renderCard` 翻面念原形和過去式）→ 2 選對的（`K.placer` 排位置）→ 3 補字母（`blanks` 挖「變了的地方」`changed` 的 1～2 個字母，`bank` 加同類干擾字母）→ 4 整個拼 → 5 聽寫（只給中文，念 `sayPast`，有「慢一點」）→ 6 句子（`sentence`，答完念整句）。答錯：放到最後再考（`run.list.push`），第一次作答才 `mark`。要先過前一關（`unlocked`），課堂模式全部開。
+- 錯題優先：`order` 把 `w[字].w` 的字排前面；`wrongWords` → 選組畫面 `#reviewBtn`「練錯過的字」（最多 10 個，每個字用那一組還沒過的關，2～5）。範圍 `#rangeSel`（`ranges()`，存在紀錄的 `range`）。
+- 紀錄 `enReadingPractice.verbs.v1`（經 `Learner.key`，在 `learner.js` 的 `PERSONAL`）＝`{ v:1, range, g:{ 組別:{ lv 過了第幾關, d } }, w:{ 字 key:{ w 最近錯過 0/1, m 錯過幾次, t } } }`；字 key＝原形小寫去空白（`am/is`）。課堂模式只放在記憶體。音效 `enReadingPractice.verbs.settings.v1`（共用）。
+- 首頁入口 `#verbLink`（`free-grid`，一直顯示；`updateBattleLink` 帶 `fq`，返回同文法練習）。CSS：`.verb-entry` 沒有文法練習時一整排，有時兩個並排。樣式借用 `battle.css`、`vocab.css`、`grammar.css`（g-tip、g-result、g-miss）。
+- `window.VerbsPractice`（`_run()`、`_store()`）給測試用；`window.__VERBS_TODAY` 改日期。測試：`tests/suites/verbs-core.js`（Node）、`tests/suites/verbs.js`（Playwright：入口、範圍、一組六關、答錯再考、錯題練習、read 念 red、鍵盤、學習者分開、課堂模式、320～1920 每一關）。
+
 ## AI 幫忙聽（`ai-asr.js`、`functions/api/asr.js`）
 
 - 2026-12-27 老師用 Android 試過：內建辨識和 AI 差不多，所以**沒有另外的按鈕**。朗讀模式的「我來念」（`startSpeak`）平常照舊用內建 `SR`；只有 `useAi()`＝`AI.ready && (!SR || AI.prefer)` 時改走 `startAi(card)`（同一顆 `.btn-speak`）。
@@ -258,7 +268,7 @@
 - 目的：家裡共用一支手機時把個人紀錄分開。**不是帳號**：沒有密碼、不同步、不上傳。名字只是顯示用（最多 `NAME_MAX` 12 個字，`Array.from` 計算；`cleanName` 去掉控制字元和零寬字元、合併空白；大小寫不分不能重複），紀錄一律用 **ID** 對應，改名不影響紀錄。最多 `MAX` 6 位（只算沒封存的）。
 - 名單 `enReadingPractice.learners.v1`＝`{ v:1, last, ask, order:[id], list:{ id:{ name, created, exam, archived? } } }`。`me`＝「我的學習」，**用原本的 key**（不搬移、不複製）；其他學習者 ID `l` + 亂碼（`ID_RE`），個人紀錄 key 改成 `enReadingPractice.u.<id>.<原本的後綴>`（`Learner.key(原本的 key)`／`keyFor(id, key)`）。名單壞掉（讀不懂）：**不覆蓋**，第一次看到就把原文備份到 `enReadingPractice.learners.bak.v1`（已經有備份就不再寫），網站先用「我的學習」，面板顯示「找回學習者」。`update(fn)` 每次改名單前都重新讀最新的。
 - 這個分頁的學習者：sessionStorage `enReadingPractice.learner.tab`（每個分頁各自記；網址**不帶**學習者）。新分頁用名單的 `last`。分頁原本的人被封存或找不到：先用「我的學習」並強制選人（`needAsk`、`notice`），**不會寫給別人**。`ask: true`＋兩位以上＋新分頁 → 強制選人。兩個分頁同時新增時（瀏覽器在分頁之間同步 localStorage 有延遲）可能有一位被蓋掉：`add` 另外記在 sessionStorage `enReadingPractice.learner.pending`，那個分頁下次打開時補回名單（同名加 `-2`，已滿就先封存）。
-- 個人紀錄（分開存）：`v2`、`stars.v1`、`wordStars.v1`、`vocab.v1`、`battle.v1`、`battle.hidden.v1`、`daily.v1`、`grammar.v1`，以及新的 `prefs.v1`（`grammarBook`、`lastTab`、`lastLesson`（`試算表|冊別` → 課次）、`vocabBook`、`battleBook`、`monster: { job }` 打怪的職業；「我的學習」的上次冊別仍存在原本的 `settings.v1`／`vocab.settings.v1`／`battle.settings.v1`）。**共用、不分人**：`settings.v1` 的其他設定（語速、聲音、模式）、`battle.settings.v1`、`vocab.settings.v1`、`class.v1`、`classMode.v1`、`quiz.*`、`exam.device.v1`。舊的 `v1` → `v2` 搬移只對「我的學習」做。各頁怎麼取 key：`app.js` 的 `pk()`、`saveRecord`；`words.js` 的 `Stars._key()`；`daily-core.js` 的 `curKey()`；`vocab.js`、`battle.js` 的 `pk()`。`app.js`、`battle.js` 存檔時先重新讀再合併（朗讀分數取高、對戰取快）。
+- 個人紀錄（分開存）：`v2`、`stars.v1`、`wordStars.v1`、`vocab.v1`、`battle.v1`、`battle.hidden.v1`、`daily.v1`、`grammar.v1`，以及新的 `verbs.v1`、`prefs.v1`（`grammarBook`、`lastTab`、`lastLesson`（`試算表|冊別` → 課次）、`vocabBook`、`battleBook`、`monster: { job }` 打怪的職業；「我的學習」的上次冊別仍存在原本的 `settings.v1`／`vocab.settings.v1`／`battle.settings.v1`）。**共用、不分人**：`settings.v1` 的其他設定（語速、聲音、模式）、`battle.settings.v1`、`vocab.settings.v1`、`class.v1`、`classMode.v1`、`quiz.*`、`exam.device.v1`。舊的 `v1` → `v2` 搬移只對「我的學習」做。各頁怎麼取 key：`app.js` 的 `pk()`、`saveRecord`；`words.js` 的 `Stars._key()`；`daily-core.js` 的 `curKey()`；`vocab.js`、`battle.js` 的 `pk()`。`app.js`、`battle.js` 存檔時先重新讀再合併（朗讀分數取高、對戰取快）。
 - 冊課記憶：首頁沒帶 `tab` 時用這位學習者上次的冊別和**課次**（`selectTab(tab, updateUrl, wantLesson, useMemory)`；點冊別按鈕也會回到那一冊上次的課）。網址帶了 `tab`／`lesson` 一律照網址（舊作業連結規則不變）。
 - 換人＝重新載入：首頁 → `index.html?sheet`（不帶冊課，讓新的人用自己的）、會考單字本 → `exam.html?sheet`、其他頁重新整理。練習中不能換人（念句子頁 `body.daily-read` 藏起學習者列；單字練習、對戰的標題只顯示名字 `mountTag` 不能點）。返回快取：`pageshow` 的 `persisted` 時這個分頁的學習者已經不同就重新載入。
 - 畫面 `Learner.ui`：`setup({ sheetId, onSwitch })`、`mountBar(host)`（首頁 `#learnerBar`：一位「我的學習・家裡有人一起用？」、兩位以上 `has-many`「X 在練習・換人」、名單有問題「學習者名單要處理」；`body.hub-collapsed`（作業連結收起入口）時一位學習者不顯示）、`mountTag(host, { switchable })`（只有一位時不顯示）、`open`／`close`／`boot`（每頁一開始呼叫，需要時跳出強制選人）。面板 `#lrPanel`：`.lr-pick`、`.lr-more`（改名 `#lrRename`、封存 `.lr-archive`）、新增 `#lrNew`／`.lr-addbtn`／`#lrAddErr`、`#lrArc`（還原）、`#lrExam`（會考紀錄：`.lr-link`、`.lr-unlink`、`.lr-delx`）、`#lrCheck`（紀錄檢查，只看）、`#lrRecover`（找回）、`#lrAbout`（`#lrAsk` 每次先問、隱私提醒）。強制選人時沒有關閉和管理功能。確認用 `WordKit.confirmBox`（`html.lr-open .cm-dialog` 的 z-index 比面板高）。名字一律 `esc` 後才放進畫面。
@@ -304,6 +314,7 @@
 - `enReadingPractice.exam.v1`：會考單字本（學生→單字，見「會考單字本」）；`enReadingPractice.exam.device.v1`：這台裝置看過加入主畫面教學。
 - `enReadingPractice.daily.v1`：今日英語練習（見「今日英語練習」），依「試算表|冊別|課次」分開；階段 2a+ 在同一份裡加了 `since`、`days`（見「每日學習紀錄」）。
 - `enReadingPractice.learners.v1`：全站學習者名單；`enReadingPractice.learners.bak.v1`：名單壞掉時的備份；`enReadingPractice.prefs.v1`：個人的上次冊別、課次、打怪的職業；`enReadingPractice.u.<學習者ID>.<後綴>`：「我的學習」以外的學習者的個人紀錄（見「全站學習者」）。sessionStorage `enReadingPractice.learner.tab`、`enReadingPractice.learner.pending`：這個分頁的學習者。
+- `enReadingPractice.verbs.v1`：不規則動詞過去式（見「不規則動詞過去式」）；`enReadingPractice.verbs.settings.v1`：音效。
 - `enReadingPractice.quiz.v1`：單字小考每一班的下一次範圍（見「單字小考小幫手」）；`enReadingPractice.quiz.settings.v1`：上次用的班級、冊別、考法。
 - 改了 `CONFIG.SHEET_ID`，學生在舊試算表的進度不會帶過去。改 key 的格式前，要先寫好搬移舊資料的程式。
 
@@ -323,6 +334,7 @@
 | `vocab.html` / `vocab.js` / `vocab.css` | 單字練習（學習模式、單字卡、配對遊戲） |
 | `quiz.html` / `quiz.js` / `quiz.css` | 單字小考小幫手（導師早自修用） |
 | `grammar.html` / `grammar.js` / `grammar.css` / `grammar-core.js` | 文法練習（`grammar-core.js` 是規則，Node 可測） |
+| `verbs.html` / `verbs.js` / `verbs.css` / `verbs-core.js` | 不規則動詞過去式（動詞表和規則在 `verbs-core.js`，Node 可測） |
 | `exam.html` / `exam.js` / `exam.css` / `exam-core.js` | 會考單字本（`exam-core.js` 是規則，Node 可測） |
 | `ai-asr.js` / `functions/api/asr.js` | AI 幫忙聽（測試中）：手機不支援語音辨識時，「我來念」錄音轉 WAV、送給 Cloudflare Pages Function，用 Workers AI 的 Whisper 轉文字 |
 | `quest-core.js` | 單字遊戲的出題規則（`QuestCore`：挑字、由簡單到難、拼法像的選項），對戰、打怪、單字練習共用，Node 可 `require` |
