@@ -354,15 +354,14 @@ const GAME = {
   .rules svg { flex: 0 0 auto; width: 26px; height: 26px; margin: 0 10px 0 0; }
   .homelink { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 10px; padding: 6px 16px; color: #ffcf8a; font-weight: 700; font-size: clamp(16px, 1.9vw, 22px); }
   #endBody .homelink { color: #3b56a8; }
-  .donelist { list-style: none; margin: 10px auto; padding: 0; max-width: 640px; text-align: left; font-size: clamp(17px, 2.1vw, 26px); }
-  .donelist li { display: flex; align-items: center; padding: 4px 2px; border-bottom: 1px dashed #d9cba6; }
-  .donelist .iconbtn { flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 6px 10px; margin-right: 10px; }
-  .donelist .iconbtn svg { margin: 0; }
-  .donelist .w { flex: 1 1 auto; min-width: 0; }
-  .donelist .w b { font-family: "Segoe UI", Arial, sans-serif; margin-right: 8px; }
-  .donelist .w small { color: #6a6a80; font-size: .85em; }
-  .donelist .t { flex: 0 0 auto; margin-left: 8px; font-size: .8em; font-weight: 700; color: var(--good); }
-  .donelist .t.again { color: #8a4a10; background: #ffe9c2; border-radius: 99px; padding: 2px 10px; }
+  .first-num { font-size: clamp(22px, 3vw, 40px); font-weight: 800; color: var(--good); margin: 4px 0; }
+  .first-num b { font-size: 1.7em; line-height: 1.1; margin: 0 2px; }
+  .endmsg { font-size: clamp(16px, 2vw, 26px); line-height: 1.5; margin: 4px 0; }
+  .listhead { margin: 14px 0 6px; text-align: left; font-size: clamp(17px, 2.1vw, 28px); color: #3b2a8a; }
+  .listhead.again { color: #8a4a10; }
+  .listhead small { margin-left: 8px; font-size: .75em; font-weight: 400; color: #6a6a80; }
+  .endlinks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: 12px; }
+  .endlinks .homelink { margin: 0 0 0 8px; }
   /* 單字清單：整列都可以點，點了念那個字 */
   .readytip { margin: 0 0 10px; color: #6a6a80; font-size: clamp(15px, 1.8vw, 22px); }
   .wlist { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 8px; text-align: left; }
@@ -395,15 +394,13 @@ const GAME = {
   .bigbtn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #c4621f; }
   .center { text-align: center; }
   .title { font-size: clamp(36px, 6vw, 80px); margin: 0 0 8px; color: #3b2a8a; }
-  .intro { font-size: clamp(18px, 2.2vw, 28px); line-height: 1.7; margin: 0 auto 16px; max-width: 700px; text-align: left; }
-  .result-num { font-size: clamp(30px, 4.5vw, 60px); font-weight: 800; margin: 10px 0; }
+  .result-num { font-size: clamp(17px, 2.1vw, 28px); font-weight: 700; margin: 4px 0; color: #5a6070; }
   .wronglist { font-size: clamp(18px, 2.2vw, 28px); text-align: left; margin: 10px auto; max-width: 600px; }
   .wronglist div { padding: 6px 12px; border-bottom: 1px dashed #d9cba6; }
   .wronglist b { font-family: "Segoe UI", Arial, sans-serif; }
   .card.has-stick { padding-bottom: 0; }
   .start-card { background: rgba(12,14,28,.88); color: #fff; border: 2px solid rgba(255,190,120,.45); box-shadow: 0 0 50px rgba(255,90,30,.35); }
   .start-card .title { color: #ffcf8a; text-shadow: 0 0 24px rgba(255,100,30,.8), 0 3px 0 #6a1a08; letter-spacing: 4px; }
-  .start-card .intro { color: #e8e8f4; }
   .pick { max-width: 760px; margin: 0 auto 16px; text-align: left; font-size: clamp(17px, 2vw, 26px); }
   .pick .status { color: #ffd9a8; margin-bottom: 8px; line-height: 1.5; }
   .pick .status.warn { color: #ffe08a; }
@@ -457,7 +454,8 @@ const GAME = {
     .cardbtns { flex-wrap: nowrap; } .cardbtns > span { white-space: nowrap; } .cardbtns .bigbtn { flex: 0 0 auto; margin-left: 8px; }
     .cardbtns .iconbtn { font-size: 16px; padding: 8px 10px; } .cardbtns .iconbtn svg { margin-right: 5px; } .cardbtns .linkbtn { padding: 6px 9px; }
     .cardbtns.canskip { flex-wrap: wrap; } .canskip .spellmore { order: 0; flex: 1 0 100%; margin: 4px 0; min-height: 46px; } .canskip #skipBtn { flex: 1 1 auto; margin-left: 12px; }
-    .title { font-size: 34px; } .result-num { font-size: 21px; }
+    .title { font-size: 34px; } .result-num { font-size: 16px; } #endBody .title { font-size: 28px; margin: 0; }
+    .endbtns { flex-wrap: nowrap; } .endbtns .bigbtn { flex: 1 1 0; margin: 4px; padding: 8px 6px; font-size: 18px; }
     .topbar { font-size: 13px; padding: 8px 10px 0; } .qcount { padding: 4px 8px; white-space: nowrap; }
     .lives svg { width: 21px; height: 21px; margin-right: 2px; }
     .chip { padding: 5px 14px; } .jobnote { min-height: 2.9em; }
@@ -495,7 +493,7 @@ const GAME = {
     .topbar { flex-wrap: wrap; justify-content: flex-end; } .lives { order: 2; width: 100%; } .lives svg { width: 22px; height: 22px; margin-right: 2px; }
     .bar { width: 44%; }
     .title { font-size: 24px; margin: 0 0 2px; } .job { min-height: 52px; padding: 4px; } .job svg { display: inline-block; width: 22px; height: 22px; vertical-align: -5px; margin: 0 4px 0 0; } .job b { display: inline; }
-    .stickbar .bigbtn { margin-top: 0; } .result-num { font-size: 22px; }
+    .stickbar .bigbtn { margin-top: 0; } .result-num { font-size: 16px; } .first-num { font-size: 20px; margin: 0; } .endmsg { font-size: 16px; }
     .card { padding: 12px 16px; } .card h2 { font-size: 19px; } .card .cardword { margin: 0 0 6px; } .card .cardword .word { font-size: 30px; } .card .cardword .zh { font-size: 20px; }
     .bigbtn { min-height: 48px; font-size: 19px; } .cardbtns { margin-top: 8px; }
     /* 拼字：字母、提示文字都要在按鈕上面看得到 */
@@ -576,7 +574,7 @@ const GAME = {
 
 <!-- 結束畫面 -->
 <div class="overlay" id="endView" hidden>
-  <div class="card center" id="endBody"></div>
+  <div class="card center has-stick" id="endBody"></div>
 </div>
 
 <!-- three.js r159（MIT 授權，https://threejs.org）：畫 3D 用的工具，直接嵌在檔案裡，所以不用連網。這一行很長，請不要改它。 -->
@@ -1891,6 +1889,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   // 用提示魔法才選對的不加也不減（三個職業規則相同）
   function track(w, ok, late, hinted) {
     const k = wkey(w), r = S.seen[k] || (S.seen[k] = { w, ok: 0, miss: 0, hint: 0, up: 0, down: 0 }), save = canSave() && w.raw;
+    if (r.first == null) r.first = ok && !hinted;   // 結算畫面的「第一次就答對」
     if (ok) {
       r.ok++;
       if (hinted) {
@@ -2305,12 +2304,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   function endGame(survived) {
     document.body.classList.remove("in-battle");
-    const seen = S.deck.map((w) => S.seen[wkey(w)]).filter(Boolean), missed = seen.filter((r) => r.miss).map((r) => r.w);
+    const seen = S.deck.map((w) => S.seen[wkey(w)]).filter(Boolean);
+    const again = seen.filter((r) => r.miss || r.hint).map((r) => r.w), good = seen.filter((r) => !r.miss && !r.hint).map((r) => r.w);   // 答錯過或用過提示 → 要再練
+    const first = seen.filter((r) => r.first).length;
     let title, msg;
     if (!survived) {
       title = "勇者需要休息一下";
       msg = "心用完了，但你已經練了 " + seen.length + " 個單字！再挑戰一次吧。";
-    } else if (!missed.length) {
+    } else if (!again.length) {
       title = "完美通關！";
       msg = "全部答對，太厲害了！";
     } else {
@@ -2325,26 +2326,27 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     $("endBody").innerHTML = `
       <h1 class="title">${title}</h1>
-      <div class="intro center" style="text-align:center">${msg}</div>
+      <div class="first-num" id="firstNum">第一次就答對 <b>${first}</b> 個字</div>
+      <div class="endmsg">${msg}</div>
       <div class="result-num"><span>答對 ${S.correct} / ${answered} 題</span>・<span>打倒 ${S.kills} 隻魔龍</span></div>
-      <ul class="donelist">${seen.map((r, i) => `<li><button class="iconbtn" type="button" data-i="${i}" aria-label="聽發音 ${esc(r.w.word)}">${ICON.speaker}</button><span class="w"><b>${esc(r.w.word)}</b> <small>${esc(r.w.zh)}</small></span>
-        <span class="t${r.miss ? " again" : ""}">${r.miss ? "再練一次" : "答對"}</span></li>`).join("")}</ul>
+      ${again.length ? `<h3 class="listhead again">要再練的字（${again.length} 個）<small>點一下可以聽</small></h3><div class="wlist" id="againList">${again.map(wordRow).join("")}</div>` : ""}
+      ${good.length ? `<h3 class="listhead">這局答對的字（${good.length} 個）${again.length ? "" : "<small>點一下可以聽</small>"}</h3><div class="wlist" id="goodList">${good.map(wordRow).join("")}</div>` : ""}
       ${cover}
-      <div class="endbtns">
-        ${missed.length ? `<button class="bigbtn" type="button" id="missBtn">只練錯的 ${missed.length} 個字</button>` : ""}
-        <button class="bigbtn${missed.length ? " ghost" : ""}" type="button" id="againBtn">再玩一次</button>
-        ${D.fromSheet ? `<button class="bigbtn ghost" type="button" id="rangeBtn">換課次</button>` : ""}
-      </div>
-      <a class="homelink" data-home href="../">回首頁</a>`;
+      <div class="endlinks"><button class="linkbtn" type="button" id="rangeBtn">${D.fromSheet ? "換課次、職業" : "換職業"}</button>
+      <a class="homelink" data-home href="../">回首頁</a></div>
+      <div class="stickbar endbtns">
+        ${again.length ? `<button class="bigbtn" type="button" id="missBtn">只練這 ${again.length} 個字</button>` : ""}
+        <button class="bigbtn${again.length ? " ghost" : ""}" type="button" id="againBtn">再玩一次</button>
+      </div>`;
     drawHome();
     $("endView").hidden = false;
     $("endBody").scrollTop = 0;
     if (G3) G3.calm(true);
-    const again = (words) => openReady(words);
-    $("endBody").querySelector(".donelist").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) speak(seen[Number(b.dataset.i)].w.word); });
-    if ($("missBtn")) $("missBtn").addEventListener("click", () => again(missed));
-    $("againBtn").addEventListener("click", () => again());
-    if ($("rangeBtn")) $("rangeBtn").addEventListener("click", () => {
+    if (again.length) bindRows($("againList"), again);
+    if (good.length) bindRows($("goodList"), good);
+    if (again.length) $("missBtn").addEventListener("click", () => openReady(again));
+    $("againBtn").addEventListener("click", () => openReady());
+    $("rangeBtn").addEventListener("click", () => {
       $("endView").hidden = true;
       $("startView").hidden = false;
       if (G3) G3.calm(false);
