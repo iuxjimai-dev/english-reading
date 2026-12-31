@@ -127,8 +127,8 @@ async function playWords(page, stopAfter) {
     check(await page.isHidden('#gamePanel'), '遊戲挑戰：一開始收起');
     await page.click('#gameBtn');
     check(await page.isVisible('#battleLink') && await page.isVisible('#monsterLink') && (await page.textContent('#gamePanel')).includes('兩個人搶答'), '按「遊戲挑戰」：出現單字對戰、答單字打怪和說明');
-    const hrefs = await page.evaluate(() => ['#battleLink', '#monsterLink', '#vocabLink', '#reviewLink', '#examLink', '#classroomLink', '#teacherLink'].map(s => document.querySelector(s).getAttribute('href')));
-    check(hrefs[0].includes('battle.html?sheet=' + SID + '&tab=') && hrefs[0].includes('lesson=L6') && hrefs[1].startsWith('monster/?') && hrefs[2].startsWith('vocab.html?') && hrefs[3].includes('review=1') && hrefs[4].startsWith('exam.html?sheet=') && hrefs[5] === 'classroom805.html' && hrefs[6].startsWith('teacher-zone.html?sheet='), '各入口網址：' + hrefs.join(' | '));
+    const hrefs = await page.evaluate(() => ['#battleLink', '#monsterLink', '#vocabLink', '#reviewLink', '#examLink', '#classroomLink', '#teacherLink', '#blasterLink'].map(s => document.querySelector(s).getAttribute('href')));
+    check(hrefs[0].includes('battle.html?sheet=' + SID + '&tab=') && hrefs[0].includes('lesson=L6') && hrefs[1].startsWith('monster/?') && hrefs[2].startsWith('vocab.html?') && hrefs[3].includes('review=1') && hrefs[4].startsWith('exam.html?sheet=') && hrefs[5] === 'classroom805.html' && hrefs[7] === 'word-blaster/' && hrefs[6].startsWith('teacher-zone.html?sheet='), '各入口網址：' + hrefs.join(' | '));
     check(await page.evaluate(() => !!document.querySelector('#moreBox #examLink') && !document.querySelector('#moreBox').open), '八上：會考單字本在收合的「延伸學習」裡');
     check(!(await page.textContent('#hub')).match(/⚔/), '首頁入口沒有 ⚔️ 表情符號');
     await page.selectOption('#lessonSel', 'L5');

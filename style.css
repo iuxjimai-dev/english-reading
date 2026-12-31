@@ -506,6 +506,8 @@ table.cols th, table.summary th { background: #e7efe9; color: var(--board-dark);
 .quiz-entry .ic { width: 22px; height: 22px; flex: none; }
 .classroom-entry { background: #2c7a6b; }
 .classroom-entry .ic { width: 22px; height: 22px; flex: none; }
+.blaster-entry { background: #b4532a; }
+.blaster-entry .ic { width: 22px; height: 22px; flex: none; }
 .read-entry { background: #b8522f; }
 .monster-entry { background: #4b5bb0; }
 .teacher-entry { background: #5d6b63; }
