@@ -55,6 +55,7 @@ async function newCtx(o = {}) {
   const ctx = await browser.newContext(o.device || { viewport: o.viewport || { width: 412, height: 800 }, hasTouch: !o.desktop, isMobile: !o.desktop });
   await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
   await ctx.route(/\.mp3$/, r => r.fulfill({ status: 404, body: '' }));
+  await ctx.route('**/api/asr', r => r.abort());   // 假裝沒有 AI 幫忙聽：真的連得到測試站時，「我已經念過了」會被收起來
   if (o.fail) await ctx.route('https://docs.google.com/**', r => r.abort());
   else await ctx.route('https://docs.google.com/**', sheetRoute);
   await ctx.addInitScript(mocks, { noSR: !!o.noSR, today: o.today || '2026-12-01', failSave: !!o.failSave, seed: o.seed || null });

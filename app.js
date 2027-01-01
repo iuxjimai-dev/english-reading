@@ -910,9 +910,9 @@
     // 單字小考：只帶試算表（它自己的 class 參數是班級，不能加課堂模式的 class=1）
     var z = document.getElementById('quizLink');
     if (z) z.href = 'quiz.html' + (rawSheet && state.sheetId ? '?sheet=' + encodeURIComponent(state.sheetId) : '');
-    // 答單字打怪：帶試算表、冊別、課次（打怪本身看得懂 tab、lesson；直接打開打怪時照它原本的預設）
+    // 答單字打怪：帶試算表、冊別、課次和課堂模式（打怪本身看得懂 tab、lesson；直接打開打怪時照它原本的預設）
     var mo = document.getElementById('monsterLink');
-    if (mo) mo.href = 'monster/' + qs;
+    if (mo) mo.href = link('monster/' + qs);
     // 教師專區：帶著目前的試算表、冊別、課次（產生連結時預先選好）
     var tl = document.getElementById('teacherLink');
     if (tl) tl.href = 'teacher-zone.html' + qs;
@@ -1480,6 +1480,14 @@
     bindUI();
     checkEnvironment();
     updateTitle('');
+    // 教材還沒讀完就按「答單字打怪」：先帶上網址裡的試算表、冊別、課次和課堂模式（讀完後 updateBattleLink 會更新）
+    var mo = document.getElementById('monsterLink');
+    if (mo && window.WordKit) {
+      var mq = [];
+      if (rawSheet && sheetId) mq.push('sheet=' + encodeURIComponent(sheetId));
+      ['tab', 'lesson'].forEach(function (k) { if (params.get(k)) mq.push(k + '=' + encodeURIComponent(params.get(k))); });
+      mo.href = WordKit.link('monster/' + (mq.length ? '?' + mq.join('&') : ''));
+    }
     if (rawSheet && !sheetId) {
       showFatal('🔗 網址裡的試算表不對', SheetLoader.errorMessage('badid'));
       return;
